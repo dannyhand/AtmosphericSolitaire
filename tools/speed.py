@@ -70,7 +70,11 @@ def serve(root):
 
 
 def old_copy(ref):
-    """The repo as it was at a branch, tag or commit, in a temporary folder that goes when this ends."""
+    """The repo as it was at a branch, tag or commit, in a temporary folder that goes when this ends.
+    A branch is taken as it was last fetched from GitHub, since the one here may be behind.
+    """
+    if not subprocess.run(['git', '-C', str(ROOT), 'rev-parse', '-q', '--verify', f'origin/{ref}'], capture_output=True).returncode:
+        ref = f'origin/{ref}'
     folder = pathlib.Path(tempfile.mkdtemp(prefix='atmospheric-old-'))
     atexit.register(shutil.rmtree, folder, ignore_errors=True)
     tar = subprocess.run(['git', '-C', str(ROOT), 'archive', ref], check=True, capture_output=True).stdout
