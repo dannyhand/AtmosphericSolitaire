@@ -1,13 +1,16 @@
 # Tools
 
 What's in `tools/` and `tests/`, and when to use it. Run everything from the
-repo's own folder.
+repo's own folder. `tools/Claude/` is mostly of use to Claude: see
+[the last part](#toolsclaude).
 
 | When | Run |
 |---|---|
 | Lettersphere was updated | `node tools/sync-themes.mjs`, then `python3 tools/theme-previews.py` |
 | Is there anything new in Lettersphere? | `node tools/sync-themes.mjs --check` |
 | Which themes have no handmade deck yet? | `node tools/sync-themes.mjs --list` |
+| See the decks | `python3 tools/deck-sheet.py` |
+| A deck needs another lettering | `python3 tools/make-letters.py` |
 | Something in the game changed | `node tests/rules.mjs`, then `python3 tests/play.py` |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
@@ -24,6 +27,8 @@ repo's own folder.
   ```
 
 - **git**, for the sync.
+- **npm and two more Python packages**, only for `make-letters.py`:
+  `pip install fonttools brotli`.
 
 ---
 
@@ -97,14 +102,40 @@ same, delete its picture first. A theme that's gone loses its picture.
 
 A theme without a picture still works: its tile shows its background colour.
 
+## deck-sheet.py: pictures of the decks
+
+```sh
+python3 tools/deck-sheet.py                     # every handmade deck
+python3 tools/deck-sheet.py seaside library     # these, handmade or not
+python3 tools/deck-sheet.py midnight --light    # with Light cards on
+python3 tools/deck-sheet.py midnight --close    # only the back, an ace and the court, very big
+```
+
+One picture for each deck, in front of its scene: the cards big and small, the ghost
+cards, and some columns as big as on a phone. It says where it saves them (`--out` for
+another folder). For drawing a deck: look at it after every change, up close too.
+
+## make-letters.py: the decks' lettering
+
+```sh
+python3 tools/make-letters.py          # all of them
+python3 tools/make-letters.py round    # only these
+```
+
+Makes the files in `decks/letters/`: the ranks A to K in seven letterings, taken from free
+fonts and written down as drawings. That way they look the same in every browser, and the
+game needs no font files for them. It's only needed for a new one: give it a line in `SETS`
+in the script (any font on [Fontsource](https://fontsource.org) with the SIL Open Font
+License), and add the font to the credits in `README.md`.
+
 ## speed.py: how smoothly it runs on a slow phone
 
 ```sh
 python3 tools/speed.py                          # everything, about four minutes
 python3 tools/speed.py deal win                 # only these parts
 python3 tools/speed.py --themes library,reef    # in these themes, or "all"
-python3 tools/speed.py --against main           # and how that branch does
-python3 tools/speed.py deal --why               # and what the page is busy with
+python3 tools/speed.py --against main           # and how that branch does (as it is on GitHub)
+python3 tools/speed.py deal --why               # and what the page is busy with, most of all in its longest task
 ```
 
 Plays the game in a hidden browser with its processor slowed down 4 times: about a
@@ -157,7 +188,10 @@ Takes a few seconds and needs no browser. It checks:
 - 100,000 random moves against the rules, and that games finish by themselves when
   they can;
 - that the solver's deals are whole, and the Daily Deal is the same every time;
-- that both suit colours can be read on every theme's cards;
+- that both suit colours can be read on every theme's cards, and nothing is missing from
+  the handmade decks;
+- that `index.html` lists all the modules the game starts with. If this fails after adding
+  one, add it there;
 - that our styles and the scenes' share no names. If this fails after a sync,
   rename ours, in `css/game.css`.
 
@@ -177,11 +211,12 @@ problems are listed again at the end.
 |---|---|
 | `animations` | The deal, the flips, the loose drawn cards; undo, hints, the kinds of deal |
 | `menu` | The menu, theme selector, options, Daily Deal and statistics |
-| `shuffle` | Theme Shuffle: every theme once before any comes back, and what turns it off |
+| `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while |
+| `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card, and nobody sees the automatic deck first |
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
 | `winning` | Finishing, the win show, the next game |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
-| `sizes` | The menu, sheets, pop-ups and the longest column there can be, at every screen size |
+| `sizes` | The menu, sheets, pop-ups and the longest column there can be, at every screen size; and that all is clear of a phone's notch |
 | `play` | Random taps, drags, undos and reloads at every screen size, checked against the rules |
 | `themes` | Every theme shows its scene |
 
@@ -197,3 +232,22 @@ cards turn flat. Try a real iPhone by hand now and then.
 
 The tests and tools reach into the game through `window.game`, which is only there when
 the page is opened with `#test` at the end of its address.
+
+---
+
+## tools/Claude/
+
+Scripts that Claude made for itself and will want again: mostly ways to see and measure
+things without a phone in hand. `--help` says more about each. They share `game.py`, which
+opens the game in a hidden browser: build new ones on that.
+
+| Script | What it's for |
+|---|---|
+| `film.py deal` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. |
+| `scenes-match.py ../Lettersphere` | After a sync: does every scene look here as it does there? |
+| `leaks.py` | Does the game use more and more memory the longer it's played? |
+| `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched |
+| `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
+| `phones.py out.png menu reef themes` | Screens side by side as on a phone, to show how it's coming along |
+| `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |
+| `tidy-decks.py` | After writing drawings in `decks/`: drops needless zeros and formats them |

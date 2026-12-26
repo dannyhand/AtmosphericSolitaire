@@ -5,6 +5,10 @@ does, and every function has one too. **`TOOLS.md` is the manual for `tools/` an
 `tests/`**: read it before running either, and keep it up to date in the same PR when
 one changes or a new one is added.
 
+**Keep the scripts you make.** One that could be useful in a later session goes in
+`tools/Claude/`, or in `tools/` if a person might use it too, tidied up, with a line in
+`TOOLS.md`. And look there before writing a new one.
+
 ## The project
 
 - Klondike solitaire in front of living, animated scenes. Plain HTML, CSS and ES
@@ -47,7 +51,8 @@ one changes or a new one is added.
 | `js/deals.js` | Where decks come from, through the solver (`js/solver*.js`) in workers |
 | `js/deck-maker.js` | Works out each theme's card colours from the theme's own |
 | `js/card-art.js` | Draws the cards, the ghost cards and the backs' patterns |
-| `js/decks.js` | What's special about a theme's deck |
+| `js/decks.js` | What's special about a theme's deck, and fetching the handmade ones |
+| `decks/` | The handmade decks, a file for each theme; `kit.js` is what they share, `letters/` their lettering |
 | `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
 | `themes/` | Lettersphere's scenes. Made by a tool: see below |
 | `img/themes/` | The theme selector's pictures. Made by a tool too |
@@ -63,6 +68,12 @@ one changes or a new one is added.
 - **The scenes load last.** They're nearly all of the game's size, so
   `themes/js/backgrounds.js` is imported on its own, and the menu works before it's there
   (and without it). Nothing else may import it.
+- **Decks are fetched when they're needed**: `index.html` asks for the one from last time,
+  `prepareNext()` in `js/app.js` for the next deal's, and the theme selector for those near
+  the view. Until one is here (or if it can't be had) its theme wears the automatic deck,
+  but each of these waits a moment first, so that it's hardly ever seen.
+- **`index.html` lists every module the game starts with**, to have them all fetched at once.
+  `tests/rules.mjs` fails when one is missing from the list.
 - **Lengths on the board are in points**: a card is 44 x 64, and `--u` is the px in
   one. `sizeBoard()` in `js/board.js` works them out, clear of the bar and of a
   phone's notch.
@@ -94,7 +105,7 @@ one changes or a new one is added.
   ask `Motion.reduced`.
 - Text for players is short and plain. Comments say why, and stay true.
 - Format with Prettier (the settings are Lettersphere's):
-  `npx prettier@3 --write js css tests tools index.html`.
+  `npx prettier@3 --write js css tests tools decks index.html`.
 
 ## Speed
 
@@ -141,18 +152,33 @@ both passed every check.
 
 ## Making a handmade deck
 
-Every theme has an automatic deck. To give one its own, edit its entry in
-`js/decks.js`: the comment there lists what it can hold (a pattern, colours,
-drawings for the back, suits and court cards). Set `handmade: true` when it's
-finished. `node tools/sync-themes.mjs --list` names the themes still to do. Look
-at it in the menu, on the board, in the theme selector and in the win show.
+Every theme has an automatic deck, until it's given its own: `decks/<theme id>.js`, with its
+id added to `HANDMADE` in `js/decks.js`. `node tools/sync-themes.mjs --list` names the themes
+still to do. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
+`decks/kit.js` has what's shared. `seaside.js` is a good one to start from.
+
+What they have in common, so that they're one family:
+
+- **The back** shows the theme's world, and is the same upside down: draw half of it and use
+  `twoWay()`. The top 14 of its 128 units must look good by themselves, as they're all that
+  shows of a hidden card in a column.
+- **The court** are characters from that world, one creature or thing for each rank: the jack
+  has the feathered cap, the queen the tiara and the king the crown (`hat()`), all in gold.
+  Each has its suit's symbol somewhere on it.
+- **An ornament** around the aces, which the ghost cards have too.
+- **Lettering** from `decks/letters/` that suits the theme.
+- **One colour for a card**: the suit's, besides gold and the card's own colour. So it works in
+  red and black, and with Light cards on.
+
+Look at it with `tools/deck-sheet.py`: as it is, `--close` and `--light`. Then run
+`tests/rules.mjs` and `tests/play.py decks`.
 
 ## Making another game from it
 
 - **For any card game**, nearly as they are: the page and its styles, `app.js`, `menu.js`,
   `theme-selector.js`, `theme-shuffle.js`, `deck-maker.js`, `card-art.js`, `decks.js`,
-  `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`, `themes/`, and
-  everything in `tools/`.
+  `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`, `themes/`, `decks/`,
+  and everything in `tools/`.
 - **Klondike's own**: `rules.js`, `solver*.js` and `deals.js`; the hints and the finishing
   by itself in `game.js`; and where the piles are in `board.js` (`makeBoard`, `layout`,
   `render` and `dealOut`).
@@ -172,5 +198,5 @@ at it in the menu, on the board, in the theme selector and in the win show.
 
 ## Still to come
 
-Handmade decks, in batches; a how-to-play page; the icon; the images for link
+More handmade decks, in batches; a how-to-play page; the icon; the images for link
 previews; the PWA; and putting it on dannyhand.us/solitaire.
