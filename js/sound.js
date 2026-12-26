@@ -18,8 +18,11 @@ let ctx = null;
 let sample = null;
 const last = {};
 
-// Browsers only allow sound after a touch, and don't agree on which part of one
-// counts (Safari wants its end), so all of them try.
+/**
+ * Get the sound ready, the first time the player touches anything: browsers don't allow it
+ * before. They don't agree on which part of a touch counts (Safari wants its end), so all of
+ * them try.
+ */
 function wake() {
   if (ctx) {
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -36,7 +39,10 @@ function wake() {
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
   addEventListener(e, wake, { capture: true, passive: true });
 
-/** throttle: seconds before the same sound may play again. */
+/**
+ * Play a sound (a name in VOICES). gain: how loud, compared with its usual loudness; vary: how
+ * much its pitch differs from one time to the next; throttle: seconds before it may play again.
+ */
 export function sound(name, { gain = 1, vary = 0.08, throttle = 0 } = {}) {
   if (!Settings.get('sound') || !sample || ctx.state !== 'running' || document.hidden) return;
   const v = VOICES[name];
@@ -58,6 +64,7 @@ export function sound(name, { gain = 1, vary = 0.08, throttle = 0 } = {}) {
   from.start(now, Math.max(0, SNAP - v.lead * from.playbackRate.value));
 }
 
+/** Vibrate (a name in BUZZ), on a phone that can. */
 export function buzz(name) {
   if (Settings.get('vibration')) navigator.vibrate?.(BUZZ[name]);
 }

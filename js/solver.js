@@ -6,11 +6,14 @@
 //
 // Cards are numbers, as in rules.js: suit * 13 + (rank - 1), suits d h s c.
 
-const suit = (c) => (c / 13) | 0,
-  rank = (c) => (c % 13) + 1,
-  red = (c) => suit(c) < 2;
+/** A card's suit: 0 diamonds, 1 hearts, 2 spades, 3 clubs. */
+const suit = (c) => (c / 13) | 0;
+/** A card's rank: 1 (ace) to 13 (king). */
+const rank = (c) => (c % 13) + 1;
+/** Is it a diamond or a heart? */
+const red = (c) => suit(c) < 2;
 
-// deal(deck) -> the layout rules.js makes: tableau column j gets deck.pop() for rows 0..j, rest is the stock
+/** Deal a deck the way rules.js does: { tab: the seven columns, stock: what's left }. */
 export function layout(deck) {
   const d = deck.slice(),
     tab = [[], [], [], [], [], [], []];
@@ -18,8 +21,15 @@ export function layout(deck) {
   return { tab, stock: d };
 }
 
-// solve({tab, down, stock, waste, found, mode}, budget) -> true (proved winnable) / false (not proved)
-//   tab: 7 arrays bottom->top; down: face-down count per column; stock: array, top = last; waste: bottom->top
+/**
+ * Look for a way to win from here, one position after another, going back whenever it's stuck.
+ *
+ * g: { tab: the columns (bottom to top), down: how many cards of each are hidden, stock and
+ * waste (their top card last), found: how many cards each foundation has, mode: draw 1 or 3 }.
+ * budget: how many positions to try at most.
+ * Returns true when there is a way (with wantPath: its moves, see undoLog), false when none was
+ * found in time.
+ */
 export function solve(g, budget, wantPath) {
   const mode = g.mode === 3 ? 3 : 1;
   const found = (g.found || [0, 0, 0, 0]).slice();
@@ -31,7 +41,9 @@ export function solve(g, budget, wantPath) {
   const seen = new Set();
   let nodes = 0;
 
+  // may c go on its foundation?
   const canFound = (c) => found[suit(c)] === rank(c) - 1;
+  // may c go on card t in a column?
   const canOn = (c, t) => red(c) !== red(t) && rank(t) === rank(c) + 1;
   // safe to auto-play: aces/twos, or both opposite-colour foundations are high enough that nothing needs it
   const safe = (c) => {
@@ -40,6 +52,7 @@ export function solve(g, budget, wantPath) {
     const o = red(c) ? [2, 3] : [0, 1];
     return found[o[0]] >= r - 1 && found[o[1]] >= r - 1;
   };
+  // the position as text, to know it again (the order of the columns doesn't matter)
   const key = () => {
     const cs = cols
       .map((t, k) => down[k] + ':' + t.join(','))
@@ -64,8 +77,12 @@ export function solve(g, budget, wantPath) {
     return [...out];
   };
 
-  // apply / undo primitives (the search mutates one state in place)
+  // The search changes one position in place, and undoes it to go back. undoLog has what was
+  // done: ['tf', column, card, turned one up?] column to foundation; ['tt', from, to, how many
+  // cards, turned one up?] column to column; ['wf', place, place before, card] drawn card to
+  // foundation; ['wt', place, place before, column] drawn card to column.
   const undoLog = [];
+  // put on the foundations whatever is safe there, and say how many cards that were
   function autoplay() {
     let moved = 0,
       again = true;
@@ -89,6 +106,7 @@ export function solve(g, budget, wantPath) {
     }
     return moved;
   }
+  // take back moves until there are n left in the log
   function undoTo(n) {
     while (undoLog.length > n) {
       const u = undoLog.pop();
@@ -113,9 +131,11 @@ export function solve(g, budget, wantPath) {
       }
     }
   }
+  // won, or certain to be: with no hidden cards and no deck, the rest goes by itself
   const won = () =>
     found[0] + found[1] + found[2] + found[3] === 52 || (down.every((d) => d === 0) && T.length === 0);
 
+  // every move worth trying from here, the most promising first: [how promising (0 is best), its kind, ...]
   function moves() {
     const m = [];
     // 1. tableau -> foundation
@@ -157,6 +177,7 @@ export function solve(g, budget, wantPath) {
     m.sort((x, y) => x[0] - y[0]);
     return m;
   }
+  // make one of those moves
   function apply(mv) {
     const t = mv[1];
     if (t === 'tf') {
@@ -198,7 +219,7 @@ export function solve(g, budget, wantPath) {
     }
   }
 
-  // iterative DFS
+  // the search, depth first: `stack` has the position at each depth, and which of its moves were tried
   autoplay();
   if (won()) return wantPath ? undoLog.slice() : true;
   seen.add(key());
@@ -227,6 +248,7 @@ export function solve(g, budget, wantPath) {
   return false;
 }
 
+/** The same for a deck that's still to be dealt. mode: draw 1 or 3. */
 export function solveDeck(deck, mode, budget, wantPath) {
   const { tab, stock } = layout(deck);
   return solve(
@@ -236,8 +258,9 @@ export function solveDeck(deck, mode, budget, wantPath) {
   );
 }
 
-// small deterministic PRNG for seeded (daily) shuffles
+/** Random numbers (0 to 1) that are the same for the same seed, on every device. (Its name is mulberry32.) */
 function mulberry32(a) {
+  // the next number
   return function () {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
@@ -246,6 +269,7 @@ function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** A shuffled deck that's always the same for the same seed. */
 export function seededDeck(seed) {
   const r = mulberry32(seed),
     d = Array.from({ length: 52 }, (_, k) => k);
@@ -255,6 +279,7 @@ export function seededDeck(seed) {
   }
   return d;
 }
+/** A number made from a text, to use as a seed (FNV-1a). */
 function hashStr(s) {
   let h = 2166136261;
   for (let k = 0; k < s.length; k++) {
@@ -263,7 +288,7 @@ function hashStr(s) {
   }
   return h >>> 0;
 }
-// the daily deal: the first winnable seeded deck for this date and mode (same on every device)
+/** The Daily Deal of a date: the first of its decks that can be won, the same on every device. { deck, attempt }, or null. */
 export function dailyDeck(dateStr, mode, budget) {
   for (let n = 0; n < 500; n++) {
     const d = seededDeck(hashStr(`atmospheric-${dateStr}-d${mode}-${n}`));
@@ -272,11 +297,14 @@ export function dailyDeck(dateStr, mode, budget) {
   return null;
 }
 
-// Easy deals: can a simple player who never peeks at face-down cards win this deal? The player plays to the
-// foundations whenever it can, prefers moves that uncover a hidden card, puts kings into empty columns only
-// to free a hidden card, plays the waste onto the board, and otherwise draws (recycling the deck until a
-// whole pass changes nothing).
+/**
+ * Would a simple player who never peeks at hidden cards win this deck? Then it's an easy one. That player
+ * plays to the foundations whenever it can, prefers moves that uncover a hidden card, puts kings into empty
+ * columns only to free a hidden card, plays the drawn cards onto the board, and otherwise draws, until a
+ * whole time through the deck changes nothing. log: a list to write its moves in.
+ */
 export function blindWin(deck, mode, log) {
+  // write a move down, if that was asked
   const L = log ? (...m) => log.push(m) : () => {};
   const { tab, stock } = layout(deck);
   const cols = tab.map((t) => t.slice()),
@@ -284,12 +312,16 @@ export function blindWin(deck, mode, log) {
     found = [0, 0, 0, 0];
   let st = stock.slice(),
     wa = [];
+  // a pile's top card
   const top = (a) => a[a.length - 1];
+  // may c go on its foundation?
   const toF = (c) => found[suit(c)] === rank(c) - 1;
+  // may c go on column b?
   const onto = (c, b) => {
     const u = cols[b];
     return u.length ? red(c) !== red(top(u)) && rank(top(u)) === rank(c) + 1 : rank(c) === 13;
   };
+  // turn up column k's last card, if it's hidden
   const flip = (k) => {
     if (cols[k].length && down[k] >= cols[k].length) down[k] = cols[k].length - 1;
   };
@@ -358,6 +390,7 @@ export function blindWin(deck, mode, log) {
   }
   return false;
 }
+/** A random deck that the simple player wins, or null when `tries` of them had none. */
 export function easyDeck(mode, tries) {
   for (let n = 0; n < (tries || 3000); n++) {
     const d = seededDeck((Math.random() * 4294967296) >>> 0);

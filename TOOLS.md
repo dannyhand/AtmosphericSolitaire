@@ -10,6 +10,8 @@ repo's own folder.
 | Which themes have no handmade deck yet? | `node tools/sync-themes.mjs --list` |
 | Something in the game changed | `node tests/rules.mjs`, then `python3 tests/play.py` |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
+| It might be slower now | `python3 tools/speed.py --against main` |
+| Code was added | `python3 tools/uncommented.py` |
 
 ## What they need
 
@@ -50,7 +52,7 @@ differ. Then:
 
 **A new theme needs nothing else to work.** It turns up in the theme selector, with
 a deck in its own colours. A theme that's gone is dropped: anyone who had it chosen
-gets Midnight.
+gets Seaside, like a new player.
 
 **What it copies.** It starts from Lettersphere's `themes.js`, `backgrounds.js` and
 `paint-worker.js` and follows their imports, so new scene files there come along by
@@ -95,6 +97,51 @@ same, delete its picture first. A theme that's gone loses its picture.
 
 A theme without a picture still works: its tile shows its background colour.
 
+## speed.py: how smoothly it runs on a slow phone
+
+```sh
+python3 tools/speed.py                          # everything, about four minutes
+python3 tools/speed.py deal win                 # only these parts
+python3 tools/speed.py --themes library,reef    # in these themes, or "all"
+python3 tools/speed.py --against main           # and how that branch does
+python3 tools/speed.py deal --why               # and what the page is busy with
+```
+
+Plays the game in a hidden browser with its processor slowed down 4 times: about a
+mid-range Android phone of 2020. It's how Lettersphere is tested too. A line of what it
+says:
+
+```
+reef   their rain   now   screen 60 fps, 0% late   page 48 fps, 26% late   [61, 55]
+```
+
+| What | What it means |
+|---|---|
+| `screen` | How smoothly things move that the browser moves by itself: the scenes, cards on their way, the win show. This is what players see most. |
+| `page` | How often the page itself gets its turn. It matters for what the page does at every frame: a card being dragged, and sparkles. |
+| `late` | The share of frames that came over 25 ms after the last one |
+| `[61, 55]` | Times the page was held up for over 50 ms (in ms). A tap has to wait that long. |
+| `<-- look` | Worth a look. It doesn't have to be wrong. |
+
+The parts: `menu` (at rest, its card, the theme selector, turning to the table and back),
+`deal`, `shuffle` (a deal that changes the theme), `play` (drawing and dragging) and `win`.
+
+Two runs of the same thing differ by a few frames per second. So run nothing else at the
+time, add `--times 3` for the middle of three runs, and compare with `--against`, which
+takes turns between the two versions. A real phone has a graphics chip to draw with, which
+isn't used here, so it does better on the screen.
+
+## uncommented.py: functions without a comment
+
+```sh
+python3 tools/uncommented.py               # the whole repo
+python3 tools/uncommented.py js/game.js    # only these files or folders
+```
+
+Lists the functions that have no comment saying what they're for. It should end with
+"0 without a comment". Functions without a name don't need one, and `themes/` is
+left out.
+
 ---
 
 ## The tests
@@ -130,6 +177,7 @@ problems are listed again at the end.
 |---|---|
 | `animations` | The deal, the flips, the loose drawn cards; undo, hints, the kinds of deal |
 | `menu` | The menu, theme selector, options, Daily Deal and statistics |
+| `shuffle` | Theme Shuffle: every theme once before any comes back, and what turns it off |
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
 | `winning` | Finishing, the win show, the next game |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
@@ -147,5 +195,5 @@ how something looks: the checks don't see everything.
 `--browser webkit` is close to Safari but not the same: here it draws no 3D, so
 cards turn flat. Try a real iPhone by hand now and then.
 
-The tests reach into the game through `window.game`, which is only there when the
-page is opened with `#test` at the end of its address.
+The tests and tools reach into the game through `window.game`, which is only there when
+the page is opened with `#test` at the end of its address.

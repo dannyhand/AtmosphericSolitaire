@@ -51,15 +51,18 @@ if (args.includes('--list')) {
 
 const temps = [];
 process.on('exit', () => temps.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+/** Make a temporary folder, which goes when this ends. */
 const temp = (name) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), name));
   temps.push(d);
   return d;
 };
+/** Stop before anything is changed, and say why. */
 const fail = (why) => {
   console.error(`Nothing was changed: ${why}`);
   process.exit(1);
 };
+/** What a git command says in a folder ('' if it fails). */
 const git = (dir, ...a) => {
   try {
     return execFileSync('git', ['-C', dir, ...a], {
@@ -79,6 +82,7 @@ if (!src) {
   execFileSync('git', ['clone', '--quiet', '--depth', '1', REPO, src], { stdio: 'inherit' });
 }
 if (!fs.existsSync(path.join(src, 'js', 'themes.js'))) fail(`${src} isn't a copy of Lettersphere`);
+/** One of Lettersphere's files, as text. */
 const read = (f) => fs.readFileSync(path.join(src, f), 'utf8');
 
 // ---------------- the scripts ----------------
@@ -143,6 +147,7 @@ if (!sceneSheets.length) fail("couldn't find the scenes' stylesheets in Lettersp
 // scenes' styles still have the last word, and only for what's inside #bg.
 const DRAWN =
   /^(svg|g|path|circle|ellipse|rect|line|polyline|polygon|text|use|image|img|canvas|div|span|i|b)$/;
+/** The parts of a selector that has commas. */
 const parts = (selector) => selector.split(',').map((p) => p.trim());
 const plain = pick(bare(read('css/style.css')), (s) => parts(s).every((p) => DRAWN.test(p)));
 let css = `\n/* ---- style.css (for plain elements) ---- */\n${rules(plain)
@@ -210,6 +215,7 @@ const source = {
   date: git(src, 'log', '-1', '--format=%cI'),
   themes: THEMES.map((t) => t.id),
 };
+/** Every file in a folder and the ones in it, named from there. */
 const listOut = (d, base = '') =>
   !fs.existsSync(d)
     ? []

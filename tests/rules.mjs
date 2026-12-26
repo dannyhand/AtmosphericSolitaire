@@ -90,7 +90,9 @@ console.log(`decks: ${THEMES.length} themes can be read, with dark and light car
 
 // Our page and Lettersphere's scenes share one page, so no name may mean something in both
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+/** Everything that a pattern's first group finds in a text. */
 const names = (text, pattern) => new Set([...text.matchAll(pattern)].map((m) => m[1]));
+/** What the rules of a stylesheet are for, without what's in them. */
 const selectors = (css) =>
   css
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -112,6 +114,7 @@ const drawn = new Set(
 );
 const styled = names(selectors(ours), CLASS);
 const SHARED = new Set(['reduce-motion']); // (meant to be in both)
+/** The names that are in both sets, and shouldn't be. */
 const both = (a, b) => [...a].filter((n) => b.has(n) && !SHARED.has(n));
 assert.deepEqual(both(styled, names(selectors(theirs), CLASS)), [], 'a class is styled by both stylesheets');
 assert.deepEqual(both(styled, drawn), [], 'css/game.css styles a class that the scenes use');

@@ -5,6 +5,9 @@
 // Lengths are in points: a card is 44 x 64, and U is how many px a point is.
 // Upright screens get a board 320 points wide; wide ones 484, with the
 // foundations and the deck at the sides.
+//
+// For another card game: makeBoard, layout, render and dealOut are where
+// Klondike's piles are; the rest works for any.
 import { Settings } from './storage.js';
 import { SUITS, top } from './rules.js';
 import { faceSvg, ghostSvg, recycleSvg, cardName } from './card-art.js';
@@ -28,14 +31,18 @@ let wide = false;
 export let positions = {}; // card -> { x, y }
 let S = null;
 let dealtAt = 0; // when the deal's animation ends
+/** Are the cards still being dealt? */
 export const dealing = () => performance.now() < dealtAt;
 /** A sound of the cards, unless the player has left the table. */
 const hear = (name, how) => !board.closest('[hidden]') && sound(name, how);
+/** A length in points, as px for CSS. */
 export const px = (v) => (v * U).toFixed(2) + 'px';
+/** The CSS transform that puts something at x, y (in points). */
 const at = (x, y) => `translate3d(${px(x)},${px(y)},0)`;
 
 /** Make the cards and their places, all still blank (see drawArt). */
 export function makeBoard() {
+  // a place for a pile. label: what it's called, for screen readers
   const slot = (name, label) => {
     const el = document.createElement('div');
     el.className = 'slot';
@@ -72,6 +79,7 @@ export function sizeBoard() {
   H = innerHeight / U;
   const { style } = document.documentElement;
   const css = getComputedStyle(document.documentElement);
+  // one of the stylesheet's own lengths, in px
   const read = (name) => parseFloat(css.getPropertyValue(name)) || 0;
   // the bar is 38 points high, or as high as it gets, and 3 points off the
   // bottom, or clear of the phone's own edge (css/game.css says how much that is)
@@ -94,12 +102,18 @@ export function clearBoard() {
   slotEls.stock.classList.remove('spent');
   board.classList.add('empty');
 }
+/** Is the table without cards? */
 export const isClear = () => board.classList.contains('empty');
 
-/** Where everything goes, in points. waste(p, n): the p-th of n drawn cards side by side. */
+/**
+ * Where everything goes, in points: how wide the board is, where the columns start
+ * (tabX(i), tabY) and must end (bottom), the foundations (found), the deck (stock),
+ * and waste(p, n): the p-th of n drawn cards side by side.
+ */
 export function layout() {
   const left = Settings.get('leftHanded');
   const bottom = H - below;
+  // the i-th of seven cards side by side
   const col = (i) => 3 + i * 45;
   if (wide) {
     const y = 8 + above;
@@ -110,10 +124,10 @@ export function layout() {
       width: WIDE,
       tabY: y,
       bottom,
-      tabX: (i) => side + i * 45,
+      tabX: (i) => side + i * 45, // between the two sides
       found: [0, 1, 2, 3].map((f) => ({ x: fx + (f % 2) * 48, y: y + Math.floor(f / 2) * (CH + 8) })),
       stock: { x: sx, y },
-      waste: (p) => ({ x: sx, y: y + CH + 10 + p * 16 }),
+      waste: (p) => ({ x: sx, y: y + CH + 10 + p * 16 }), // under the deck
     };
   }
   const y = Math.max(8 + Math.min(28, Math.max(0, (H - 480) * 0.12)), 4 + above);
@@ -124,45 +138,61 @@ export function layout() {
     tabX: col,
     found: [0, 1, 2, 3].map((f) => ({ x: col(left ? f + 3 : f), y })),
     stock: { x: col(left ? 0 : 6), y },
-    waste: (p, n) => ({ x: left ? col(1) + p * 13 : col(5) - (n - 1 - p) * 13, y }),
+    waste: (p, n) => ({ x: left ? col(1) + p * 13 : col(5) - (n - 1 - p) * 13, y }), // beside the deck
   };
 }
 
-/** Show a face the right side and way up at once. */
+/** Show a card's front or back (up), upside down or not (turned), at once. */
 function dress(face, up, turned) {
   face.className = `face${up ? '' : ' back'}${turned ? ' turned' : ''}`;
 }
 
+const HALF = 120; // ms until a card that's turning over is edge-on...
+const WHOLE = 250; // ...and until it's done
 /**
  * Turn a card over, in two halves: edge-on showing the old side, then the new
  * side round from there. A hidden card in a column lies upside down, so it
  * flips over its top edge and lands the right way up; a card from the deck
- * turns sideways.
+ * turns sideways. (Both halves are one animation: starting a second one in the
+ * middle would hold up every frame for a moment.)
  */
 function flip(face, up, turned) {
   face.next = [up, turned];
   if (face.flipping) return;
-  face.flipping = true;
   hear('flip', { throttle: 0.035, gain: 0.8 });
   const was = face.classList.contains('turned');
   const axis = was !== turned ? 'rotateX' : 'rotateY';
+  // turned this far (and a little bigger, as if it's lifted)
   const at = (upsideDown, deg, size) => ({
     transform: `perspective(${px(260)}) ${upsideDown ? 'rotate(180deg) ' : ''}${axis}(${deg}deg) scale(${size})`,
   });
-  const first = face.animate([at(was, 0, 1), at(was, 90, 1.08)], { duration: 120, easing: 'ease-in' });
-  const settle = () => {
-    face.flipping = false;
-    dress(face, ...face.next);
-  };
-  first.oncancel = settle;
-  first.onfinish = () => {
-    dress(face, ...face.next);
-    const now = face.next[1];
-    const second = face.animate([at(now, -90, 1.08), at(now, 0, 1)], { duration: 130, easing: 'ease-out' });
-    second.onfinish = second.oncancel = settle;
+  const turn = face.animate(
+    [
+      { ...at(was, 0, 1), easing: 'ease-in' },
+      { ...at(was, 90, 1.08), offset: HALF / WHOLE },
+      { ...at(turned, -90, 1.08), offset: HALF / WHOLE, easing: 'ease-out' },
+      at(turned, 0, 1),
+    ],
+    WHOLE
+  );
+  face.flipping = turn;
+  // show the side it was last asked to show, which may have changed on the way
+  const change = () => face.flipping === turn && dress(face, ...face.next);
+  turn.ready.then(
+    () => setTimeout(change, HALF),
+    () => {} // (it was called off before it began)
+  );
+  turn.onfinish = turn.oncancel = () => {
+    change();
+    face.flipping = null;
   };
 }
 
+/**
+ * Put a card somewhere (it slides there: css/game.css): x, y in points; z: how high it
+ * lies; up: is it face up; animate: turn it over if that changed; turned: upside down;
+ * tilt: how askew it lies, in degrees.
+ */
 function place(el, x, y, z, up, animate, turned, tilt) {
   el.style.transform = at(x, y) + (tilt ? ` rotate(${tilt.toFixed(2)}deg)` : '');
   el.style.zIndex = z;
@@ -175,12 +205,12 @@ function place(el, x, y, z, up, animate, turned, tilt) {
   el.setAttribute('aria-label', up ? cardName(+el.dataset.c) : 'Hidden card');
 }
 
-// The drawn cards look tossed down by hand: each lies a few degrees askew,
-// differently in every game.
+/** The drawn cards look tossed down by hand: how askew this one lies, differently in every game. */
 const tossed = (c) => (((((c + 1) * 2654435761 + S.seed) >>> 0) % 1000) / 1000 - 0.5) * 9;
 
 /** Put the empty places (under the cards) where they go. */
 function placeSlots(g) {
+  // put one there
   const spot = (name, p) => (slotEls[name].style.transform = at(p.x, p.y));
   g.found.forEach((p, f) => spot(`f${f}`, p));
   spot('stock', g.stock);
@@ -198,7 +228,7 @@ export function render(state, { instant = false, deal = false } = {}) {
   deal &&= !Motion.reduced;
   const g = layout();
   positions = {};
-  // covered: exactly under another card, so it casts no shadow of its own
+  // put a card there. covered: exactly under another card, so it casts no shadow of its own
   const put = (c, x, y, z, up, { turned = false, tilt = 0, covered = false } = {}) => {
     const el = cardEls[c];
     if (instant) el.classList.add('still');
@@ -268,6 +298,8 @@ function dealOut(g) {
       ],
       { duration: FLY, delay: i * STEP, easing: 'cubic-bezier(.3,.55,.35,1)', fill: 'backwards' }
     );
+    // hidden until it leaves the deck, or the shadows of them all would make a dark ring around it
+    el.animate([{ opacity: 0 }, { opacity: 0 }], i * STEP);
     if (i % 3 === 0)
       setTimeout(() => hear('place', { gain: 0.35, vary: 0.15, throttle: 0.08 }), i * STEP + FLY * 0.4);
   });
@@ -306,6 +338,7 @@ export function glint(c) {
     rise: 6,
   });
 }
+/** The theme's two bright colours, for sparkles. */
 export function sparkColours() {
   const v = getComputedStyle(document.documentElement);
   return ['--accent', '--accent-2'].map((k) => v.getPropertyValue(k).trim());
@@ -322,9 +355,17 @@ export function flash(...els) {
 }
 
 // ---------------- tapping and dragging ----------------
-/** on: { stock(), tap(src), drop(src, places), pick(card) -> src or null, busy() } */
+/**
+ * Listen for taps and drags on the board, and say what they mean through `on`:
+ *   busy()             may nothing be touched now?
+ *   pick(card)         the cards that come along when this one is picked up: { src, cards }, or null
+ *   stock()            the deck was tapped
+ *   tap(src)           a card that can be picked up was tapped
+ *   drop(src, places)  ...or let go over these places, the likeliest first
+ */
 export function listen(on) {
-  let drag = null;
+  let drag = null; // what's being held, and since where
+  // the finger is up, or the drag is over some other way: what was held, no longer held
   const letGo = () => {
     drag?.cards.forEach((c) => cardEls[c].classList.remove('dragged'));
     const d = drag;
@@ -370,6 +411,7 @@ export function listen(on) {
     S.tab.forEach((t, i) =>
       piles.push({ dst: { pile: 'tab', i }, x: g.tabX(i), y: t.length ? positions[top(t)].y : g.tabY })
     );
+    // how much of a pile it covers
     const covers = (p) => Math.max(0, CW - Math.abs(x - p.x)) * Math.max(0, CH - Math.abs(y - p.y));
     on.drop(
       d.src,

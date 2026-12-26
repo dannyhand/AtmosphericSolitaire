@@ -1,16 +1,21 @@
 // The rules of Klondike, with nothing about the screen. A game is a plain
-// object (see newState), so saving and undo are just copies of it.
+// object (see newState), so saving and undo are just copies of it. Another card
+// game would have a file like this one instead.
 //
 // A card is a number: suit * 13 + (rank - 1). Suits: 0 diamonds, 1 hearts,
 // 2 spades, 3 clubs, which is also the order of the foundations.
 export const SUITS = ['Diamonds', 'Hearts', 'Spades', 'Clubs'];
 export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+/** A card's suit: 0 to 3, its place in SUITS. */
 export const suitOf = (c) => Math.floor(c / 13);
+/** A card's rank: 1 (ace) to 13 (king). */
 export const rankOf = (c) => (c % 13) + 1;
+/** Is it a diamond or a heart? */
 export const isRed = (c) => suitOf(c) < 2;
+/** The top card of a pile: the last one. */
 export const top = (pile) => pile[pile.length - 1];
 
-/** A shuffled deck. */
+/** A shuffled deck: the 52 cards in a random order. */
 export function newDeck() {
   const d = Array.from({ length: 52 }, (_, i) => i);
   const r = crypto.getRandomValues(new Uint32Array(52));
@@ -21,7 +26,10 @@ export function newDeck() {
   return d;
 }
 
-/** A game just dealt from `deck`. */
+/**
+ * A game just dealt from `deck`, before the first move. draw: how many cards are
+ * drawn at a time. daily: the date, for a Daily Deal.
+ */
 export function newState(deck, draw, daily = null) {
   const cards = deck.slice();
   const S = {
@@ -48,7 +56,13 @@ export function newState(deck, draw, daily = null) {
   return S;
 }
 
+// ---------------- moving cards ----------------
+// A place cards come from or go to is { pile: 'tab' | 'found' | 'waste', i, j }: i is
+// which one of the piles, and j (in a column) the first card that's meant.
+
+/** May card c go on foundation f? (Its own suit's, and it's the next rank up.) */
 export const canFound = (S, c, f) => suitOf(c) === f && rankOf(c) === S.found[f].length + 1;
+/** May card c go on column i? (On the next rank up in the other colour, or a king in an empty one.) */
 export function canTab(S, c, i) {
   const t = S.tab[i];
   if (!t.length) return rankOf(c) === 13;
@@ -56,13 +70,14 @@ export function canTab(S, c, i) {
   return S.up[under] && isRed(under) !== isRed(c) && rankOf(under) === rankOf(c) + 1;
 }
 
-/** The cards that move together from src: { pile: 'tab' | 'waste' | 'found', i, j }. */
+/** The cards that move together from src: part of a column, or the top card of another pile. */
 export function cardsAt(S, src) {
   if (src.pile === 'tab') return S.tab[src.i].slice(src.j);
   const pile = src.pile === 'waste' ? S.waste : S.found[src.i];
   return pile.length ? [top(pile)] : [];
 }
 
+/** May the cards at src go to dst? */
 export function legal(S, src, dst) {
   const cards = cardsAt(S, src);
   if (!cards.length || (dst.pile === src.pile && dst.i === src.i)) return false;
@@ -70,7 +85,7 @@ export function legal(S, src, dst) {
   return dst.pile === 'tab' && canTab(S, cards[0], dst.i);
 }
 
-/** Where a tapped card goes by itself, or null. */
+/** Where the cards at src go by themselves when they're tapped, or null: a foundation first, then a column. */
 export function autoTarget(S, src) {
   const cards = cardsAt(S, src);
   if (!cards.length) return null;
@@ -89,6 +104,7 @@ export function autoTarget(S, src) {
   return null;
 }
 
+/** Turn over the next one or three cards of the deck. When it's empty, the drawn cards become the deck again. */
 export function drawCards(S) {
   if (S.stock.length) {
     const n = Math.min(S.draw, S.stock.length);
@@ -108,6 +124,7 @@ export function drawCards(S) {
   }
 }
 
+/** Move the cards at src to dst, without asking whether they may. */
 export function moveCards(S, src, dst) {
   let cards;
   if (src.pile === 'tab') cards = S.tab[src.i].splice(src.j);
@@ -125,10 +142,15 @@ export function turnUp(S) {
   return turned;
 }
 
-// Points: a card to a foundation 10, from the deck to a column 5, a hidden card
-// turned up 5, and 15 off for taking one back from a foundation. Each card is
-// paid once for each, so moving one back and forth earns nothing.
+/**
+ * Score a move of `card` from src to dst, which turned up `turned` hidden cards.
+ *
+ * Points: a card to a foundation 10, from the deck to a column 5, a hidden card
+ * turned up 5, and 15 off for taking one back from a foundation. Each card is
+ * paid once for each, so moving one back and forth earns nothing.
+ */
 export function scoreMove(S, src, dst, card, turned) {
+  // the points, the first time only
   const once = (key, points) => (S.paid[key] ? 0 : ((S.paid[key] = 1), points));
   let points = turned * 5;
   if (dst.pile === 'found') points += once(`f${card}`, 10);
@@ -137,6 +159,7 @@ export function scoreMove(S, src, dst, card, turned) {
   S.score = Math.max(0, S.score + points);
 }
 
+/** Is every card on its foundation? */
 export const isWon = (S) => S.found.every((f) => f.length === 13);
 
 /**

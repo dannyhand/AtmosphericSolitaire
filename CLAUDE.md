@@ -1,9 +1,9 @@
 # Working on Atmospheric Solitaire
 
 Notes for Claude (and anyone new). Every file opens with a comment saying what it
-does. **`TOOLS.md` is the manual for `tools/` and `tests/`**: read it before
-running either, and keep it up to date in the same PR when one changes or a new
-one is added.
+does, and every function has one too. **`TOOLS.md` is the manual for `tools/` and
+`tests/`**: read it before running either, and keep it up to date in the same PR when
+one changes or a new one is added.
 
 ## The project
 
@@ -14,6 +14,8 @@ one is added.
   themes come from [Lettersphere](https://github.com/dannyhand/Lettersphere).
   Lettersphere is still changing, often in another Claude session at the same
   time: read it from here, but don't change it.
+- **More games will be built from this one** once it's finished, so keep it easy to
+  take apart: see [Making another game from it](#making-another-game-from-it).
 - **It will live at dannyhand.us/solitaire** once it's further along. It isn't
   there yet. So:
   - **Every address in the code is relative** (`js/app.js`, or
@@ -34,9 +36,10 @@ one is added.
 | File | What |
 |---|---|
 | `index.html`, `css/game.css` | The page and its styles |
-| `js/app.js` | Starts the game; the theme; going between the menu and the table; buttons, pop-ups, options |
+| `js/app.js` | Starts the game; the theme on the screen; going between the menu and the table; buttons, pop-ups, options |
 | `js/menu.js` | The menu's card and what its buttons say; the statistics table |
 | `js/theme-selector.js` | The theme selector |
+| `js/theme-shuffle.js` | Theme Shuffle: which theme the next deal gets |
 | `js/game.js` | The game being played: moves, undo, hints, finishing, winning, statistics |
 | `js/rules.js` | The rules and the scoring, with nothing about the screen |
 | `js/board.js` | Where the cards lie, how they move, taps and drags |
@@ -45,7 +48,7 @@ one is added.
 | `js/deck-maker.js` | Works out each theme's card colours from the theme's own |
 | `js/card-art.js` | Draws the cards, the ghost cards and the backs' patterns |
 | `js/decks.js` | What's special about a theme's deck |
-| `js/storage.js`, `js/sound.js` | Settings and saves; sound and vibration |
+| `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
 | `themes/` | Lettersphere's scenes. Made by a tool: see below |
 | `img/themes/` | The theme selector's pictures. Made by a tool too |
 
@@ -63,9 +66,17 @@ one is added.
 - **Lengths on the board are in points**: a card is 44 x 64, and `--u` is the px in
   one. `sizeBoard()` in `js/board.js` works them out, clear of the bar and of a
   phone's notch.
+- **Theme Shuffle** (the switch on the menu) is on until it's turned off, as in
+  Lettersphere. Every deal gets another theme, and none comes back before all have been
+  seen; High contrast, Monochrome, Color-safe and Night Red are never in it. A new
+  player starts in Seaside, on or off (`DEFAULT_THEME` in `js/storage.js`; its colours
+  are in `index.html` and `css/game.css` too, for the first moment). So **the theme on
+  the screen isn't always the one in Settings**: ask `Shuffle.shown()`.
 
 ## Rules to keep
 
+- **Every function has a comment** in plain English that says what it's for, tests and
+  tools too. `python3 tools/uncommented.py` must end with "0 without a comment".
 - **Never edit `themes/` by hand**: the next sync replaces it. A change to a scene
   goes in Lettersphere, then gets synced. If the themes start needing another of
   Lettersphere's own files, give it a small one in `tools/theme-stand-ins/`.
@@ -84,6 +95,27 @@ one is added.
 - Text for players is short and plain. Comments say why, and stay true.
 - Format with Prettier (the settings are Lettersphere's):
   `npx prettier@3 --write js css tests tools index.html`.
+
+## Speed
+
+**Whenever something might make the game slower, test it in a browser slowed down 4
+times** (about a mid-range phone of 2020), as Lettersphere does:
+`python3 tools/speed.py --against main`. The screen should stay near 60 frames per
+second, and nothing should hold the page up for long. What has mattered so far:
+
+- **Let the browser move things by itself**: `el.animate()` with only `transform` and
+  `opacity`. Changing styles at every frame is for what follows a finger.
+- **Start as few animations as possible while others are running.** Starting one can hold up
+  everything on the screen for up to 50 ms. So a card's flip is one animation, not two
+  (`flip()` in `js/board.js`), and the win show makes nearly all of its own at the start,
+  each to begin when it's its turn.
+- **Nothing inside a card may `inherit`** something that isn't inherited by itself, such
+  as `border-radius`: the browser then works out the inside again at every step of the
+  card's way, which took 10 times as long.
+- **SVG pictures in CSS are slow to make**, as each is a page of its own. The cards share
+  one; the theme selector's 71 are drawn in the page instead.
+- What's needed soon is made while nothing is going on (`js/idle.js`): the next deal's
+  scene, and the selector's decks.
 
 ## Screen sizes
 
@@ -115,6 +147,18 @@ drawings for the back, suits and court cards). Set `handmade: true` when it's
 finished. `node tools/sync-themes.mjs --list` names the themes still to do. Look
 at it in the menu, on the board, in the theme selector and in the win show.
 
+## Making another game from it
+
+- **For any card game**, nearly as they are: the page and its styles, `app.js`, `menu.js`,
+  `theme-selector.js`, `theme-shuffle.js`, `deck-maker.js`, `card-art.js`, `decks.js`,
+  `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`, `themes/`, and
+  everything in `tools/`.
+- **Klondike's own**: `rules.js`, `solver*.js` and `deals.js`; the hints and the finishing
+  by itself in `game.js`; and where the piles are in `board.js` (`makeBoard`, `layout`,
+  `render` and `dealOut`).
+- Give the new game its own `PREFIX` in `js/storage.js`: games on dannyhand.us share one
+  localStorage.
+
 ## How changes go in
 
 - Work on a branch from `main` and open a pull request. Danny merges it.
@@ -122,8 +166,9 @@ at it in the menu, on the board, in the theme selector and in the win show.
   `Co-Authored-By: Claude <noreply@anthropic.com>`.
 - PR descriptions: what changed, why, and how it was tested. If it's built on
   another PR that isn't merged yet, say so at the top.
-- Before opening one, run both tests, and `tests/play.py` in Safari's and Firefox's
-  engines too when the page or its styles changed.
+- Before opening one, run both tests, `tools/uncommented.py`, `tools/speed.py` when it
+  might be slower, and `tests/play.py` in Safari's and Firefox's engines too when the
+  page or its styles changed.
 
 ## Still to come
 

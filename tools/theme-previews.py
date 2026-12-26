@@ -23,8 +23,10 @@ SLOW = {'castle', 'treasure'}  # painted bit by bit, which takes a few seconds
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    """Serves the game's files, without printing each request."""
+
     def log_message(self, *a):
-        pass
+        """Say nothing."""
 
 
 themes = json.loads((ROOT / 'themes' / 'source.json').read_text())['themes']

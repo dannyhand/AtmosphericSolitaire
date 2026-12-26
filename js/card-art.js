@@ -3,8 +3,9 @@
 // backs are made into a picture for each theme (js/deck-maker.js).
 import { RANKS, SUITS, suitOf, rankOf, isRed } from './rules.js';
 
-// each suit about 28 across, around 0,0
+/** A round lobe of a suit's drawing, as part of a path. */
 const lobe = (x, y, r = 6.5) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+// each suit about 28 across, around 0,0
 const PIPS = [
   'M0-15.5C3-9.5 7-4.5 11.8 0C7 4.5 3 9.5 0 15.5C-3 9.5-7 4.5-11.8 0C-7-4.5-3-9.5 0-15.5Z',
   'M0 14.5C-4 10-14 3.5-14-5C-14-10.4-10.3-13.5-6.8-13.5C-3.6-13.5-1.2-11.4 0-8.6C1.2-11.4 3.6-13.5 6.8-13.5C10.3-13.5 14-10.4 14-5C14 3.5 4 10 0 14.5Z',
@@ -23,10 +24,13 @@ const COURTS = {
 
 // `art` below is a theme's own drawings, if it has any (js/decks.js): pip(suit),
 // court(rank) and back(colours), each used in place of the shared one.
+/** A suit's symbol, this big, around x, y. */
 const pip = (art, suit, x, y, size) =>
   `<g transform="translate(${x} ${y}) scale(${size / 30})">${art.pip?.(suit) ?? `<path class="pip" d="${PIPS[suit]}"/>`}</g>`;
 
+/** A drawing the size of a card. cls: its class, for css/game.css. */
 const svg = (cls, inner) => `<svg class="${cls}" viewBox="0 0 88 128" aria-hidden="true">${inner}</svg>`;
+/** The rank in the corner (the 10 squeezed to fit). */
 const rankText = (r) =>
   `<text x="${r === 10 ? 4 : 6.5}" y="28.5" class="rank"${r === 10 ? ' textLength="27" lengthAdjust="spacingAndGlyphs"' : ''}>${RANKS[r - 1]}</text>`;
 
@@ -43,6 +47,7 @@ export function faceSvg(c, art = {}) {
       `<g transform="translate(44 66)">${art.court?.(r) ?? COURTS[r]}</g>${pip(art, suit, 44, 102, 23)}`;
   return svg(isRed(c) ? 'face-art red' : 'face-art', rankText(r) + pip(art, suit, 71, 18.5, 18) + middle);
 }
+/** A card's name for screen readers, as in "7 of Hearts". */
 export const cardName = (c) => `${RANKS[rankOf(c) - 1]} of ${SUITS[suitOf(c)]}`;
 
 /** A foundation before its ace arrives: that ace's ghost. */
@@ -58,8 +63,9 @@ export const recycleSvg = () =>
     '<rect class="fine" x="5" y="5" width="78" height="118" rx="5"/><path class="arrow" d="M64 64a20 20 0 1 1-6-14.2"/><path d="M62 38v16H46Z"/>'
   );
 
-// The backs' patterns: [tile width, tile height, drawing]. l is the line
-// colour. They look the same upside down, as cards are dealt both ways up.
+// The backs' patterns: [width, height, drawing], for a piece that's repeated all
+// over the back. The drawing is a function of l, the line colour. They look the
+// same upside down, as cards are dealt both ways up.
 export const PATTERNS = {
   lattice: [
     16,
@@ -70,7 +76,8 @@ export const PATTERNS = {
   waves: [
     22,
     11,
-    (l) => `<path d="M-1 5.5Q5 -1 11 5.5T23 5.5" fill="none" stroke="${l}" stroke-width="1.9"/>`,
+    (l) =>
+      `<path d="M-11 5.5Q-5.5 12 0 5.5T11 5.5T22 5.5T33 5.5" fill="none" stroke="${l}" stroke-width="1.9"/>`,
   ],
   scales: [
     16,
@@ -115,6 +122,7 @@ export const PATTERNS = {
   rain: [14, 22, (l) => `<path d="M4 2V12M11 13V21" stroke="${l}" stroke-width="2" stroke-linecap="round"/>`],
 };
 
+/** A card back with one of those patterns (its name), in a deck's colours (js/deck-maker.js). */
 export function backSvg(c, name) {
   const [w, h, draw] = PATTERNS[name];
   const x = 44 - w / 2;

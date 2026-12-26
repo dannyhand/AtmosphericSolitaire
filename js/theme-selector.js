@@ -3,16 +3,18 @@
 // it at once behind the selector, on the scene and the menu's card.
 import { Settings } from './storage.js';
 import { THEMES, MODES } from '../themes/js/themes.js';
-import { artOf, deckColours, deckBack } from './deck-maker.js';
+import { artOf, deckColours, backDrawing } from './deck-maker.js';
 import { faceSvg } from './card-art.js';
+import { whenIdle } from './idle.js';
 
+/** The element with this id. */
 const $ = (id) => document.getElementById(id);
 const KINDS = { light: 'Light', semi: 'Semi-dark', dark: 'Dark', special: 'Special' };
 const ACE = 26; // of spades
 const tiles = new Map();
 let current = null; // the id of the theme on the screen
-let decksFor = null; // the Light cards setting the tiles' decks were made for
 
+/** A theme's tile, without its deck yet (see drawDecks). */
 function makeTile(theme, pick) {
   const tile = document.createElement('button');
   tile.className = 'tile';
@@ -29,6 +31,7 @@ function makeTile(theme, pick) {
   return tile;
 }
 
+/** Fill the selector: the kinds of themes and their tiles. pick(id) is called when one is chosen. */
 export function makeSelector(pick) {
   // a kind we have no name for yet (a new one in Lettersphere) still gets its place
   for (const { id } of MODES) {
@@ -51,6 +54,39 @@ export function makeSelector(pick) {
   $('dlg-themes').addEventListener('scroll', markKind, { passive: true });
 }
 
+// ---------------- the tiles' decks ----------------
+let drawnFor = null; // the Light cards setting they're drawn for
+let drawn = 0; // how many tiles have theirs
+/** Draw the decks on the tiles, until they all have one or enough() says to stop. */
+function drawDecks(enough = () => false) {
+  const light = Settings.get('lightCards');
+  if (drawnFor !== light) {
+    drawnFor = light;
+    drawn = 0;
+  }
+  while (drawn < THEMES.length && !enough()) {
+    const theme = THEMES[drawn++];
+    const [back, ace] = tiles.get(theme.id).querySelectorAll('i');
+    const c = deckColours(theme, light);
+    back.innerHTML = backDrawing(theme, c);
+    ace.style.cssText = `background:${c.face};--card-ink:${c.ink}`;
+    ace.innerHTML = faceSvg(ACE, artOf(theme.id));
+  }
+}
+
+let drawing = false;
+/** Draw them bit by bit while the page is quiet, so the selector opens at once. */
+function drawAhead() {
+  if (drawing) return;
+  drawing = true;
+  whenIdle((left) => {
+    drawing = false;
+    drawDecks(() => left.timeRemaining() < 3);
+    if (drawn < THEMES.length) drawAhead();
+  });
+}
+
+// ---------------- using it ----------------
 /** Light up the kind that's being looked at. */
 function markKind() {
   const box = $('dlg-themes');
@@ -64,25 +100,19 @@ function markKind() {
   for (const s of sections) s.jump.setAttribute('aria-current', s === now);
 }
 
+/** Scroll to the current theme's tile. block: where in the selector it should come ('center', or 'nearest' for no further than needed). */
 const show = (block) => tiles.get(current).scrollIntoView({ block });
 
+/** This theme (its id) is on the screen now: ring its tile. */
 export function markTheme(id) {
   current = id;
   tiles.forEach((tile, t) => tile.setAttribute('aria-pressed', t === id));
+  if (drawnFor !== Settings.get('lightCards')) drawAhead();
 }
 
+/** Open it at the current theme. */
 export function openSelector() {
-  const light = Settings.get('lightCards');
-  if (decksFor !== light) {
-    decksFor = light;
-    for (const theme of THEMES) {
-      const [back, ace] = tiles.get(theme.id).querySelectorAll('i');
-      const c = deckColours(theme, light);
-      back.style.backgroundImage = deckBack(theme, c);
-      ace.style.cssText = `background:${c.face};--card-ink:${c.ink}`;
-      ace.innerHTML = faceSvg(ACE, artOf(theme.id));
-    }
-  }
+  drawDecks();
   $('dlg-themes').showModal();
   show('center');
   tiles.get(current).focus({ preventScroll: true, focusVisible: false });

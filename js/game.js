@@ -1,6 +1,6 @@
-// The game being played: moves, undo, hints, finishing and winning. The rules
-// are in rules.js and what's on the screen in board.js; this joins them up and
-// tells the page (js/app.js) what to show through `page`.
+// The game being played: dealing, moves, undo, hints, finishing, winning and the
+// statistics. The rules are in rules.js and what's on the screen in board.js;
+// this joins them up and tells the page (js/app.js) what to show through `page`.
 import { Store, Settings } from './storage.js';
 import * as R from './rules.js';
 import { ask, dailyDeal, prepareDeal, takeDeal, today } from './deals.js';
@@ -10,7 +10,7 @@ import { sound, buzz } from './sound.js';
 import { Motion } from '../themes/js/motion.js';
 
 const { top } = R;
-export let S = null;
+export let S = null; // the game (see newState in rules.js), or null when there's none
 let undos = [];
 let plan = null; // the moves that would finish the game by themselves
 let finishing = 0; // the timer of the next of those moves, while they're being made
@@ -18,10 +18,10 @@ let shuffling = 0; // counts the deals asked for; the one being waited for, or 0
 let deals = 0;
 let coming = null; // the kind of game to deal when the player gets to the table
 let thinking = false;
-// page.update(): the numbers and buttons; page.say(text); page.won(S);
-// page.cheer(): the scene's win animation; page.playing(): is the table showing?
-let page = null;
+let page = null; // the page around the board: see `page` in js/app.js
 
+// ---------------- statistics ----------------
+/** The statistics before the first game. (streak: wins in a row) */
 const blank = () => ({
   played: 0,
   won: 0,
@@ -38,7 +38,9 @@ const statsFrom = (saved) => ({
   daily: { ...saved?.daily }, // date and draw -> the best score of that Daily Deal
 });
 export const stats = statsFrom(Store.get('stats', null));
+/** Keep the statistics. */
 const saveStats = () => Store.set('stats', stats);
+/** Start the statistics again from zero. */
 export function resetStats() {
   Object.assign(stats, statsFrom(null));
   saveStats();
@@ -46,17 +48,25 @@ export function resetStats() {
   if (inProgress()) S.uncounted = true;
   save();
 }
-const save = () => S && Store.set('game', S);
 
+// ---------------- how things are ----------------
+/** Keep the game, to go on with it another time. */
+const save = () => S && Store.set('game', S);
+/** Is there a move to take back? */
 export const canUndo = () => undos.length > 0 && !S.won && !finishing;
+/** Would the rest go by itself? */
 export const canFinish = () => !!plan && !finishing && !S.won;
+/** Is the game finishing by itself just now? */
 export const isFinishing = () => !!finishing;
+/** Is there a game that was started and isn't won? (Dealing another one would lose it.) */
 export const inProgress = () => !!S && S.started && !S.won;
 /** Is there a game on the table, started or not? */
 export const waiting = () => !!S && !S.won;
+/** May the cards not be touched just now? */
 const busy = () => !S || S.won || finishing || shuffling || coming || dealing();
 
 // ---------------- dealing ----------------
+/** Deal a deck, as a new game. daily: the date, for a Daily Deal. */
 function begin(deck, draw, daily) {
   stopShow();
   S = R.newState(deck, draw, daily);
@@ -67,7 +77,10 @@ function begin(deck, draw, daily) {
   page.update();
 }
 
-/** kind: 'new', 'again' (the same deal from the start) or 'daily'. */
+/**
+ * Deal a new game, once there's a deck for it. kind: 'new', 'again' (the same deal from
+ * the start) or 'daily'.
+ */
 export async function newGame(kind = 'new') {
   if (finishing) return;
   const mine = (shuffling = ++deals);
@@ -112,11 +125,15 @@ export function dealsChanged() {
 }
 
 // ---------------- moves ----------------
-/** Make a move (`change`), and everything that follows from one. */
+/**
+ * Make a move, and everything that follows from one: score it, turn up what's uncovered,
+ * keep it for undo, show it, and see whether the game is won. change() makes the move
+ * itself, and says { sound, src, dst, card }: what it sounds like, and what went where.
+ */
 function play(change) {
   const before = JSON.stringify(S);
   const lengths = S.found.map((f) => f.length);
-  const how = change(); // { sound, src, dst, card }
+  const how = change();
   const turned = R.turnUp(S);
   if (how.dst) R.scoreMove(S, how.src, how.dst, how.card, turned.length);
   S.moves++;
@@ -137,15 +154,18 @@ function play(change) {
   else lookAhead();
   page.update();
 }
+/** Say which suits have just been completed. lengths: how many cards the foundations had before. */
 function tellSuits(lengths) {
   S.found.forEach((f, i) => f.length === 13 && lengths[i] < 13 && page.say(`${R.SUITS[i]} complete`));
 }
+/** Move the cards at src to dst (see rules.js), which must be allowed. */
 export const move = (src, dst) =>
   play(() => {
     const card = R.cardsAt(S, src)[0];
     R.moveCards(S, src, dst);
     return { sound: 'place', src, dst, card };
   });
+/** Draw from the deck, or turn the drawn cards over again when it's empty. */
 export function drawFromDeck() {
   if (busy() || (!S.stock.length && !S.waste.length)) return;
   play(() => {
@@ -154,6 +174,7 @@ export function drawFromDeck() {
     return { sound: again ? 'slide' : 'draw' };
   });
 }
+/** Take back the last move. The clock goes on. */
 export function undo() {
   if (busy() || !undos.length) return;
   const { time, uncounted } = S;
@@ -178,15 +199,18 @@ function pick(c) {
 }
 
 // ---------------- finishing by itself ----------------
+/** See whether the rest would go by itself, and with that option on, let it. */
 function lookAhead(mayStart = true) {
   plan = S.won ? null : R.finishPlan(S);
   if (plan && mayStart && Settings.get('autoFinish')) finish();
 }
+/** Finish the game by itself, one card after another. */
 export function finish() {
   if (busy() || !plan) return;
   undos.push(JSON.stringify(S));
   const steps = plan;
   plan = null;
+  // the next step, or the win after the last
   const next = () => {
     const step = steps.shift();
     if (!step) {
@@ -213,6 +237,7 @@ export function finish() {
 }
 
 // ---------------- winning ----------------
+/** The game is won: count it, then the scene's own win animation, the win show and the pop-up. */
 function win() {
   S.won = true;
   const st = stats[S.draw];
@@ -249,6 +274,7 @@ export async function hint() {
   if (busy() || thinking) return;
   thinking = true;
   const slow = setTimeout(() => page.say('Thinking…'), 600);
+  // where every card is, to see whether anything moved meanwhile
   const cards = () => JSON.stringify([S.tab, S.waste, S.stock, S.found]);
   const asked = cards();
   const path = await ask('hint', {
@@ -276,7 +302,7 @@ export async function hint() {
     250
   );
 }
-/** One of the solver's moves (its log in solver.js) as something to show. */
+/** One of the solver's moves (undoLog in solver.js) as something to show: { cards, dst }, or { stock: true }. */
 function fromSolver(m) {
   if (m[0] === 'tf') return { cards: [m[2]], dst: { pile: 'found', i: R.suitOf(m[2]) } };
   if (m[0] === 'tt') return { cards: S.tab[m[1]].slice(-m[3]), dst: { pile: 'tab', i: m[2] } };
@@ -285,6 +311,7 @@ function fromSolver(m) {
   if (top(S.waste) !== c) return { stock: true };
   return { cards: [c], dst: m[0] === 'wf' ? { pile: 'found', i: R.suitOf(c) } : { pile: 'tab', i: m[3] } };
 }
+/** A move that makes sense, without looking further: to a foundation, else a column, else the deck. */
 function sensible() {
   const from = [];
   if (S.waste.length) from.push({ pile: 'waste', i: 0 });
@@ -294,6 +321,7 @@ function sensible() {
     from.push({ pile: 'tab', i, j });
     if (t.length - 1 > j) from.push({ pile: 'tab', i, j: t.length - 1 });
   });
+  // the first card that can go to one of these piles
   const goes = (pile) => {
     for (const src of from) {
       const dst = R.autoTarget(S, src);
@@ -307,18 +335,21 @@ function sensible() {
 }
 
 // ---------------- starting up ----------------
+/** Start: listen to the board, run the clock, and bring back the game from last time. Called once. */
 export function start(thePage) {
   page = thePage;
   listen({
     busy,
     pick,
     stock: drawFromDeck,
+    // a tapped card goes where it can by itself, and glows when it can't go anywhere
     tap(src) {
       const dst = R.autoTarget(S, src);
       if (dst) return move(src, dst);
       buzz('invalid');
       flash(...R.cardsAt(S, src).map((c) => cardEls[c]));
     },
+    // a dragged one goes to the first place that's allowed, or back
     drop(src, places) {
       const dst = places.find((d) => R.legal(S, src, d));
       if (dst) move(src, dst);

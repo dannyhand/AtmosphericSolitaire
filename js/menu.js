@@ -6,6 +6,7 @@ import { stats, inProgress, waiting, today, S } from './game.js';
 import { sound } from './sound.js';
 import { Motion } from '../themes/js/motion.js';
 
+/** The element with this id. */
 const $ = (id) => document.getElementById(id);
 const card = $('menu-card');
 const sway = card.querySelector('.sway');
@@ -24,6 +25,7 @@ export function drawMenuCard(drawings = art) {
   art = drawings;
   face.innerHTML = faceSvg(shown, art);
 }
+/** Show its other side at once; a new card each time its face comes up. */
 function changeSides() {
   up = !up;
   if (up) {
@@ -43,6 +45,7 @@ async function turnCard() {
   swaying.forEach((a) => a.pause());
   const { m31, m33 } = new DOMMatrix(getComputedStyle(sway).transform);
   const swayed = (Math.atan2(m31, m33) * 180) / Math.PI;
+  // turn it from one angle to another
   const turn = (from, to, easing) =>
     turner.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${to}deg)` }], {
       duration: 320,
@@ -68,11 +71,13 @@ card.addEventListener('click', () => {
   runMenu(true); // (its next turn waits its full time)
 });
 
+/** Seconds as minutes and seconds, as in 1:05. */
 export const minutes = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
 /** Is today's Daily Deal on the table? */
 export const onDaily = () => waiting() && S.daily === today();
 
+/** Write on the buttons what they'll do now: Play or Continue, which game, and today's date. */
 export function updateMenu() {
   const draw = Settings.get('draw');
   const [play, more] = $('btn-play').children;
@@ -86,6 +91,7 @@ export function updateMenu() {
 
 /** The statistics table: a column each for Draw 1 and Draw 3. */
 export function drawStats() {
+  // a best result, or a dash when there's none yet
   const best = (v, show = String) => (v == null ? '–' : show(v));
   const ROWS = [
     ['Games played', (s) => s.played],

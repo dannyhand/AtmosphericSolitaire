@@ -9,6 +9,7 @@ function makeSolver() {
   let worker = null;
   let count = 0;
   const waiting = new Map(); // id -> { job, args, done }
+  // do a job on the page itself
   const runHere = ({ job, args, done }) =>
     setTimeout(() => {
       let result = null;
@@ -19,6 +20,7 @@ function makeSolver() {
       }
       done(result);
     }, 0);
+  // start the worker, for the first job
   const start = () => {
     try {
       worker = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' });
@@ -46,13 +48,16 @@ function makeSolver() {
 // hints have one to themselves, so they never wait for a deal being worked out
 const dealer = makeSolver();
 const helper = makeSolver();
+/** Ask the solver to do a job (js/solver-jobs.js). A promise of its answer. */
 export const ask = (job, ...args) => (job === 'hint' ? helper : dealer)(job, args);
 
 const ready = {}; // the next deal of each kind, on its way
+/** Have the next deal of this kind ('any', 'winnable' or 'easy') worked out ahead. */
 export function prepareDeal(kind, draw) {
   if (kind !== 'any') ready[kind + draw] ??= ask(kind, draw);
 }
 
+/** A new deck of this kind, and start on the one after it. */
 export async function takeDeal(kind, draw) {
   if (kind === 'any') return newDeck();
   prepareDeal(kind, draw);
@@ -62,8 +67,10 @@ export async function takeDeal(kind, draw) {
   return deck || newDeck();
 }
 
+/** Today's date, as in 2027-01-31. */
 export function today() {
   const d = new Date();
+  // with a zero in front if it needs one
   const two = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
@@ -76,7 +83,9 @@ export function dailyDeal(draw) {
   if (!dailies.has(key)) dailies.set(key, findDaily(date, draw));
   return dailies.get(key);
 }
+/** Find it: from the last time it was worked out, or by asking the solver. */
 async function findDaily(date, draw) {
+  // what's kept of this date: { date, 1: its Draw 1 deck, 3: its Draw 3 deck }
   const saved = () => {
     const d = Store.get('daily', null);
     return d?.date === date ? d : { date };
