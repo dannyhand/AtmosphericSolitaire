@@ -80,13 +80,13 @@ export default {
             `<g transform="translate(44 60)"><path d="${outline}" fill="url(#shell)"/><path d="${lines}" stroke="#ec9c76" stroke-width="1.3" stroke-linecap="round"/><path d="M-9 3C-9-3-5-5 0-5S9-3 9 3Z" fill="#ffd9b8"/></g>`
         ) +
           `<circle cx="44" cy="64" r="9.3" fill="#ffd9b8"/><circle cx="44" cy="64" r="7.7" fill="${c.back}"/><circle cx="44" cy="64" r="6" fill="url(#pearl)"/>` +
-          '<rect x="8.5" y="8.5" width="71" height="111" rx="4.5" fill="none" stroke="#f5dfb4" stroke-width="2.2"/><rect x="8.5" y="8.5" width="71" height="111" rx="4.5" fill="none" stroke="#b98f54" stroke-width="2.2" stroke-dasharray=".8 2.2"/>',
+          '<rect x="8.5" y="8.5" width="71" height="111" rx="4.5" fill="none" stroke="#f5dfb4" stroke-width="2.2"/><rect x="8.5" y="8.5" width="71" height="111" rx="4.5" fill="none" stroke="#b98f54" stroke-width="2.2" pathLength="360" stroke-dasharray=".8 2.2"/>',
         {
           field: 'url(#sea)',
           defs:
             `<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#1b9bb2"/><stop offset=".5" stop-color="#0c6f88"/><stop offset="1" stop-color="#1b9bb2"/></linearGradient>` +
             '<radialGradient id="shell" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="38"><stop offset=".15" stop-color="#f8bd98"/><stop offset=".6" stop-color="#ffe3c8"/><stop offset="1" stop-color="#fff6e8"/></radialGradient>' +
-            '<radialGradient id="pearl" cx=".38" cy=".34"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f6ead9"/><stop offset="1" stop-color="#d8c3ad"/></radialGradient>',
+            '<radialGradient id="pearl"><stop stop-color="#fff"/><stop offset=".45" stop-color="#fbf1e4"/><stop offset=".8" stop-color="#ecdac5"/><stop offset="1" stop-color="#cdb49b"/></radialGradient>',
         }
       );
     },

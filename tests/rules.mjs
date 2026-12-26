@@ -5,8 +5,9 @@ import fs from 'node:fs';
 import * as R from '../js/rules.js';
 import { solveJob } from '../js/solver-jobs.js';
 import { THEMES } from '../themes/js/themes.js';
-import { deckColours, contrast } from '../js/deck-maker.js';
-import { DECKS } from '../js/decks.js';
+import { artOf, backDrawing, deckColours, contrast } from '../js/deck-maker.js';
+import { DECKS, HANDMADE, loadDeck } from '../js/decks.js';
+import { faceSvg, ghostSvg, recycleSvg } from '../js/card-art.js';
 
 /** What must be true of every game at every moment. */
 export function checkGame(S) {
@@ -74,6 +75,18 @@ for (const draw of [1, 3]) {
 }
 console.log('solver: winnable, daily and easy deals');
 
+for (const id of HANDMADE) {
+  const theme = THEMES.find((t) => t.id === id);
+  assert(theme, `js/decks.js has a handmade deck for ${id}, but there is no such theme`);
+  await loadDeck(id);
+  const art = artOf(id);
+  for (const part of ['back', 'ace', 'court', 'letters']) assert(art[part], `${id}'s deck has no ${part}`);
+  const drawings = [backDrawing(theme, deckColours(theme)), recycleSvg(art)];
+  for (let c = 0; c < 52; c++) drawings.push(faceSvg(c, art));
+  for (let f = 0; f < 4; f++) drawings.push(ghostSvg(f, art));
+  assert(!/NaN|undefined|null|\[object/.test(drawings.join()), `a drawing in ${id}'s deck went wrong`);
+}
+
 const HEX = /^#[0-9a-f]{6}$/i;
 for (const theme of THEMES)
   for (const light of [false, true]) {
@@ -86,7 +99,9 @@ for (const theme of THEMES)
     );
     if (!DECKS[theme.id]?.hollow) assert.notEqual(c.red, c.ink);
   }
-console.log(`decks: ${THEMES.length} themes can be read, with dark and light cards`);
+console.log(
+  `decks: ${THEMES.length} themes can be read, with dark and light cards; ${HANDMADE.size} are handmade`
+);
 
 // Our page and Lettersphere's scenes share one page, so no name may mean something in both
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');

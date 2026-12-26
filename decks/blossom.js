@@ -1,4 +1,4 @@
-// Blossom: cherry branches in flower from two corners, around one big blossom.
+// Blossom: cherry branches in flower from two corners, around two in a ring.
 // The court is a sparrow, a butterfly and a crane.
 import letters from './letters/soft.js';
 import { SOFT, back, hat, shape, twoWay } from './kit.js';
@@ -84,7 +84,7 @@ export default {
             petal(13, 13, 70) +
             petal(76, 55, 200)
         ) +
-          `<circle cx="44" cy="64" r="19" fill="#8d2a4f"/><circle cx="44" cy="64" r="19" fill="none" stroke="${c.line}" stroke-width="1.2"/><circle cx="44" cy="64" r="16.5" fill="none" stroke="${c.line}" stroke-opacity=".5" stroke-width=".7"/>${bloom(44, 64, 14.5)}` +
+          `<circle cx="44" cy="64" r="19" fill="#8d2a4f"/><circle cx="44" cy="64" r="19" fill="none" stroke="${c.line}" stroke-width="1.2"/><circle cx="44" cy="64" r="16.5" fill="none" stroke="${c.line}" stroke-opacity=".5" stroke-width=".7"/>${bloom(37.2, 58.2, 9.8, -46)}${bloom(50.8, 69.8, 9.8, 134)}<g fill="${c.line}"><circle cx="54" cy="55.5" r="1.4"/><circle cx="34" cy="72.5" r="1.4"/></g>` +
           `<rect x="8" y="8" width="72" height="112" rx="3" fill="none" stroke="${c.line}" stroke-opacity=".7" stroke-width=".9"/>`,
         {
           field: 'url(#dusk)',

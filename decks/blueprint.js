@@ -87,7 +87,7 @@ export default {
               `<path stroke-width=".9" d="${star(5, 5.5, 2.3)}" transform="translate(18 24)"/><circle cx="18" cy="24" r="5.5" stroke-width=".5" stroke-dasharray="1.2 1.2"/>` +
               '<path stroke-width=".7" d="M11.5 11.5H25V16.5H11.5ZM17 11.5V16.5"/></g>'
           ) +
-          `<g ${LINE}><path stroke-width="1.5" fill="#1c50a8" d="${gear(10, 9.3, 3.2)}" transform="translate(44 64) rotate(6)"/><circle cx="44" cy="64" r="4" stroke-width="1.2"/><circle cx="44" cy="64" r="7.3" stroke-width=".6" stroke-dasharray="1.5 1.3"/><path stroke-width=".6" stroke-dasharray="3 1 .8 1" d="M12 64H76M44 50V78"/><rect x="8.5" y="8.5" width="71" height="111" stroke-width="1.2"/></g>`
+          `<g ${LINE}><path stroke-width="1.5" fill="#1c50a8" d="${gear(10, 9.3, 3.2)}" transform="translate(44 64) rotate(6)"/><circle cx="44" cy="64" r="4" stroke-width="1.2"/><circle cx="44" cy="64" r="7.3" stroke-width=".6" pathLength="32" stroke-dasharray="1.1 .9"/><path stroke-width=".6" stroke-dasharray="3 1 .8 1" d="M44 64H12M44 64H76M44 64V50M44 64V78"/><rect x="8.5" y="8.5" width="71" height="111" stroke-width="1.2"/></g>`
       );
     },
   },
