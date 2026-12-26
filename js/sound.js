@@ -18,10 +18,11 @@ let ctx = null;
 let sample = null;
 const last = {};
 
-// browsers only allow sound after a touch
+// Browsers only allow sound after a touch, and don't agree on which part of one
+// counts (Safari wants its end), so all of them try.
 function wake() {
   if (ctx) {
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return;
   }
   if (!Settings.get('sound') || !window.AudioContext) return;
@@ -32,7 +33,8 @@ function wake() {
     .then((b) => (sample = b))
     .catch(() => {});
 }
-for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake, { capture: true, passive: true });
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
+  addEventListener(e, wake, { capture: true, passive: true });
 
 /** throttle: seconds before the same sound may play again. */
 export function sound(name, { gain = 1, vary = 0.08, throttle = 0 } = {}) {

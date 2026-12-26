@@ -20,10 +20,10 @@ const COURTS = {
   12: '<path d="M-21-6L-11 3L0-13L11 3L21-6L17 10H-17Z"/><circle cx="-21" cy="-10" r="3.6"/><circle cx="0" cy="-18" r="4.4"/><circle cx="21" cy="-10" r="3.6"/><rect x="-17" y="12" width="34" height="4.5" rx="2.2"/>',
   13: '<path d="M-22-10L-11-2L0-15L11-2L22-10V9H-22Z"/><path d="M-1.8-26H1.8V-22.6H5V-19H1.8V-14H-1.8V-19H-5V-22.6H-1.8Z"/><rect x="-22" y="11.5" width="44" height="5.5" rx="2"/>',
 };
-let art = {}; // a theme's own drawings, if it has any (js/decks.js)
-export const useArt = (own) => (art = own);
 
-export const pip = (suit, x, y, size) =>
+// `art` below is a theme's own drawings, if it has any (js/decks.js): pip(suit),
+// court(rank) and back(colours), each used in place of the shared one.
+const pip = (art, suit, x, y, size) =>
   `<g transform="translate(${x} ${y}) scale(${size / 30})">${art.pip?.(suit) ?? `<path class="pip" d="${PIPS[suit]}"/>`}</g>`;
 
 const svg = (cls, inner) => `<svg class="${cls}" viewBox="0 0 88 128" aria-hidden="true">${inner}</svg>`;
@@ -31,25 +31,25 @@ const rankText = (r) =>
   `<text x="${r === 10 ? 4 : 6.5}" y="28.5" class="rank"${r === 10 ? ' textLength="27" lengthAdjust="spacingAndGlyphs"' : ''}>${RANKS[r - 1]}</text>`;
 
 /** A card's face. The rank and suit sit in the top strip, all that shows of a covered card. */
-export function faceSvg(c) {
+export function faceSvg(c, art = {}) {
   const suit = suitOf(c);
   const r = rankOf(c);
   let middle;
-  if (r === 1) middle = `<circle class="fine" cx="44" cy="79" r="32"/>${pip(suit, 44, 79, 40)}`;
-  else if (r < 11) middle = pip(suit, 44, 81, 48);
+  if (r === 1) middle = `<circle class="fine" cx="44" cy="79" r="32"/>${pip(art, suit, 44, 79, 40)}`;
+  else if (r < 11) middle = pip(art, suit, 44, 81, 48);
   else
     middle =
       `<rect class="panel" x="10" y="38" width="68" height="82" rx="7"/>` +
-      `<g transform="translate(44 66)">${art.court?.(r) ?? COURTS[r]}</g>${pip(suit, 44, 102, 23)}`;
-  return svg(isRed(c) ? 'face-art red' : 'face-art', rankText(r) + pip(suit, 71, 18.5, 18) + middle);
+      `<g transform="translate(44 66)">${art.court?.(r) ?? COURTS[r]}</g>${pip(art, suit, 44, 102, 23)}`;
+  return svg(isRed(c) ? 'face-art red' : 'face-art', rankText(r) + pip(art, suit, 71, 18.5, 18) + middle);
 }
 export const cardName = (c) => `${RANKS[rankOf(c) - 1]} of ${SUITS[suitOf(c)]}`;
 
 /** A foundation before its ace arrives: that ace's ghost. */
-export const ghostSvg = (suit) =>
+export const ghostSvg = (suit, art = {}) =>
   svg(
     suit < 2 ? 'ghost-art red' : 'ghost-art',
-    `<rect class="fine" x="5" y="5" width="78" height="118" rx="5"/><circle class="fine" cx="44" cy="64" r="29"/>${pip(suit, 44, 64, 36)}`
+    `<rect class="fine" x="5" y="5" width="78" height="118" rx="5"/><circle class="fine" cx="44" cy="64" r="29"/>${pip(art, suit, 44, 64, 36)}`
   );
 /** The deck's place once it's empty: turn the drawn cards over again. */
 export const recycleSvg = () =>

@@ -74,14 +74,21 @@ export function patternOf(id) {
   return DECKS[id]?.pattern ?? names[h % names.length];
 }
 
+/** A theme's card back, as a picture for CSS. */
+export function deckBack(theme, c) {
+  const svg = artOf(theme.id).back?.(c) ?? backSvg(c, patternOf(theme.id));
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+const SHARED = {};
+/** A theme's own drawings, if its deck has any (js/decks.js). */
+export const artOf = (id) => DECKS[id]?.art ?? SHARED;
+
 /** Dress the cards for a theme: colours and the back, as CSS variables. */
 export function applyDeck(theme, light) {
   const c = deckColours(theme, light);
-  const own = DECKS[theme.id] || {};
   const root = document.documentElement;
   for (const k of ['face', 'ink', 'red', 'edge']) root.style.setProperty(`--card-${k}`, c[k]);
-  const svg = own.art?.back ? own.art.back(c) : backSvg(c, patternOf(theme.id));
-  root.style.setProperty('--card-back', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
-  root.classList.toggle('hollow-suits', !!own.hollow);
-  return own.art || {};
+  root.style.setProperty('--card-back', deckBack(theme, c));
+  root.classList.toggle('hollow-suits', !!DECKS[theme.id]?.hollow);
 }

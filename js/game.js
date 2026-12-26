@@ -4,7 +4,7 @@
 import { Store, Settings } from './storage.js';
 import * as R from './rules.js';
 import { ask, dailyDeal, prepareDeal, takeDeal, today } from './deals.js';
-import { cardEls, slotEls, dealing, flash, glint, listen, render } from './board.js';
+import { cardEls, slotEls, clearBoard, dealing, flash, glint, isClear, listen, render } from './board.js';
 import { winShow, stopShow } from './win-show.js';
 import { sound, buzz } from './sound.js';
 import { Motion } from '../themes/js/motion.js';
@@ -13,11 +13,13 @@ const { top } = R;
 export let S = null;
 let undos = [];
 let plan = null; // the moves that would finish the game by themselves
-let finishing = false;
-let shuffling = false;
+let finishing = 0; // the timer of the next of those moves, while they're being made
+let shuffling = 0; // counts the deals asked for; the one being waited for, or 0
+let deals = 0;
+let coming = null; // the kind of game to deal when the player gets to the table
 let thinking = false;
 // page.update(): the numbers and buttons; page.say(text); page.won(S);
-// page.cheer(): the scene's win animation
+// page.cheer(): the scene's win animation; page.playing(): is the table showing?
 let page = null;
 
 const blank = () => ({
@@ -29,14 +31,30 @@ const blank = () => ({
   bestMoves: null,
   bestScore: 0,
 });
-export const stats = { 1: blank(), 3: blank(), daily: {}, ...Store.get('stats', {}) };
+/** Statistics, with anything `saved` doesn't have yet at zero. */
+const statsFrom = (saved) => ({
+  1: { ...blank(), ...saved?.[1] },
+  3: { ...blank(), ...saved?.[3] },
+  daily: { ...saved?.daily }, // date and draw -> the best score of that Daily Deal
+});
+export const stats = statsFrom(Store.get('stats', null));
 const saveStats = () => Store.set('stats', stats);
+export function resetStats() {
+  Object.assign(stats, statsFrom(null));
+  saveStats();
+  // the game in progress counts from its win: it can't be won without being played
+  if (inProgress()) S.uncounted = true;
+  save();
+}
 const save = () => S && Store.set('game', S);
 
 export const canUndo = () => undos.length > 0 && !S.won && !finishing;
 export const canFinish = () => !!plan && !finishing && !S.won;
+export const isFinishing = () => !!finishing;
 export const inProgress = () => !!S && S.started && !S.won;
-const busy = () => !S || S.won || finishing || dealing() || shuffling;
+/** Is there a game on the table, started or not? */
+export const waiting = () => !!S && !S.won;
+const busy = () => !S || S.won || finishing || shuffling || coming || dealing();
 
 // ---------------- dealing ----------------
 function begin(deck, draw, daily) {
@@ -51,23 +69,25 @@ function begin(deck, draw, daily) {
 
 /** kind: 'new', 'again' (the same deal from the start) or 'daily'. */
 export async function newGame(kind = 'new') {
-  if (shuffling || finishing) return;
-  shuffling = true;
-  const slow = setTimeout(() => page.say('Shuffling…'), 450);
+  if (finishing) return;
+  const mine = (shuffling = ++deals);
   const draw = kind === 'again' ? S.draw : Settings.get('draw');
+  let slow = setTimeout(function tell() {
+    if (shuffling !== mine) return;
+    page.say('Shuffling…');
+    slow = setTimeout(tell, 1700);
+  }, 450);
   let deck;
   let daily = null;
-  try {
-    if (kind === 'again') ({ deck, daily } = S);
-    else if (kind === 'daily') {
-      const d = await dailyDeal(draw);
-      deck = d.deck ?? R.newDeck();
-      daily = d.deck ? d.date : null;
-    } else deck = await takeDeal(Settings.get('deals'), draw);
-  } finally {
-    clearTimeout(slow);
-    shuffling = false;
-  }
+  if (kind === 'again') ({ deck, daily } = S);
+  else if (kind === 'daily') {
+    const d = await dailyDeal(draw);
+    deck = d.deck ?? R.newDeck();
+    daily = d.deck ? d.date : null;
+  } else deck = await takeDeal(Settings.get('deals'), draw);
+  clearTimeout(slow);
+  if (shuffling !== mine) return; // another was asked for meanwhile, or the player left
+  shuffling = 0;
   // a game that's left counts as a loss
   if (inProgress()) {
     stats[S.draw].streak = 0;
@@ -76,10 +96,18 @@ export async function newGame(kind = 'new') {
   begin(deck, draw, daily);
 }
 
-/** After changing Draw 1 or 3, or the kind of deals: a game not started yet is dealt again. */
-export function dealsChanged() {
+/** Have the slow deals worked out ahead: the next one of the kind that's chosen, and today's. */
+export function prepareDeals() {
   prepareDeal(Settings.get('deals'), Settings.get('draw'));
-  if (S && !S.started && !S.daily) newGame();
+  dailyDeal(Settings.get('draw'));
+}
+/** After changing Draw 1 or 3, or the kind of deals: a game not started yet is thrown away. */
+export function dealsChanged() {
+  prepareDeals();
+  if (!S || S.started) return;
+  S = null;
+  Store.set('game', null);
+  clearBoard();
 }
 
 // ---------------- moves ----------------
@@ -126,9 +154,9 @@ export function drawFromDeck() {
   });
 }
 export function undo() {
-  if (!canUndo() || dealing()) return;
-  const { time } = S;
-  S = { ...JSON.parse(undos.pop()), time, started: true };
+  if (busy() || !undos.length) return;
+  const { time, uncounted } = S;
+  S = { ...JSON.parse(undos.pop()), time, uncounted, started: true };
   sound('slide', { gain: 0.7 });
   save();
   render(S);
@@ -154,19 +182,14 @@ function lookAhead(mayStart = true) {
   if (plan && mayStart && Settings.get('autoFinish')) finish();
 }
 export function finish() {
-  if (!canFinish() || dealing()) return;
-  finishing = true;
+  if (busy() || !plan) return;
   undos.push(JSON.stringify(S));
   const steps = plan;
   plan = null;
-  const game = S;
-  page.update();
   const next = () => {
-    if (S !== game) return void (finishing = false);
     const step = steps.shift();
     if (!step) {
-      finishing = false;
-      save();
+      finishing = 0;
       win();
       return page.update();
     }
@@ -178,19 +201,21 @@ export function finish() {
       R.scoreMove(S, step.src, step.dst, card, 0);
     }
     S.moves++;
+    finishing = setTimeout(next, step.draw ? 60 : 85);
     render(S);
     page.update();
     tellSuits(lengths);
     sound(step.draw ? 'draw' : 'place', { throttle: 0.05, gain: 0.6 });
-    setTimeout(next, step.draw ? 60 : 85);
   };
-  next();
+  finishing = setTimeout(next, 0);
+  page.update();
 }
 
 // ---------------- winning ----------------
 function win() {
   S.won = true;
   const st = stats[S.draw];
+  if (S.uncounted) st.played++;
   st.won++;
   st.streak++;
   st.bestStreak = Math.max(st.bestStreak, st.streak);
@@ -208,7 +233,7 @@ function win() {
   const game = S;
   // (the last card lands first)
   setTimeout(() => {
-    if (S !== game) return;
+    if (S !== game || !page.playing()) return;
     if (Motion.reduced) return page.won(S);
     winShow(S, () => {
       page.cheer();
@@ -222,6 +247,7 @@ function win() {
 export async function hint() {
   if (busy() || thinking) return;
   thinking = true;
+  const slow = setTimeout(() => page.say('Thinking…'), 600);
   const cards = () => JSON.stringify([S.tab, S.waste, S.stock, S.found]);
   const asked = cards();
   const path = await ask('hint', {
@@ -232,8 +258,9 @@ export async function hint() {
     found: S.found.map((f) => f.length),
     mode: S.draw,
   });
+  clearTimeout(slow);
   thinking = false;
-  if (cards() !== asked || busy()) return; // the player went on meanwhile
+  if (busy() || !page.playing() || cards() !== asked) return; // the player went on, or left, meanwhile
   const h = (path?.length && fromSolver(path[0])) || sensible();
   if (!h) {
     buzz('invalid');
@@ -298,21 +325,45 @@ export function start(thePage) {
     },
   });
   setInterval(() => {
-    if (!inProgress() || document.hidden || document.querySelector('dialog[open]')) return;
+    if (!inProgress() || !page.playing() || document.hidden || document.querySelector('dialog[open]')) return;
     S.time++;
     if (S.time % 5 === 0) save();
     page.update();
   }, 1000);
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => document.hidden && save());
-  prepareDeal(Settings.get('deals'), Settings.get('draw'));
+  prepareDeals();
 
+  // a won game was over when the page closed
   const saved = Store.get('game', null);
   if (saved?.tab?.length === 7 && !saved.won) {
     S = saved;
     render(S, { instant: true });
-    lookAhead(false);
-    page.update();
-  } else newGame();
+  }
 }
-export { today, busy };
+
+/** Have a new game of this kind dealt when the player gets to the table. */
+export function dealNext(kind) {
+  coming = kind;
+  clearBoard();
+}
+/** The player has come to the table: carry on, or deal a game. */
+export function arrive() {
+  const kind = coming;
+  coming = null;
+  if (kind || !waiting()) return newGame(kind ?? 'new');
+  if (isClear()) render(S, { instant: true });
+  lookAhead();
+  page.update();
+}
+/** ...and has left it for the menu, at any moment: a deal that was on its way is called off. */
+export function leave() {
+  shuffling = 0;
+  coming = null;
+  clearTimeout(finishing); // (it goes on when the player comes back)
+  finishing = 0;
+  save();
+  stopShow();
+  if (S?.won) clearBoard();
+}
+export { today };

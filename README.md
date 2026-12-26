@@ -17,19 +17,11 @@ python3 -m http.server
 After each Lettersphere update:
 
 ```sh
-node tools/sync-themes.mjs            # the newest from GitHub
-node tools/sync-themes.mjs ../Lettersphere   # or from a copy on this computer
-node tools/sync-themes.mjs --check    # only say whether there's anything new
+node tools/sync-themes.mjs
+python3 tools/theme-previews.py
 ```
 
-It replaces `themes/`, says what's new, and notes the version in `themes/source.json`. A new theme gets a deck in its own colours straight away. Add `--list` to see which themes don't have a handmade deck yet.
-
-## Tests
-
-```sh
-node tests/rules.mjs     # rules, solver, and that every deck can be read
-python3 tests/play.py    # plays it in a browser (needs Playwright)
-```
+The first brings the scenes in, and the second makes the theme selector's pictures. [TOOLS.md](TOOLS.md) explains both, and the tests.
 
 ## Credits
 

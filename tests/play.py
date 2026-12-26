@@ -1,15 +1,30 @@
 """Plays the game in a browser, with real taps and drags.
 
-  python3 tests/play.py              everything (about two minutes)
-  python3 tests/play.py --pictures DIR   also saves a picture of each theme
+  python3 tests/play.py                    everything (about five minutes)
+  python3 tests/play.py menu leaving       only these parts (their names are at the end of this file)
+  python3 tests/play.py --browser webkit   in Safari's engine instead of Chrome's (or firefox)
+  python3 tests/play.py --pictures DIR     also saves pictures: every theme, and every size
 
-Needs Playwright and its Chromium: pip install playwright && playwright install chromium
+Needs Playwright and its browsers: pip install playwright && playwright install
+TOOLS.md says more.
 """
-import functools, http.server, json, pathlib, random, sys, threading
+import argparse, functools, http.server, json, pathlib, random, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PICTURES = pathlib.Path(sys.argv[sys.argv.index('--pictures') + 1]) if '--pictures' in sys.argv else None
+problems = []
+
+# The sizes everything is checked at, in CSS pixels (the same as Lettersphere's)
+MAIN = (412, 883)      # Android phone: our main size
+SIZES = [(256, 560),   # the narrowest we allow
+         (280, 653),   # Galaxy Fold, folded
+         (390, 844),   # iPhone
+         MAIN,
+         (740, 360),   # phone on its side
+         (768, 1024), (820, 1180),  # tablet, upright
+         (1024, 768),  # tablet on its side
+         (1280, 800),  # laptop
+         (1920, 1080)]  # desktop
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -20,17 +35,18 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{server.server_port}/#test'
-problems = []
 
 
 def check(ok, what):
-    print(('ok   ' if ok else 'FAIL ') + what)
+    print(('ok   ' if ok else 'FAIL ') + what, flush=True)
     if not ok:
         problems.append(what)
 
 
-def open_game(browser, size, settings=None, game=None, touch=False):
-    ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=touch)
+# ---------------- opening the game ----------------
+def open_page(size=MAIN, settings=None, game=None, before=None, wait=True, **context):
+    """The game on its menu, with these settings and this game saved. before(page): something to do first."""
+    ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, **context)
     saved = {'atmospheric.settings': {'sound': False, **(settings or {})}}
     if game:
         saved['atmospheric.game'] = game
@@ -41,72 +57,58 @@ def open_game(browser, size, settings=None, game=None, touch=False):
     page.errors = []
     page.on('pageerror', lambda e: page.errors.append(str(e)))
     page.on('console', lambda m: m.type == 'error' and page.errors.append(m.text))
+    if before:
+        before(page)
     page.goto(URL)
-    settled(page)
+    if wait:
+        page.wait_for_function('window.game')
     return page
 
 
-def settled(page):
-    page.wait_for_function('window.game && game.Game.S && !game.dealing()')
+def open_game(*args, **more):
+    """...and the same at the table, with the cards dealt."""
+    page = open_page(*args, **more)
+    page.click('#btn-play')
+    at_table(page)
+    return page
+
+
+def done(page):
+    check(not page.errors, f'no errors {page.errors or ""}')
+    page.context.close()
+
+
+STILL = "!document.querySelector('.screen:not([hidden])').getAnimations().length && !document.body.classList.contains('turning')"
+
+
+def at_table(page):
+    """Wait until the table shows and its cards are dealt."""
+    page.wait_for_function(f"window.game && game.Game.S && !game.dealing() && !game.board.isClear() && document.getElementById('menu').hidden && {STILL}", timeout=60000)
+
+
+def at_menu(page):
+    page.wait_for_function(f"window.game && document.getElementById('table').hidden && {STILL}")
 
 
 def state(page):
     return page.evaluate('game.Game.S')
 
 
-# what must be true of a game, and of where its cards are on the screen
-CHECK = """() => {
-  const { S } = game.Game, { positions, U, layout } = game.board, bad = [];
-  const seen = [S.stock, S.waste, ...S.found, ...S.tab].flat();
-  if (new Set(seen).size !== 52 || seen.length !== 52) bad.push('cards lost or doubled');
-  const red = c => c < 26, rank = c => c % 13;
-  S.found.forEach((f, i) => f.forEach((c, k) => c !== i * 13 + k && bad.push('foundation out of order')));
-  for (const t of S.tab) t.forEach((c, k) => {
-    if (k === t.length - 1 && !S.up[c]) bad.push('last card hidden');
-    if (k && S.up[t[k - 1]] && !(S.up[c] && red(c) !== red(t[k - 1]) && rank(c) === rank(t[k - 1]) - 1)) bad.push('column out of order');
-  });
-  const r = game.board.board.getBoundingClientRect(), bar = document.getElementById('bar').getBoundingClientRect();
-  for (const [c, p] of Object.entries(positions)) {
-    if (r.left + p.x * U < -1 || r.left + (p.x + 44) * U > innerWidth + 1) bad.push('card off the side');
-    if (r.top + (p.y + 64) * U > innerHeight + 1) bad.push('card off the bottom');
-  }
-  for (const t of S.tab) t.forEach(c => (positions[c].y + 64) * U > bar.top + 1 && bad.push('card under the bar'));
-  return [...new Set(bad)];
-}"""
+def cards(page):
+    """Where every card is."""
+    s = state(page)
+    return [s['stock'], s['waste'], s['found'], s['tab']]
 
 
-def fuzz(browser, size, settings, actions, seed):
-    rnd = random.Random(seed)
-    page = open_game(browser, size, {'reduceMotion': True, **settings})
-    bad, made = [], 0
-    for n in range(actions):
-        what = rnd.random()
-        before = state(page)
-        spots = page.evaluate("""() => { const { board, positions, U } = game.board, r = board.getBoundingClientRect(), g = game.board.layout(), { S } = game.Game;
-          const mid = p => [r.left + (p.x + 22) * U, r.top + (p.y + 4) * U];
-          return { cards: [...S.tab.flat().filter(c => S.up[c]), ...S.waste.slice(-1), ...S.found.map(f => f.at(-1)).filter(c => c != null)].map(c => mid(positions[c])),
-            piles: [...g.found, ...S.tab.map((t, i) => t.length ? positions[t.at(-1)] : { x: g.tabX(i), y: g.tabY })].map(mid), stock: mid(g.stock) }; }""")
-        if what < .3:
-            page.mouse.click(*spots['stock'])
-        elif what < .65 and spots['cards']:
-            page.mouse.click(*rnd.choice(spots['cards']))
-        elif what < .9 and spots['cards']:
-            a, b = rnd.choice(spots['cards']), rnd.choice(spots['piles'])
-            page.mouse.move(*a); page.mouse.down(); page.mouse.move(b[0] + 5, b[1] + 9, steps=3); page.mouse.up()
-        elif what < .97:
-            page.keyboard.press('z')
-        else:
-            page.reload(); settled(page)
-            now = state(page)
-            if [now['tab'], now['waste'], now['found']] != [before['tab'], before['waste'], before['found']]:
-                bad.append('a reload changed the game')
-        made += state(page)['moves'] != before['moves']
-        bad += page.evaluate(CHECK)
-        if bad or state(page)['won']:
-            break
-    check(not bad and not page.errors and made > actions / 5,
-          f'{size[0]}x{size[1]} {settings}: {made} moves in {n + 1} taps, drags, undos and reloads {bad} {page.errors}')
-    page.context.close()
+def shoot(page, name):
+    if options.pictures:
+        options.pictures.mkdir(parents=True, exist_ok=True)
+        page.wait_for_timeout(400)
+        page.screenshot(path=options.pictures / f'{name}.png')
+
+
+def tap_deck(page):
+    page.mouse.click(*page.evaluate("(() => { const r = game.board.slotEls.stock.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()"))
 
 
 def nearly_won():
@@ -119,78 +121,392 @@ def nearly_won():
                 deck=list(range(52)), seed=1, moves=60, time=100, score=100, paid={}, started=True, won=False)
 
 
-with sync_playwright() as p:
-    browser = p.chromium.launch()
+def longest():
+    """The longest column there can be: six hidden cards, then a king down to an ace. And the longest numbers."""
+    column = [(0 if r % 2 else 2) * 13 + r for r in range(12, -1, -1)]
+    rest = [c for c in range(52) if c not in column]
+    up = [False] * 52
+    tab = []
+    for i in range(6):
+        tab.append(rest[:i + 1])
+        rest = rest[i + 1:]
+    tab.append(rest[:6] + column)
+    for t in tab:
+        up[t[-1]] = True
+    for c in column:
+        up[c] = True
+    return dict(stock=rest[6:], waste=[], found=[[], [], [], []], tab=tab, up=up, fan=0, draw=3, daily='2020-01-01',
+                deck=list(range(52)), seed=1, moves=1088, time=5999, score=1085, paid={}, started=True, won=False)
 
-    # ---- the animations ----
-    page = open_game(browser, (390, 760))
+
+# what must be true of a game, and of where its cards are on the screen
+CHECK = """() => {
+  const { S } = game.Game, { positions, U } = game.board, bad = [];
+  const seen = [S.stock, S.waste, ...S.found, ...S.tab].flat();
+  if (new Set(seen).size !== 52 || seen.length !== 52) bad.push('cards lost or doubled');
+  const red = c => c < 26, rank = c => c % 13;
+  S.found.forEach((f, i) => f.forEach((c, k) => c !== i * 13 + k && bad.push('foundation out of order')));
+  for (const t of S.tab) t.forEach((c, k) => {
+    if (k === t.length - 1 && !S.up[c]) bad.push('last card hidden');
+    if (k && S.up[t[k - 1]] && !(S.up[c] && red(c) !== red(t[k - 1]) && rank(c) === rank(t[k - 1]) - 1)) bad.push('column out of order');
+  });
+  const r = game.board.board.getBoundingClientRect(), bar = document.getElementById('bar').getBoundingClientRect();
+  for (const p of Object.values(positions)) {
+    if (r.left + p.x * U < -1 || r.left + (p.x + 44) * U > innerWidth + 1) bad.push('card off the side');
+    if (r.top + p.y * U < 0) bad.push('card off the top');
+  }
+  for (const t of S.tab) t.forEach(c => (positions[c].y + 64) * U > bar.top && bad.push('card under the bar'));
+  return [...new Set(bad)];
+}"""
+
+
+# ---------------- the parts ----------------
+def animations():
+    """The animations brought over from Awesome Solitaire, undo and hints."""
+    page = open_game()
     first = state(page)
-    tilts = lambda: page.evaluate("game.Game.S.waste.map(c => /rotate\\(([-.\\d]+)/.exec(game.board.cardEls[c].style.transform)?.[1])")
-    page.mouse.click(*page.evaluate("(() => { const r = game.board.slotEls.stock.getBoundingClientRect(); return [r.x + 9, r.y + 9] })()"))
+    tap_deck(page)
     turning = page.evaluate("game.Game.S.waste.map(c => game.board.cardEls[c].face.getAnimations().length)")
-    page.wait_for_timeout(400)
-    t = tilts()
+    tilts = page.evaluate("game.Game.S.waste.map(c => /rotate\\(([-.\\d]+)/.exec(game.board.cardEls[c].style.transform)?.[1])")
     check(turning == [1, 1, 1], f'drawn cards turn over {turning}')
-    check(len({*t}) == 3 and all(abs(float(x)) <= 4.5 for x in t), f'and lie loosely {t}')
-    check(page.evaluate("game.Game.S.waste.every(c => game.board.cardEls[c].face.className === 'face')"), 'face up afterwards')
+    check(len({*tilts}) == 3 and all(abs(float(x)) <= 4.5 for x in tilts), f'and lie loosely {tilts}')
+    page.wait_for_function("game.Game.S.waste.every(c => game.board.cardEls[c].face.className === 'face' && !game.board.cardEls[c].face.getAnimations().length)", timeout=5000)
+    check(True, 'face up afterwards')
     page.keyboard.press('z')
     page.wait_for_timeout(400)
-    s = state(page)
-    check([s['stock'], s['tab']] == [first['stock'], first['tab']], 'undo puts them back')
+    check(cards(page) == [first['stock'], [], first['found'], first['tab']], 'undo puts them back')
     page.click('#btn-hint')
     page.wait_for_selector('.flash', timeout=20000)
     check(True, 'a hint glows')
 
-    # ---- the pop-ups ----
     page.keyboard.press('n')
     page.click('#dlg-new [data-deal=again]')
-    page.wait_for_timeout(100); settled(page)
+    page.wait_for_timeout(100)
+    at_table(page)
     s = state(page)
     check(s['tab'] == first['tab'] and not s['started'], 'the same deal can be started again')
-    page.click('#btn-new'); page.click('#dlg-new [data-deal=daily]')
+    page.click('#btn-new')
+    page.click('#dlg-new [data-deal=daily]')
     page.wait_for_function('game.Game.S.daily', timeout=60000)
-    settled(page)
-    check(True, 'the Daily Deal')
-    page.click('#btn-new'); page.click('#dlg-new [data-deal=new]')
-    page.wait_for_function('!game.Game.S.daily'); settled(page)
+    at_table(page)
+    daily = state(page)['deck']
+    page.click('#btn-new')
+    page.click('#dlg-new [data-deal=new]')
+    page.wait_for_function('!game.Game.S.daily')
+    at_table(page)
+    check(state(page)['deck'] != daily, 'the Daily Deal, and a new one after it')
+    done(page)
+
+
+def menu():
+    """The menu, the theme selector, the options and the statistics."""
+    page = open_page()
+    showing = lambda: page.evaluate("[...document.querySelectorAll('.screen:not([hidden])')].map(s => s.id).join()")
+    theme = lambda: page.evaluate("document.documentElement.dataset.theme")
+    check(showing() == 'menu' and state(page) is None, 'opens on the menu, with nothing dealt')
+    side = lambda: page.evaluate("document.querySelector('#menu-card .face').className")
+    check(side() == 'face back', "its card wears the theme's back")
+    page.click('#menu-card')
+    page.wait_for_function("document.querySelector('#menu-card .face').className === 'face' && !document.querySelector('.turner').getAnimations().length")
+    check(page.evaluate("document.querySelector('#menu-card svg text').textContent") in 'AJQK', 'and turns over to a face')
     page.click('#btn-options')
     page.select_option('#draw', '1')
-    page.wait_for_function('game.Game.S.draw === 1'); settled(page)
-    page.select_option('#theme', 'lagoon')
-    page.click('#theme-next')
-    check(page.evaluate("document.documentElement.dataset.theme") == 'stone', 'options: Draw 1 and the theme')
     page.click('#dlg-options [data-close]')
-    page.reload(); settled(page)
-    check(page.evaluate("[game.Settings.get('draw'), document.documentElement.dataset.theme]") == [1, 'stone'], 'are remembered')
-    check(not page.errors, f'no errors {page.errors}')
-    page.context.close()
+    check(page.inner_text('#btn-play small') == 'Draw 1', 'Draw 1 chosen in the options')
 
-    # ---- winning ----
-    page = open_game(browser, (390, 760), game=nearly_won())
+    page.click('#btn-themes')
+    tiles = page.evaluate('''async () => { const missing = []; for (const i of document.querySelectorAll('.tile img')) { i.loading = 'eager'; try { await i.decode(); } catch { missing.push(i.src); } }
+      return { tiles: document.querySelectorAll('.tile').length, pictures: document.querySelectorAll('.tile img').length, themes: game.THEMES.length, missing }; }''')
+    check(tiles['tiles'] == tiles['pictures'] == tiles['themes'] and not tiles['missing'], f'every theme has a tile and a picture {tiles}')
+    page.click('#theme-kinds button:nth-child(4)')
+    page.click('.tile[data-theme=castle]')
+    check(theme() == 'castle' and page.get_attribute('.tile[data-theme=castle]', 'aria-pressed') == 'true', 'picking one shows it')
+    page.click('#theme-any')
+    check(theme() != 'castle', 'or one is picked for me')
+    page.click('#theme-kinds button:nth-child(2)')
+    page.click('.tile[data-theme=lagoon]')
+    page.click('#dlg-themes h2')
+    check(page.evaluate("document.getElementById('dlg-themes').open"), 'a tap on the selector keeps it open')
+    page.mouse.click(20, 20)
+    check(not page.evaluate("document.getElementById('dlg-themes').open"), 'and one outside closes it')
+
+    page.click('#btn-play')
+    at_table(page)
+    check(state(page)['draw'] == 1 and showing() == 'table', 'Play turns to the table and deals')
+    page.keyboard.press('d')
+    page.wait_for_timeout(300)
+    was = cards(page)
+    page.reload()
+    at_table(page)
+    check(cards(page) == was and theme() == 'lagoon', 'loading the page again stays in the game, with the theme')
+    page.click('#btn-menu')
+    at_menu(page)
+    check(page.inner_text('#btn-play b') == 'Continue', 'the menu offers to continue')
+    t = state(page)['time']
+    page.wait_for_timeout(2200)
+    check(state(page)['time'] == t, 'the clock waits on the menu')
+    page.click('#btn-options')
+    page.select_option('#draw', '3')
+    check('stays Draw 1' in page.inner_text('#draw-note'), "changing to Draw 3 says that the game in progress doesn't")
+    page.click('#dlg-options [data-close]')
+    page.click('#btn-play')
+    at_table(page)
+    check(cards(page) == was, 'and the game is still there')
+
+    page.go_back()
+    at_menu(page)
+    page.click('#btn-daily')
+    page.click('#dlg-daily [data-close]')
+    check(state(page)['daily'] is None, 'the Daily Deal asks before leaving a game')
+    page.click('#btn-daily')
+    page.click('#dlg-daily [data-deal]')
+    page.wait_for_function('game.Game.S?.daily', timeout=60000)
+    at_table(page)
+    check(state(page)['daily'] and state(page)['draw'] == 3, 'then deals')
+    page.click('#btn-menu')
+    at_menu(page)
+    check(page.inner_text('#btn-play') .split('\n')[-1] == 'Daily Deal', 'and the menu says which game is waiting')
+    page.click('#btn-stats')
+    check(page.inner_text('#stats tr:nth-child(2) td') == '1', 'the statistics count the game played')
+    page.click('#btn-reset')
+    page.click('#btn-reset-yes')
+    check(page.inner_text('#stats tr:nth-child(2) td') == '0', 'and can be reset')
+    done(page)
+
+
+def leaving():
+    """Going back to the menu at awkward moments, and other things that could go wrong on the way."""
+    page = open_page()
+    page.click('#btn-play')
+    page.wait_for_function('game.dealing()')
+    page.go_back()
+    at_menu(page)
+    page.go_forward()
+    at_table(page)
+    s = state(page)
+    check([len(t) for t in s['tab']] == [1, 2, 3, 4, 5, 6, 7] and not page.evaluate(CHECK), 'back during the deal, and forward again: it is still dealt')
+    page.keyboard.press('d')
+    page.wait_for_timeout(300)
+    was = cards(page)
+
+    address = page.url
+    page.evaluate("(b => { b.click(); b.click(); })(document.getElementById('btn-menu'))")
+    at_menu(page)
+    check(page.url == address and page.evaluate("history.state === null"), 'Menu pressed twice goes back once')
+
+    page.click('#btn-daily')
+    page.click('#dlg-daily [data-deal]')
+    page.go_back()
+    at_menu(page)
+    check(page.inner_text('#btn-play b') == 'Continue' and cards(page) == was, 'back before a Daily Deal is dealt: the old game is kept')
+    page.click('#btn-play')
+    at_table(page)
+    page.wait_for_timeout(1500)
+    check(cards(page) == was and not page.evaluate(CHECK), 'and carries on')
+    page.click('#btn-menu')
+    at_menu(page)
+    page.evaluate("document.getElementById('btn-play').click(); history.back()")
+    page.wait_for_timeout(1500)
+    at_menu(page)
+    check(page.evaluate("history.state === null"), 'back while the table is still turning: the menu')
+    done(page)
+
+    # while the game is finishing by itself
+    page = open_game(game=nearly_won())
+    page.click('#btn-finish')
+    page.wait_for_function('game.Game.S.found.flat().length > 8')
+    page.go_back()
+    at_menu(page)
+    n = page.evaluate('game.Game.S.found.flat().length')
+    page.wait_for_timeout(1200)
+    s = state(page)
+    check(sum(map(len, s['found'])) == n < 52 and not s['won'] and page.inner_text('#btn-play b') == 'Continue', f'back while it finishes by itself: it stops, at {n} cards')
+    page.click('#btn-stats')
+    page.click('#btn-reset')
+    page.click('#btn-reset-yes')
+    page.click('#dlg-stats [data-close]')
+    page.click('#btn-play')
+    page.click('#btn-finish')
+    page.wait_for_selector('#board.winning', timeout=15000)
+    won = page.evaluate('[game.Game.stats[3].played, game.Game.stats[3].won]')
+    check(won == [1, 1], f'and goes on from there. Statistics reset in between still count it {won}')
+    page.click('#btn-menu')
+    at_menu(page)
+    check(page.inner_text('#btn-play b') == 'Play' and not page.evaluate("document.querySelector('.winning, dialog[open]')"), 'the win show stops on the way to the menu')
+    page.click('#btn-play')
+    page.wait_for_function('!game.Game.S.won')
+    at_table(page)
+    check(not page.evaluate(CHECK), 'and Play deals a new game')
+    done(page)
+
+
+def winning():
+    """Finishing, the win show and the next game."""
+    page = open_game(game=nearly_won())
     page.click('#btn-finish')
     page.wait_for_selector('#board.winning', timeout=15000)
     page.wait_for_timeout(6000)
-    if PICTURES:
-        PICTURES.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=PICTURES / '_win.png')
+    shoot(page, '_win')
     page.wait_for_selector('#dlg-won[open]', timeout=20000)
-    if PICTURES:
-        page.screenshot(path=PICTURES / '_won.png')
+    shoot(page, '_won')
     check(state(page)['won'] and page.evaluate("game.Game.stats[3].won") == 1, 'finishes by itself, wins and counts it')
     page.click('#dlg-won [data-deal=new]')
-    page.wait_for_timeout(200); settled(page); page.wait_for_timeout(500)
-    check(page.evaluate("!document.querySelector('.winning, .flying') && game.Game.S.stock.length === 24") and not page.evaluate(CHECK) and not page.errors,
-          f'and deals the next game {page.errors}')
+    page.wait_for_function('!game.Game.S.won')
+    at_table(page)
+    page.wait_for_timeout(300)
+    check(page.evaluate("!document.querySelector('.winning, .flying') && game.Game.S.stock.length === 24") and not page.evaluate(CHECK), 'and deals the next game')
+    done(page)
+
+    page = open_page(settings={'autoFinish': True, 'reduceMotion': True}, game=nearly_won())
+    page.click('#btn-play')
+    page.wait_for_selector('#dlg-won[open]', timeout=20000)
+    check(state(page)['won'], 'with "finish by itself" on, it needs no tap; with less motion there is no show')
+    done(page)
+
+
+def loading():
+    """The first moments, on a slow line; less motion; and the sound."""
+    page = open_page(settings={'theme': 'daylight'})
+    waiting = []
+    page.route('**/js/app.js', lambda route: waiting.append(route))  # (kept waiting)
+    page.goto(URL.replace('#test', '?again#test'), wait_until='commit')
+    page.wait_for_function("document.body && getComputedStyle(document.body).backgroundColor === 'rgb(244, 246, 251)'")
+    check(page.evaluate("document.getElementById('menu').hidden"), "opens in the theme's own colour, with nothing on it that doesn't work yet")
+    for route in waiting:
+        route.abort()
+    page.unroute_all(behavior='wait')
     page.context.close()
 
-    # ---- random play, at many sizes ----
-    for i, (size, settings) in enumerate([((390, 760), {'draw': 1}), ((390, 760), {'draw': 3, 'leftHanded': True}),
-                                          ((280, 653), {'draw': 1}), ((740, 360), {'draw': 3}), ((740, 360), {'draw': 1, 'leftHanded': True}),
-                                          ((820, 1180), {'draw': 1}), ((1440, 900), {'draw': 3})]):
-        fuzz(browser, size, settings, 150, i + 1)
+    page = open_page(before=lambda p: p.route('**/backgrounds.js', lambda r: r.abort()), wait=False)
+    page.wait_for_selector('#btn-play')
+    page.click('#btn-play')
+    page.wait_for_selector('#board:not(.empty)')
+    check(True, "the game doesn't need the scenes to work")
+    page.context.close()
 
-    # ---- every theme ----
-    page = open_game(browser, (390, 760))
+    page = open_page(settings={'reduceMotion': True})
+    moving = lambda: page.evaluate("document.getAnimations().filter(a => a.playState === 'running').length")
+    page.wait_for_timeout(600)
+    check(moving() == 0, 'less motion: nothing moves on the menu')
+    page.click('#btn-options')
+    page.click('[data-setting=reduceMotion]')
+    page.wait_for_timeout(600)
+    check(moving() > 5, 'until it is turned off')
+    page.context.close()
+    page = open_page(reduced_motion='reduce')
+    page.click('#btn-options')
+    check(page.is_checked('[data-setting=reduceMotion]') and page.is_disabled('[data-setting=reduceMotion]') and page.is_visible('#motion-note'), 'and it follows the device')
+    done(page)
+
+    got = []
+    page = open_page(settings={'sound': True}, before=lambda p: p.on('response', lambda r: r.url.endswith('.wav') and got.append(r.status)))
+    page.click('#menu-card')
+    page.wait_for_timeout(500)
+    page.click('#btn-play')
+    at_table(page)
+    tap_deck(page)
+    page.wait_for_timeout(300)
+    check(got == [200], f'the card sound is loaded, once {got}')
+    done(page)
+
+
+FITS = '''() => { const bad = [], m = document.getElementById('menu');
+  for (const el of m.querySelectorAll('h1, #menu-card, nav button')) {
+    const r = el.getBoundingClientRect(), name = el.id || el.tagName;
+    if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) bad.push(`${name} is off the screen`);
+    if (el.id !== 'menu-card' && el.scrollWidth > el.clientWidth + 1) bad.push(`${name}'s text runs over`);
+  }
+  for (const el of m.querySelectorAll('nav b, nav small'))
+    if (el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).fontSize) * 1.8) bad.push(`"${el.textContent}" wraps`);
+  const h = m.querySelector('h1').getBoundingClientRect(), c = document.getElementById('menu-card').getBoundingClientRect(), n = m.querySelector('nav').getBoundingClientRect();
+  if (h.bottom > c.top + 1) bad.push('the title is over the card');
+  if (n.width && c.bottom > n.top + 1 && c.right > n.left + 1) bad.push('the card is over the buttons');
+  return bad; }'''
+SHEET_FITS = '''id => { const d = document.getElementById(id), r = d.getBoundingClientRect(), bad = [];
+  if (d.scrollWidth > d.clientWidth + 1 || r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1) bad.push(`${id} runs over`);
+  // (on a phone on its side it covers the buttons, but never the title or the card)
+  for (const el of document.querySelectorAll(innerHeight > 500 ? 'h1, #menu-card, nav button' : 'h1, #menu-card')) {
+    const c = el.getBoundingClientRect();
+    if (d.classList.contains('sheet') && c.width && c.bottom > r.top + 1 && c.right > r.left + 1) bad.push(`${id} covers ${el.id || el.tagName}`);
+  }
+  for (const el of d.querySelectorAll('#theme-kinds, .row, button, th, td')) if (el.scrollWidth > el.clientWidth + 1) bad.push(`${id}: "${el.textContent.trim().slice(0, 20)}" runs over`);
+  return bad; }'''
+
+
+def sizes():
+    """The menu, the sheets, the pop-ups and the longest game there can be, at every size."""
+    for size in SIZES:
+        name = f'{size[0]}x{size[1]}'
+        page = open_page(size, {'reduceMotion': True}, game=longest())
+        bad = page.evaluate(FITS)
+        shoot(page, f'_{name}-menu')
+        for what in ('themes', 'stats', 'options'):
+            page.click(f'#btn-{what}')
+            shoot(page, f'_{name}-{what}')
+            bad += page.evaluate(SHEET_FITS, f'dlg-{what}')
+            page.click(f'#dlg-{what} [data-close]')
+        for d in ('dlg-new', 'dlg-won', 'dlg-daily', 'dlg-reset'):
+            page.evaluate("id => { const p = document.querySelector(`#${id} p`); p.textContent ||= '1085 points in 99:59 and 1088 moves. Draw 3: 120 won of 1000.'; document.getElementById(id).showModal(); }", d)
+            bad += page.evaluate(SHEET_FITS, d)
+            page.evaluate("id => document.getElementById(id).close()", d)
+        page.click('#btn-play')
+        at_table(page)
+        bad += page.evaluate(CHECK)
+        bad += page.evaluate('''() => { const bad = [], b = document.getElementById('bar'), n = document.getElementById('numbers').getBoundingClientRect();
+          if (b.scrollWidth > b.clientWidth + 1) bad.push('the bar runs over');
+          for (const el of b.querySelectorAll('button')) { const r = el.getBoundingClientRect(); if (r.width < 32 || r.height < 30) bad.push(`${el.id} is too small: ${r.width | 0}x${r.height | 0}`);
+            if (r.left < n.right - 1 && r.right > n.left + 1) bad.push(`${el.id} is over the numbers`); }
+          const t = game.Game.S.tab[6], p = game.board.positions, U = game.board.U, strip = (p[t[7]].y - p[t[6]].y) * U;
+          if (strip < 8) bad.push(`only ${strip.toFixed(1)} px of a covered card shows`); return bad; }''')
+        shoot(page, f'_{name}-longest')
+        check(not bad and not page.errors, f'{name}: the menu, sheets, pop-ups and the longest column fit {bad or ""} {page.errors or ""}')
+        page.context.close()
+
+
+def play():
+    """Random taps, drags, undos and reloads at every size, checked against the rules after each one."""
+    # (every other size draws one card, or has the deck on the left)
+    for i, size in enumerate(SIZES):
+        settings = {'draw': 1 if i % 2 else 3, 'leftHanded': i % 4 > 1}
+        rnd = random.Random(i + 1)
+        page = open_game(size, {'reduceMotion': True, **settings})
+        bad, made, actions = [], 0, 120
+        for n in range(actions):
+            what = rnd.random()
+            before = state(page)
+            spots = page.evaluate("""() => { const { board, positions, U } = game.board, r = board.getBoundingClientRect(), g = game.board.layout(), { S } = game.Game;
+              const mid = p => [r.left + (p.x + 22) * U, r.top + (p.y + 4) * U];
+              return { cards: [...S.tab.flat().filter(c => S.up[c]), ...S.waste.slice(-1), ...S.found.map(f => f.at(-1)).filter(c => c != null)].map(c => mid(positions[c])),
+                piles: [...g.found, ...S.tab.map((t, i) => t.length ? positions[t.at(-1)] : { x: g.tabX(i), y: g.tabY })].map(mid), stock: mid(g.stock) }; }""")
+            if what < .3:
+                page.mouse.click(*spots['stock'])
+            elif what < .65 and spots['cards']:
+                page.mouse.click(*rnd.choice(spots['cards']))
+            elif what < .9 and spots['cards']:
+                a, b = rnd.choice(spots['cards']), rnd.choice(spots['piles'])
+                page.mouse.move(*a)
+                page.mouse.down()
+                page.mouse.move(b[0] + 5, b[1] + 9, steps=3)
+                page.mouse.up()
+            elif what < .97:
+                page.keyboard.press('z')
+            else:
+                page.reload()
+                at_table(page)
+                if cards(page) != [before['stock'], before['waste'], before['found'], before['tab']]:
+                    bad.append('a reload changed the game')
+            made += state(page)['moves'] != before['moves']
+            bad += page.evaluate(CHECK)
+            if bad or state(page)['won']:
+                break
+        shoot(page, f'_{size[0]}x{size[1]}-board')
+        check(not bad and not page.errors and made > actions / 5, f'{size[0]}x{size[1]} {settings}: {made} moves in {n + 1} taps, drags, undos and reloads {bad or ""} {page.errors or ""}')
+        page.context.close()
+
+
+def themes():
+    """Every theme's scene, on the table."""
+    page = open_game()
     page.keyboard.press('d')
     empty = []
     for t in page.evaluate('game.THEMES.map(t => t.id)'):
@@ -198,10 +514,36 @@ with sync_playwright() as p:
         page.wait_for_timeout(700 if t not in ('castle', 'treasure') else 4000)
         if not page.evaluate("document.getElementById('bg').children.length") and t not in ('contrast', 'mono', 'color-safe'):
             empty.append(t)
-        if PICTURES:
-            page.screenshot(path=PICTURES / f'{t}.png')
-    check(not empty and not page.errors, f'every theme shows its scene {empty} {page.errors}')
+        if options.pictures:
+            page.screenshot(path=options.pictures / f'{t}.png')
+    check(not empty, f'every theme shows its scene {empty or ""}')
+    done(page)
+
+
+PARTS = [animations, menu, leaving, winning, loading, sizes, play, themes]
+
+args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
+args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')
+args.add_argument('--browser', default='chromium', choices=['chromium', 'firefox', 'webkit'])
+args.add_argument('--pictures', type=pathlib.Path, metavar='DIR', help='also save pictures here')
+options = args.parse_args()
+unknown = [n for n in options.parts if n not in [p.__name__ for p in PARTS]]
+if unknown:
+    args.error(f"no part called {', '.join(unknown)}")
+if options.pictures:
+    options.pictures.mkdir(parents=True, exist_ok=True)
+
+with sync_playwright() as playwright:
+    browser = getattr(playwright, options.browser).launch()
+    for part in PARTS:
+        if options.parts and part.__name__ not in options.parts:
+            continue
+        print(f'\n{part.__name__}: {part.__doc__}', flush=True)
+        try:
+            part()
+        except Exception as e:
+            check(False, f"{part.__name__} couldn't go on: {str(e).splitlines()[0]}")
     browser.close()
 
-print(f'\n{len(problems)} problems' if problems else '\nAll good.')
+print(f'\n{len(problems)} problems:\n  ' + '\n  '.join(problems) if problems else '\nAll good.')
 sys.exit(bool(problems))

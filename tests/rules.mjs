@@ -1,6 +1,7 @@
-// Checks the rules, the solver and the decks' colours without a browser:
+// Checks the rules, the solver, the decks' colours and the styles without a browser:
 //   node tests/rules.mjs
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as R from '../js/rules.js';
 import { solveJob } from '../js/solver-jobs.js';
 import { THEMES } from '../themes/js/themes.js';
@@ -86,3 +87,36 @@ for (const theme of THEMES)
     if (!DECKS[theme.id]?.hollow) assert.notEqual(c.red, c.ink);
   }
 console.log(`decks: ${THEMES.length} themes can be read, with dark and light cards`);
+
+// Our page and Lettersphere's scenes share one page, so no name may mean something in both
+const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const names = (text, pattern) => new Set([...text.matchAll(pattern)].map((m) => m[1]));
+const selectors = (css) =>
+  css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('{')
+    .map((part) => part.slice(part.lastIndexOf('}') + 1))
+    .join(' ');
+const ours = read('css/game.css');
+const theirs = read('themes/themes.css');
+const scripts = fs
+  .readdirSync(new URL('../themes/js', import.meta.url))
+  .map((f) => read(`themes/js/${f}`))
+  .join('\n');
+const CLASS = /\.([a-zA-Z][\w-]*)/g;
+// the classes the scenes' drawings use: class="a b" and el('a b', ...)
+const drawn = new Set(
+  [...scripts.matchAll(/class="([^"$]*)"|\bel\(\s*['"`]([^'"`$]*)/g)].flatMap((m) =>
+    (m[1] ?? m[2]).split(/\s+/)
+  )
+);
+const styled = names(selectors(ours), CLASS);
+const SHARED = new Set(['reduce-motion']); // (meant to be in both)
+const both = (a, b) => [...a].filter((n) => b.has(n) && !SHARED.has(n));
+assert.deepEqual(both(styled, names(selectors(theirs), CLASS)), [], 'a class is styled by both stylesheets');
+assert.deepEqual(both(styled, drawn), [], 'css/game.css styles a class that the scenes use');
+const FRAMES = /@keyframes\s+([\w-]+)/g;
+assert.deepEqual(both(names(ours, FRAMES), names(theirs, FRAMES)), [], 'two animations have the same name');
+const ID = /\bid="([\w-]+)"/g;
+assert.deepEqual(both(names(read('index.html'), ID), names(scripts, ID)), ['bg'], 'an id is used twice');
+console.log(`styles: none of our ${styled.size} classes is also one of the scenes' ${drawn.size}`);

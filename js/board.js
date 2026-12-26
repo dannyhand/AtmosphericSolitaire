@@ -3,7 +3,7 @@
 // and the drawn cards that lie loosely, each a little askew.
 //
 // Lengths are in points: a card is 44 x 64, and U is how many px a point is.
-// Portrait screens get a board 320 points wide; wide ones 484, with the
+// Upright screens get a board 320 points wide; wide ones 484, with the
 // foundations and the deck at the sides.
 import { Settings } from './storage.js';
 import { SUITS, top } from './rules.js';
@@ -14,7 +14,6 @@ import { Motion } from '../themes/js/motion.js';
 
 export const CW = 44;
 export const CH = 64;
-const BAR = 46; // kept clear at the bottom, for the buttons
 const PORTRAIT = 320;
 const WIDE = 484;
 
@@ -23,26 +22,30 @@ export const cardEls = [];
 export const slotEls = {};
 export let U = 1;
 let H = 480; // the screen's height in points
+let above = 0; // points kept clear at the top, for a phone's own status bar
+let below = 46; // ...and at the bottom, for the game's bar
 let wide = false;
 export let positions = {}; // card -> { x, y }
 let S = null;
 let dealtAt = 0; // when the deal's animation ends
 export const dealing = () => performance.now() < dealtAt;
+/** A sound of the cards, unless the player has left the table. */
+const hear = (name, how) => !board.closest('[hidden]') && sound(name, how);
 export const px = (v) => (v * U).toFixed(2) + 'px';
 const at = (x, y) => `translate3d(${px(x)},${px(y)},0)`;
 
+/** Make the cards and their places, all still blank (see drawArt). */
 export function makeBoard() {
-  const slot = (name, inner, label) => {
+  const slot = (name, label) => {
     const el = document.createElement('div');
     el.className = 'slot';
-    el.innerHTML = inner;
     if (label) el.setAttribute('aria-label', label);
     board.append(el);
     slotEls[name] = el;
   };
-  for (let f = 0; f < 4; f++) slot(`f${f}`, '', `${SUITS[f]} foundation`);
-  slot('stock', '', 'Deck');
-  for (let t = 0; t < 7; t++) slot(`t${t}`, '');
+  for (let f = 0; f < 4; f++) slot(`f${f}`, `${SUITS[f]} foundation`);
+  slot('stock', 'Deck');
+  for (let t = 0; t < 7; t++) slot(`t${t}`);
   for (let c = 0; c < 52; c++) {
     const el = document.createElement('div');
     el.className = 'card';
@@ -52,35 +55,54 @@ export function makeBoard() {
     board.append(el);
     cardEls.push(el);
   }
-  drawArt();
 }
 
-/** Draw the faces and ghosts (again, when a theme has drawings of its own). */
-export function drawArt() {
-  for (let f = 0; f < 4; f++) slotEls[`f${f}`].innerHTML = ghostSvg(f);
+/** Draw the faces and ghosts. `art`: the theme's own drawings, if it has any (js/decks.js). */
+export function drawArt(art) {
+  for (let f = 0; f < 4; f++) slotEls[`f${f}`].innerHTML = ghostSvg(f, art);
   slotEls.stock.innerHTML = recycleSvg();
-  cardEls.forEach((el, c) => (el.face.innerHTML = faceSvg(c)));
+  cardEls.forEach((el, c) => (el.face.innerHTML = faceSvg(c, art)));
 }
 
+/** Fit the board to the window. */
 export function sizeBoard() {
   wide = innerWidth > innerHeight * 1.15;
   const bw = wide ? WIDE : PORTRAIT;
   U = Math.min(innerWidth / bw, innerHeight / (wide ? 320 : 480));
   H = innerHeight / U;
-  const root = document.documentElement;
-  root.style.setProperty('--u', `${U}px`);
-  root.style.setProperty('--board-w', bw);
+  const { style } = document.documentElement;
+  const css = getComputedStyle(document.documentElement);
+  const read = (name) => parseFloat(css.getPropertyValue(name)) || 0;
+  // the bar is 38 points high, or as high as it gets, and 3 points off the
+  // bottom, or clear of the phone's own edge (css/game.css says how much that is)
+  const high = Math.min(38 * U, read('--bar-max'));
+  const off = Math.max(3 * U, read('--safe-bottom'));
+  below = (high + off) / U + 5;
+  above = read('--safe-top') / U;
+  style.setProperty('--u', `${U}px`);
+  style.setProperty('--board-w', bw);
+  style.setProperty('--bar-high', `${high}px`);
+  style.setProperty('--bar-off', `${off}px`);
   sizeSparks();
+  placeSlots(layout());
   render(S, { instant: true });
 }
+
+/** Take the cards off the table, until the next deal. */
+export function clearBoard() {
+  S = null;
+  slotEls.stock.classList.remove('spent');
+  board.classList.add('empty');
+}
+export const isClear = () => board.classList.contains('empty');
 
 /** Where everything goes, in points. waste(p, n): the p-th of n drawn cards side by side. */
 export function layout() {
   const left = Settings.get('leftHanded');
-  const bottom = H - BAR;
+  const bottom = H - below;
   const col = (i) => 3 + i * 45;
   if (wide) {
-    const y = 8;
+    const y = 8 + above;
     const side = 3 + (left ? CW : 92) + 12;
     const fx = left ? WIDE - 95 : 3;
     const sx = left ? 3 : WIDE - 3 - CW;
@@ -94,7 +116,7 @@ export function layout() {
       waste: (p) => ({ x: sx, y: y + CH + 10 + p * 16 }),
     };
   }
-  const y = 8 + Math.min(28, Math.max(0, (H - 480) * 0.12));
+  const y = Math.max(8 + Math.min(28, Math.max(0, (H - 480) * 0.12)), 4 + above);
   return {
     width: PORTRAIT,
     tabY: y + CH + 12,
@@ -121,14 +143,13 @@ function flip(face, up, turned) {
   face.next = [up, turned];
   if (face.flipping) return;
   face.flipping = true;
-  sound('flip', { throttle: 0.035, gain: 0.8 });
+  hear('flip', { throttle: 0.035, gain: 0.8 });
   const was = face.classList.contains('turned');
   const axis = was !== turned ? 'rotateX' : 'rotateY';
-  const from = was ? 'rotate(180deg) ' : '';
-  const first = face.animate(
-    [{ transform: `${from}${axis}(0deg) scale(1)` }, { transform: `${from}${axis}(90deg) scale(1.08)` }],
-    { duration: 120, easing: 'ease-in' }
-  );
+  const at = (upsideDown, deg, size) => ({
+    transform: `perspective(${px(260)}) ${upsideDown ? 'rotate(180deg) ' : ''}${axis}(${deg}deg) scale(${size})`,
+  });
+  const first = face.animate([at(was, 0, 1), at(was, 90, 1.08)], { duration: 120, easing: 'ease-in' });
   const settle = () => {
     face.flipping = false;
     dress(face, ...face.next);
@@ -136,11 +157,8 @@ function flip(face, up, turned) {
   first.oncancel = settle;
   first.onfinish = () => {
     dress(face, ...face.next);
-    const to = face.next[1] ? 'rotate(180deg) ' : '';
-    const second = face.animate(
-      [{ transform: `${to}${axis}(-90deg) scale(1.08)` }, { transform: `${to}${axis}(0deg) scale(1)` }],
-      { duration: 130, easing: 'ease-out' }
-    );
+    const now = face.next[1];
+    const second = face.animate([at(now, -90, 1.08), at(now, 0, 1)], { duration: 130, easing: 'ease-out' });
     second.onfinish = second.oncancel = settle;
   };
 }
@@ -161,6 +179,14 @@ function place(el, x, y, z, up, animate, turned, tilt) {
 // differently in every game.
 const tossed = (c) => (((((c + 1) * 2654435761 + S.seed) >>> 0) % 1000) / 1000 - 0.5) * 9;
 
+/** Put the empty places (under the cards) where they go. */
+function placeSlots(g) {
+  const spot = (name, p) => (slotEls[name].style.transform = at(p.x, p.y));
+  g.found.forEach((p, f) => spot(`f${f}`, p));
+  spot('stock', g.stock);
+  for (let t = 0; t < 7; t++) spot(`t${t}`, { x: g.tabX(t), y: g.tabY });
+}
+
 /**
  * Put every card where the game says it is.
  * instant: without moving there (a resize). deal: with the deal's animation.
@@ -168,6 +194,7 @@ const tossed = (c) => (((((c + 1) * 2654435761 + S.seed) >>> 0) % 1000) / 1000 -
 export function render(state, { instant = false, deal = false } = {}) {
   S = state;
   if (!S || board.classList.contains('winning')) return;
+  board.classList.remove('empty');
   deal &&= !Motion.reduced;
   const g = layout();
   positions = {};
@@ -179,11 +206,8 @@ export function render(state, { instant = false, deal = false } = {}) {
     place(el, x, y, z, up, !instant && !deal, turned, tilt);
     positions[c] = { x, y };
   };
-  const spot = (name, x, y) => (slotEls[name].style.transform = at(x, y));
-  g.found.forEach((p, f) => spot(`f${f}`, p.x, p.y));
-  spot('stock', g.stock.x, g.stock.y);
+  placeSlots(g);
   slotEls.stock.classList.toggle('spent', !S.waste.length && !S.stock.length);
-  for (let t = 0; t < 7; t++) spot(`t${t}`, g.tabX(t), g.tabY);
 
   S.found.forEach((p, f) =>
     p.forEach((c, k) => put(c, g.found[f].x, g.found[f].y, 10 + k, true, { covered: k < p.length - 2 }))
@@ -245,7 +269,7 @@ function dealOut(g) {
       { duration: FLY, delay: i * STEP, easing: 'cubic-bezier(.3,.55,.35,1)', fill: 'backwards' }
     );
     if (i % 3 === 0)
-      setTimeout(() => sound('place', { gain: 0.35, vary: 0.15, throttle: 0.08 }), i * STEP + FLY * 0.4);
+      setTimeout(() => hear('place', { gain: 0.35, vary: 0.15, throttle: 0.08 }), i * STEP + FLY * 0.4);
   });
   setTimeout(() => cardEls.forEach((el) => el.classList.remove('still')), 50);
   const game = S.seed;

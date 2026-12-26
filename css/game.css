@@ -2,6 +2,20 @@
    (--bg, --surface, --text, --accent...: themes/js/themes.js) and, for the
    cards, from its deck (--card-...: js/deck-maker.js). --u is the px in one of
    the board's points (js/board.js). */
+:root {
+  /* Aurora's colours, until js/app.js puts the chosen theme's here */
+  --bg: #25374a;
+  --surface: #30445a;
+  --surface-2: #3e536b;
+  --text: #ecf7f6;
+  --accent: #5cefbb;
+  --accent-text: #0b2a22;
+  --accent-2: #c59cff;
+  /* read by js/board.js, to fit the board between them */
+  --bar-max: 60px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
 @font-face {
   font-family: Outfit;
   src: url('../fonts/outfit.woff2') format('woff2');
@@ -26,11 +40,158 @@ body {
     system-ui,
     sans-serif;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+noscript {
+  position: fixed;
+  inset: 40% 20px auto;
+  text-align: center;
 }
 [hidden] {
   display: none !important;
+}
+
+/* The menu and the table: the scene stays while they turn over like a card
+   (js/app.js). */
+.screen {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+}
+.turning .screen {
+  pointer-events: none;
+}
+
+/* ---------------- the menu ---------------- */
+#menu {
+  --u: calc(min(33vw, 19dvh) / 44); /* its card is drawn like the board's */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 12px;
+  overflow: hidden auto;
+  padding: max(16px, var(--safe-top)) max(20px, calc(8px + env(safe-area-inset-right, 0px)))
+    max(20px, var(--safe-bottom)) max(20px, calc(8px + env(safe-area-inset-left, 0px)));
+}
+#menu h1 {
+  flex: none;
+  margin: 0;
+  font-size: min(13.5vw, 7.6dvh, 76px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-align: center;
+  /* a glow of the theme's background around the letters, for the busy scenes
+     (a filter goes behind both lines; a text-shadow would dim the first) */
+  filter: drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 3px var(--bg)) drop-shadow(0 0 12px var(--bg));
+}
+#menu h1 span {
+  display: block;
+  font-size: 0.72em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+#menu-card {
+  flex: none;
+  width: calc(44 * var(--u));
+  height: calc(64 * var(--u));
+  padding: 0;
+  background: none !important;
+  perspective: 600px;
+}
+.sway,
+.turner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sway {
+  animation: menu-sway 7s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+@keyframes menu-sway {
+  0%,
+  100% {
+    transform: rotateY(-18deg) rotateZ(-6deg);
+  }
+  50% {
+    transform: rotateY(18deg) rotateZ(2deg);
+  }
+}
+#menu-card .face {
+  border-radius: calc(3.5 * var(--u));
+  box-shadow:
+    inset 0 0 0 1px var(--card-edge),
+    0 0 calc(12 * var(--u)) color-mix(in srgb, var(--accent) 45%, transparent);
+}
+#menu-card svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+}
+#menu-card svg .fine {
+  stroke: currentColor;
+}
+#menu nav {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: min(100%, 360px);
+}
+#menu nav button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent),
+    0 2px 12px rgba(0, 0, 0, 0.22);
+}
+#menu nav b,
+#menu nav small {
+  white-space: nowrap;
+}
+#menu nav b {
+  font-size: 20px;
+  font-weight: 650;
+}
+#menu nav small {
+  font-size: 15px;
+  text-align: right;
+}
+#menu nav .main {
+  min-height: 64px;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+#menu nav .main b {
+  font-size: 24px;
+}
+.trio {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+#menu .trio button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 2px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 /* ---------------- the board ---------------- */
@@ -56,7 +217,6 @@ body {
 .card {
   z-index: 1;
   cursor: pointer;
-  perspective: calc(260 * var(--u));
   transition: transform 0.2s ease-out;
   will-change: transform;
 }
@@ -64,6 +224,9 @@ body {
 .card.dragged,
 .card.flying {
   transition: none;
+}
+#board.empty .card {
+  visibility: hidden;
 }
 .card svg,
 .slot svg {
@@ -187,7 +350,7 @@ body {
   position: fixed;
   z-index: 4;
   left: 50%;
-  bottom: calc(52 * var(--u));
+  bottom: calc(var(--bar-off) + var(--bar-high) + 10px);
   transform: translateX(-50%);
   margin: 0;
   padding: 0.5em 1.1em;
@@ -215,10 +378,10 @@ body {
   position: fixed;
   z-index: 3;
   left: 50%;
-  bottom: max(calc(3 * var(--u)), env(safe-area-inset-bottom));
+  bottom: var(--bar-off);
   transform: translateX(-50%);
   width: min(calc(100% - 12px), 460px);
-  height: min(calc(38 * var(--u)), 60px);
+  height: var(--bar-high);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -263,8 +426,14 @@ button:disabled {
   button:not(:disabled):hover {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
   }
+  .stack button:hover,
+  #btn-reset:hover,
+  #menu nav button:hover {
+    background: color-mix(in srgb, var(--accent) 22%, var(--surface)) !important;
+  }
   .pill:hover,
-  .stack .main:hover {
+  .stack .main:hover,
+  #menu nav .main:hover {
     background: color-mix(in srgb, var(--accent) 88%, var(--text)) !important;
   }
 }
@@ -291,6 +460,13 @@ button:disabled {
   #moves {
     display: none;
   }
+  #numbers {
+    gap: 0.5em;
+    font-size: 13px;
+  }
+  #numbers b {
+    font-size: 18px;
+  }
 }
 
 /* ---------------- pop-ups ---------------- */
@@ -307,6 +483,10 @@ dialog {
 }
 dialog::backdrop {
   background: rgba(0, 0, 0, 0.4);
+}
+/* a pop-up opens with its title focused, so no button is ringed (Safari would) */
+dialog h2:focus {
+  outline: none;
 }
 dialog h2 {
   margin: 0;
@@ -341,7 +521,7 @@ dialog > p:empty {
 .sheet {
   width: min(460px, 100%);
   max-width: none;
-  max-height: 58%;
+  max-height: 56%;
   margin: auto auto 0;
   border-radius: 20px 20px 0 0;
 }
@@ -359,10 +539,10 @@ dialog > p:empty {
   background: var(--surface);
 }
 .sheet h2 {
+  flex: 1;
   padding: 0;
 }
-.sheet header button,
-.picker button {
+.sheet header button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -383,17 +563,19 @@ dialog > p:empty {
 .row:not(:first-child) {
   border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
 }
-.picker {
-  display: flex;
-  align-items: center;
-}
 select {
+  /* the same in every browser, with an arrow of our own */
+  appearance: none;
+  -webkit-appearance: none;
   min-height: 40px;
-  max-width: 170px;
-  padding: 0 10px;
+  max-width: 180px;
+  padding: 0 32px 0 12px;
   border: 0;
   border-radius: 10px;
-  background: var(--surface-2);
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 17px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right 11px center / 6px 6px no-repeat,
+    var(--surface-2);
   color: var(--text);
   font: inherit;
   font-weight: 600;
@@ -426,15 +608,299 @@ input[role='switch']::before {
 input[role='switch']:checked {
   background: var(--accent);
 }
+input[role='switch']:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 input[role='switch']:checked::before {
   transform: translateX(20px);
 }
 :root.reduce-motion .card,
-:root.reduce-motion input {
+:root.reduce-motion input,
+:root.reduce-motion input::before {
   transition: none;
 }
-@media (max-height: 500px) {
-  .sheet {
-    max-height: 90%;
+:root.reduce-motion .sway {
+  animation: none;
+  transform: rotateZ(-4deg);
+}
+
+/* ---------------- the theme selector ---------------- */
+#dlg-themes {
+  width: min(720px, 100%);
+}
+#theme-kinds {
+  position: sticky;
+  z-index: 1;
+  top: 60px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 16px 10px;
+  background: var(--surface);
+}
+#theme-kinds button {
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  font-size: 15px;
+  font-weight: 600;
+}
+#theme-kinds button[aria-current='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+#theme-list {
+  padding: 0 16px calc(18px + env(safe-area-inset-bottom));
+}
+#theme-list section {
+  scroll-margin-top: 108px;
+}
+#theme-list h3 {
+  margin: 0;
+  padding: 10px 0 8px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px 6px;
+  margin: 0 -5px;
+}
+.tile {
+  display: block;
+  padding: 0;
+  border-radius: 14px;
+  background: none !important;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  content-visibility: auto;
+  contain-intrinsic-size: 96px 160px;
+}
+.tile .view {
+  --u: 0.8px;
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  margin: 5px 5px 7px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--tile-bg);
+}
+.tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+/* its deck: the back, with an ace over it */
+.tile i {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  width: 34%;
+  aspect-ratio: 44 / 64;
+  border-radius: 4px;
+  background: center / 100% 100%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.tile i:nth-of-type(1) {
+  transform: translateX(-88%) rotate(-7deg);
+}
+.tile i:nth-of-type(2) {
+  transform: translateX(-24%) rotate(6deg);
+}
+.tile i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+}
+.tile[aria-pressed='true'] .view {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------------- statistics ---------------- */
+#stats {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#stats th,
+#stats td {
+  padding: 9px 0 9px 10px;
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#stats th:first-child {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 400;
+}
+#stats tr + tr > * {
+  border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+}
+#btn-reset {
+  width: 100%;
+  min-height: 46px;
+  margin: 14px 0 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* upright, a sheet takes the lower part of the screen: the title and the card
+   move up to stay in view */
+@media (max-width: 899px) and (min-height: 501px), (orientation: portrait) {
+  body:has(.sheet[open]) #menu {
+    --u: calc(min(33vw, 13.5dvh) / 44);
+    bottom: 56%;
+  }
+  body:has(.sheet[open]) #menu nav {
+    display: none;
+  }
+}
+
+/* on a phone on its side: the menu in two halves, and sheets down the right */
+@media (max-height: 500px) and (orientation: landscape) {
+  #menu {
+    --u: calc(min(22vw, 34dvh) / 44);
+    display: grid;
+    grid-template: auto auto / 1fr 1fr;
+    align-content: center;
+    justify-items: center;
+    gap: 14px 20px;
+  }
+  #menu h1 {
+    align-self: end;
+    font-size: min(6.5vw, 15dvh);
+  }
+  #menu-card {
+    grid-row: 2;
+  }
+  #menu nav {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+  }
+  .sheet,
+  #dlg-themes {
+    width: 52%;
+    height: 100%;
+    max-height: none;
+    margin: 0 0 0 auto;
+    padding-right: env(safe-area-inset-right);
+    border-radius: 20px 0 0 20px;
+  }
+}
+/* on a big screen too, so the scene can be seen beside them */
+@media (min-width: 900px) and (min-height: 501px) {
+  .sheet,
+  #dlg-themes {
+    width: 400px;
+    height: 100%;
+    max-height: none;
+    margin: 0 0 0 auto;
+    border-radius: 20px 0 0 20px;
+  }
+  .tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  body:has(.sheet[open]) #menu {
+    right: 400px;
+  }
+}
+/* tablets and desktops have room for a bigger menu and bar */
+@media (min-width: 700px) and (min-height: 760px) {
+  #menu nav {
+    width: 440px;
+    gap: 14px;
+  }
+  #menu nav button {
+    min-height: 68px;
+    padding: 10px 26px;
+    border-radius: 22px;
+  }
+  #menu nav .main {
+    min-height: 80px;
+  }
+  #menu nav b {
+    font-size: 24px;
+  }
+  #menu nav .main b {
+    font-size: 30px;
+  }
+  #menu nav small,
+  #menu .trio button {
+    font-size: 18px;
+  }
+  .trio svg {
+    width: 30px;
+    height: 30px;
+  }
+  :root {
+    --bar-max: 72px;
+  }
+  #bar {
+    width: 580px;
+    padding: 0 10px;
+  }
+  #bar button {
+    width: 68px;
+  }
+  #bar svg {
+    width: 30px;
+    height: 30px;
+  }
+  #numbers {
+    font-size: 18px;
+  }
+  #numbers b {
+    font-size: 26px;
+  }
+}
+@media (max-width: 339px) {
+  #theme-kinds {
+    justify-content: space-between;
+    gap: 3px;
+    padding: 0 10px 10px;
+  }
+  #theme-kinds button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  #menu {
+    padding-inline: 12px;
+  }
+  #menu nav button {
+    gap: 6px;
+    padding-inline: 14px;
+  }
+  #menu nav .main b {
+    font-size: 21px;
+  }
+  #menu nav b {
+    font-size: 18px;
+  }
+  #menu nav small {
+    font-size: 13px;
+  }
+  #menu .trio button {
+    padding-inline: 0;
+    font-size: 14px;
+  }
+  .rows {
+    padding-inline: 14px;
+  }
+  #stats {
+    font-size: 15px;
   }
 }
