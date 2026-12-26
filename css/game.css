@@ -746,6 +746,9 @@ input[role='switch']:checked::before {
 .tile i:nth-of-type(2) {
   transform: translateX(-24%) rotate(6deg);
 }
+.tile i:empty {
+  display: none; /* (it isn't here yet) */
+}
 .tile i svg {
   display: block;
   width: 100%;

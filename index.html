@@ -11,14 +11,19 @@
     <link rel="stylesheet" href="themes/themes.css" />
     <link rel="stylesheet" href="css/game.css" />
     <script>
-      // The theme's colour from last time, so the page doesn't open in another one (js/app.js keeps it)
-      try {
-        const bg = JSON.parse(localStorage.getItem('atmospheric.look'));
-        if (bg) {
-          document.documentElement.style.setProperty('--bg', bg);
-          document.querySelector('meta[name="theme-color"]').content = bg;
+      // The theme from last time (js/app.js keeps this): its colour, so the page doesn't open in another
+      // one, and its deck, to have it here as soon as the rest
+      {
+        let look = { deck: 'seaside' };
+        try {
+          look = JSON.parse(localStorage.getItem('atmospheric.look')) || look;
+        } catch {}
+        if (look.bg) {
+          document.documentElement.style.setProperty('--bg', look.bg);
+          document.querySelector('meta[name="theme-color"]').content = look.bg;
         }
-      } catch {}
+        if (look.deck) import(`./decks/${look.deck}.js`).catch(() => {});
+      }
     </script>
   </head>
   <body>

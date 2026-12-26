@@ -5,6 +5,7 @@ the ghost cards, and how they look at the size of a phone. For drawing a deck, a
     python3 tools/deck-sheet.py                      every handmade deck
     python3 tools/deck-sheet.py seaside library      these, handmade or not
     python3 tools/deck-sheet.py midnight --light     with Light cards on
+    python3 tools/deck-sheet.py midnight --close     only the back, an ace and the court, very big
     python3 tools/deck-sheet.py seaside --out some-folder
 
 Needs: pip install playwright && playwright install chromium
@@ -23,7 +24,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 
 # Lays the cards out over the scene: rows of big ones, smaller ones and ghosts, and a few columns as on a phone
-LAY_OUT = """async () => {
+LAY_OUT = """async (close) => {
   const art = await import(new URL('js/card-art.js', location.href)), { artOf } = await import(new URL('js/deck-maker.js', location.href));
   const mine = artOf(document.documentElement.dataset.theme);
   document.getElementById('sheet')?.remove();
@@ -38,12 +39,19 @@ LAY_OUT = """async () => {
     sheet.append(el);
   };
   const face = (x, y, u, c) => put(x, y, u, 'face', art.faceSvg(c, mine)), back = (x, y, u) => put(x, y, u, 'face back', '');
+  document.body.append(sheet);
+  if (close) {
+    // the back, then an ace, a jack, a queen and a king
+    back(16, 14, 9.8);
+    [26, 10, 37, 51].forEach((c, i) => face(16 + 448 * ((i + 1) % 3), i < 2 ? 14 : 656, 9.8, c));
+    return;
+  }
   // diamonds 0, hearts 13, spades 26, clubs 39
   back(24, 20, 4.6);
   [26, 10, 37, 51, 48].forEach((c, i) => face(24 + 218 * (i + 1), 20, 4.6, c));
   [0, 13, 39, 1, 17, 33, 47, 9, 23, 49, 12].forEach((c, i) => face(24 + 118 * i, 334, 2.5, c));
   [0, 1, 2, 3].forEach((s, i) => put(24 + 118 * i, 512, 2.5, 'slot', art.ghostSvg(s, mine)));
-  put(24 + 118 * 4, 512, 2.5, 'slot', art.recycleSvg());
+  put(24 + 118 * 4, 512, 2.5, 'slot', art.recycleSvg(mine));
   // columns as they are on a phone 412 wide
   const u = 1.2875;
   [[2, 38, 24], [1, 12, 50, 23, 8], [3, 36], [0, 25, 37, 22], [4, 6, 31, 4, 41], [2, 11], [5, 39]].forEach(([hidden, ...cards], i) => {
@@ -53,7 +61,6 @@ LAY_OUT = """async () => {
     for (const c of cards) face(x, y, u * 1.35, c), (y += 18 * u * 1.35);
   });
   back(1190, 512, u * 1.35);
-  document.body.append(sheet);
 }"""
 
 
@@ -62,6 +69,7 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument('themes', nargs='*', help='their ids (every handmade deck, without any)')
     args.add_argument('--light', action='store_true', help='with Light cards on')
+    args.add_argument('--close', action='store_true', help='only a few cards, very big')
     args.add_argument('--out', type=pathlib.Path, default=pathlib.Path(tempfile.gettempdir()) / 'decks', help='the folder for the pictures')
     options = args.parse_args()
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
@@ -69,7 +77,7 @@ def main():
     options.out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={'width': 1340, 'height': 760})
+        page = browser.new_page(viewport={'width': 1360, 'height': 1300} if options.close else {'width': 1340, 'height': 760})
         page.on('pageerror', lambda e: print('error:', e))
         page.goto(f'http://127.0.0.1:{server.server_port}/#test')
         page.wait_for_function('window.game')
@@ -78,9 +86,9 @@ def main():
         for theme in options.themes or page.evaluate('[...game.HANDMADE]'):
             page.evaluate('(id) => game.pickTheme(id)', theme)
             page.wait_for_timeout(4500 if theme in ('castle', 'treasure') else 900)
-            page.evaluate(LAY_OUT)
+            page.evaluate(LAY_OUT, options.close)
             page.wait_for_timeout(300)
-            at = options.out / f'{theme}{"-light" if options.light else ""}.png'
+            at = options.out / f'{theme}{"-light" if options.light else ""}{"-close" if options.close else ""}.png'
             page.screenshot(path=at)
             print(at)
         browser.close()

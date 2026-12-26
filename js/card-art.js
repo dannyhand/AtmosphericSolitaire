@@ -29,8 +29,9 @@ const COURTS = {
 //   pip(suit)          a suit's symbol, about 28 across around 0,0
 //   ace(suit)          what goes around the symbol on an ace, and on a ghost card: around
 //                      0,0, up to 36 from it
-//   court(rank, put)   a jack (11), queen or king, in the panel from 10,38 to 78,120.
+//   court(rank, put, suit)  a jack (11), queen or king, in the panel from 10,38 to 78,120.
 //                      put(x, y, size) gives the card's symbol, to have somewhere in it
+//   recycle()          the arrow in the place of an empty deck, around 44,64
 //   letters            the ranks (decks/letters/), with `bold` for a line around them this wide
 //   paper              what the faces are printed on, over their colour: a CSS image
 // In them, "currentColor" is the suit's colour, and these classes give others: k-cut is
@@ -65,7 +66,7 @@ export function faceSvg(c, art = {}) {
   else
     middle =
       `<rect class="panel" x="10" y="38" width="68" height="82" rx="7"/>` +
-      (art.court?.(r, put) ?? `<g transform="translate(44 66)">${COURTS[r]}</g>${put(44, 102, 23)}`);
+      (art.court?.(r, put, suit) ?? `<g transform="translate(44 66)">${COURTS[r]}</g>${put(44, 102, 23)}`);
   return svg(
     isRed(c) ? 'face-art red' : 'face-art',
     rankText(r, art.letters) + pip(art, suit, 71, 18.5, 18) + middle
@@ -81,10 +82,10 @@ export const ghostSvg = (suit, art = {}) =>
     `<rect class="fine" x="5" y="5" width="78" height="118" rx="5"/><g transform="translate(44 64)">${art.ace?.(suit) ?? RING}</g>${pip(art, suit, 44, 64, 38)}`
   );
 /** The deck's place once it's empty: turn the drawn cards over again. */
-export const recycleSvg = () =>
+export const recycleSvg = (art = {}) =>
   svg(
     'ghost-art',
-    '<rect class="fine" x="5" y="5" width="78" height="118" rx="5"/><path class="arrow" d="M64 64a20 20 0 1 1-6-14.2"/><path d="M62 38v16H46Z"/>'
+    `<rect class="fine" x="5" y="5" width="78" height="118" rx="5"/>${art.recycle?.() ?? '<path class="arrow" d="M64 64a20 20 0 1 1-6-14.2"/><path d="M62 38v16H46Z"/>'}`
   );
 
 // The backs' patterns: [width, height, drawing], for a piece that's repeated all

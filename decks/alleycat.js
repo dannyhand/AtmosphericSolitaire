@@ -67,6 +67,16 @@ const SUITS = [
   return dots(list, 2.6, -14.3, -1.3 * list.length);
 });
 
+// the arrow of an empty deck
+const AGAIN = dots(
+  '......##..... ......###.... ...#######... ..#########.. .#########... ###...###.... ##....##..... ##........... ##........##. ##........##. ###......###. .##########.. ..########... ....####.....'.split(
+    ' '
+  ),
+  3.2,
+  24.4,
+  41.6
+);
+
 // ---------------- the court ----------------
 // #: the suit's colour, +: half of it, o: the card's own, g: gold
 const KITTEN = `
@@ -125,8 +135,9 @@ const QUEEN = `
 ....######################..
 ....#######################.
 ....#######################.
-....########.######.#######.
-....########o######o#######.`;
+....#######################.
+....######.#########.######.
+....######o#########o######.`;
 const TOM = `
 ......g.......g.......g.....
 ......gg.....ggg.....gg.....
@@ -154,15 +165,24 @@ const TOM = `
 ..+++###################+++.
 ..#########################.
 ..+++###################+++.
-..########.#######.########.
-..########o#######o########.`;
-/** One of them in the panel, with its suit on its chest. */
-const cat = (rows, put, y) =>
-  `<g transform="translate(16 54) scale(2.05)">${pixels(rows.trim().split('\n'), { '+': 'class="k-soft"', '#': '', o: 'class="k-cut" fill="currentColor"', g: 'class="k-gold" fill="currentColor"' })}</g><g class="k-cut">${put(44, y, 13)}</g>`;
+..#########################.
+..+++###################+++.
+..#######.#########.#######.
+..#######o#########o#######.`;
+// the suits in pixels as big as the cats', for their chests
+const SMALL = [
+  '...#... ..###.. .#####. ####### .#####. ..###.. ...#...',
+  '.##.##. ####### ####### .#####. ..###.. ...#...',
+  '...#... ..###.. .#####. ####### ##.#.## ...#... ..###..',
+  '..###.. ..###.. ##.#.## ####### ##.#.## ...#... ..###..',
+].map((rows) => rows.split(' '));
+/** A cat in the panel, with its suit at this place on it. */
+const cat = (rows, suit, x, y) =>
+  `<g transform="translate(16 ${111.4 - 2.05 * rows.trim().split('\n').length}) scale(2.05)">${pixels(rows.trim().split('\n'), { '+': 'class="k-soft"', '#': '', o: 'class="k-cut" fill="currentColor"', g: 'class="k-gold" fill="currentColor"' })}<path class="k-cut" d="${dots(SMALL[suit], 1, x, y)}"/></g>`;
 const COURTS = {
-  11: (put) => cat(KITTEN, (x, y, size) => put(x - 6.5, y, size), 101),
-  12: (put) => cat(QUEEN, (x, y, size) => put(x + 1.5, y, size), 104.5),
-  13: (put) => cat(TOM, (x, y, size) => put(x + 0.8, y, size), 101),
+  11: (suit) => cat(KITTEN, suit, 6, 19),
+  12: (suit) => cat(QUEEN, suit, 12, 21),
+  13: (suit) => cat(TOM, suit, 11, 21.5),
 };
 
 // ---------------- the back ----------------
@@ -274,7 +294,8 @@ export default {
       }
       return `<path class="k-soft" d="${dots(ring, 2.2, -31.9, -31.9)}"/>`;
     },
-    court: (rank, put) => COURTS[rank](put),
+    court: (rank, put, suit) => COURTS[rank](suit),
+    recycle: () => `<path d="${AGAIN}"/>`,
     back: (c) =>
       back(
         c,

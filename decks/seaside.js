@@ -79,7 +79,7 @@ export default {
             `<g transform="translate(71 18)"><circle r="5.5" fill="#fbeed2"/><path d="M0-4V-.8M3.8-1.2L.9-.3M2.3 3.2L.6.8M-2.3 3.2L-.6.8M-3.8-1.2L-.9-.3" stroke="#d9b98a" stroke-width="1" stroke-linecap="round"/></g>` +
             `<g transform="translate(44 60)"><path d="${outline}" fill="url(#shell)"/><path d="${lines}" stroke="#ec9c76" stroke-width="1.3" stroke-linecap="round"/><path d="M-9 3C-9-3-5-5 0-5S9-3 9 3Z" fill="#ffd9b8"/></g>`
         ) +
-          `<circle cx="44" cy="64" r="8" fill="${c.back}"/><circle cx="44" cy="64" r="6" fill="url(#pearl)"/>` +
+          `<circle cx="44" cy="64" r="9.3" fill="#ffd9b8"/><circle cx="44" cy="64" r="7.7" fill="${c.back}"/><circle cx="44" cy="64" r="6" fill="url(#pearl)"/>` +
           '<rect x="8.5" y="8.5" width="71" height="111" rx="4.5" fill="none" stroke="#f5dfb4" stroke-width="2.2"/><rect x="8.5" y="8.5" width="71" height="111" rx="4.5" fill="none" stroke="#b98f54" stroke-width="2.2" stroke-dasharray=".8 2.2"/>',
         {
           field: 'url(#sea)',

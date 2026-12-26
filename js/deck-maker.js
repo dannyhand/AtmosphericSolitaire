@@ -61,16 +61,13 @@ export function deckColours(theme, light = false) {
   let back = darkTheme ? mix(v.accent, v.bg, 0.62) : v.accent;
   if (!darkTheme && luminance(back) > 0.35) back = mix(back, '#000000', 0.25);
   const line = darkTheme ? mix(v.accent, back, 0.25) : mix(back, '#ffffff', 0.42);
-  const c = {
-    face,
-    ink,
-    red,
-    back,
-    line,
-    emblem: v['accent-2'],
-    gold: v['accent-2'],
-    ...(dark || !darkTheme || own.fixed ? own.colours : {}),
-  };
+  const chosen = own.colours ?? {};
+  const c = { face, ink, red, back, line, emblem: v['accent-2'], gold: v['accent-2'], ...chosen };
+  // (light cards on a dark theme: only the back keeps the chosen colours, and gold is deeper on white)
+  if (darkTheme && !dark) {
+    Object.assign(c, { face, ink, red, edge: null });
+    if (chosen.gold) c.gold = mix(chosen.gold, '#d98c0a', 0.5);
+  }
   c.edge ??= mix(c.face, c.ink, dark ? 0.3 : 0.2);
   return c;
 }

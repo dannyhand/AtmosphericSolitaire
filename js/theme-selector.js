@@ -4,6 +4,7 @@
 import { Settings } from './storage.js';
 import { THEMES, MODES } from '../themes/js/themes.js';
 import { artOf, deckColours, backDrawing } from './deck-maker.js';
+import { HANDMADE, loadDeck } from './decks.js';
 import { faceSvg } from './card-art.js';
 import { whenIdle } from './idle.js';
 
@@ -56,21 +57,39 @@ export function makeSelector(pick) {
 
 // ---------------- the tiles' decks ----------------
 let drawnFor = null; // the Light cards setting they're drawn for
-let drawn = 0; // how many tiles have theirs
-/** Draw the decks on the tiles, until they all have one or enough() says to stop. */
+let drawn = 0; // how far down the themes the automatic ones are drawn
+/** Draw a theme's deck on its tile. */
+function drawDeck(theme) {
+  const [back, ace] = tiles.get(theme.id).querySelectorAll('i');
+  const c = deckColours(theme, Settings.get('lightCards'));
+  const art = artOf(theme.id);
+  back.innerHTML = backDrawing(theme, c);
+  ace.style.cssText = `background:${art.paper ?? 'none'} ${c.face};--card-face:${c.face};--card-ink:${c.ink};--card-gold:${c.gold}`;
+  ace.innerHTML = faceSvg(ACE, art);
+}
+// The handmade ones have to be fetched, so they're drawn when their tile comes near the view
+const near = new IntersectionObserver(
+  (entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      near.unobserve(target);
+      const theme = THEMES.find((t) => t.id === target.dataset.theme);
+      loadDeck(theme.id).then(() => drawDeck(theme));
+    }
+  },
+  { root: $('dlg-themes'), rootMargin: '300px 0px' }
+);
+/** Draw the automatic decks, until they're all there or enough() says to stop. */
 function drawDecks(enough = () => false) {
   const light = Settings.get('lightCards');
   if (drawnFor !== light) {
     drawnFor = light;
     drawn = 0;
+    tiles.forEach((tile, id) => HANDMADE.has(id) && near.observe(tile));
   }
   while (drawn < THEMES.length && !enough()) {
     const theme = THEMES[drawn++];
-    const [back, ace] = tiles.get(theme.id).querySelectorAll('i');
-    const c = deckColours(theme, light);
-    back.innerHTML = backDrawing(theme, c);
-    ace.style.cssText = `background:${c.face};--card-ink:${c.ink}`;
-    ace.innerHTML = faceSvg(ACE, artOf(theme.id));
+    if (!HANDMADE.has(theme.id)) drawDeck(theme);
   }
 }
 

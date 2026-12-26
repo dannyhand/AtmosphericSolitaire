@@ -67,7 +67,7 @@ export function makeBoard() {
 /** Draw the faces and ghosts. `art`: the theme's own drawings, if it has any (js/decks.js). */
 export function drawArt(art) {
   for (let f = 0; f < 4; f++) slotEls[`f${f}`].innerHTML = ghostSvg(f, art);
-  slotEls.stock.innerHTML = recycleSvg();
+  slotEls.stock.innerHTML = recycleSvg(art);
   cardEls.forEach((el, c) => (el.face.innerHTML = faceSvg(c, art)));
 }
 

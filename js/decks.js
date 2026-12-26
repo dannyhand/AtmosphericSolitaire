@@ -66,3 +66,6 @@ export function loadDeck(id) {
 }
 /** Is there nothing to wait for: is its handmade deck here, or has it none? */
 export const deckHere = (id) => !HANDMADE.has(id) || !!DECKS[id]?.art;
+/** Fetch it and wait for it, but no longer than this (ms). */
+export const waitForDeck = (id, ms) =>
+  deckHere(id) ? null : Promise.race([loadDeck(id), new Promise((enough) => setTimeout(enough, ms))]);

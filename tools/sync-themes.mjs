@@ -37,8 +37,8 @@ if (unknown) {
 // ---------------- which themes still have the automatic deck ----------------
 /** Say how many of these themes (their ids) have a handmade deck, and with `names`, which don't. */
 async function tellDecks(ids, names) {
-  const { DECKS } = await import(pathToFileURL(path.join(ROOT, 'js', 'decks.js')).href);
-  const auto = ids.filter((id) => !DECKS[id]?.handmade);
+  const { DECKS, HANDMADE } = await import(pathToFileURL(path.join(ROOT, 'js', 'decks.js')).href);
+  const auto = ids.filter((id) => !HANDMADE.has(id));
   console.log(`${ids.length} themes, ${ids.length - auto.length} with a handmade deck.`);
   if (names && auto.length) console.log(`Still automatic: ${auto.join(', ')}`);
   const lost = Object.keys(DECKS).filter((id) => !ids.includes(id));

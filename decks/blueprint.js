@@ -47,7 +47,7 @@ const COURTS = {
   // a cap
   11: `<path ${FINE} stroke-dasharray="4 1.5 1 1.5" d="M42 44V92"/><circle ${FINE} opacity=".6" stroke-dasharray="1.5 1.5" cx="33" cy="77" r="17"/><path ${DRAWN} d="M48 64C52 53 62 46 74 45C73 56 64 64 53 68Z"/><path ${FINE} d="M51 66L71 48"/><path ${DRAWN} d="M17 84C11 75 18 63 34 62C51 61.5 65 68 66 78C66.5 82.5 63 84 57 83.7C45 83 30 82 17 84Z"/><path ${FINE} d="M17 79.5C30 77 46 78 65 79"/>`,
   // a tiara
-  12: `<path ${FINE} stroke-dasharray="4 1.5 1 1.5" d="M44 42V92"/><circle ${FINE} opacity=".6" stroke-dasharray="1.5 1.5" cx="44" cy="92" r="24"/><path ${DRAWN} d="M14 86C20 72 31 67 44 67S68 72 74 86C65 79 55 76 44 76S23 79 14 86ZM44 43C49 52 55.5 57 55.5 68C48 66.5 40 66.5 32.5 68C32.5 57 39 52 44 43ZM24 55C29 60 31.5 64 31.7 68.5C28 69.5 25 71 22 73C20.5 67 21 61 24 55ZM64 55C59 60 56.5 64 56.3 68.5C60 69.5 63 71 66 73C67.5 67 67 61 64 55Z"/><circle ${DRAWN} cx="44" cy="60" r="3.3"/><circle ${DRAWN} cx="14.5" cy="71" r="2.6"/><circle ${DRAWN} cx="73.5" cy="71" r="2.6"/>`,
+  12: `<path ${FINE} stroke-dasharray="4 1.5 1 1.5" d="M44 42V92"/><path ${FINE} opacity=".6" stroke-dasharray="1.5 1.5" d="M20.5 92A23.5 23.5 0 0 1 67.5 92"/><path ${DRAWN} d="M14 86C20 72 31 67 44 67S68 72 74 86C65 79 55 76 44 76S23 79 14 86ZM44 43C49 52 55.5 57 55.5 68C48 66.5 40 66.5 32.5 68C32.5 57 39 52 44 43ZM24 55C29 60 31.5 64 31.7 68.5C28 69.5 25 71 22 73C20.5 67 21 61 24 55ZM64 55C59 60 56.5 64 56.3 68.5C60 69.5 63 71 66 73C67.5 67 67 61 64 55Z"/><circle ${DRAWN} cx="44" cy="60" r="3.3"/><circle ${DRAWN} cx="14.5" cy="71" r="2.6"/><circle ${DRAWN} cx="73.5" cy="71" r="2.6"/>`,
   // a crown
   13: `<path ${FINE} stroke-dasharray="4 1.5 1 1.5" d="M44 42V92"/><circle ${FINE} opacity=".6" stroke-dasharray="1.5 1.5" cx="44" cy="71" r="19"/><path ${DRAWN} d="M20 85L15.5 62.5L29.5 73.5L44 54L58.5 73.5L72.5 62.5L68 85C52 89.5 36 89.5 20 85Z"/><circle ${DRAWN} cx="15" cy="59.5" r="3.2"/><circle ${DRAWN} cx="73" cy="59.5" r="3.2"/><circle ${DRAWN} cx="44" cy="50" r="3.7"/><path ${FINE} d="M19 80C36 84.5 52 84.5 69 80"/>`,
 };
@@ -64,13 +64,16 @@ export default {
   },
   art: {
     letters: { ...letters, bold: 1.1 },
+    // squared paper (in shares of the card, so it's the same on a card of any size)
     paper:
-      'repeating-linear-gradient(rgb(255 255 255 / 0.1) 0 1px, transparent 0 calc(4 * var(--u))), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 0 calc(4 * var(--u)))',
+      'repeating-linear-gradient(rgb(255 255 255 / 0.1) 0 1px, transparent 0 6.25%), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 0 9.09%)',
     pip: (suit) =>
       `<path class="pip" fill-opacity=".3" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="${PIPS[suit]}"/>`,
     ace: () =>
       '<g class="k-line" opacity=".75"><circle r="30" stroke-width="1" stroke-dasharray="5 2 1 2"/><path stroke-width="1" d="M0-35V-25M0 25V35M-35 0H-25M25 0H35M21.2-21.2L27-27M27-27H34"/><path stroke-width="1" d="M24.5-21.5L21.2-21.2L21.5-24.5"/></g>',
-    court: (rank, put) => `${COURTS[rank]}${size(16, 72, 95.5, String(rank))}${put(44, 109.5, 16)}`,
+    court: (rank, put) => `${COURTS[rank]}${size(16, 72, 94.5, String(rank))}${put(44, 110, 15.5)}`,
+    recycle: () =>
+      '<g class="k-line" stroke-width="3"><path style="stroke-width:3" d="M62.5 68A19 19 0 1 1 57 49.5M61.5 41.5V54H49"/><path opacity=".5" style="stroke-width:1" stroke-dasharray="5 2 1 2" d="M44 38V90M18 64H70"/></g>',
     back: (c) => {
       const LINE = 'fill="none" stroke="#eaf2ff" stroke-linecap="round" stroke-linejoin="round"';
       const grid = (step) =>
