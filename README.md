@@ -2,7 +2,7 @@
 
 Klondike solitaire in front of living, animated scenes. It runs in a web browser: plain HTML, CSS and JavaScript, with no build step.
 
-The game engine started in [Awesome Solitaire](https://github.com/dannyhand/AwesomeSolitaire), and the scenes come from [Lettersphere](https://github.com/dannyhand/Lettersphere).
+The scenes come from [Lettersphere](https://github.com/dannyhand/Lettersphere).
 
 ## Running
 
