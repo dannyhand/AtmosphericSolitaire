@@ -134,7 +134,8 @@ function noteDraw() {
   const { S } = Game;
   const other = Game.inProgress() && S.draw !== Settings.get('draw');
   $('draw-note').hidden = !other;
-  $('draw-note').textContent = `This game stays Draw ${S.draw}. The next one is Draw ${Settings.get('draw')}.`;
+  $('draw-note').textContent =
+    `This game stays Draw ${S.draw}. The next one is Draw ${Settings.get('draw')}.`;
 }
 const AFTER = {
   draw: () => (Game.dealsChanged(), noteDraw()),
@@ -167,4 +168,14 @@ sizeBoard();
 addEventListener('resize', sizeBoard);
 Game.start(page);
 // for the tests in tests/, only when the page is opened with #test
-if (location.hash === '#test') window.game = { Game, Settings, THEMES, pickTheme, dealing, board: await import('./board.js'), rules: await import('./rules.js'), maker: await import('./deck-maker.js') };
+if (location.hash === '#test')
+  window.game = {
+    Game,
+    Settings,
+    THEMES,
+    pickTheme,
+    dealing,
+    board: await import('./board.js'),
+    rules: await import('./rules.js'),
+    maker: await import('./deck-maker.js'),
+  };

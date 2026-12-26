@@ -21,7 +21,10 @@ body {
 body {
   background: var(--bg);
   color: var(--text);
-  font: 400 16px/1.4 Outfit, system-ui, sans-serif;
+  font:
+    400 16px/1.4 Outfit,
+    system-ui,
+    sans-serif;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -105,7 +108,10 @@ body {
   color: var(--card-red);
 }
 .rank {
-  font: 650 31px Outfit, system-ui, sans-serif;
+  font:
+    650 31px Outfit,
+    system-ui,
+    sans-serif;
 }
 .fine {
   fill: none;

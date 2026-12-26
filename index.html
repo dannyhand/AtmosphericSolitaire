@@ -21,17 +21,26 @@
 
     <footer id="bar">
       <button id="btn-new" aria-label="New game" title="New game">
-        <svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="11" height="15" rx="2" /><path d="M9 3h8.5a2 2 0 0 1 2 2v11.5M9 10.5v6M6 13.5h6" /></svg>
+        <svg viewBox="0 0 24 24">
+          <rect x="3.5" y="6" width="11" height="15" rx="2" />
+          <path d="M9 3h8.5a2 2 0 0 1 2 2v11.5M9 10.5v6M6 13.5h6" />
+        </svg>
       </button>
       <button id="btn-undo" aria-label="Undo" title="Undo">
         <svg viewBox="0 0 24 24"><path d="M8 5 3.5 9.5 8 14M4 9.5h10a5.5 5.5 0 0 1 0 11H9" /></svg>
       </button>
       <div id="numbers"><b id="score">0</b><span id="time">0:00</span><span id="moves">0 moves</span></div>
       <button id="btn-hint" aria-label="Hint" title="Hint">
-        <svg viewBox="0 0 24 24"><path d="M9 17.5c0-2.5-3-3.8-3-7.5a6 6 0 0 1 12 0c0 3.7-3 5-3 7.5ZM9.5 21h5" /></svg>
+        <svg viewBox="0 0 24 24">
+          <path d="M9 17.5c0-2.5-3-3.8-3-7.5a6 6 0 0 1 12 0c0 3.7-3 5-3 7.5ZM9.5 21h5" />
+        </svg>
       </button>
       <button id="btn-options" aria-label="Options" title="Options">
-        <svg viewBox="0 0 24 24"><path d="M4 7h8m5 0h3M4 17h3m5 0h8" /><circle cx="14.5" cy="7" r="2.5" /><circle cx="9.5" cy="17" r="2.5" /></svg>
+        <svg viewBox="0 0 24 24">
+          <path d="M4 7h8m5 0h3M4 17h3m5 0h8" />
+          <circle cx="14.5" cy="7" r="2.5" />
+          <circle cx="9.5" cy="17" r="2.5" />
+        </svg>
       </button>
     </footer>
 
@@ -67,28 +76,45 @@
         <div class="row">
           <label for="theme">Theme</label>
           <span class="picker">
-            <button id="theme-prev" aria-label="Previous theme"><svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7" /></svg></button>
+            <button id="theme-prev" aria-label="Previous theme">
+              <svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7" /></svg>
+            </button>
             <select id="theme"></select>
-            <button id="theme-next" aria-label="Next theme"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7" /></svg></button>
+            <button id="theme-next" aria-label="Next theme">
+              <svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7" /></svg>
+            </button>
           </span>
         </div>
         <div class="row">
           <label for="draw">Cards to draw</label>
-          <select id="draw" data-setting="draw"><option value="1">Draw 1</option><option value="3">Draw 3</option></select>
+          <select id="draw" data-setting="draw">
+            <option value="1">Draw 1</option>
+            <option value="3">Draw 3</option>
+          </select>
         </div>
         <p id="draw-note" class="note" hidden></p>
         <div class="row">
           <label for="deals">Deals</label>
           <select id="deals" data-setting="deals">
-            <option value="any">Any</option><option value="winnable">Always winnable</option><option value="easy">Easy</option>
+            <option value="any">Any</option>
+            <option value="winnable">Always winnable</option>
+            <option value="easy">Easy</option>
           </select>
         </div>
-        <label class="row">Light cards on dark themes<input type="checkbox" role="switch" data-setting="lightCards" /></label>
-        <label class="row">Finish by itself when it can<input type="checkbox" role="switch" data-setting="autoFinish" /></label>
-        <label class="row">Deck on the left<input type="checkbox" role="switch" data-setting="leftHanded" /></label>
+        <label class="row"
+          >Light cards on dark themes<input type="checkbox" role="switch" data-setting="lightCards"
+        /></label>
+        <label class="row"
+          >Finish by itself when it can<input type="checkbox" role="switch" data-setting="autoFinish"
+        /></label>
+        <label class="row"
+          >Deck on the left<input type="checkbox" role="switch" data-setting="leftHanded"
+        /></label>
         <label class="row">Sound<input type="checkbox" role="switch" data-setting="sound" /></label>
         <label class="row">Vibration<input type="checkbox" role="switch" data-setting="vibration" /></label>
-        <label class="row">Less motion<input type="checkbox" role="switch" data-setting="reduceMotion" /></label>
+        <label class="row"
+          >Less motion<input type="checkbox" role="switch" data-setting="reduceMotion"
+        /></label>
       </div>
     </dialog>
 

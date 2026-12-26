@@ -9,7 +9,10 @@ const PIPS = [
   'M0-15.5C3-9.5 7-4.5 11.8 0C7 4.5 3 9.5 0 15.5C-3 9.5-7 4.5-11.8 0C-7-4.5-3-9.5 0-15.5Z',
   'M0 14.5C-4 10-14 3.5-14-5C-14-10.4-10.3-13.5-6.8-13.5C-3.6-13.5-1.2-11.4 0-8.6C1.2-11.4 3.6-13.5 6.8-13.5C10.3-13.5 14-10.4 14-5C14 3.5 4 10 0 14.5Z',
   'M0-15C3.2-9.2 13.6-3.8 13.6 4C13.6 8.4 10.4 10.7 7.3 10.7C5 10.7 2.8 9.5 1.6 7.5C1.9 10.6 3.1 13.1 5.2 14.5H-5.2C-3.1 13.1-1.9 10.6-1.6 7.5C-2.8 9.5-5 10.7-7.3 10.7C-10.4 10.7-13.6 8.4-13.6 4C-13.6-3.8-3.2-9.2 0-15Z',
-  lobe(0, -7.8) + lobe(-7.4, 3.2) + lobe(7.4, 3.2) + 'M-4-5V4L-1.6 6C-1.9 9.6-3.1 12.8-5.2 14.5H5.2C3.1 12.8 1.9 9.6 1.6 6L4 4V-5Z',
+  lobe(0, -7.8) +
+    lobe(-7.4, 3.2) +
+    lobe(7.4, 3.2) +
+    'M-4-5V4L-1.6 6C-1.9 9.6-3.1 12.8-5.2 14.5H5.2C3.1 12.8 1.9 9.6 1.6 6L4 4V-5Z',
 ];
 // a feathered cap, a tiara and a crown, about 44 across around 0,0
 const COURTS = {
@@ -58,14 +61,57 @@ export const recycleSvg = () =>
 // The backs' patterns: [tile width, tile height, drawing]. l is the line
 // colour. They look the same upside down, as cards are dealt both ways up.
 export const PATTERNS = {
-  lattice: [16, 16, (l) => `<path d="M0 8L8 0L16 8L8 16Z" fill="none" stroke="${l}" stroke-width="1.6"/><circle cx="8" cy="8" r="1.8" fill="${l}"/>`],
-  waves: [22, 11, (l) => `<path d="M-1 5.5Q5 -1 11 5.5T23 5.5" fill="none" stroke="${l}" stroke-width="1.9"/>`],
-  scales: [16, 16, (l) => `<path d="M0 0A8 8 0 0 0 16 0M-8 8A8 8 0 0 0 8 8A8 8 0 0 0 24 8" fill="none" stroke="${l}" stroke-width="1.7"/>`],
-  stars: [22, 22, (l) => `<path d="M6 .5L7.4 4.6L11.5 6L7.4 7.4L6 11.5L4.6 7.4L.5 6L4.6 4.6Z" fill="${l}"/><circle cx="17" cy="17" r="1.7" fill="${l}"/><circle cx="17" cy="5" r=".9" fill="${l}"/><circle cx="6" cy="17" r=".9" fill="${l}"/>`],
-  leaves: [18, 20, (l) => `<path d="M9 1C14 5 14 9 9 13C4 9 4 5 9 1ZM0 11C5 15 5 19 0 23C-5 19-5 15 0 11ZM18 11C23 15 23 19 18 23C13 19 13 15 18 11ZM0-9C5-5 5-1 0 3C-5-1-5-5 0-9ZM18-9C23-5 23-1 18 3C13-1 13-5 18-9Z" fill="${l}" fill-opacity=".8"/>`],
-  rays: [88, 128, (l) => Array.from({ length: 24 }, (_, i) => `<path d="M44 64L40 -36H48Z" fill="${l}" fill-opacity="${i % 2 ? 0.35 : 0.9}" transform="rotate(${i * 15} 44 64)"/>`).join('')],
-  grid: [14, 14, (l) => `<path d="M0 7H14M7 0V14" stroke="${l}" stroke-width="1.2"/><rect x="5" y="5" width="4" height="4" fill="${l}"/>`],
-  facets: [20, 20, (l) => `<path d="M0 0L10 10L0 20Z" fill="${l}" fill-opacity=".75"/><path d="M20 0L10 10L20 20Z" fill="${l}" fill-opacity=".45"/><path d="M0 0H20L10 10Z" fill="${l}" fill-opacity=".2"/>`],
+  lattice: [
+    16,
+    16,
+    (l) =>
+      `<path d="M0 8L8 0L16 8L8 16Z" fill="none" stroke="${l}" stroke-width="1.6"/><circle cx="8" cy="8" r="1.8" fill="${l}"/>`,
+  ],
+  waves: [
+    22,
+    11,
+    (l) => `<path d="M-1 5.5Q5 -1 11 5.5T23 5.5" fill="none" stroke="${l}" stroke-width="1.9"/>`,
+  ],
+  scales: [
+    16,
+    16,
+    (l) =>
+      `<path d="M0 0A8 8 0 0 0 16 0M-8 8A8 8 0 0 0 8 8A8 8 0 0 0 24 8" fill="none" stroke="${l}" stroke-width="1.7"/>`,
+  ],
+  stars: [
+    22,
+    22,
+    (l) =>
+      `<path d="M6 .5L7.4 4.6L11.5 6L7.4 7.4L6 11.5L4.6 7.4L.5 6L4.6 4.6Z" fill="${l}"/><circle cx="17" cy="17" r="1.7" fill="${l}"/><circle cx="17" cy="5" r=".9" fill="${l}"/><circle cx="6" cy="17" r=".9" fill="${l}"/>`,
+  ],
+  leaves: [
+    18,
+    20,
+    (l) =>
+      `<path d="M9 1C14 5 14 9 9 13C4 9 4 5 9 1ZM0 11C5 15 5 19 0 23C-5 19-5 15 0 11ZM18 11C23 15 23 19 18 23C13 19 13 15 18 11ZM0-9C5-5 5-1 0 3C-5-1-5-5 0-9ZM18-9C23-5 23-1 18 3C13-1 13-5 18-9Z" fill="${l}" fill-opacity=".8"/>`,
+  ],
+  rays: [
+    88,
+    128,
+    (l) =>
+      Array.from(
+        { length: 24 },
+        (_, i) =>
+          `<path d="M44 64L40 -36H48Z" fill="${l}" fill-opacity="${i % 2 ? 0.35 : 0.9}" transform="rotate(${i * 15} 44 64)"/>`
+      ).join(''),
+  ],
+  grid: [
+    14,
+    14,
+    (l) =>
+      `<path d="M0 7H14M7 0V14" stroke="${l}" stroke-width="1.2"/><rect x="5" y="5" width="4" height="4" fill="${l}"/>`,
+  ],
+  facets: [
+    20,
+    20,
+    (l) =>
+      `<path d="M0 0L10 10L0 20Z" fill="${l}" fill-opacity=".75"/><path d="M20 0L10 10L20 20Z" fill="${l}" fill-opacity=".45"/><path d="M0 0H20L10 10Z" fill="${l}" fill-opacity=".2"/>`,
+  ],
   rain: [14, 22, (l) => `<path d="M4 2V12M11 13V21" stroke="${l}" stroke-width="2" stroke-linecap="round"/>`],
 };
 

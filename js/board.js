@@ -188,9 +188,7 @@ export function render(state, { instant = false, deal = false } = {}) {
   S.found.forEach((p, f) =>
     p.forEach((c, k) => put(c, g.found[f].x, g.found[f].y, 10 + k, true, { covered: k < p.length - 2 }))
   );
-  S.stock.forEach((c, k) =>
-    put(c, g.stock.x, g.stock.y, 10 + k, false, { covered: k < S.stock.length - 1 })
-  );
+  S.stock.forEach((c, k) => put(c, g.stock.x, g.stock.y, 10 + k, false, { covered: k < S.stock.length - 1 }));
   const w = S.waste;
   const side = S.draw === 3 ? Math.min(Math.max(S.fan, 1), 3, w.length) : 1;
   w.forEach((c, k) => {
@@ -239,7 +237,11 @@ function dealOut(g) {
       at(g.stock.x + (p.x - g.stock.x) * 0.55, g.stock.y + (p.y - g.stock.y) * 0.25 - 10) +
       ` rotate(${-8 + Math.random() * 6}deg)`;
     el.animate(
-      [{ transform: at(g.stock.x, g.stock.y) }, { transform: mid, offset: 0.5 }, { transform: el.style.transform }],
+      [
+        { transform: at(g.stock.x, g.stock.y) },
+        { transform: mid, offset: 0.5 },
+        { transform: el.style.transform },
+      ],
       { duration: FLY, delay: i * STEP, easing: 'cubic-bezier(.3,.55,.35,1)', fill: 'backwards' }
     );
     if (i % 3 === 0)
@@ -250,10 +252,14 @@ function dealOut(g) {
   S.tab.forEach((t, i) => {
     const c = top(t);
     const z = 99 + t.length;
-    setTimeout(() => {
-      // (unless another game was dealt meanwhile)
-      if (S.seed === game && S.up[c]) place(cardEls[c], positions[c].x, positions[c].y, z, true, true, false, 0);
-    }, landed + i * 90);
+    setTimeout(
+      () => {
+        // (unless another game was dealt meanwhile)
+        if (S.seed === game && S.up[c])
+          place(cardEls[c], positions[c].x, positions[c].y, z, true, true, false, 0);
+      },
+      landed + i * 90
+    );
   });
 }
 

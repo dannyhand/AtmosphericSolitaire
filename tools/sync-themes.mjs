@@ -40,7 +40,10 @@ const fail = (why) => {
 };
 const git = (dir, ...a) => {
   try {
-    return execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', ['-C', dir, ...a], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
   } catch {
     return '';
   }
@@ -128,9 +131,11 @@ const frames = new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[
 const missing = new Set();
 for (const [, v] of css.matchAll(/[\s;{]animation(?:-name)?:\s*([^;}]+)/g)) {
   for (const one of v.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, '').split(',')) {
-    const names = one.trim().split(/\s+/).filter((w) => /^[a-z][\w]*-[\w-]+$/.test(w));
-    for (const n of names)
-      if (!frames.has(n) && !/^(ease-|step-|alternate-|cubic-)/.test(n)) missing.add(n);
+    const names = one
+      .trim()
+      .split(/\s+/)
+      .filter((w) => /^[a-z][\w]*-[\w-]+$/.test(w));
+    for (const n of names) if (!frames.has(n) && !/^(ease-|step-|alternate-|cubic-)/.test(n)) missing.add(n);
   }
 }
 
@@ -144,7 +149,9 @@ let THEMES;
 try {
   ({ THEMES } = await import(pathToFileURL(path.join(made, 'themes', 'js', 'themes.js')).href));
 } catch (e) {
-  fail(`Lettersphere's js/themes.js wouldn't load on its own (${e.message}). It may import something new that needs a stand-in.`);
+  fail(
+    `Lettersphere's js/themes.js wouldn't load on its own (${e.message}). It may import something new that needs a stand-in.`
+  );
 }
 const NEEDED = ['bg', 'surface', 'surface-2', 'text', 'accent', 'accent-2'];
 for (const t of THEMES)
@@ -170,9 +177,11 @@ const source = {
 const listOut = (d, base = '') =>
   !fs.existsSync(d)
     ? []
-    : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? listOut(path.join(d, e.name), `${base}${e.name}/`) : [`${base}${e.name}`]
-      );
+    : fs
+        .readdirSync(d, { withFileTypes: true })
+        .flatMap((e) =>
+          e.isDirectory() ? listOut(path.join(d, e.name), `${base}${e.name}/`) : [`${base}${e.name}`]
+        );
 const old = listOut(OUT).filter((f) => f !== 'source.json');
 const changed = [...files].filter(([f, t]) => {
   const p = path.join(OUT, f);
@@ -180,7 +189,9 @@ const changed = [...files].filter(([f, t]) => {
 });
 const gone = old.filter((f) => !files.has(f));
 
-console.log(`Lettersphere ${version}, ${source.commit.slice(0, 7)}${dirty ? ' (with changes not committed)' : ''}`);
+console.log(
+  `Lettersphere ${version}, ${source.commit.slice(0, 7)}${dirty ? ' (with changes not committed)' : ''}`
+);
 if (before.version) console.log(`Here now:    ${before.version}, ${before.commit.slice(0, 7)}`);
 const added = source.themes.filter((id) => !before.themes.includes(id));
 const removed = before.themes.filter((id) => !source.themes.includes(id));
@@ -188,7 +199,11 @@ if (before.themes.length && added.length) console.log(`New themes: ${added.join(
 if (removed.length) console.log(`Themes gone: ${removed.join(', ')}`);
 if (missing.size) console.log(`! Animations used but not found: ${[...missing].join(', ')}`);
 const names = [...changed.map(([f]) => f), ...gone.map((f) => `${f} (gone)`)];
-console.log(names.length ? `Files that differ: ${names.length <= 12 ? names.join(', ') : names.length}` : 'The themes are up to date.');
+console.log(
+  names.length
+    ? `Files that differ: ${names.length <= 12 ? names.join(', ') : names.length}`
+    : 'The themes are up to date.'
+);
 
 if (check) process.exit(names.length ? 2 : 0);
 for (const [f, t] of files) {

@@ -10,7 +10,11 @@ import { DECKS } from '../js/decks.js';
 /** What must be true of every game at every moment. */
 export function checkGame(S) {
   const all = [S.stock, S.waste, ...S.found, ...S.tab].flat().sort((a, b) => a - b);
-  assert.deepEqual(all, Array.from({ length: 52 }, (_, i) => i), 'every card is there once');
+  assert.deepEqual(
+    all,
+    Array.from({ length: 52 }, (_, i) => i),
+    'every card is there once'
+  );
   S.found.forEach((f, i) => f.forEach((c, k) => assert.equal(c, i * 13 + k, 'foundations run up in suit')));
   for (const t of S.tab)
     t.forEach((c, k) => {
@@ -46,10 +50,15 @@ for (let n = 0; n < 400; n++) {
 // with no hidden cards left and Draw 1, any order of the deck can be finished
 for (let n = 0; n < 200; n++) {
   const S = R.newState(R.newDeck(), 1);
-  Object.assign(S, { stock: R.newDeck(), waste: [], tab: [[], [], [], [], [], [], []], up: Array(52).fill(false) });
+  Object.assign(S, {
+    stock: R.newDeck(),
+    waste: [],
+    tab: [[], [], [], [], [], [], []],
+    up: Array(52).fill(false),
+  });
   for (const s of R.finishPlan(S)) {
     if (s.draw) R.drawCards(S);
-    else assert(R.legal(S, s.src, s.dst)), R.moveCards(S, s.src, s.dst);
+    else (assert(R.legal(S, s.src, s.dst)), R.moveCards(S, s.src, s.dst));
   }
   assert(R.isWon(S));
 }
@@ -70,7 +79,10 @@ for (const theme of THEMES)
     const c = deckColours(theme, light);
     for (const k of Object.keys(c)) assert.match(c[k], HEX, `${theme.id}: ${k}`);
     assert(contrast(c.ink, c.face) >= 4.5, `${theme.id}: black suits can't be read`);
-    assert(contrast(c.red, c.face) >= 4.5, `${theme.id}: red suits can't be read (${contrast(c.red, c.face).toFixed(2)})`);
+    assert(
+      contrast(c.red, c.face) >= 4.5,
+      `${theme.id}: red suits can't be read (${contrast(c.red, c.face).toFixed(2)})`
+    );
     if (!DECKS[theme.id]?.hollow) assert.notEqual(c.red, c.ink);
   }
 console.log(`decks: ${THEMES.length} themes can be read, with dark and light cards`);

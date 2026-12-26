@@ -37,12 +37,15 @@ export function winShow(S, onFlung) {
   order.forEach((c, i) => {
     const el = cardEls[c];
     el.style.zIndex = 600 - i;
-    el.animate([{ transform: el.style.transform }, { transform: `translate3d(${px(pile.x)},${px(pile.y)},0)` }], {
-      duration: 280,
-      delay: i * GATHER,
-      easing: 'cubic-bezier(.3,.6,.3,1)',
-      fill: 'both',
-    });
+    el.animate(
+      [{ transform: el.style.transform }, { transform: `translate3d(${px(pile.x)},${px(pile.y)},0)` }],
+      {
+        duration: 280,
+        delay: i * GATHER,
+        easing: 'cubic-bezier(.3,.6,.3,1)',
+        fill: 'both',
+      }
+    );
     if (i % 3 === 0) later(i * GATHER + 200, () => sound('place', { gain: 0.3, vary: 0.15 }));
   });
 

@@ -20,7 +20,15 @@ let thinking = false;
 // page.cheer(): the scene's win animation
 let page = null;
 
-const blank = () => ({ played: 0, won: 0, streak: 0, bestStreak: 0, bestTime: null, bestMoves: null, bestScore: 0 });
+const blank = () => ({
+  played: 0,
+  won: 0,
+  streak: 0,
+  bestStreak: 0,
+  bestTime: null,
+  bestMoves: null,
+  bestScore: 0,
+});
 export const stats = { 1: blank(), 3: blank(), daily: {}, ...Store.get('stats', {}) };
 const saveStats = () => Store.set('stats', stats);
 const save = () => S && Store.set('game', S);
@@ -235,7 +243,10 @@ export async function hint() {
   flash(...h.cards.map((c) => cardEls[c]));
   const { pile, i } = h.dst;
   const goal = (pile === 'found' ? S.found : S.tab)[i];
-  setTimeout(() => flash(goal.length ? cardEls[top(goal)] : slotEls[(pile === 'found' ? 'f' : 't') + i]), 250);
+  setTimeout(
+    () => flash(goal.length ? cardEls[top(goal)] : slotEls[(pile === 'found' ? 'f' : 't') + i]),
+    250
+  );
 }
 /** One of the solver's moves (its log in solver.js) as something to show. */
 function fromSolver(m) {
