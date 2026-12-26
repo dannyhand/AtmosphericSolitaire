@@ -47,7 +47,7 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width': SCREEN[0], 'height': SCREEN[1]})
     page.goto(f'http://127.0.0.1:{server.server_port}/#test')
     page.wait_for_function('window.game')
-    page.add_style_tag(content='.screen { display: none !important }')
+    page.add_style_tag(content='.screen, #say { display: none !important }')  # (only the scene)
     for t in wanted:
         page.evaluate('id => game.pickTheme(id)', t)
         page.wait_for_timeout(5000 if t in SLOW else 700)
