@@ -5,6 +5,7 @@
 //   node tools/sync-themes.mjs                  the newest, from GitHub
 //   node tools/sync-themes.mjs ../Lettersphere  from a copy on this computer
 //   node tools/sync-themes.mjs --check          change nothing: is there anything new?
+//   node tools/sync-themes.mjs --list           change nothing: which themes have no handmade deck yet?
 //
 // Everything in themes/ is made by this script, so never edit it by hand: a
 // change to a scene goes in Lettersphere. It works out by itself which files
@@ -27,6 +28,27 @@ const ENTRIES = ['themes.js', 'backgrounds.js', 'paint-worker.js'];
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const local = args.find((a) => !a.startsWith('--'));
+const unknown = args.find((a) => a.startsWith('--') && !['--check', '--list'].includes(a));
+if (unknown) {
+  console.error(`There's no option called ${unknown}. TOOLS.md explains them.`);
+  process.exit(1);
+}
+
+// ---------------- which themes still have the automatic deck ----------------
+/** Say how many of these themes (their ids) have a handmade deck, and with `names`, which don't. */
+async function tellDecks(ids, names) {
+  const { DECKS } = await import(pathToFileURL(path.join(ROOT, 'js', 'decks.js')).href);
+  const auto = ids.filter((id) => !DECKS[id]?.handmade);
+  console.log(`${ids.length} themes, ${ids.length - auto.length} with a handmade deck.`);
+  if (names && auto.length) console.log(`Still automatic: ${auto.join(', ')}`);
+  const lost = Object.keys(DECKS).filter((id) => !ids.includes(id));
+  if (lost.length) console.log(`! js/decks.js has decks for themes that aren't there: ${lost.join(', ')}`);
+}
+if (args.includes('--list')) {
+  await tellDecks(JSON.parse(fs.readFileSync(path.join(OUT, 'source.json'), 'utf8')).themes, true);
+  process.exit();
+}
+
 const temps = [];
 process.on('exit', () => temps.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 const temp = (name) => {
@@ -116,7 +138,21 @@ const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const sheets = [...read('index.html').matchAll(/href="css\/([\w-]+\.css)"/g)].map((m) => m[1]);
 const sceneSheets = sheets.filter((f) => f.startsWith('backgrounds'));
 if (!sceneSheets.length) fail("couldn't find the scenes' stylesheets in Lettersphere's index.html");
-let css = '';
+// What Lettersphere's own stylesheet says about plain elements (the round line
+// ends of its svgs, for one) reaches its scenes too. It goes first, so the
+// scenes' styles still have the last word, and only for what's inside #bg.
+const DRAWN =
+  /^(svg|g|path|circle|ellipse|rect|line|polyline|polygon|text|use|image|img|canvas|div|span|i|b)$/;
+const parts = (selector) => selector.split(',').map((p) => p.trim());
+const plain = pick(bare(read('css/style.css')), (s) => parts(s).every((p) => DRAWN.test(p)));
+let css = `\n/* ---- style.css (for plain elements) ---- */\n${rules(plain)
+  .map(
+    ([what, body]) =>
+      `${parts(what)
+        .map((p) => `#bg ${p}`)
+        .join(', ')} {${body}}\n`
+  )
+  .join('')}`;
 for (const f of sceneSheets) {
   // `body.bg-on ...` rules restyle Lettersphere's own pages over a scene
   css += `\n/* ---- ${f} ---- */\n${pick(bare(read(`css/${f}`)), (s) => !s.includes('body.bg-on'))}`;
@@ -214,11 +250,5 @@ for (const [f, t] of files) {
 gone.forEach((f) => fs.rmSync(path.join(OUT, f)));
 fs.writeFileSync(jsonAt, JSON.stringify(source, null, 2) + '\n');
 
-// ---------------- which themes still have the automatic deck ----------------
-const { DECKS } = await import(pathToFileURL(path.join(ROOT, 'js', 'decks.js')).href);
-const auto = source.themes.filter((id) => !DECKS[id]?.handmade);
-console.log(`${source.themes.length} themes, ${source.themes.length - auto.length} with a handmade deck.`);
-if (args.includes('--list')) console.log(`Still automatic: ${auto.join(', ')}`);
-else if (auto.length) console.log('(--list names the ones still on an automatic deck.)');
-const lost = Object.keys(DECKS).filter((id) => !source.themes.includes(id));
-if (lost.length) console.log(`! js/decks.js has decks for themes that aren't there: ${lost.join(', ')}`);
+await tellDecks(source.themes);
+console.log("Next: python3 tools/theme-previews.py, for the theme selector's pictures.");
