@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "themes": "node tools/sync-themes.mjs",
+    "test": "node tests/rules.mjs && python3 tests/play.py"
+  }
+}
