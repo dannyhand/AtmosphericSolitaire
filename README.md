@@ -1,0 +1,2 @@
+# AtmosphericSolitaire
+Solitaire for everyone
