@@ -533,9 +533,13 @@ def winning():
 def loading():
     """The first moments, on a slow line; less motion; and the sound."""
     page = open_page(settings={'theme': 'daylight'})
+    # the next visit, in a browser that has kept the settings but no files
+    kept = page.context.storage_state()
+    page.context.close()
+    page = browser.new_context(storage_state=kept).new_page()
     waiting = []
     page.route('**/js/app.js', lambda route: waiting.append(route))  # (kept waiting)
-    page.goto(URL.replace('#test', '?again#test'), wait_until='commit')
+    page.goto(URL, wait_until='commit')
     page.wait_for_function("document.body && getComputedStyle(document.body).backgroundColor === 'rgb(244, 246, 251)'")
     check(page.evaluate("document.getElementById('menu').hidden"), "opens in the theme's own colour, with nothing on it that doesn't work yet")
     for route in waiting:
