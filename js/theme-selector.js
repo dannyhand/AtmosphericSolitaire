@@ -2,7 +2,7 @@
 // (img/themes/, made by tools/theme-previews.py) and its deck. Picking one shows
 // it at once behind the selector, on the scene and the menu's card.
 import { Settings } from './storage.js';
-import { THEMES, MODES, getTheme } from '../themes/js/themes.js';
+import { THEMES, MODES } from '../themes/js/themes.js';
 import { artOf, deckColours, deckBack } from './deck-maker.js';
 import { faceSvg } from './card-art.js';
 
@@ -10,6 +10,7 @@ const $ = (id) => document.getElementById(id);
 const KINDS = { light: 'Light', semi: 'Semi-dark', dark: 'Dark', special: 'Special' };
 const ACE = 26; // of spades
 const tiles = new Map();
+let current = null; // the id of the theme on the screen
 let decksFor = null; // the Light cards setting the tiles' decks were made for
 
 function makeTile(theme, pick) {
@@ -43,7 +44,7 @@ export function makeSelector(pick) {
     $('theme-list').append(section);
   }
   $('theme-any').addEventListener('click', () => {
-    const others = THEMES.filter((t) => t.id !== getTheme(Settings.get('theme')).id);
+    const others = THEMES.filter((t) => t.id !== current);
     pick(others[Math.floor(Math.random() * others.length)].id);
     show('nearest');
   });
@@ -63,9 +64,10 @@ function markKind() {
   for (const s of sections) s.jump.setAttribute('aria-current', s === now);
 }
 
-const show = (block) => tiles.get(getTheme(Settings.get('theme')).id).scrollIntoView({ block });
+const show = (block) => tiles.get(current).scrollIntoView({ block });
 
 export function markTheme(id) {
+  current = id;
   tiles.forEach((tile, t) => tile.setAttribute('aria-pressed', t === id));
 }
 
@@ -83,6 +85,6 @@ export function openSelector() {
   }
   $('dlg-themes').showModal();
   show('center');
-  tiles.get(getTheme(Settings.get('theme')).id).focus({ preventScroll: true, focusVisible: false });
+  tiles.get(current).focus({ preventScroll: true, focusVisible: false });
   markKind();
 }

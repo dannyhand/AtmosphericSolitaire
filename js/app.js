@@ -8,8 +8,11 @@ import { makeBoard, drawArt, sizeBoard, dealing, isClear } from './board.js';
 import * as Game from './game.js';
 import { drawMenuCard, drawStats, minutes, onDaily, runMenu, updateMenu } from './menu.js';
 import { makeSelector, markTheme, openSelector } from './theme-selector.js';
+import * as Shuffle from './theme-shuffle.js';
+import { whenIdle } from './idle.js';
 import { sound } from './sound.js';
 
+/** The element with this id. */
 const $ = (id) => document.getElementById(id);
 
 // ---------------- the theme ----------------
@@ -19,11 +22,13 @@ const scenes = import('../themes/js/backgrounds.js').then((m) => m.Background);
 /** Do something with Lettersphere's Background, once it's here. (If it can't be loaded, there's no scene.) */
 const withScenes = (fn) => scenes.then(fn, () => {});
 
-/** The chosen theme. (One that's gone from Lettersphere becomes Midnight.) */
-const theme = () => getTheme(Settings.get('theme'));
+/** The theme on the screen. */
+const theme = () => getTheme(Shuffle.shown());
+/** Put the theme's scene behind the page, unless it's already there. */
 const showScene = () => withScenes((Background) => Background.render(theme().id, true));
 
 let artShown = null; // the drawings on the cards: a theme's own, or the shared ones
+/** Dress everything in the theme: the page, the cards, the menu's card and the scene. */
 function showTheme() {
   const now = theme();
   applyTheme(now.id);
@@ -35,13 +40,34 @@ function showTheme() {
     drawMenuCard(art);
   }
   markTheme(now.id);
+  $('shuffle').checked = Settings.get('themeShuffle');
   Store.set('look', now.vars.bg); // (index.html opens in this colour next time)
   showScene();
 }
+/** The player chose this theme (its id). */
 function pickTheme(id) {
-  Settings.set('theme', id);
+  if (Shuffle.choose(id)) say('Theme Shuffle turned off');
   showTheme();
 }
+let preparing = 0; // the timer
+/**
+ * Have the next deal's scene made ahead (Theme Shuffle), so that a deal doesn't have to
+ * wait for it: a few seconds from now, when this deal is over and nothing is going on.
+ */
+function prepareNext() {
+  // make it, unless the next deal's theme is the same
+  const prepare = () => {
+    const id = Shuffle.next();
+    if (id) withScenes((Background) => Background.prepare(id));
+  };
+  clearTimeout(preparing);
+  preparing = setTimeout(() => whenIdle(prepare), 3000);
+}
+$('shuffle').addEventListener('change', (e) => {
+  Shuffle.turn(e.target.checked);
+  showTheme();
+  prepareNext();
+});
 /** Less motion was turned on or off, here or on the device. */
 function motionChanged() {
   Motion.apply();
@@ -57,6 +83,7 @@ const SCREENS = { menu: $('menu'), table: $('table') };
 let screen = 'menu'; // the one showing, or being turned to
 let turning = false;
 let leaving = false; // the Menu button was pressed, and the browser is about to go back
+/** The screen that the browser's history says we're at. */
 const wanted = () => (history.state?.screen === 'table' ? 'table' : 'menu');
 
 /**
@@ -73,10 +100,12 @@ function goTo(next) {
     Game.leave();
     updateMenu();
   } else page.update();
+  // edge-on, halfway: the other screen takes over
   const change = () => {
     from.hidden = true;
     to.hidden = false;
   };
+  // the turn is over
   const arrived = () => {
     turning = false;
     document.body.classList.remove('turning');
@@ -91,6 +120,7 @@ function goTo(next) {
     change();
     return arrived();
   }
+  // turned this far
   const at = (deg) => ({ transform: `perspective(1100px) rotateY(${deg}deg)` });
   from.animate([at(0), at(88)], { duration: 240, easing: 'ease-in' }).onfinish = () => {
     change();
@@ -102,11 +132,13 @@ addEventListener('popstate', () => {
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   goTo(wanted());
 });
+/** From the menu to the table, with a place in the browser's history. */
 function toTable() {
   if (turning || screen === 'table') return;
   history.pushState({ screen: 'table' }, '');
   goTo('table');
 }
+/** From the table to the menu: the same as the browser's own Back. */
 function toMenu() {
   if (turning || leaving) return; // (a second Back would leave the game altogether)
   leaving = true;
@@ -121,11 +153,15 @@ function say(text) {
   messages.push(text);
   if (!saying) sayNext();
 }
+/** Show the next message that's waiting, if there is one. */
 function sayNext() {
   const text = messages.shift();
   saying = !!text;
   if (!text) return;
+  // (an open pop-up covers the rest of the page, so the message goes in there)
+  (document.querySelector('dialog[open]') ?? document.body).append($('say'));
   $('say').textContent = text;
+  // its height over or under its place, or none with less motion
   const rise = (y) => (Motion.reduced ? '0 0' : `0 ${y}`);
   $('say').animate(
     [
@@ -138,9 +174,19 @@ function sayNext() {
   ).onfinish = sayNext;
 }
 
+/** What js/game.js tells the page, and asks it. */
 const page = {
+  /** Is the table showing? */
   playing: () => screen === 'table',
   say,
+  /** New cards are about to be dealt: with Theme Shuffle, in another theme. */
+  newDeal() {
+    const was = theme().id;
+    Shuffle.deal();
+    if (theme().id !== was) showTheme();
+    prepareNext();
+  },
+  /** Show the score, time and moves as they are now, and which buttons can be used. */
   update() {
     const S = isClear() ? null : Game.S; // (a table waiting for its cards has nothing to count)
     const moves = S?.moves ?? 0;
@@ -152,7 +198,9 @@ const page = {
     $('btn-hint').disabled = !S || S.won || Game.isFinishing();
     $('btn-finish').hidden = !S || !Game.canFinish();
   },
+  /** Play the scene's own win animation. */
   cheer: () => withScenes((Background) => Background.celebrate(theme().id)),
+  /** Show the pop-up for a win. */
   won(S) {
     const st = Game.stats[S.draw];
     $('won-note').textContent =
@@ -163,7 +211,7 @@ const page = {
 };
 
 // ---------------- the table's buttons ----------------
-/** Not while the cards are being dealt. */
+/** Makes a button's function do nothing while the cards are being dealt. */
 const settled = (fn) => () => {
   if (!dealing()) fn();
 };
@@ -257,6 +305,7 @@ $('btn-options').addEventListener('click', () => {
   noteDraw();
   $('dlg-options').showModal();
 });
+/** In the options: say so when the game in progress keeps the number of cards it was dealt with. */
 function noteDraw() {
   const { S } = Game;
   const draw = Settings.get('draw');
@@ -264,7 +313,9 @@ function noteDraw() {
   $('draw-note').hidden = !other;
   if (other) $('draw-note').textContent = `Your game stays Draw ${S.draw}. The next one is Draw ${draw}.`;
 }
+// what else to do after a setting changed
 const AFTER = {
+  /** Draw 1 or Draw 3. */
   draw: () => (Game.dealsChanged(), noteDraw(), updateMenu()),
   deals: Game.dealsChanged,
   lightCards: showTheme,
@@ -292,10 +343,11 @@ updateMenu();
 page.update();
 if (screen === 'table') Game.arrive();
 else runMenu(true);
+prepareNext();
 
-// for the tests in tests/, only when the page is opened with #test
+// for tests/ and tools/, only when the page is opened with #test
 if (location.hash === '#test') {
   const board = await import('./board.js');
   await scenes;
-  window.game = { Game, Settings, THEMES, pickTheme, dealing, board };
+  window.game = { Game, Settings, Shuffle, THEMES, pickTheme, dealing, board };
 }

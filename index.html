@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Atmospheric Solitaire</title>
     <meta name="description" content="Klondike solitaire in front of living, animated scenes." />
-    <meta name="theme-color" content="#25374a" />
+    <meta name="theme-color" content="#fbf2e2" />
     <link rel="icon" href="data:," />
     <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="themes/themes.css" />
@@ -34,6 +34,7 @@
       <nav>
         <button id="btn-play" class="main"><b>Play</b><small></small></button>
         <button id="btn-daily"><b>Daily Deal</b><small></small></button>
+        <label><b>Theme Shuffle</b><input id="shuffle" type="checkbox" role="switch" /></label>
         <div class="trio">
           <button id="btn-themes">
             <svg viewBox="0 0 24 24">
@@ -60,7 +61,6 @@
     <main id="table" class="screen" hidden>
       <div id="board" class="empty" role="group" aria-label="Solitaire board"></div>
       <canvas id="sparks" aria-hidden="true"></canvas>
-      <p id="say" role="status"></p>
       <button id="btn-finish" class="pill" hidden>Finish</button>
       <div id="bar">
         <button id="btn-menu" aria-label="Menu" title="Menu">
@@ -85,6 +85,9 @@
         </button>
       </div>
     </main>
+
+    <!-- short messages, over either screen -->
+    <p id="say" role="status"></p>
 
     <dialog id="dlg-new" aria-labelledby="new-title">
       <h2 id="new-title" tabindex="-1" autofocus>New game</h2>

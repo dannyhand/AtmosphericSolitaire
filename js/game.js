@@ -93,6 +93,7 @@ export async function newGame(kind = 'new') {
     stats[S.draw].streak = 0;
     saveStats();
   }
+  if (kind !== 'again') page.newDeal();
   begin(deck, draw, daily);
 }
 

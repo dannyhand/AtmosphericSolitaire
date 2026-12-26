@@ -28,8 +28,10 @@ SIZES = [(256, 560),   # the narrowest we allow
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    """Serves the game's files, without printing each request."""
+
     def log_message(self, *a):
-        pass
+        """Say nothing."""
 
 
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
@@ -38,6 +40,7 @@ URL = f'http://127.0.0.1:{server.server_port}/#test'
 
 
 def check(ok, what):
+    """Print whether something is as it should be, and remember it if it isn't."""
     print(('ok   ' if ok else 'FAIL ') + what, flush=True)
     if not ok:
         problems.append(what)
@@ -74,6 +77,7 @@ def open_game(*args, **more):
 
 
 def done(page):
+    """The end of a page: nothing may have gone wrong on it."""
     check(not page.errors, f'no errors {page.errors or ""}')
     page.context.close()
 
@@ -87,11 +91,18 @@ def at_table(page):
 
 
 def at_menu(page):
+    """Wait until the menu shows, and has stopped turning."""
     page.wait_for_function(f"window.game && document.getElementById('table').hidden && {STILL}")
 
 
 def state(page):
+    """The game (see newState in js/rules.js)."""
     return page.evaluate('game.Game.S')
+
+
+def theme(page):
+    """The id of the theme on the screen."""
+    return page.evaluate('document.documentElement.dataset.theme')
 
 
 def cards(page):
@@ -101,6 +112,7 @@ def cards(page):
 
 
 def shoot(page, name):
+    """Save a picture, if they're asked for."""
     if options.pictures:
         options.pictures.mkdir(parents=True, exist_ok=True)
         page.wait_for_timeout(400)
@@ -108,6 +120,7 @@ def shoot(page, name):
 
 
 def tap_deck(page):
+    """Tap the deck, like a finger would."""
     page.mouse.click(*page.evaluate("(() => { const r = game.board.slotEls.stock.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()"))
 
 
@@ -201,11 +214,13 @@ def animations():
 def menu():
     """The menu, the theme selector, the options and the statistics."""
     page = open_page()
-    showing = lambda: page.evaluate("[...document.querySelectorAll('.screen:not([hidden])')].map(s => s.id).join()")
-    theme = lambda: page.evaluate("document.documentElement.dataset.theme")
+
+    def showing():
+        """The screen that shows."""
+        return page.evaluate("[...document.querySelectorAll('.screen:not([hidden])')].map(s => s.id).join()")
+
     check(showing() == 'menu' and state(page) is None, 'opens on the menu, with nothing dealt')
-    side = lambda: page.evaluate("document.querySelector('#menu-card .face').className")
-    check(side() == 'face back', "its card wears the theme's back")
+    check(page.evaluate("document.querySelector('#menu-card .face').className") == 'face back', "its card wears the theme's back")
     page.click('#menu-card')
     page.wait_for_function("document.querySelector('#menu-card .face').className === 'face' && !document.querySelector('.turner').getAnimations().length")
     check(page.evaluate("document.querySelector('#menu-card svg text').textContent") in 'AJQK', 'and turns over to a face')
@@ -220,9 +235,9 @@ def menu():
     check(tiles['tiles'] == tiles['pictures'] == tiles['themes'] and not tiles['missing'], f'every theme has a tile and a picture {tiles}')
     page.click('#theme-kinds button:nth-child(4)')
     page.click('.tile[data-theme=castle]')
-    check(theme() == 'castle' and page.get_attribute('.tile[data-theme=castle]', 'aria-pressed') == 'true', 'picking one shows it')
+    check(theme(page) == 'castle' and page.get_attribute('.tile[data-theme=castle]', 'aria-pressed') == 'true', 'picking one shows it')
     page.click('#theme-any')
-    check(theme() != 'castle', 'or one is picked for me')
+    check(theme(page) != 'castle', 'or one is picked for me')
     page.click('#theme-kinds button:nth-child(2)')
     page.click('.tile[data-theme=lagoon]')
     page.click('#dlg-themes h2')
@@ -238,7 +253,7 @@ def menu():
     was = cards(page)
     page.reload()
     at_table(page)
-    check(cards(page) == was and theme() == 'lagoon', 'loading the page again stays in the game, with the theme')
+    check(cards(page) == was and theme(page) == 'lagoon', 'loading the page again stays in the game, with the theme')
     page.click('#btn-menu')
     at_menu(page)
     check(page.inner_text('#btn-play b') == 'Continue', 'the menu offers to continue')
@@ -271,6 +286,58 @@ def menu():
     page.click('#btn-reset')
     page.click('#btn-reset-yes')
     check(page.inner_text('#stats tr:nth-child(2) td') == '0', 'and can be reset')
+    done(page)
+
+
+def shuffle():
+    """Theme Shuffle: a different theme with every deal."""
+    page = open_page(settings={'reduceMotion': True})
+    check(theme(page) == 'seaside' and page.is_checked('#shuffle'), 'a new player starts in Seaside, with Theme Shuffle on')
+    page.click('#btn-play')
+    at_table(page)
+    check(theme(page) == 'seaside', 'and is dealt the first game in it')
+    seen = ['seaside'] + page.evaluate('''async () => { const seen = [];
+      for (let i = 1; i < game.Shuffle.POOL.length * 2; i++) { const next = game.Shuffle.next(); await game.Game.newGame('new'); const now = document.documentElement.dataset.theme; seen.push(now === next ? now : `${now}, not ${next}`); }
+      return seen; }''')
+    size = len(seen) // 2
+    themes = page.evaluate('game.THEMES.map(t => t.id)')
+    left_out = {'contrast', 'mono', 'color-safe', 'night-red'}
+    check(set(seen[:size]) == set(seen[size:]) == set(themes) - left_out, f'every deal has another theme, and none comes back before all {size} have been seen (without {", ".join(sorted(left_out))})')
+    check(all(a != b for a, b in zip(seen, seen[1:])), 'never the same twice in a row')
+
+    now = theme(page)
+    page.evaluate("game.Game.newGame('again')")
+    check(theme(page) == now, 'the same deal again keeps its theme')
+    page.keyboard.press('d')
+    page.reload()
+    at_table(page)
+    check(theme(page) == now, 'and so does loading the page again')
+    page.click('#btn-menu')
+    at_menu(page)
+    page.click('#shuffle')
+    check(theme(page) == 'seaside', "turned off, the player's own theme is back")
+    page.click('#shuffle')
+    check(theme(page) == now, "and on again, the deal's")
+    page.click('#btn-daily')
+    page.click('#dlg-daily [data-deal]')
+    page.wait_for_function('game.Game.S?.daily', timeout=60000)
+    at_table(page)
+    check(theme(page) != now, 'the Daily Deal has another one too')
+
+    page.click('#btn-menu')
+    at_menu(page)
+    page.click('#btn-themes')
+    page.click('#theme-kinds button:nth-child(1)')
+    page.click('.tile[data-theme=daylight]')
+    check(page.inner_text('#dlg-themes #say') == 'Theme Shuffle turned off' and not page.is_checked('#shuffle'), 'choosing a theme turns it off, and says so')
+    page.click('#dlg-themes [data-close]')
+    page.evaluate("game.Game.newGame('new')")
+    check(theme(page) == 'daylight', 'and that theme stays')
+    page.click('#shuffle')
+    check(theme(page) != 'daylight', 'turned on in the middle of a game, it shows at once')
+    done(page)
+    page = open_page(settings={'theme': 'one that is gone'})
+    check(theme(page) == 'seaside', "a theme that isn't there any more becomes Seaside")
     done(page)
 
 
@@ -354,7 +421,7 @@ def winning():
     page.wait_for_function('!game.Game.S.won')
     at_table(page)
     page.wait_for_timeout(300)
-    check(page.evaluate("!document.querySelector('.winning, .flying') && game.Game.S.stock.length === 24") and not page.evaluate(CHECK), 'and deals the next game')
+    check(page.evaluate("!document.querySelector('.winning, .card > :nth-child(2)') && game.Game.S.stock.length === 24") and not page.evaluate(CHECK), 'and deals the next game')
     done(page)
 
     page = open_page(settings={'autoFinish': True, 'reduceMotion': True}, game=nearly_won())
@@ -385,7 +452,11 @@ def loading():
     page.context.close()
 
     page = open_page(settings={'reduceMotion': True})
-    moving = lambda: page.evaluate("document.getAnimations().filter(a => a.playState === 'running').length")
+
+    def moving():
+        """How many animations are running."""
+        return page.evaluate("document.getAnimations().filter(a => a.playState === 'running').length")
+
     page.wait_for_timeout(600)
     check(moving() == 0, 'less motion: nothing moves on the menu')
     page.click('#btn-options')
@@ -520,7 +591,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, leaving, winning, loading, sizes, play, themes]
+PARTS = [animations, menu, shuffle, leaving, winning, loading, sizes, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')
