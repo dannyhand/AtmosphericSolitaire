@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Makes the lettering of the handmade decks: decks/letters/<name>.js, the ranks A to K as drawings.
+As drawings they look the same in every browser, are quicker to draw than text, and need no font file.
+
+    python3 tools/make-letters.py            all of them
+    python3 tools/make-letters.py round      only these (the names are in SETS below)
+
+To add one, give it a line in SETS: any font on https://fontsource.org with the SIL Open Font License.
+Its figures should all be as tall as its capitals. Then add it to the credits in README.md.
+
+Needs: npm (to fetch the fonts), and pip install fonttools brotli
+"""
+import io, json, pathlib, subprocess, sys, tarfile, tempfile
+from fontTools.pens.basePen import BasePen
+from fontTools.ttLib import TTFont
+
+OUT = pathlib.Path(__file__).resolve().parent.parent / 'decks' / 'letters'
+TALL = 22  # how tall a capital is, on a card of 88 x 128
+# name: (font, weight, what its letters are like)
+SETS = {
+    'round': ('fredoka', 600, 'round and friendly'),
+    'soft': ('philosopher', 700, 'soft, a little art nouveau'),
+    'book': ('abril-fatface', 400, 'fat and thin, like an old title page'),
+    'splash': ('lilita-one', 400, 'fat and playful'),
+    'vintage': ('josefin-sans', 700, 'geometric, from the 1920s'),
+    'wood': ('bree-serif', 400, 'sturdy, with warm serifs'),
+    'drafted': ('architects-daughter', 400, 'lettered by hand on a plan'),
+}
+LETTERS = 'A234567890JQK1'
+
+
+class Pen(BasePen):
+    """Writes a glyph down as an SVG path, in steps from one point to the next, `size` times as big."""
+
+    def __init__(self, glyphs, size):
+        """Start an empty path."""
+        super().__init__(glyphs)
+        self.size, self.d, self.at = size, [], (0, 0)
+
+    def _to(self, letter, *points):
+        """Add a step, with its points counted from where the pen is."""
+        points = [(round(x * self.size, 1), round(-y * self.size, 1)) for x, y in points]
+        self.d.append(letter + ' '.join(f'{x - self.at[0]:.1f} {y - self.at[1]:.1f}' for x, y in points))
+        self.at = points[-1]
+
+    def _moveTo(self, p):
+        """Lift the pen and put it down here."""
+        x, y = round(p[0] * self.size, 1), round(-p[1] * self.size, 1)
+        self.d.append(f'M{x} {y}')
+        self.at = self.start = (x, y)
+
+    def _lineTo(self, p):
+        """A straight line."""
+        self._to('l', p)
+
+    def _curveToOne(self, a, b, c):
+        """A curve with two handles."""
+        self._to('c', a, b, c)
+
+    def _qCurveToOne(self, a, b):
+        """A curve with one handle."""
+        self._to('q', a, b)
+
+    def _closePath(self):
+        """Back to where it was put down."""
+        self.d.append('z')
+        self.at = self.start
+
+
+def short(d):
+    """The same path with its numbers written as briefly as they can be."""
+    return d.replace('.0', '').replace(' -', '-').replace('-0.', '-.').replace(' 0.', ' .').replace('l0.', 'l.').replace('q0.', 'q.').replace('c0.', 'c.')
+
+
+def font_file(font, weight):
+    """Fetch a font from npm, as bytes."""
+    with tempfile.TemporaryDirectory() as folder:
+        name = subprocess.run(['npm', 'pack', '--silent', f'@fontsource/{font}'], cwd=folder, check=True, capture_output=True, text=True).stdout.split()[-1]
+        with tarfile.open(pathlib.Path(folder) / name) as t:
+            assert b'SIL Open Font License' in t.extractfile('package/LICENSE').read(), f'{font} has another license'
+            return t.extractfile(f'package/files/{font}-latin-{weight}-normal.woff2').read()
+
+
+def main():
+    """Make the sets that are asked for."""
+    names = sys.argv[1:] or list(SETS)
+    unknown = [n for n in names if n not in SETS]
+    if unknown:
+        sys.exit(f"No lettering called {', '.join(unknown)}")
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        font, weight, like = SETS[name]
+        ttf = TTFont(io.BytesIO(font_file(font, weight)))
+        glyphs, names_of = ttf.getGlyphSet(), ttf.getBestCmap()
+        size = TALL / (ttf['OS/2'].sCapHeight or 700)
+        lines = []
+        for letter in LETTERS:
+            glyph = glyphs[names_of[ord(letter)]]
+            pen = Pen(glyphs, size)
+            glyph.draw(pen)
+            lines.append(f"  {letter}: [{glyph.width * size:.1f}, {json.dumps(short(''.join(pen.d)))[1:-1]!r}],")
+        about = f'// Ranks for a deck: {like}. Made by tools/make-letters.py from {font} (SIL Open Font License).\n// Each letter: [how far it is to the next, its path]. 22 tall, on a line at 0.\n'
+        (OUT / f'{name}.js').write_text(about + 'export default {\n' + '\n'.join(lines) + '\n};\n')
+        print(f'{name}: {font} {weight}, {(OUT / f"{name}.js").stat().st_size} bytes')
+
+
+main()

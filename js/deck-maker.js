@@ -39,8 +39,8 @@ function redOn(face, dark) {
 
 /**
  * The colours of a theme's deck: face, ink (spades and clubs, and what's on the face), red
- * (diamonds and hearts), edge, and for the back: back, line and emblem. light: light cards,
- * even on a dark theme.
+ * (diamonds and hearts), edge, gold (a handmade deck's crowns), and for the back: back, line
+ * and emblem. light: light cards, even on a dark theme.
  */
 export function deckColours(theme, light = false) {
   const own = DECKS[theme.id] || {};
@@ -68,6 +68,7 @@ export function deckColours(theme, light = false) {
     back,
     line,
     emblem: v['accent-2'],
+    gold: v['accent-2'],
     ...(dark || !darkTheme || own.fixed ? own.colours : {}),
   };
   c.edge ??= mix(c.face, c.ink, dark ? 0.3 : 0.2);
@@ -101,7 +102,8 @@ export const artOf = (id) => DECKS[id]?.art ?? SHARED;
 export function applyDeck(theme, light) {
   const c = deckColours(theme, light);
   const root = document.documentElement;
-  for (const k of ['face', 'ink', 'red', 'edge']) root.style.setProperty(`--card-${k}`, c[k]);
+  for (const k of ['face', 'ink', 'red', 'edge', 'gold']) root.style.setProperty(`--card-${k}`, c[k]);
+  root.style.setProperty('--card-paper', artOf(theme.id).paper ?? 'none');
   root.style.setProperty('--card-back', deckBack(theme, c));
   root.classList.toggle('hollow-suits', !!DECKS[theme.id]?.hollow);
 }

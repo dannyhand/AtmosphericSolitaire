@@ -4,6 +4,7 @@ import { Store, Settings } from './storage.js';
 import { THEMES, getTheme, applyTheme } from '../themes/js/themes.js';
 import { Motion } from '../themes/js/motion.js';
 import { applyDeck, artOf } from './deck-maker.js';
+import { HANDMADE, deckHere, loadDeck } from './decks.js';
 import { makeBoard, drawArt, sizeBoard, dealing, isClear } from './board.js';
 import * as Game from './game.js';
 import { drawMenuCard, drawStats, minutes, onDaily, runMenu, updateMenu } from './menu.js';
@@ -28,17 +29,22 @@ const theme = () => getTheme(Shuffle.shown());
 const showScene = () => withScenes((Background) => Background.render(theme().id, true));
 
 let artShown = null; // the drawings on the cards: a theme's own, or the shared ones
+/** Dress the cards and the menu's card in a theme's deck. */
+function showDeck(now) {
+  applyDeck(now, Settings.get('lightCards'));
+  const art = artOf(now.id);
+  if (art === artShown) return;
+  artShown = art;
+  drawArt(art);
+  drawMenuCard(art);
+}
 /** Dress everything in the theme: the page, the cards, the menu's card and the scene. */
 function showTheme() {
   const now = theme();
   applyTheme(now.id);
-  applyDeck(now, Settings.get('lightCards'));
-  const art = artOf(now.id);
-  if (art !== artShown) {
-    artShown = art;
-    drawArt(art);
-    drawMenuCard(art);
-  }
+  showDeck(now);
+  // (a handmade deck that isn't here yet follows)
+  if (!deckHere(now.id)) loadDeck(now.id).then(() => now === theme() && showDeck(now));
   markTheme(now.id);
   $('shuffle').checked = Settings.get('themeShuffle');
   Store.set('look', now.vars.bg); // (index.html opens in this colour next time)
@@ -349,5 +355,5 @@ prepareNext();
 if (location.hash === '#test') {
   const board = await import('./board.js');
   await scenes;
-  window.game = { Game, Settings, Shuffle, THEMES, pickTheme, dealing, board };
+  window.game = { Game, Settings, Shuffle, THEMES, HANDMADE, pickTheme, dealing, board };
 }
