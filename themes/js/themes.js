@@ -1,0 +1,1140 @@
+// The themes, grouped light / semi-dark / dark / special. Add a theme by adding
+// an entry here — Themes & Perks builds its picker from this list, grouped by
+// `mode`, in this order. A new theme also needs: its name (theme.<id>) in
+// js/i18n/, a code in THEME_CODES below, and usually a background
+// (js/backgrounds.js explains how). The Special themes also change how the
+// squares and wheel are drawn: css/themes-special.css (Castle and Treasure:
+// css/themes-retro.css).
+//
+// Each var becomes a CSS custom property (--bg, --surface, ...):
+//   bg          page background            surface     cards, wheel, buttons
+//   surface-2   borders, inactive bits     text/muted  main / secondary text
+//   accent      main color (found cells, selected letters)
+//   accent-text text drawn on accent       accent-2    hint button, stars
+//   cell-empty  unsolved crossword squares cell-filled / cell-text  solved squares
+//   wheel-bg / wheel-letter               the letter circle
+//   shadow-color  "r, g, b" used for soft shadows
+
+import { Native } from './native.js';
+import { tr } from './i18n.js';
+
+// Short builder so each theme fits in a few lines. `name` is the English name:
+// the game shows theme.<id> from js/i18n/en-US.js (the same, or a
+// translation), and the server reads the English one from this file for the
+// moderation page (api/leaderboard.php premiumThemes), so keep it here too.
+function theme(id, name, mode, c) {
+  return {
+    id,
+    englishName: name,
+    // the name players see, in the game's language (looked up when shown, so
+    // changing the language changes it)
+    get name() {
+      return tr(`theme.${id}`);
+    },
+    mode,
+    // unlocked with a theme token (js/unlocks.js); free from the start otherwise
+    premium: !!c.premium,
+    // light or dark, for browser widgets and the phone's status-bar icons
+    scheme: c.scheme ?? (mode === 'light' ? 'light' : 'dark'),
+    vars: {
+      bg: c.bg,
+      surface: c.surface,
+      'surface-2': c.surface2,
+      text: c.text,
+      muted: c.muted,
+      accent: c.accent,
+      'accent-text': c.accentText,
+      'accent-2': c.accent2,
+      'cell-empty': c.cellEmpty ?? c.surface2,
+      'cell-filled': c.cellFilled ?? c.accent,
+      'cell-text': c.cellText ?? c.accentText,
+      'wheel-bg': c.wheelBg ?? c.surface,
+      'wheel-letter': c.wheelLetter ?? c.text,
+      'shadow-color': c.shadow ?? '0, 0, 0',
+    },
+  };
+}
+
+// The theme groups on Themes & Perks (labels: themes.mode.<id>)
+export const MODES = ['light', 'semi', 'dark', 'special'].map((id) => ({
+  id,
+  // the group's heading on Themes & Perks, in the game's language
+  get label() {
+    return tr(`themes.mode.${id}`);
+  },
+}));
+
+export const THEMES = [
+  // ---------------- light ----------------
+  theme('daylight', 'Daylight', 'light', {
+    bg: '#f4f6fb',
+    surface: '#ffffff',
+    surface2: '#e6ebf4',
+    text: '#1c2333',
+    muted: '#687185',
+    accent: '#3d6df2',
+    accentText: '#ffffff',
+    accent2: '#ffb020',
+    cellEmpty: '#dde4f0',
+    shadow: '28, 35, 51',
+  }),
+  theme('mint', 'Mint', 'light', {
+    bg: '#eef7f3',
+    surface: '#ffffff',
+    surface2: '#dcefe6',
+    text: '#15302a',
+    muted: '#5c766f',
+    accent: '#10a37f',
+    accentText: '#ffffff',
+    accent2: '#ffc94d',
+    cellEmpty: '#d3e9df',
+    shadow: '21, 48, 42',
+  }),
+  theme('coral', 'Coral', 'light', {
+    bg: '#fdf3ee',
+    surface: '#ffffff',
+    surface2: '#f6e1d7',
+    text: '#3a1f17',
+    muted: '#89695e',
+    accent: '#ef5d4f',
+    accentText: '#ffffff',
+    accent2: '#2fb5a8',
+    cellEmpty: '#f3ddd2',
+    shadow: '58, 31, 23',
+  }),
+  // cherry petals drifting down from two flowering branches
+  theme('blossom', 'Blossom', 'light', {
+    premium: true,
+    bg: '#fdf0f3',
+    surface: '#ffffff',
+    surface2: '#f6dbe3',
+    text: '#3d1f2b',
+    muted: '#8b6574',
+    accent: '#dc4b77',
+    accentText: '#ffffff',
+    accent2: '#efa23a',
+    cellEmpty: '#f3d6df',
+    shadow: '61, 31, 43',
+  }),
+  // an iceberg above and below the water, penguins, a narwhal
+  theme('glacier', 'Glacier', 'light', {
+    premium: true,
+    bg: '#edf5fa',
+    surface: '#ffffff',
+    surface2: '#d8e8f2',
+    text: '#12304a',
+    muted: '#577387',
+    accent: '#2b82d9',
+    accentText: '#ffffff',
+    accent2: '#9566f5',
+    cellEmpty: '#d3e4f0',
+    shadow: '18, 48, 74',
+  }),
+  // a field of sunflowers at sunrise, great ones nodding close by
+  theme('sunflower', 'Sunflower', 'light', {
+    premium: true,
+    bg: '#fff8e4',
+    surface: '#fffdf5',
+    surface2: '#f5e6bd',
+    text: '#3a2b0c',
+    muted: '#816f47',
+    accent: '#e39a0c',
+    accentText: '#2a1c00',
+    accent2: '#d4553a',
+    cellEmpty: '#f1e1b3',
+    shadow: '58, 43, 12',
+  }),
+  // rolling green hills dotted with flowers under a sunny sky
+  theme('meadow', 'Meadow', 'light', {
+    premium: true,
+    bg: '#eaf6ff',
+    surface: '#ffffff',
+    surface2: '#d6ebd3',
+    text: '#1d3a1b',
+    muted: '#5a7755',
+    accent: '#3f9e3a',
+    accentText: '#ffffff',
+    accent2: '#ee9a2a',
+    cellEmpty: '#d4ead0',
+    shadow: '29, 58, 27',
+  }),
+  // soft washes of colour bleeding into each other on textured paper
+  theme('watercolor', 'Watercolor', 'light', {
+    premium: true,
+    bg: '#fbf7f1',
+    surface: '#ffffff',
+    surface2: '#efe5dc',
+    text: '#2e2833',
+    muted: '#776f7c',
+    accent: '#3f74b5',
+    accentText: '#ffffff',
+    accent2: '#e07a52',
+    cellEmpty: '#eee3d8',
+    shadow: '46, 40, 51',
+  }),
+  // white glaze painted in cobalt blue: vines, a tile band and swallows
+  theme('porcelain', 'Porcelain', 'light', {
+    premium: true,
+    bg: '#f3f6fb',
+    surface: '#ffffff',
+    surface2: '#dde6f3',
+    text: '#13264d',
+    muted: '#5b6c8e',
+    accent: '#1f4fa8',
+    accentText: '#ffffff',
+    accent2: '#c79a3e',
+    cellEmpty: '#d9e3f1',
+    shadow: '19, 38, 77',
+  }),
+  // a sandy beach from above: shells, gulls and waves washing in
+  theme('seaside', 'Seaside', 'light', {
+    premium: true,
+    bg: '#fbf2e2',
+    surface: '#fffdf8',
+    surface2: '#f0e2c6',
+    text: '#24363d',
+    muted: '#676f78',
+    accent: '#1690a6',
+    accentText: '#ffffff',
+    accent2: '#ef8458',
+    cellEmpty: '#efe0c4',
+    shadow: '36, 54, 61',
+  }),
+  // lined notebook paper with pencil doodles and paper airplanes
+  theme('notebook', 'Notebook', 'light', {
+    premium: true,
+    bg: '#fbf9f2',
+    surface: '#ffffff',
+    surface2: '#e9e5d7',
+    text: '#262a37',
+    muted: '#6c7080',
+    accent: '#2f5fd0',
+    accentText: '#ffffff',
+    accent2: '#f0b22e',
+    cellEmpty: '#ebe6d6',
+    shadow: '38, 42, 55',
+  }),
+  // rows of lavender running to a hazy horizon, a farmhouse, bees
+  theme('lavender', 'Lavender', 'light', {
+    premium: true,
+    bg: '#f6f2fb',
+    surface: '#ffffff',
+    surface2: '#e7def3',
+    text: '#2d2342',
+    muted: '#756b8a',
+    accent: '#7656c0',
+    accentText: '#ffffff',
+    accent2: '#e49b2f',
+    cellEmpty: '#e6dcf2',
+    shadow: '45, 35, 66',
+  }),
+  // a desert morning: dune after dune, mesas, cacti and a line of camels
+  theme('dunes', 'Dunes', 'light', {
+    premium: true,
+    bg: '#fbf0dc',
+    surface: '#fffaf0',
+    surface2: '#efdcbc',
+    text: '#45291a',
+    muted: '#8a6a52',
+    accent: '#c2571f',
+    accentText: '#ffffff',
+    accent2: '#1f93a0',
+    cellEmpty: '#e6cba0',
+    shadow: '69, 41, 26',
+  }),
+  // a cold fizzy drink from inside the glass: citrus slices, mint, bubbles
+  theme('citrus', 'Citrus', 'light', {
+    premium: true,
+    bg: '#fffbe4',
+    surface: '#ffffff',
+    surface2: '#f3ecbc',
+    text: '#2f3a12',
+    muted: '#727a45',
+    accent: '#e8690b',
+    accentText: '#ffffff',
+    accent2: '#6fae14',
+    cellEmpty: '#efe6a8',
+    shadow: '74, 66, 14',
+  }),
+  // a world folded from paper: strings of cranes, pinwheels, boats on pleated waves
+  theme('origami', 'Origami', 'light', {
+    premium: true,
+    bg: '#fbf6ee',
+    surface: '#ffffff',
+    surface2: '#efe6d8',
+    text: '#2a2833',
+    muted: '#7c7682',
+    accent: '#d7263d',
+    accentText: '#ffffff',
+    accent2: '#34509f',
+    cellEmpty: '#ece2d0',
+    shadow: '60, 48, 30',
+  }),
+  // inside an old glasshouse: white ironwork, orchids, big leaves and butterflies
+  theme('greenhouse', 'Greenhouse', 'light', {
+    premium: true,
+    bg: '#f3f8ee',
+    surface: '#ffffff',
+    surface2: '#e2eedc',
+    text: '#22312a',
+    muted: '#6b7d70',
+    accent: '#b5308a',
+    accentText: '#ffffff',
+    accent2: '#2f9460',
+    cellEmpty: '#dfead7',
+    shadow: '40, 70, 50',
+  }),
+  // a fair on a summer afternoon: a big wheel, a roundabout, striped tents and bunting
+  theme('fairground', 'Fairground', 'light', {
+    premium: true,
+    bg: '#fff5ec',
+    surface: '#ffffff',
+    surface2: '#fbe6d8',
+    text: '#2f2a3d',
+    muted: '#8b7d8a',
+    accent: '#0b8f99',
+    accentText: '#ffffff',
+    accent2: '#f0557f',
+    cellEmpty: '#f1d2bd',
+    shadow: '90, 50, 40',
+  }),
+  // seen from above: a gingham blanket on the grass, a spread of food, butterflies and a bee
+  theme('picnic', 'Picnic', 'light', {
+    premium: true,
+    bg: '#fff6ef',
+    surface: '#ffffff',
+    surface2: '#fbe4de',
+    text: '#33272a',
+    muted: '#8f7b7d',
+    accent: '#d9434e',
+    accentText: '#ffffff',
+    accent2: '#3f9a4a',
+    cellEmpty: '#f7ddd6',
+    shadow: '90, 40, 40',
+  }),
+
+  // ---------------- semi-dark: mid-tone tinted backgrounds, light text ----------------
+  theme('dusk', 'Dusk', 'semi', {
+    bg: '#3b4660',
+    surface: '#4a5672',
+    surface2: '#5a6784',
+    text: '#f3f5fa',
+    muted: '#c3cbdc',
+    accent: '#8fb0ff',
+    accentText: '#18203a',
+    accent2: '#ffcf5c',
+  }),
+  theme('sage', 'Sage', 'semi', {
+    bg: '#3e5148',
+    surface: '#4c6156',
+    surface2: '#5b7165',
+    text: '#f1f6f2',
+    muted: '#cbd7d0',
+    accent: '#8fdcb4',
+    accentText: '#13291c',
+    accent2: '#f6c26b',
+  }),
+  theme('clay', 'Clay', 'semi', {
+    bg: '#5a4440',
+    surface: '#6a524d',
+    surface2: '#7a615b',
+    text: '#fbf2ee',
+    muted: '#dfc9c1',
+    accent: '#ffab91',
+    accentText: '#3a1f17',
+    accent2: '#8fd3c7',
+  }),
+  theme('lilac', 'Lilac', 'semi', {
+    bg: '#4a4462',
+    surface: '#585174',
+    surface2: '#686185',
+    text: '#f5f2fb',
+    muted: '#cdc7de',
+    accent: '#c6adff',
+    accentText: '#231b36',
+    accent2: '#ffd27a',
+  }),
+  theme('lagoon', 'Lagoon', 'semi', {
+    bg: '#2e5157',
+    surface: '#3a6066',
+    surface2: '#486f75',
+    text: '#eefaf9',
+    muted: '#bcd6d6',
+    accent: '#7fe0d8',
+    accentText: '#0f2d2b',
+    accent2: '#ffb38a',
+  }),
+  theme('stone', 'Stone', 'semi', {
+    bg: '#4a4743',
+    surface: '#58554f',
+    surface2: '#68645d',
+    text: '#f5f3ef',
+    muted: '#cec9c1',
+    accent: '#f2c46d',
+    accentText: '#2a2418',
+    accent2: '#9ec7f2',
+  }),
+  // northern lights over snowy mountains and their lake, huskies by an igloo watching
+  theme('aurora', 'Aurora', 'semi', {
+    premium: true,
+    bg: '#25374a',
+    surface: '#30445a',
+    surface2: '#3e536b',
+    text: '#ecf7f6',
+    muted: '#b0c5cf',
+    accent: '#5cefbb',
+    accentText: '#0b2a22',
+    accent2: '#c59cff',
+    cellEmpty: '#394e66',
+  }),
+  // a thunderstorm over the plains: lightning, wheat bending, a wind pump
+  theme('storm', 'Storm', 'semi', {
+    premium: true,
+    bg: '#353d4b',
+    surface: '#414a5a',
+    surface2: '#505a6c',
+    text: '#f0f3f7',
+    muted: '#b7c0cd',
+    accent: '#6cc0ff',
+    accentText: '#0e2238',
+    accent2: '#ffd84d',
+    cellEmpty: '#4a5466',
+  }),
+  // a lakeside festival: paper lanterns in the sky and on the water
+  theme('lantern', 'Lantern', 'semi', {
+    premium: true,
+    bg: '#3e3350',
+    surface: '#4b3f60',
+    surface2: '#5a4d71',
+    text: '#fbf3ea',
+    muted: '#d2c3d3',
+    accent: '#ffab4c',
+    accentText: '#3a1c02',
+    accent2: '#ffe08a',
+    cellEmpty: '#54476a',
+  }),
+  // a great hall at twilight: stained glass, its colours on the floor, candles
+  theme('temple', 'Temple', 'semi', {
+    premium: true,
+    bg: '#1a1735',
+    surface: '#252046',
+    surface2: '#332c5b',
+    text: '#f1edff',
+    muted: '#a9a2d1',
+    accent: '#7fd8ff',
+    accentText: '#06202c',
+    accent2: '#ff9ee0',
+    cellEmpty: '#2a2450',
+  }),
+  // a swamp at dusk: lily pads, bubbles, mist and fireflies
+  theme('swamp', 'Swamp', 'semi', {
+    premium: true,
+    bg: '#1c2a22',
+    surface: '#26372c',
+    surface2: '#34493a',
+    text: '#e9f2df',
+    muted: '#a8bb9f',
+    accent: '#8fd16a',
+    accentText: '#13200f',
+    accent2: '#f49ac1',
+    cellEmpty: '#3d5544',
+  }),
+  // a great golden wing over the whole screen, ruffled by a breeze
+  theme('plumage', 'Plumage', 'semi', {
+    premium: true,
+    bg: '#2a1b06',
+    surface: '#3a2709',
+    surface2: '#4d340e',
+    text: '#fff6dc',
+    muted: '#d8c08e',
+    accent: '#ffc928',
+    accentText: '#2b1a00',
+    accent2: '#ff8a1c',
+    cellEmpty: '#3d2a0c',
+  }),
+  // a wood in low sun: tall trunks, a turning canopy and falling leaves
+  theme('autumn', 'Autumn', 'semi', {
+    premium: true,
+    bg: '#5c3423',
+    surface: '#6e4130',
+    surface2: '#84523d',
+    text: '#fff3e3',
+    muted: '#e6c5a6',
+    accent: '#f5a742',
+    accentText: '#3b1f0c',
+    accent2: '#a8d08d',
+    shadow: '30, 14, 8',
+  }),
+  // a wall of books by lamplight: a ladder, a clock, a globe, dust in the light
+  theme('library', 'Library', 'semi', {
+    premium: true,
+    bg: '#4a2530',
+    surface: '#5b303b',
+    surface2: '#72424d',
+    text: '#fbeee0',
+    muted: '#dbb9ad',
+    accent: '#f0dbad',
+    accentText: '#3a2314',
+    accent2: '#e3a94b',
+    shadow: '20, 6, 10',
+  }),
+  // a red-rock canyon at sunset: stepped walls, a river, a waterfall, hawks
+  theme('canyon', 'Canyon', 'semi', {
+    premium: true,
+    bg: '#62304a',
+    surface: '#733b57',
+    surface2: '#8a4d6b',
+    text: '#fff0ea',
+    muted: '#e6bfc9',
+    accent: '#4fdccb',
+    accentText: '#06302b',
+    accent2: '#ffb454',
+    shadow: '30, 8, 26',
+  }),
+  // a coral garden in warm, shallow water: fish, a turtle, light from above
+  theme('reef', 'Reef', 'semi', {
+    premium: true,
+    bg: '#2c3b80',
+    surface: '#384a92',
+    surface2: '#475ba6',
+    text: '#f4f6ff',
+    muted: '#bcc6ea',
+    accent: '#ff8a73',
+    accentText: '#3a0f08',
+    accent2: '#ffd95e',
+    shadow: '8, 14, 48',
+    cellEmpty: '#5068b6',
+  }),
+  // the works of a great clock: brass wheels turning each other, the escapement ticking
+  theme('clockwork', 'Clockwork', 'semi', {
+    premium: true,
+    bg: '#22403c',
+    surface: '#2d4f4a',
+    surface2: '#3a605a',
+    text: '#f3efe2',
+    muted: '#b3c4bd',
+    accent: '#e8b54a',
+    accentText: '#2a1c05',
+    accent2: '#e58a5e',
+    shadow: '6, 22, 20',
+  }),
+  // an island volcano at dusk: lava running to the sea, ash and lightning above it
+  theme('volcano', 'Volcano', 'semi', {
+    premium: true,
+    bg: '#2f3150',
+    surface: '#3b3e62',
+    surface2: '#4a4e77',
+    text: '#f6f1f4',
+    muted: '#bdb9d2',
+    accent: '#ff6f43',
+    accentText: '#3a0d02',
+    accent2: '#ffc65c',
+    shadow: '10, 8, 30',
+  }),
+  // an inn on a snowy night: a stone hearth, candles, mugs, a cat asleep by the fire
+  theme('tavern', 'Tavern', 'semi', {
+    premium: true,
+    bg: '#38261b',
+    surface: '#4a3325',
+    surface2: '#624635',
+    text: '#fdf0de',
+    muted: '#d9bda1',
+    accent: '#f0a040',
+    accentText: '#2b1703',
+    accent2: '#8ecbe8',
+    cellEmpty: '#563c2b',
+    shadow: '20, 11, 5',
+  }),
+  // the stalls before the show: velvet curtains, gold balconies, footlights
+  theme('theater', 'Theater', 'semi', {
+    premium: true,
+    bg: '#43161f',
+    surface: '#571f2a',
+    surface2: '#702c3a',
+    text: '#fff0e6',
+    muted: '#e1b7af',
+    accent: '#f7d98b',
+    accentText: '#331a02',
+    accent2: '#ff8fa0',
+    cellEmpty: '#662632',
+    shadow: '26, 4, 10',
+  }),
+  // shelves of glowing bottles round a bubbling cauldron
+  theme('potion-shop', 'Potion Shop', 'semi', {
+    premium: true,
+    bg: '#172f2c',
+    surface: '#203d39',
+    surface2: '#2d524c',
+    text: '#f2f8f0',
+    muted: '#abc4ba',
+    accent: '#f58be0',
+    accentText: '#33082b',
+    accent2: '#8df0a0',
+    cellEmpty: '#2a4b45',
+    shadow: '5, 20, 18',
+  }),
+
+  // ---------------- dark ----------------
+  theme('midnight', 'Midnight', 'dark', {
+    bg: '#0f1626',
+    surface: '#1a2338',
+    surface2: '#27324c',
+    text: '#eef2fb',
+    muted: '#8f9ab3',
+    accent: '#5d8bff',
+    accentText: '#ffffff',
+    accent2: '#ffc145',
+    cellEmpty: '#243049',
+  }),
+  theme('graphite', 'Graphite', 'dark', {
+    bg: '#161618',
+    surface: '#232326',
+    surface2: '#323236',
+    text: '#f2f2f0',
+    muted: '#9a9a96',
+    accent: '#f5b13d',
+    accentText: '#1b1b1b',
+    accent2: '#4fc3a1',
+    cellEmpty: '#2d2d31',
+  }),
+  theme('plum', 'Plum', 'dark', {
+    bg: '#1b1324',
+    surface: '#271c34',
+    surface2: '#362849',
+    text: '#f4eefb',
+    muted: '#a596b8',
+    accent: '#c27dff',
+    accentText: '#1b1324',
+    accent2: '#ff8fab',
+    cellEmpty: '#33264a',
+  }),
+  theme('forest', 'Forest', 'dark', {
+    bg: '#0e1914',
+    surface: '#182820',
+    surface2: '#24382d',
+    text: '#e9f5ee',
+    muted: '#8fa99a',
+    accent: '#3ecf8e',
+    accentText: '#08170f',
+    accent2: '#ffcf5c',
+    cellEmpty: '#20332a',
+  }),
+  theme('ember', 'Ember', 'dark', {
+    bg: '#1a1210',
+    surface: '#2a1d19',
+    surface2: '#3b2b25',
+    text: '#fbefe9',
+    muted: '#b39b91',
+    accent: '#ff7a45',
+    accentText: '#1a1210',
+    accent2: '#ffd166',
+    cellEmpty: '#35261f',
+  }),
+  // a rainy street in an old film; mostly pure black, which saves battery on OLED phone screens
+  theme('noir', 'Noir', 'dark', {
+    bg: '#000000',
+    surface: '#121212',
+    surface2: '#232323',
+    text: '#ffffff',
+    muted: '#9a9a9a',
+    accent: '#4dd0e1',
+    accentText: '#00171a',
+    accent2: '#ffd54f',
+    cellEmpty: '#1c1c1c',
+  }),
+  // a spiral galaxy turning among nebulas
+  theme('cosmos', 'Cosmos', 'dark', {
+    premium: true,
+    bg: '#080716',
+    surface: '#13122a',
+    surface2: '#201e3f',
+    text: '#eceaff',
+    muted: '#9b97c7',
+    accent: '#9a7cff',
+    accentText: '#ffffff',
+    accent2: '#ffcf6b',
+    cellEmpty: '#1c1a38',
+  }),
+  // far below the light: glowing jellyfish, an anglerfish, vents and a small submarine
+  theme('deep-sea', 'Deep Sea', 'dark', {
+    premium: true,
+    bg: '#04141f',
+    surface: '#0b2230',
+    surface2: '#133243',
+    text: '#e0f5fa',
+    muted: '#84a8b6',
+    accent: '#1fd1c1',
+    accentText: '#022421',
+    accent2: '#ff8fc7',
+    cellEmpty: '#163c4d',
+  }),
+  // a circuit board with signals running along its traces
+  theme('circuit', 'Circuit', 'dark', {
+    premium: true,
+    bg: '#090d0b',
+    surface: '#121a15',
+    surface2: '#1d2a22',
+    text: '#e6f5ea',
+    muted: '#88a393',
+    accent: '#7dff5a',
+    accentText: '#0a1a05',
+    accent2: '#ffb547',
+    cellEmpty: '#17241c',
+  }),
+
+  // a ringworld rising from a dark planet's horizon, under a holographic display
+  theme('ringworld', 'Ringworld', 'dark', {
+    premium: true,
+    bg: '#050d16',
+    surface: '#0c1a26',
+    surface2: '#152838',
+    text: '#e2f3ff',
+    muted: '#86a1b5',
+    accent: '#2fd6e0',
+    accentText: '#021a1d',
+    accent2: '#ff9a3c',
+    cellEmpty: '#11222f',
+  }),
+  // stray cats in a rainy derelict city, in pixel art
+  theme('alleycat', 'Alleycat', 'dark', {
+    premium: true,
+    bg: '#0b0d13',
+    surface: '#161a24',
+    surface2: '#232938',
+    text: '#e6ecf5',
+    muted: '#8b96aa',
+    accent: '#ff4f9a',
+    accentText: '#1a0410',
+    accent2: '#3fe0d0',
+    cellEmpty: '#1a1f2b',
+  }),
+  // rain on a window at night, the city's lights blurred behind it
+  theme('rainy-window', 'Rainy Window', 'dark', {
+    premium: true,
+    bg: '#0b111d',
+    surface: '#141c2b',
+    surface2: '#212b3f',
+    text: '#e4eaf4',
+    muted: '#8b97ad',
+    accent: '#f0a44c',
+    accentText: '#221303',
+    accent2: '#72b8ea',
+    cellEmpty: '#182133',
+  }),
+  // a headland at night: the lamp's beam sweeping, a moon on the water
+  theme('lighthouse', 'Lighthouse', 'dark', {
+    premium: true,
+    bg: '#0a1424',
+    surface: '#14243c',
+    surface2: '#213655',
+    text: '#eaf2fc',
+    muted: '#8ea6c4',
+    accent: '#f4c653',
+    accentText: '#1c1503',
+    accent2: '#ff7d66',
+    cellEmpty: '#1c2f4b',
+  }),
+  // a wood at night lit by its mushrooms, spores drifting up
+  theme('glowshrooms', 'Glowshrooms', 'dark', {
+    premium: true,
+    bg: '#120e26',
+    surface: '#1c1738',
+    surface2: '#2a2352',
+    text: '#f0efff',
+    muted: '#9f9bc9',
+    accent: '#b9f15a',
+    accentText: '#172006',
+    accent2: '#63e0ff',
+    cellEmpty: '#302a5e',
+  }),
+  // an old star chart: the figures drawn in star by star, a dial turning, a comet
+  theme('constellations', 'Constellations', 'dark', {
+    premium: true,
+    bg: '#0a0e24',
+    surface: '#141a3c',
+    surface2: '#212a58',
+    text: '#eef1ff',
+    muted: '#949cc9',
+    accent: '#cdd8ff',
+    accentText: '#141a3a',
+    accent2: '#ffcf7a',
+    cellEmpty: '#1e2654',
+  }),
+  // a camp in the pines at night: the fire, a lit tent, mountains and stars
+  theme('campfire', 'Campfire', 'dark', {
+    premium: true,
+    bg: '#0b1820',
+    surface: '#15262f',
+    surface2: '#213741',
+    text: '#fbeedd',
+    muted: '#9fb1b5',
+    accent: '#ff9440',
+    accentText: '#2a1200',
+    accent2: '#7fd8c4',
+    cellEmpty: '#1b2f39',
+  }),
+  // a display over a river at night: rockets bursting above the city, mirrored in the water
+  theme('fireworks', 'Fireworks', 'dark', {
+    premium: true,
+    bg: '#0d0b1e',
+    surface: '#191632',
+    surface2: '#262248',
+    text: '#f5f0ff',
+    muted: '#a39dc4',
+    accent: '#ff5d73',
+    accentText: '#2a0510',
+    accent2: '#ffd166',
+    cellEmpty: '#1f1b3c',
+  }),
+  // a cavern of great crystals, glowing: a still pool, water dripping
+  theme('crystal-cave', 'Crystal Cave', 'dark', {
+    premium: true,
+    bg: '#0d1226',
+    surface: '#171d3a',
+    surface2: '#232a52',
+    text: '#eef3ff',
+    muted: '#9aa5cc',
+    accent: '#8fe4ff',
+    accentText: '#06263a',
+    accent2: '#c79bff',
+    cellEmpty: '#2b3468',
+  }),
+
+  // ---------------- special ----------------
+  // Maximum contrast: pure black and white with yellow, plus outlines on
+  // everything (see [data-theme='contrast'] in css/style.css).
+  theme('contrast', 'High contrast', 'special', {
+    bg: '#000000',
+    surface: '#000000',
+    surface2: '#ffffff',
+    text: '#ffffff',
+    muted: '#ffffff',
+    accent: '#ffe600',
+    accentText: '#000000',
+    accent2: '#ffe600',
+    cellEmpty: '#000000',
+    cellFilled: '#ffe600',
+    cellText: '#000000',
+    wheelBg: '#000000',
+    scheme: 'dark',
+  }),
+  // Greys only.
+  theme('mono', 'Monochrome', 'special', {
+    bg: '#f0f0f0',
+    surface: '#ffffff',
+    surface2: '#d9d9d9',
+    text: '#111111',
+    muted: '#5e5e5e',
+    accent: '#1a1a1a',
+    accentText: '#ffffff',
+    accent2: '#9a9a9a',
+    cellEmpty: '#d4d4d4',
+    shadow: '0, 0, 0',
+    scheme: 'light',
+  }),
+  // For colour-blind players: blue and orange (told apart with every kind of
+  // colour blindness), and found / hinted / empty squares that also differ by
+  // pattern (css/themes-special.css). No background, to keep it clear.
+  theme('color-safe', 'Color-safe', 'special', {
+    bg: '#f7f7f2',
+    surface: '#ffffff',
+    surface2: '#d9dbe0',
+    text: '#111418',
+    muted: '#51586a',
+    accent: '#0072b2',
+    accentText: '#ffffff',
+    accent2: '#e69f00',
+    cellEmpty: '#ffffff',
+    shadow: '17, 20, 24',
+    scheme: 'light',
+  }),
+  // For playing in the dark: dim red on black, which is easy on eyes used to
+  // the dark and doesn't light up the room. Its background (a moon and a few
+  // stars) never moves.
+  theme('night-red', 'Night Red', 'special', {
+    bg: '#000000',
+    surface: '#120100',
+    surface2: '#2c0603',
+    text: '#e8443a',
+    muted: '#c23b31',
+    accent: '#d63a30',
+    accentText: '#000000',
+    accent2: '#ff5c33',
+    cellEmpty: '#2b0603',
+    // found squares: a dark fill with a bright letter (a bright fill would light up the room)
+    cellFilled: '#5c110c',
+    cellText: '#ff7a6b',
+    wheelBg: '#0d0100',
+    scheme: 'dark',
+  }),
+  // Castle and Treasure look like an old computer game: a 3D scene in big dots
+  // (js/backgrounds-retro.js) behind squares, buttons and a wheel of cut stone
+  // (css/themes-retro.css). Castle: a castle by day, in slate and banner red.
+  theme('castle', 'Castle', 'special', {
+    bg: '#2b3442',
+    surface: '#434d5c',
+    surface2: '#697484',
+    text: '#f6f8ff',
+    muted: '#cdd6e6',
+    accent: '#ffc93c',
+    accentText: '#1f1604',
+    accent2: '#ffe23f',
+    cellEmpty: '#323a47',
+    cellFilled: '#697484',
+    cellText: '#ffe23f',
+    wheelBg: '#4b5563',
+    wheelLetter: '#ffe23f',
+    scheme: 'dark',
+  }),
+  // Treasure: a dragon asleep on its gold by night, in brown stone.
+  theme('treasure', 'Treasure', 'special', {
+    bg: '#2b241c',
+    surface: '#4a3e2f',
+    surface2: '#6b5b45',
+    text: '#fff6d8',
+    muted: '#dccda3',
+    accent: '#ffb52e',
+    accentText: '#241606',
+    accent2: '#ffe23f',
+    cellEmpty: '#3b3126',
+    cellFilled: '#6b5b45',
+    cellText: '#ffe23f',
+    wheelBg: '#55483a',
+    wheelLetter: '#ffe23f',
+    scheme: 'dark',
+  }),
+  // 80s synthwave / Outrun: deep purple, hot pink and electric cyan, with glow
+  // (see [data-theme='neon'] in css/style.css).
+  theme('neon', 'Neon', 'special', {
+    bg: '#14002e',
+    surface: '#220a44',
+    surface2: '#36135f',
+    text: '#fdeaff',
+    muted: '#bb9be0',
+    accent: '#ff2bd6',
+    accentText: '#1a0033',
+    accent2: '#21e6ff',
+    cellEmpty: '#2d0f55',
+    wheelBg: '#1d0740',
+    scheme: 'dark',
+  }),
+  // The other neons glow too (see [data-theme^='neon-'] in css/style.css).
+  // A neon city skyline with light trails.
+  theme('neon-blue', 'Neon Blue', 'special', {
+    premium: true,
+    bg: '#020a1c',
+    surface: '#06173a',
+    surface2: '#0c2654',
+    text: '#e4f5ff',
+    muted: '#7ea6cb',
+    accent: '#1fb4ff',
+    accentText: '#001526',
+    accent2: '#00ffc8',
+    cellEmpty: '#08204a',
+    wheelBg: '#041431',
+  }),
+  // A glowing equalizer pumping under a neon ring.
+  theme('neon-orange', 'Neon Orange', 'special', {
+    premium: true,
+    bg: '#170600',
+    surface: '#2a0e02',
+    surface2: '#3f1806',
+    text: '#fff0e2',
+    muted: '#cc9b79',
+    accent: '#ff7a18',
+    accentText: '#1f0800',
+    accent2: '#ffd23f',
+    cellEmpty: '#361404',
+    wheelBg: '#200a01',
+  }),
+  // A neon pinball table, with a ball in play.
+  theme('neon-yellow', 'Neon Yellow', 'special', {
+    premium: true,
+    bg: '#0e0d02',
+    surface: '#1c1a06',
+    surface2: '#2d2a0b',
+    text: '#fffbe0',
+    muted: '#bdb47a',
+    accent: '#ffe81a',
+    accentText: '#141200',
+    accent2: '#4dfff3',
+    cellEmpty: '#262409',
+    wheelBg: '#161403',
+  }),
+  // The crossword in the daily paper: newsprint, black ink, a ruled grid with
+  // black squares, serif letters and red pen for hints.
+  theme('newspaper', 'Newspaper', 'special', {
+    premium: true,
+    bg: '#e9e5d9',
+    surface: '#f4f1e7',
+    surface2: '#d3cebf',
+    text: '#1c1b19',
+    muted: '#5f5b52',
+    accent: '#1c1b19',
+    accentText: '#f7f5ee',
+    accent2: '#b3261e',
+    cellEmpty: '#fbfaf5',
+    cellFilled: '#fbfaf5',
+    cellText: '#1c1b19',
+    wheelBg: '#fbfaf5',
+    shadow: '40, 36, 28',
+    scheme: 'light',
+  }),
+  // A technical drawing: white lines on blueprint blue. Empty squares are
+  // dashed outlines that turn solid when found.
+  theme('blueprint', 'Blueprint', 'special', {
+    premium: true,
+    bg: '#173f8a',
+    surface: '#1d4a9c',
+    surface2: '#2b5cb3',
+    text: '#eef5ff',
+    muted: '#a9c3ea',
+    accent: '#f4f8ff',
+    accentText: '#173f8a',
+    accent2: '#ffd84a',
+    cellEmpty: '#1b4692',
+    wheelBg: '#1a4490',
+    shadow: '6, 20, 52',
+    scheme: 'dark',
+  }),
+  // A white room with rainbows thrown across it by hanging crystals. Every
+  // word found gets its own colour (css/themes-special.css).
+  theme('prism', 'Prism', 'special', {
+    premium: true,
+    bg: '#f8f8fb',
+    surface: '#ffffff',
+    surface2: '#e4e6ef',
+    text: '#1b1d2a',
+    muted: '#666b82',
+    accent: '#5a45d6',
+    accentText: '#ffffff',
+    accent2: '#ff9f1c',
+    cellEmpty: '#e7e9f2',
+    shadow: '40, 44, 80',
+    scheme: 'light',
+  }),
+  // A snowy evening with strings of coloured lights. Snow settles on the
+  // squares and the wheel has its own string of lights.
+  theme('winter-lights', 'Winter Lights', 'special', {
+    premium: true,
+    bg: '#14233f',
+    surface: '#1d3155',
+    surface2: '#2b4570',
+    text: '#f2f7ff',
+    muted: '#a3b7d6',
+    accent: '#8fd0ff',
+    accentText: '#0c1a30',
+    accent2: '#ffcf5a',
+    cellEmpty: '#243a60',
+    wheelBg: '#1a2c4e',
+    scheme: 'dark',
+  }),
+];
+
+/** The themes unlocked with theme tokens (see js/unlocks.js). */
+export const PREMIUM = THEMES.filter((t) => t.premium).map((t) => t.id);
+
+// Two-digit code for each theme, sent with leaderboard scores (not shown
+// anywhere; might be useful later). Fixed numbers: never reuse or change one.
+const THEME_CODES = {
+  daylight: '01',
+  mint: '02',
+  coral: '03',
+  dusk: '04',
+  sage: '05',
+  clay: '06',
+  lilac: '07',
+  lagoon: '08',
+  stone: '09',
+  midnight: '10',
+  graphite: '11',
+  plum: '12',
+  forest: '13',
+  ember: '14',
+  noir: '15',
+  contrast: '16',
+  mono: '17',
+  neon: '18',
+  blossom: '19',
+  glacier: '20',
+  sunflower: '21',
+  aurora: '22',
+  storm: '23',
+  lantern: '24',
+  cosmos: '25',
+  'deep-sea': '26',
+  circuit: '27',
+  'neon-blue': '28',
+  'neon-orange': '29',
+  'neon-yellow': '30',
+  ringworld: '31',
+  temple: '32',
+  plumage: '33',
+  meadow: '34',
+  swamp: '35',
+  alleycat: '36',
+  watercolor: '37',
+  porcelain: '38',
+  seaside: '39',
+  notebook: '40',
+  'rainy-window': '41',
+  lavender: '42',
+  'color-safe': '43',
+  'night-red': '44',
+  newspaper: '45',
+  blueprint: '46',
+  prism: '47',
+  'winter-lights': '48',
+  dunes: '49',
+  autumn: '50',
+  lighthouse: '51',
+  citrus: '52',
+  library: '53',
+  glowshrooms: '54',
+  origami: '55',
+  canyon: '56',
+  constellations: '57',
+  greenhouse: '58',
+  reef: '59',
+  campfire: '60',
+  fairground: '61',
+  picnic: '62',
+  clockwork: '63',
+  volcano: '64',
+  fireworks: '65',
+  'crystal-cave': '66',
+  castle: '67',
+  treasure: '68',
+  tavern: '69',
+  theater: '70',
+  'potion-shop': '71',
+};
+/** The theme with this two-digit code (null if none has it). */
+export function themeByCode(code) {
+  const id = Object.keys(THEME_CODES).find((k) => THEME_CODES[k] === code);
+  return id ? THEMES.find((t) => t.id === id) || null : null;
+}
+/** The theme's two-digit code ('00' if it has none). */
+export function themeCode(id) {
+  return THEME_CODES[getTheme(id).id] ?? '00';
+}
+
+/** A theme by id (an unknown one gives Midnight). */
+export function getTheme(id) {
+  // unknown id (e.g. a theme removed in an update): the default, Midnight
+  return THEMES.find((t) => t.id === id) || THEMES.find((t) => t.id === 'midnight');
+}
+
+/** Show a theme: its colours become CSS variables on <html> (--bg, --accent...), which the whole stylesheet uses. */
+export function applyTheme(id) {
+  const theme = getTheme(id);
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(theme.vars)) root.style.setProperty('--' + k, v);
+  root.style.colorScheme = theme.scheme; // browser widgets (scrollbars, inputs) match
+  root.dataset.theme = theme.id; // lets CSS add extras for some themes (outlines, glow)
+  root.toggleAttribute('data-premium', theme.premium); // the token themes: a lighter veil
+  root.dataset.scheme = theme.scheme; // light or dark (a glow needs to be stronger on light)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.vars.bg);
+  Native.setBarStyle(theme.scheme, theme.vars.bg); // Android app: status-bar icons, and the strips behind the bars
+  return theme;
+}
