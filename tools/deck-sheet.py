@@ -6,11 +6,13 @@ the ghost cards, and how they look at the size of a phone. For drawing a deck, a
     python3 tools/deck-sheet.py seaside library      these, handmade or not
     python3 tools/deck-sheet.py midnight --light     with Light cards on
     python3 tools/deck-sheet.py midnight --close     only the back, an ace and the court, very big
+    python3 tools/deck-sheet.py seaside reef --row   one picture for all, with a row for each: to show a batch
     python3 tools/deck-sheet.py seaside --out some-folder
 
-Needs: pip install playwright && playwright install chromium
+Needs: pip install playwright pillow && playwright install chromium
 """
-import argparse, functools, http.server, pathlib, tempfile, threading
+import argparse, functools, http.server, io, pathlib, tempfile, threading
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -24,7 +26,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 
 # Lays the cards out over the scene: rows of big ones, smaller ones and ghosts, and a few columns as on a phone
-LAY_OUT = """async (close) => {
+LAY_OUT = """async (how) => {
   const art = await import(new URL('js/card-art.js', location.href)), { artOf } = await import(new URL('js/deck-maker.js', location.href));
   const mine = artOf(document.documentElement.dataset.theme);
   document.getElementById('sheet')?.remove();
@@ -40,7 +42,17 @@ LAY_OUT = """async (close) => {
   };
   const face = (x, y, u, c) => put(x, y, u, 'face', art.faceSvg(c, mine)), back = (x, y, u) => put(x, y, u, 'face back', '');
   document.body.append(sheet);
-  if (close) {
+  if (how === 'row') {
+    // the same five in a row, with the theme's name
+    back(40, 233, 4.8);
+    [26, 23, 50, 12].forEach((c, i) => face(40 + 227 * (i + 1), 233, 4.8, c));
+    const name = document.createElement('b');
+    name.textContent = game.THEMES.find((t) => t.id === document.documentElement.dataset.theme).englishName;
+    name.style.cssText = 'position: absolute; left: 40px; top: 188px; padding: 2px 16px; border-radius: 99px; font-size: 22px; background: var(--surface); color: var(--text)';
+    sheet.append(name);
+    return;
+  }
+  if (how === 'close') {
     // the back, then an ace, a jack, a queen and a king
     back(16, 14, 9.8);
     [26, 10, 37, 51].forEach((c, i) => face(16 + 448 * ((i + 1) % 3), i < 2 ? 14 : 656, 9.8, c));
@@ -69,7 +81,8 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument('themes', nargs='*', help='their ids (every handmade deck, without any)')
     args.add_argument('--light', action='store_true', help='with Light cards on')
-    args.add_argument('--close', action='store_true', help='only a few cards, very big')
+    args.add_argument('--close', action='store_const', const='close', dest='how', help='only a few cards, very big')
+    args.add_argument('--row', action='store_const', const='row', dest='how', help='one picture for all, with a row for each')
     args.add_argument('--out', type=pathlib.Path, default=pathlib.Path(tempfile.gettempdir()) / 'decks', help='the folder for the pictures')
     options = args.parse_args()
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
@@ -77,21 +90,32 @@ def main():
     options.out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={'width': 1360, 'height': 1300} if options.close else {'width': 1340, 'height': 760})
+        wide, high = {'close': (1360, 1300), 'row': (1200, 740)}.get(options.how, (1340, 760))
+        page = browser.new_page(viewport={'width': wide, 'height': high})
         page.on('pageerror', lambda e: print('error:', e))
         page.goto(f'http://127.0.0.1:{server.server_port}/#test')
         page.wait_for_function('window.game')
         page.add_style_tag(content='.screen, #say { display: none !important }')
         page.evaluate('(on) => game.Settings.set("lightCards", on)', options.light)
+        rows = []
         for theme in options.themes or page.evaluate('[...game.HANDMADE]'):
             page.evaluate('(id) => game.pickTheme(id)', theme)
             page.wait_for_timeout(4500 if theme in ('castle', 'treasure') else 900)
-            page.evaluate(LAY_OUT, options.close)
+            page.evaluate(LAY_OUT, options.how)
             page.wait_for_timeout(300)
-            at = options.out / f'{theme}{"-light" if options.light else ""}{"-close" if options.close else ""}.png'
+            if options.how == 'row':
+                rows.append(Image.open(io.BytesIO(page.screenshot(clip={'x': 0, 'y': 170, 'width': 1200, 'height': 390}))))
+                continue
+            at = options.out / f'{theme}{"-light" if options.light else ""}{"-close" if options.how else ""}.png'
             page.screenshot(path=at)
             print(at)
         browser.close()
+    if rows:
+        batch = Image.new('RGB', (1200, 390 * len(rows)))
+        for n, row in enumerate(rows):
+            batch.paste(row, (0, 390 * n))
+        batch.save(options.out / 'decks.png')
+        print(options.out / 'decks.png')
 
 
 main()

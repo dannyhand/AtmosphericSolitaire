@@ -109,6 +109,7 @@ python3 tools/deck-sheet.py                     # every handmade deck
 python3 tools/deck-sheet.py seaside library     # these, handmade or not
 python3 tools/deck-sheet.py midnight --light    # with Light cards on
 python3 tools/deck-sheet.py midnight --close    # only the back, an ace and the court, very big
+python3 tools/deck-sheet.py seaside reef --row  # one picture for all, with a row for each: to show a batch
 ```
 
 One picture for each deck, in front of its scene: the cards big and small, the ghost
