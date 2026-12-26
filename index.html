@@ -5,38 +5,92 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Atmospheric Solitaire</title>
     <meta name="description" content="Klondike solitaire in front of living, animated scenes." />
-    <meta name="theme-color" content="#16263a" />
+    <meta name="theme-color" content="#fbf2e2" />
     <link rel="icon" href="data:," />
     <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="themes/themes.css" />
     <link rel="stylesheet" href="css/game.css" />
+    <script>
+      // The theme's colour from last time, so the page doesn't open in another one (js/app.js keeps it)
+      try {
+        const bg = JSON.parse(localStorage.getItem('atmospheric.look'));
+        if (bg) {
+          document.documentElement.style.setProperty('--bg', bg);
+          document.querySelector('meta[name="theme-color"]').content = bg;
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <!-- the theme's scene, drawn by themes/js/backgrounds.js -->
     <div id="bg" aria-hidden="true"></div>
-    <main id="board" aria-label="Solitaire board"></main>
-    <canvas id="sparks" aria-hidden="true"></canvas>
-    <p id="say" role="status"></p>
-    <button id="btn-finish" class="pill" hidden>Finish</button>
+    <main id="menu" class="screen" hidden>
+      <h1><span>Atmospheric</span> Solitaire</h1>
+      <button id="menu-card" aria-label="Turn the card over">
+        <span class="sway"
+          ><span class="turner"><span class="face back"></span></span
+        ></span>
+      </button>
+      <nav>
+        <button id="btn-play" class="main"><b>Play</b><small></small></button>
+        <button id="btn-daily"><b>Daily Deal</b><small></small></button>
+        <label><b>Theme Shuffle</b><input id="shuffle" type="checkbox" role="switch" /></label>
+        <div class="trio">
+          <button id="btn-themes">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2.2-.6-1.8.6-3 2.4-3h2A3 3 0 0 0 21 12.5C21 7 17 3 12 3Z"
+              />
+              <path d="M7.5 12h.01M9.8 7.7h.01M14.5 7.5h.01" /></svg
+            >Themes
+          </button>
+          <button id="btn-stats">
+            <svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20V9" /></svg>Statistics
+          </button>
+          <button id="btn-options">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 7h8m5 0h3M4 17h3m5 0h8" />
+              <circle cx="14.5" cy="7" r="2.5" />
+              <circle cx="9.5" cy="17" r="2.5" /></svg
+            >Options
+          </button>
+        </div>
+      </nav>
+    </main>
 
-    <footer id="bar">
-      <button id="btn-new" aria-label="New game" title="New game">
-        <svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="11" height="15" rx="2" /><path d="M9 3h8.5a2 2 0 0 1 2 2v11.5M9 10.5v6M6 13.5h6" /></svg>
-      </button>
-      <button id="btn-undo" aria-label="Undo" title="Undo">
-        <svg viewBox="0 0 24 24"><path d="M8 5 3.5 9.5 8 14M4 9.5h10a5.5 5.5 0 0 1 0 11H9" /></svg>
-      </button>
-      <div id="numbers"><b id="score">0</b><span id="time">0:00</span><span id="moves">0 moves</span></div>
-      <button id="btn-hint" aria-label="Hint" title="Hint">
-        <svg viewBox="0 0 24 24"><path d="M9 17.5c0-2.5-3-3.8-3-7.5a6 6 0 0 1 12 0c0 3.7-3 5-3 7.5ZM9.5 21h5" /></svg>
-      </button>
-      <button id="btn-options" aria-label="Options" title="Options">
-        <svg viewBox="0 0 24 24"><path d="M4 7h8m5 0h3M4 17h3m5 0h8" /><circle cx="14.5" cy="7" r="2.5" /><circle cx="9.5" cy="17" r="2.5" /></svg>
-      </button>
-    </footer>
+    <main id="table" class="screen" hidden>
+      <div id="board" class="empty" role="group" aria-label="Solitaire board"></div>
+      <canvas id="sparks" aria-hidden="true" hidden></canvas>
+      <button id="btn-finish" class="pill" hidden>Finish</button>
+      <div id="bar">
+        <button id="btn-menu" aria-label="Menu" title="Menu">
+          <svg viewBox="0 0 24 24">
+            <path d="m4 11 8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19ZM9.5 20.5V14h5v6.5" />
+          </svg>
+        </button>
+        <button id="btn-new" aria-label="New game" title="New game">
+          <svg viewBox="0 0 24 24">
+            <rect x="3.5" y="6" width="11" height="15" rx="2" />
+            <path d="M9 3h8.5a2 2 0 0 1 2 2v11.5M9 10.5v6M6 13.5h6" />
+          </svg>
+        </button>
+        <div id="numbers"><b id="score">0</b><span id="time">0:00</span><span id="moves">0 moves</span></div>
+        <button id="btn-undo" aria-label="Undo" title="Undo">
+          <svg viewBox="0 0 24 24"><path d="M8 5 3.5 9.5 8 14M4 9.5h10a5.5 5.5 0 0 1 0 11H9" /></svg>
+        </button>
+        <button id="btn-hint" aria-label="Hint" title="Hint">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 17.5c0-2.5-3-3.8-3-7.5a6 6 0 0 1 12 0c0 3.7-3 5-3 7.5ZM9.5 21h5" />
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- short messages, over either screen -->
+    <p id="say" role="status"></p>
 
     <dialog id="dlg-new" aria-labelledby="new-title">
-      <h2 id="new-title">New game</h2>
+      <h2 id="new-title" tabindex="-1" autofocus>New game</h2>
       <p id="new-note"></p>
       <div class="stack">
         <button class="main" data-deal="new">New deal</button>
@@ -47,7 +101,7 @@
     </dialog>
 
     <dialog id="dlg-won" aria-labelledby="won-title">
-      <h2 id="won-title">You won!</h2>
+      <h2 id="won-title" tabindex="-1" autofocus>You won!</h2>
       <p id="won-note"></p>
       <div class="stack">
         <button class="main" data-deal="new">New deal</button>
@@ -55,40 +109,94 @@
       </div>
     </dialog>
 
-    <!-- a plain way to pick a theme, until the theme selector is built -->
+    <dialog id="dlg-daily" aria-labelledby="daily-title">
+      <h2 id="daily-title" tabindex="-1" autofocus>Start the Daily Deal?</h2>
+      <p>Your game in progress will count as a loss.</p>
+      <div class="stack">
+        <button class="main" data-deal="daily">Start the Daily Deal</button>
+        <button data-close>Keep my game</button>
+      </div>
+    </dialog>
+
+    <!-- the scene and the menu's card stay in view beside it, wearing the theme -->
+    <dialog id="dlg-themes" class="sheet" aria-labelledby="themes-title">
+      <header>
+        <h2 id="themes-title" tabindex="-1" autofocus>Themes</h2>
+        <button id="theme-any" aria-label="Pick one for me" title="Pick one for me">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M3 7h3.5c5.5 0 5.5 10 11 10H21M3 17h3.5c1.7 0 2.9-1 3.8-2.3M13.7 9.3C14.6 8 15.8 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"
+            />
+          </svg>
+        </button>
+        <button data-close aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <div id="theme-kinds"></div>
+      <div id="theme-list"></div>
+    </dialog>
+
+    <dialog id="dlg-stats" class="sheet" aria-labelledby="stats-title">
+      <header>
+        <h2 id="stats-title" tabindex="-1" autofocus>Statistics</h2>
+        <button data-close aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <div class="rows">
+        <table id="stats"></table>
+        <button id="btn-reset">Reset statistics</button>
+      </div>
+    </dialog>
+    <dialog id="dlg-reset" aria-labelledby="reset-title">
+      <h2 id="reset-title" tabindex="-1" autofocus>Reset statistics?</h2>
+      <p>Everything goes back to zero, Daily Deals too. This can't be undone.</p>
+      <div class="stack">
+        <button id="btn-reset-yes" class="main">Reset</button>
+        <button data-close>Cancel</button>
+      </div>
+    </dialog>
+
     <dialog id="dlg-options" class="sheet" aria-labelledby="options-title">
       <header>
-        <h2 id="options-title">Options</h2>
+        <h2 id="options-title" tabindex="-1" autofocus>Options</h2>
         <button data-close aria-label="Close" title="Close">
           <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </header>
       <div class="rows">
         <div class="row">
-          <label for="theme">Theme</label>
-          <span class="picker">
-            <button id="theme-prev" aria-label="Previous theme"><svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7" /></svg></button>
-            <select id="theme"></select>
-            <button id="theme-next" aria-label="Next theme"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7" /></svg></button>
-          </span>
-        </div>
-        <div class="row">
           <label for="draw">Cards to draw</label>
-          <select id="draw" data-setting="draw"><option value="1">Draw 1</option><option value="3">Draw 3</option></select>
+          <select id="draw" data-setting="draw">
+            <option value="1">Draw 1</option>
+            <option value="3">Draw 3</option>
+          </select>
         </div>
         <p id="draw-note" class="note" hidden></p>
         <div class="row">
           <label for="deals">Deals</label>
           <select id="deals" data-setting="deals">
-            <option value="any">Any</option><option value="winnable">Always winnable</option><option value="easy">Easy</option>
+            <option value="any">Any</option>
+            <option value="winnable">Always winnable</option>
+            <option value="easy">Easy</option>
           </select>
         </div>
-        <label class="row">Light cards on dark themes<input type="checkbox" role="switch" data-setting="lightCards" /></label>
-        <label class="row">Finish by itself when it can<input type="checkbox" role="switch" data-setting="autoFinish" /></label>
-        <label class="row">Deck on the left<input type="checkbox" role="switch" data-setting="leftHanded" /></label>
+        <label class="row"
+          >Light cards on dark themes<input type="checkbox" role="switch" data-setting="lightCards"
+        /></label>
+        <label class="row"
+          >Finish by itself when it can<input type="checkbox" role="switch" data-setting="autoFinish"
+        /></label>
+        <label class="row"
+          >Deck on the left<input type="checkbox" role="switch" data-setting="leftHanded"
+        /></label>
         <label class="row">Sound<input type="checkbox" role="switch" data-setting="sound" /></label>
         <label class="row">Vibration<input type="checkbox" role="switch" data-setting="vibration" /></label>
-        <label class="row">Less motion<input type="checkbox" role="switch" data-setting="reduceMotion" /></label>
+        <label class="row"
+          >Less motion<input type="checkbox" role="switch" data-setting="reduceMotion"
+        /></label>
+        <p id="motion-note" class="note" hidden>Your device asks for less motion.</p>
       </div>
     </dialog>
 

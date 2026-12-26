@@ -5,6 +5,7 @@
 //   node tools/sync-themes.mjs                  the newest, from GitHub
 //   node tools/sync-themes.mjs ../Lettersphere  from a copy on this computer
 //   node tools/sync-themes.mjs --check          change nothing: is there anything new?
+//   node tools/sync-themes.mjs --list           change nothing: which themes have no handmade deck yet?
 //
 // Everything in themes/ is made by this script, so never edit it by hand: a
 // change to a scene goes in Lettersphere. It works out by itself which files
@@ -27,20 +28,47 @@ const ENTRIES = ['themes.js', 'backgrounds.js', 'paint-worker.js'];
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const local = args.find((a) => !a.startsWith('--'));
+const unknown = args.find((a) => a.startsWith('--') && !['--check', '--list'].includes(a));
+if (unknown) {
+  console.error(`There's no option called ${unknown}. TOOLS.md explains them.`);
+  process.exit(1);
+}
+
+// ---------------- which themes still have the automatic deck ----------------
+/** Say how many of these themes (their ids) have a handmade deck, and with `names`, which don't. */
+async function tellDecks(ids, names) {
+  const { DECKS } = await import(pathToFileURL(path.join(ROOT, 'js', 'decks.js')).href);
+  const auto = ids.filter((id) => !DECKS[id]?.handmade);
+  console.log(`${ids.length} themes, ${ids.length - auto.length} with a handmade deck.`);
+  if (names && auto.length) console.log(`Still automatic: ${auto.join(', ')}`);
+  const lost = Object.keys(DECKS).filter((id) => !ids.includes(id));
+  if (lost.length) console.log(`! js/decks.js has decks for themes that aren't there: ${lost.join(', ')}`);
+}
+if (args.includes('--list')) {
+  await tellDecks(JSON.parse(fs.readFileSync(path.join(OUT, 'source.json'), 'utf8')).themes, true);
+  process.exit();
+}
+
 const temps = [];
 process.on('exit', () => temps.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+/** Make a temporary folder, which goes when this ends. */
 const temp = (name) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), name));
   temps.push(d);
   return d;
 };
+/** Stop before anything is changed, and say why. */
 const fail = (why) => {
   console.error(`Nothing was changed: ${why}`);
   process.exit(1);
 };
+/** What a git command says in a folder ('' if it fails). */
 const git = (dir, ...a) => {
   try {
-    return execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', ['-C', dir, ...a], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
   } catch {
     return '';
   }
@@ -54,6 +82,7 @@ if (!src) {
   execFileSync('git', ['clone', '--quiet', '--depth', '1', REPO, src], { stdio: 'inherit' });
 }
 if (!fs.existsSync(path.join(src, 'js', 'themes.js'))) fail(`${src} isn't a copy of Lettersphere`);
+/** One of Lettersphere's files, as text. */
 const read = (f) => fs.readFileSync(path.join(src, f), 'utf8');
 
 // ---------------- the scripts ----------------
@@ -113,7 +142,22 @@ const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const sheets = [...read('index.html').matchAll(/href="css\/([\w-]+\.css)"/g)].map((m) => m[1]);
 const sceneSheets = sheets.filter((f) => f.startsWith('backgrounds'));
 if (!sceneSheets.length) fail("couldn't find the scenes' stylesheets in Lettersphere's index.html");
-let css = '';
+// What Lettersphere's own stylesheet says about plain elements (the round line
+// ends of its svgs, for one) reaches its scenes too. It goes first, so the
+// scenes' styles still have the last word, and only for what's inside #bg.
+const DRAWN =
+  /^(svg|g|path|circle|ellipse|rect|line|polyline|polygon|text|use|image|img|canvas|div|span|i|b)$/;
+/** The parts of a selector that has commas. */
+const parts = (selector) => selector.split(',').map((p) => p.trim());
+const plain = pick(bare(read('css/style.css')), (s) => parts(s).every((p) => DRAWN.test(p)));
+let css = `\n/* ---- style.css (for plain elements) ---- */\n${rules(plain)
+  .map(
+    ([what, body]) =>
+      `${parts(what)
+        .map((p) => `#bg ${p}`)
+        .join(', ')} {${body}}\n`
+  )
+  .join('')}`;
 for (const f of sceneSheets) {
   // `body.bg-on ...` rules restyle Lettersphere's own pages over a scene
   css += `\n/* ---- ${f} ---- */\n${pick(bare(read(`css/${f}`)), (s) => !s.includes('body.bg-on'))}`;
@@ -128,9 +172,11 @@ const frames = new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[
 const missing = new Set();
 for (const [, v] of css.matchAll(/[\s;{]animation(?:-name)?:\s*([^;}]+)/g)) {
   for (const one of v.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, '').split(',')) {
-    const names = one.trim().split(/\s+/).filter((w) => /^[a-z][\w]*-[\w-]+$/.test(w));
-    for (const n of names)
-      if (!frames.has(n) && !/^(ease-|step-|alternate-|cubic-)/.test(n)) missing.add(n);
+    const names = one
+      .trim()
+      .split(/\s+/)
+      .filter((w) => /^[a-z][\w]*-[\w-]+$/.test(w));
+    for (const n of names) if (!frames.has(n) && !/^(ease-|step-|alternate-|cubic-)/.test(n)) missing.add(n);
   }
 }
 
@@ -144,7 +190,9 @@ let THEMES;
 try {
   ({ THEMES } = await import(pathToFileURL(path.join(made, 'themes', 'js', 'themes.js')).href));
 } catch (e) {
-  fail(`Lettersphere's js/themes.js wouldn't load on its own (${e.message}). It may import something new that needs a stand-in.`);
+  fail(
+    `Lettersphere's js/themes.js wouldn't load on its own (${e.message}). It may import something new that needs a stand-in.`
+  );
 }
 const NEEDED = ['bg', 'surface', 'surface-2', 'text', 'accent', 'accent-2'];
 for (const t of THEMES)
@@ -167,12 +215,15 @@ const source = {
   date: git(src, 'log', '-1', '--format=%cI'),
   themes: THEMES.map((t) => t.id),
 };
+/** Every file in a folder and the ones in it, named from there. */
 const listOut = (d, base = '') =>
   !fs.existsSync(d)
     ? []
-    : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? listOut(path.join(d, e.name), `${base}${e.name}/`) : [`${base}${e.name}`]
-      );
+    : fs
+        .readdirSync(d, { withFileTypes: true })
+        .flatMap((e) =>
+          e.isDirectory() ? listOut(path.join(d, e.name), `${base}${e.name}/`) : [`${base}${e.name}`]
+        );
 const old = listOut(OUT).filter((f) => f !== 'source.json');
 const changed = [...files].filter(([f, t]) => {
   const p = path.join(OUT, f);
@@ -180,7 +231,9 @@ const changed = [...files].filter(([f, t]) => {
 });
 const gone = old.filter((f) => !files.has(f));
 
-console.log(`Lettersphere ${version}, ${source.commit.slice(0, 7)}${dirty ? ' (with changes not committed)' : ''}`);
+console.log(
+  `Lettersphere ${version}, ${source.commit.slice(0, 7)}${dirty ? ' (with changes not committed)' : ''}`
+);
 if (before.version) console.log(`Here now:    ${before.version}, ${before.commit.slice(0, 7)}`);
 const added = source.themes.filter((id) => !before.themes.includes(id));
 const removed = before.themes.filter((id) => !source.themes.includes(id));
@@ -188,7 +241,11 @@ if (before.themes.length && added.length) console.log(`New themes: ${added.join(
 if (removed.length) console.log(`Themes gone: ${removed.join(', ')}`);
 if (missing.size) console.log(`! Animations used but not found: ${[...missing].join(', ')}`);
 const names = [...changed.map(([f]) => f), ...gone.map((f) => `${f} (gone)`)];
-console.log(names.length ? `Files that differ: ${names.length <= 12 ? names.join(', ') : names.length}` : 'The themes are up to date.');
+console.log(
+  names.length
+    ? `Files that differ: ${names.length <= 12 ? names.join(', ') : names.length}`
+    : 'The themes are up to date.'
+);
 
 if (check) process.exit(names.length ? 2 : 0);
 for (const [f, t] of files) {
@@ -199,11 +256,5 @@ for (const [f, t] of files) {
 gone.forEach((f) => fs.rmSync(path.join(OUT, f)));
 fs.writeFileSync(jsonAt, JSON.stringify(source, null, 2) + '\n');
 
-// ---------------- which themes still have the automatic deck ----------------
-const { DECKS } = await import(pathToFileURL(path.join(ROOT, 'js', 'decks.js')).href);
-const auto = source.themes.filter((id) => !DECKS[id]?.handmade);
-console.log(`${source.themes.length} themes, ${source.themes.length - auto.length} with a handmade deck.`);
-if (args.includes('--list')) console.log(`Still automatic: ${auto.join(', ')}`);
-else if (auto.length) console.log('(--list names the ones still on an automatic deck.)');
-const lost = Object.keys(DECKS).filter((id) => !source.themes.includes(id));
-if (lost.length) console.log(`! js/decks.js has decks for themes that aren't there: ${lost.join(', ')}`);
+await tellDecks(source.themes);
+console.log("Next: python3 tools/theme-previews.py, for the theme selector's pictures.");

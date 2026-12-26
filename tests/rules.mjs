@@ -1,6 +1,7 @@
-// Checks the rules, the solver and the decks' colours without a browser:
+// Checks the rules, the solver, the decks' colours and the styles without a browser:
 //   node tests/rules.mjs
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as R from '../js/rules.js';
 import { solveJob } from '../js/solver-jobs.js';
 import { THEMES } from '../themes/js/themes.js';
@@ -10,7 +11,11 @@ import { DECKS } from '../js/decks.js';
 /** What must be true of every game at every moment. */
 export function checkGame(S) {
   const all = [S.stock, S.waste, ...S.found, ...S.tab].flat().sort((a, b) => a - b);
-  assert.deepEqual(all, Array.from({ length: 52 }, (_, i) => i), 'every card is there once');
+  assert.deepEqual(
+    all,
+    Array.from({ length: 52 }, (_, i) => i),
+    'every card is there once'
+  );
   S.found.forEach((f, i) => f.forEach((c, k) => assert.equal(c, i * 13 + k, 'foundations run up in suit')));
   for (const t of S.tab)
     t.forEach((c, k) => {
@@ -46,10 +51,15 @@ for (let n = 0; n < 400; n++) {
 // with no hidden cards left and Draw 1, any order of the deck can be finished
 for (let n = 0; n < 200; n++) {
   const S = R.newState(R.newDeck(), 1);
-  Object.assign(S, { stock: R.newDeck(), waste: [], tab: [[], [], [], [], [], [], []], up: Array(52).fill(false) });
+  Object.assign(S, {
+    stock: R.newDeck(),
+    waste: [],
+    tab: [[], [], [], [], [], [], []],
+    up: Array(52).fill(false),
+  });
   for (const s of R.finishPlan(S)) {
     if (s.draw) R.drawCards(S);
-    else assert(R.legal(S, s.src, s.dst)), R.moveCards(S, s.src, s.dst);
+    else (assert(R.legal(S, s.src, s.dst)), R.moveCards(S, s.src, s.dst));
   }
   assert(R.isWon(S));
 }
@@ -70,7 +80,46 @@ for (const theme of THEMES)
     const c = deckColours(theme, light);
     for (const k of Object.keys(c)) assert.match(c[k], HEX, `${theme.id}: ${k}`);
     assert(contrast(c.ink, c.face) >= 4.5, `${theme.id}: black suits can't be read`);
-    assert(contrast(c.red, c.face) >= 4.5, `${theme.id}: red suits can't be read (${contrast(c.red, c.face).toFixed(2)})`);
+    assert(
+      contrast(c.red, c.face) >= 4.5,
+      `${theme.id}: red suits can't be read (${contrast(c.red, c.face).toFixed(2)})`
+    );
     if (!DECKS[theme.id]?.hollow) assert.notEqual(c.red, c.ink);
   }
 console.log(`decks: ${THEMES.length} themes can be read, with dark and light cards`);
+
+// Our page and Lettersphere's scenes share one page, so no name may mean something in both
+const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+/** Everything that a pattern's first group finds in a text. */
+const names = (text, pattern) => new Set([...text.matchAll(pattern)].map((m) => m[1]));
+/** What the rules of a stylesheet are for, without what's in them. */
+const selectors = (css) =>
+  css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('{')
+    .map((part) => part.slice(part.lastIndexOf('}') + 1))
+    .join(' ');
+const ours = read('css/game.css');
+const theirs = read('themes/themes.css');
+const scripts = fs
+  .readdirSync(new URL('../themes/js', import.meta.url))
+  .map((f) => read(`themes/js/${f}`))
+  .join('\n');
+const CLASS = /\.([a-zA-Z][\w-]*)/g;
+// the classes the scenes' drawings use: class="a b" and el('a b', ...)
+const drawn = new Set(
+  [...scripts.matchAll(/class="([^"$]*)"|\bel\(\s*['"`]([^'"`$]*)/g)].flatMap((m) =>
+    (m[1] ?? m[2]).split(/\s+/)
+  )
+);
+const styled = names(selectors(ours), CLASS);
+const SHARED = new Set(['reduce-motion']); // (meant to be in both)
+/** The names that are in both sets, and shouldn't be. */
+const both = (a, b) => [...a].filter((n) => b.has(n) && !SHARED.has(n));
+assert.deepEqual(both(styled, names(selectors(theirs), CLASS)), [], 'a class is styled by both stylesheets');
+assert.deepEqual(both(styled, drawn), [], 'css/game.css styles a class that the scenes use');
+const FRAMES = /@keyframes\s+([\w-]+)/g;
+assert.deepEqual(both(names(ours, FRAMES), names(theirs, FRAMES)), [], 'two animations have the same name');
+const ID = /\bid="([\w-]+)"/g;
+assert.deepEqual(both(names(read('index.html'), ID), names(scripts, ID)), ['bg'], 'an id is used twice');
+console.log(`styles: none of our ${styled.size} classes is also one of the scenes' ${drawn.size}`);

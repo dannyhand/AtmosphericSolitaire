@@ -1,88 +1,206 @@
-// Starts the game and runs the page around the board: the buttons, the pop-ups
-// and the options.
-import { Settings } from './storage.js';
-import { THEMES, MODES, getTheme, applyTheme } from '../themes/js/themes.js';
-import { Background } from '../themes/js/backgrounds.js';
+// Starts the game and runs the page around the board: the theme, going between
+// the menu and the table, the buttons, the pop-ups and the options.
+import { Store, Settings } from './storage.js';
+import { THEMES, getTheme, applyTheme } from '../themes/js/themes.js';
 import { Motion } from '../themes/js/motion.js';
-import { applyDeck } from './deck-maker.js';
-import { useArt } from './card-art.js';
-import { makeBoard, drawArt, sizeBoard, dealing } from './board.js';
+import { applyDeck, artOf } from './deck-maker.js';
+import { makeBoard, drawArt, sizeBoard, dealing, isClear } from './board.js';
 import * as Game from './game.js';
+import { drawMenuCard, drawStats, minutes, onDaily, runMenu, updateMenu } from './menu.js';
+import { makeSelector, markTheme, openSelector } from './theme-selector.js';
+import * as Shuffle from './theme-shuffle.js';
+import { whenIdle } from './idle.js';
 import { sound } from './sound.js';
 
+/** The element with this id. */
 const $ = (id) => document.getElementById(id);
-const minutes = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
 // ---------------- the theme ----------------
-let artShown = null; // whose own drawings are on the cards
-function showTheme(id) {
-  const theme = applyTheme(id); // (one that's gone from Lettersphere becomes Midnight)
-  const art = applyDeck(theme, Settings.get('lightCards'));
-  const own = Object.keys(art).length ? theme.id : null;
-  if (own !== artShown) {
-    artShown = own;
-    useArt(art);
-    drawArt();
+// The scenes are nearly all of the game's size, so they come on their own: the
+// menu shows and works before them, in the theme's plain colour.
+const scenes = import('../themes/js/backgrounds.js').then((m) => m.Background);
+/** Do something with Lettersphere's Background, once it's here. (If it can't be loaded, there's no scene.) */
+const withScenes = (fn) => scenes.then(fn, () => {});
+
+/** The theme on the screen. */
+const theme = () => getTheme(Shuffle.shown());
+/** Put the theme's scene behind the page, unless it's already there. */
+const showScene = () => withScenes((Background) => Background.render(theme().id, true));
+
+let artShown = null; // the drawings on the cards: a theme's own, or the shared ones
+/** Dress everything in the theme: the page, the cards, the menu's card and the scene. */
+function showTheme() {
+  const now = theme();
+  applyTheme(now.id);
+  applyDeck(now, Settings.get('lightCards'));
+  const art = artOf(now.id);
+  if (art !== artShown) {
+    artShown = art;
+    drawArt(art);
+    drawMenuCard(art);
   }
-  Background.render(theme.id, true);
-  $('theme').value = theme.id;
-  return theme;
+  markTheme(now.id);
+  $('shuffle').checked = Settings.get('themeShuffle');
+  Store.set('look', now.vars.bg); // (index.html opens in this colour next time)
+  showScene();
 }
-const GROUPS = { light: 'Light', semi: 'Semi-dark', dark: 'Dark', special: 'Special' };
-for (const { id } of MODES) {
-  const group = document.createElement('optgroup');
-  group.label = GROUPS[id] ?? id;
-  group.append(...THEMES.filter((t) => t.mode === id).map((t) => new Option(t.englishName, t.id)));
-  $('theme').append(group);
-}
+/** The player chose this theme (its id). */
 function pickTheme(id) {
-  Settings.set('theme', id);
-  showTheme(id);
+  if (Shuffle.choose(id)) say('Theme Shuffle turned off');
+  showTheme();
 }
-const stepTheme = (by) => {
-  const i = THEMES.indexOf(getTheme(Settings.get('theme')));
-  pickTheme(THEMES[(i + by + THEMES.length) % THEMES.length].id);
-};
-$('theme').addEventListener('change', (e) => pickTheme(e.target.value));
-$('theme-prev').addEventListener('click', () => stepTheme(-1));
-$('theme-next').addEventListener('click', () => stepTheme(1));
+let preparing = 0; // the timer
+/**
+ * Have the next deal's scene made ahead (Theme Shuffle), so that a deal doesn't have to
+ * wait for it: a few seconds from now, when this deal is over and nothing is going on.
+ */
+function prepareNext() {
+  // make it, unless the next deal's theme is the same
+  const prepare = () => {
+    const id = Shuffle.next();
+    if (id) withScenes((Background) => Background.prepare(id));
+  };
+  clearTimeout(preparing);
+  preparing = setTimeout(() => whenIdle(prepare), 3000);
+}
+$('shuffle').addEventListener('change', (e) => {
+  Shuffle.turn(e.target.checked);
+  showTheme();
+  prepareNext();
+});
+/** Less motion was turned on or off, here or on the device. */
+function motionChanged() {
+  Motion.apply();
+  $('bg').removeAttribute('data-bg'); // drawn again: some scenes start moving as they're drawn
+  showScene();
+}
+Motion.onSystemChange(motionChanged);
+
+// ---------------- the menu and the table ----------------
+// The table has a place of its own in the browser's history, so Back goes from
+// it to the menu, and loading the page again stays at it.
+const SCREENS = { menu: $('menu'), table: $('table') };
+let screen = 'menu'; // the one showing, or being turned to
+let turning = false;
+let leaving = false; // the Menu button was pressed, and the browser is about to go back
+/** The screen that the browser's history says we're at. */
+const wanted = () => (history.state?.screen === 'table' ? 'table' : 'menu');
+
+/**
+ * Turn the menu over to the table or back, like a card, with Awesome
+ * Solitaire's timings. The scene stays where it is.
+ */
+function goTo(next) {
+  if (turning || screen === next) return;
+  const from = SCREENS[screen];
+  const to = SCREENS[next];
+  screen = next;
+  runMenu(false);
+  if (next === 'menu') {
+    Game.leave();
+    updateMenu();
+  } else page.update();
+  // edge-on, halfway: the other screen takes over
+  const change = () => {
+    from.hidden = true;
+    to.hidden = false;
+  };
+  // the turn is over
+  const arrived = () => {
+    turning = false;
+    document.body.classList.remove('turning');
+    if (wanted() !== screen)
+      goTo(wanted()); // (Back or Forward was pressed meanwhile)
+    else if (screen === 'table') Game.arrive();
+    else runMenu(true);
+  };
+  turning = true;
+  document.body.classList.add('turning');
+  if (Motion.reduced) {
+    change();
+    return arrived();
+  }
+  // turned this far
+  const at = (deg) => ({ transform: `perspective(1100px) rotateY(${deg}deg)` });
+  from.animate([at(0), at(88)], { duration: 240, easing: 'ease-in' }).onfinish = () => {
+    change();
+    to.animate([at(-88), at(0)], { duration: 320, easing: 'ease-out' }).onfinish = arrived;
+  };
+}
+addEventListener('popstate', () => {
+  leaving = false;
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  goTo(wanted());
+});
+/** From the menu to the table, with a place in the browser's history. */
+function toTable() {
+  if (turning || screen === 'table') return;
+  history.pushState({ screen: 'table' }, '');
+  goTo('table');
+}
+/** From the table to the menu: the same as the browser's own Back. */
+function toMenu() {
+  if (turning || leaving) return; // (a second Back would leave the game altogether)
+  leaving = true;
+  history.back();
+}
 
 // ---------------- what the game shows here ----------------
-const waiting = [];
+const messages = [];
 let saying = false;
 /** Short messages that rise over the bar, one after another. */
 function say(text) {
-  waiting.push(text);
-  if (!saying) next();
+  messages.push(text);
+  if (!saying) sayNext();
 }
-function next() {
-  const text = waiting.shift();
+/** Show the next message that's waiting, if there is one. */
+function sayNext() {
+  const text = messages.shift();
   saying = !!text;
   if (!text) return;
+  // (an open pop-up covers the rest of the page, so the message goes in there)
+  (document.querySelector('dialog[open]') ?? document.body).append($('say'));
   $('say').textContent = text;
+  // its height over or under its place, or none with less motion
+  const rise = (y) => (Motion.reduced ? '0 0' : `0 ${y}`);
   $('say').animate(
     [
-      { opacity: 0, translate: '0 60%' },
+      { opacity: 0, translate: rise('60%') },
       { opacity: 1, translate: '0 0', offset: 0.15 },
       { opacity: 1, translate: '0 0', offset: 0.8 },
-      { opacity: 0, translate: '0 -40%' },
+      { opacity: 0, translate: rise('-40%') },
     ],
     { duration: 1500, easing: 'ease-out' }
-  ).onfinish = next;
+  ).onfinish = sayNext;
 }
 
+/** What js/game.js tells the page, and asks it. */
 const page = {
+  /** Is the table showing? */
+  playing: () => screen === 'table',
   say,
-  update() {
-    const { S } = Game;
-    $('score').textContent = S.score;
-    $('time').textContent = minutes(S.time);
-    $('moves').textContent = `${S.moves} ${S.moves === 1 ? 'move' : 'moves'}`;
-    $('btn-undo').disabled = !Game.canUndo();
-    $('btn-hint').disabled = S.won;
-    $('btn-finish').hidden = !Game.canFinish();
+  /** New cards are about to be dealt: with Theme Shuffle, in another theme. */
+  newDeal() {
+    const was = theme().id;
+    Shuffle.deal();
+    if (theme().id !== was) showTheme();
+    prepareNext();
   },
-  cheer: () => Background.celebrate(getTheme(Settings.get('theme')).id),
+  /** Show the score, time and moves as they are now, and which buttons can be used. */
+  update() {
+    const S = isClear() ? null : Game.S; // (a table waiting for its cards has nothing to count)
+    const moves = S?.moves ?? 0;
+    $('score').textContent = S?.score ?? 0;
+    $('time').textContent = minutes(S?.time ?? 0);
+    $('moves').textContent = `${moves} ${moves === 1 ? 'move' : 'moves'}`;
+    $('btn-new').disabled = Game.isFinishing();
+    $('btn-undo').disabled = !S || !Game.canUndo();
+    $('btn-hint').disabled = !S || S.won || Game.isFinishing();
+    $('btn-finish').hidden = !S || !Game.canFinish();
+  },
+  /** Play the scene's own win animation. */
+  cheer: () => withScenes((Background) => Background.celebrate(theme().id)),
+  /** Show the pop-up for a win. */
   won(S) {
     const st = Game.stats[S.draw];
     $('won-note').textContent =
@@ -92,16 +210,18 @@ const page = {
   },
 };
 
-// ---------------- buttons and pop-ups ----------------
-const free = (fn) => () => {
+// ---------------- the table's buttons ----------------
+/** Makes a button's function do nothing while the cards are being dealt. */
+const settled = (fn) => () => {
   if (!dealing()) fn();
 };
-$('btn-undo').addEventListener('click', free(Game.undo));
-$('btn-hint').addEventListener('click', free(Game.hint));
-$('btn-finish').addEventListener('click', free(Game.finish));
+$('btn-menu').addEventListener('click', toMenu);
+$('btn-undo').addEventListener('click', settled(Game.undo));
+$('btn-hint').addEventListener('click', settled(Game.hint));
+$('btn-finish').addEventListener('click', settled(Game.finish));
 $('btn-new').addEventListener(
   'click',
-  free(() => {
+  settled(() => {
     const { S } = Game;
     $('new-note').textContent = Game.inProgress() ? 'This game will count as a loss.' : '';
     document.querySelector('#dlg-new [data-deal="again"]').hidden = !S?.started;
@@ -109,62 +229,125 @@ $('btn-new').addEventListener(
     $('dlg-new').showModal();
   })
 );
+addEventListener('keydown', (e) => {
+  if (screen !== 'table' || turning || document.querySelector('dialog[open]') || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === 'z') settled(Game.undo)();
+  else if (e.ctrlKey || e.metaKey) return;
+  else if (key === 'h') settled(Game.hint)();
+  else if (key === 'd') Game.drawFromDeck();
+  else if (key === 'n') {
+    $('btn-new').click();
+    document.querySelector('#dlg-new .main').focus(); // (so Enter deals)
+  }
+});
+
+// ---------------- the menu's buttons ----------------
+$('btn-play').addEventListener('click', toTable);
+/** From the menu: turn to a clear table, and deal it there. */
+function startDaily() {
+  if (turning) return;
+  Game.dealNext('daily');
+  toTable();
+}
+$('btn-daily').addEventListener('click', () => {
+  if (onDaily()) toTable();
+  else if (Game.inProgress()) $('dlg-daily').showModal();
+  else startDaily();
+});
+$('btn-themes').addEventListener('click', openSelector);
+$('btn-stats').addEventListener('click', () => {
+  drawStats();
+  $('dlg-stats').showModal();
+});
+$('btn-reset').addEventListener('click', () => $('dlg-reset').showModal());
+$('btn-reset-yes').addEventListener('click', () => {
+  Game.resetStats();
+  drawStats();
+  updateMenu();
+  $('dlg-reset').close();
+});
+// (the date on the Daily Deal, for a menu left open overnight)
+document.addEventListener('visibilitychange', () => !document.hidden && screen === 'menu' && updateMenu());
+
+// ---------------- pop-ups ----------------
 for (const b of document.querySelectorAll('[data-deal]'))
   b.addEventListener('click', () => {
     b.closest('dialog').close();
-    Game.newGame(b.dataset.deal);
+    if (screen === 'table') Game.newGame(b.dataset.deal);
+    else startDaily();
   });
 for (const d of document.querySelectorAll('dialog')) {
-  // a tap outside closes it (the dialog's own padding is on its children)
-  d.addEventListener('click', (e) => e.target === d && d.close());
   d.querySelector('[data-close]').addEventListener('click', () => d.close());
+  // a tap outside closes it
+  d.addEventListener('click', (e) => {
+    const r = d.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (e.target === d && !inside) d.close();
+  });
 }
-document.addEventListener('click', (e) => e.target.closest('button') && sound('tap'));
+// (the menu's card has a sound of its own)
+document.addEventListener('click', (e) => e.target.closest('button:not(#menu-card)') && sound('tap'));
 
+// ---------------- options ----------------
+const settings = [...document.querySelectorAll('[data-setting]')];
 $('btn-options').addEventListener('click', () => {
-  for (const el of document.querySelectorAll('[data-setting]')) {
+  for (const el of settings) {
     const v = Settings.get(el.dataset.setting);
     if (el.type === 'checkbox') el.checked = v;
     else el.value = v;
   }
+  // when the device asks for less motion, that's how it is
+  const motion = document.querySelector('[data-setting="reduceMotion"]');
+  motion.checked = Motion.reduced;
+  motion.disabled = Motion.system;
+  $('motion-note').hidden = !Motion.system;
   noteDraw();
   $('dlg-options').showModal();
 });
+/** In the options: say so when the game in progress keeps the number of cards it was dealt with. */
 function noteDraw() {
   const { S } = Game;
-  const other = Game.inProgress() && S.draw !== Settings.get('draw');
+  const draw = Settings.get('draw');
+  const other = Game.inProgress() && S.draw !== draw;
   $('draw-note').hidden = !other;
-  $('draw-note').textContent = `This game stays Draw ${S.draw}. The next one is Draw ${Settings.get('draw')}.`;
+  if (other) $('draw-note').textContent = `Your game stays Draw ${S.draw}. The next one is Draw ${draw}.`;
 }
+// what else to do after a setting changed
 const AFTER = {
-  draw: () => (Game.dealsChanged(), noteDraw()),
-  deals: () => Game.dealsChanged(),
-  lightCards: () => showTheme(Settings.get('theme')),
-  leftHanded: () => sizeBoard(),
-  reduceMotion: () => Motion.apply(),
+  /** Draw 1 or Draw 3. */
+  draw: () => (Game.dealsChanged(), noteDraw(), updateMenu()),
+  deals: Game.dealsChanged,
+  lightCards: showTheme,
+  leftHanded: sizeBoard,
+  reduceMotion: motionChanged,
 };
-for (const el of document.querySelectorAll('[data-setting]'))
+for (const el of settings)
   el.addEventListener('change', () => {
     const key = el.dataset.setting;
     Settings.set(key, el.type === 'checkbox' ? el.checked : key === 'draw' ? +el.value : el.value);
     AFTER[key]?.();
   });
 
-addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]') || e.altKey) return;
-  const key = e.key.toLowerCase();
-  if (key === 'z') free(Game.undo)();
-  else if (e.ctrlKey || e.metaKey) return;
-  else if (key === 'h') free(Game.hint)();
-  else if (key === 'd') Game.drawFromDeck();
-  else if (key === 'n') $('btn-new').click();
-});
-
 // ---------------- go ----------------
-showTheme(Settings.get('theme'));
 makeBoard();
+makeSelector(pickTheme);
+showTheme();
 sizeBoard();
 addEventListener('resize', sizeBoard);
 Game.start(page);
-// for the tests in tests/, only when the page is opened with #test
-if (location.hash === '#test') window.game = { Game, Settings, THEMES, pickTheme, dealing, board: await import('./board.js'), rules: await import('./rules.js'), maker: await import('./deck-maker.js') };
+screen = wanted(); // (the table, when the page was loaded again in the middle of a game)
+SCREENS[screen].hidden = false;
+SCREENS[screen].animate([{ opacity: 0 }, { opacity: 1 }], 250);
+updateMenu();
+page.update();
+if (screen === 'table') Game.arrive();
+else runMenu(true);
+prepareNext();
+
+// for tests/ and tools/, only when the page is opened with #test
+if (location.hash === '#test') {
+  const board = await import('./board.js');
+  await scenes;
+  window.game = { Game, Settings, Shuffle, THEMES, pickTheme, dealing, board };
+}

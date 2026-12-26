@@ -2,6 +2,7 @@
 const PREFIX = 'atmospheric.';
 
 export const Store = {
+  /** What was kept under `key`, or `fallback` when there's nothing (or it can't be read). */
   get(key, fallback) {
     try {
       const v = localStorage.getItem(PREFIX + key);
@@ -10,6 +11,7 @@ export const Store = {
       return fallback;
     }
   },
+  /** Keep `value` (anything JSON can hold) under `key`. */
   set(key, value) {
     try {
       localStorage.setItem(PREFIX + key, JSON.stringify(value));
@@ -19,8 +21,13 @@ export const Store = {
   },
 };
 
+/** The theme (its id) that a new player starts in: a welcoming one. */
+export const DEFAULT_THEME = 'seaside';
+
+// every setting, as it is for a new player
 const values = {
-  theme: 'aurora',
+  theme: DEFAULT_THEME, // the player's own choice (js/theme-shuffle.js has the theme on the screen)
+  themeShuffle: true, // a different theme with every deal
   draw: 3, // cards turned over at a time: 1 or 3
   deals: 'any', // 'any', 'winnable' (proved by the solver) or 'easy'
   lightCards: false, // light cards on dark themes too
@@ -34,7 +41,9 @@ const values = {
 
 // (The scenes ask Settings too, for reduceMotion: tools/theme-stand-ins/storage.js.)
 export const Settings = {
+  /** A setting's value. */
   get: (key) => values[key],
+  /** Change a setting, and keep it. */
   set(key, value) {
     values[key] = value;
     Store.set('settings', values);
