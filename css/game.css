@@ -346,13 +346,26 @@ noscript {
   stroke-linecap: round;
 }
 
-.flash {
+/* A glow around a card or a place, for a hint. (A shadow that fades in and out: an animated
+   filter is slow on phones, and made the browser that stands in for Safari in the tests crash.) */
+.flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(3.5 * var(--u));
+  box-shadow:
+    0 0 calc(3 * var(--u)) calc(0.8 * var(--u)) var(--accent-2),
+    0 0 calc(7 * var(--u)) calc(1 * var(--u)) var(--accent-2);
+  opacity: 0;
+  pointer-events: none;
   animation: card-flash 0.5s ease-in-out 2;
+}
+.slot.flash::after {
+  background: color-mix(in srgb, var(--accent-2) 35%, transparent);
 }
 @keyframes card-flash {
   50% {
-    filter: brightness(1.15) drop-shadow(0 0 calc(3 * var(--u)) var(--accent-2))
-      drop-shadow(0 0 calc(3 * var(--u)) var(--accent-2));
+    opacity: 1;
   }
 }
 #board.winning {

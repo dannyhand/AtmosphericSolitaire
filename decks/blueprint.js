@@ -69,7 +69,7 @@ export default {
       'repeating-linear-gradient(rgb(255 255 255 / 0.1) 0 1px, transparent 0 6.25%), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 0 9.09%)',
     // outlines, lightly shaded
     pip: (suit) =>
-      `<path class="pip" fill-opacity=".3" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="${PIPS[suit]}"/>`,
+      `<path class="pip" fill-opacity=".5" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="${PIPS[suit]}"/>`,
     // the circle it was drawn in, with its middle marked
     ace: () =>
       '<g class="k-line" opacity=".75"><circle r="30" stroke-width="1" stroke-dasharray="5 2 1 2"/><path stroke-width="1" d="M0-35V-25M0 25V35M-35 0H-25M25 0H35M21.2-21.2L27-27M27-27H34"/><path stroke-width="1" d="M24.5-21.5L21.2-21.2L21.5-24.5"/></g>',

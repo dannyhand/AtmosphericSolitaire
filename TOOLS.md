@@ -246,6 +246,7 @@ opens the game in a hidden browser: build new ones on that.
 | `film.py deal` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. |
 | `scenes-match.py ../Lettersphere` | After a sync: does every scene look here as it does there? |
 | `leaks.py` | Does the game use more and more memory the longer it's played? |
+| `stress.py` | Does the game make a browser crash? Repeats one action in many short runs, also in another version or without some styles, to find what does it. |
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
 | `phones.py out.png menu reef themes` | Screens side by side as on a phone, to show how it's coming along |

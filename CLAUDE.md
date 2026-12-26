@@ -123,6 +123,8 @@ second, and nothing should hold the page up for long. What has mattered so far:
 - **Nothing inside a card may `inherit`** something that isn't inherited by itself, such
   as `border-radius`: the browser then works out the inside again at every step of the
   card's way, which took 10 times as long.
+- **No animated filters**: they're slow on phones, and crash the browser that stands in for
+  Safari in the tests. A card's glow is a shadow that fades in and out.
 - **SVG pictures in CSS are slow to make**, as each is a page of its own. The cards share
   one; the theme selector's 71 are drawn in the page instead.
 - What's needed soon is made while nothing is going on (`js/idle.js`): the next deal's

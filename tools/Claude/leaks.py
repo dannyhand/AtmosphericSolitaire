@@ -4,9 +4,9 @@
     python3 tools/Claude/leaks.py              deals in one theme, deals that change it, and win shows (5 minutes)
     python3 tools/Claude/leaks.py themes       only some of these: deals, themes, wins
 
-Each line is what's left in memory after a round. In one theme and after win shows it should level off at
-once. With changing themes it grows in the first round, as each theme leaves something behind the first
-time (its scene's code and its deck), and should then level off too.
+Each line is what's left in memory after a round. In one theme and after win shows it should stay the
+same. With changing themes it grows in the first rounds, as each theme's scene leaves something behind,
+and then more and more slowly: from 4 to 13 MB in three rounds, and 15 after ten (December 2026).
 """
 import argparse
 from playwright.sync_api import sync_playwright

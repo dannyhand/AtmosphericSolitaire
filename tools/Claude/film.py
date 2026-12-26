@@ -47,6 +47,7 @@ TOP = {'x': 0, 'y': 0, 'width': 412, 'height': 420}
 FILMS = {
     'draw': ('three cards drawn from the deck', 'table', 'game.Game.drawFromDeck()', FLIP, TOP),
     'uncover': ('a card moved off a hidden one, which turns over', 'table', 'const { S } = game.Game; S.tab[0].push(S.tab[6].pop()); S.up[S.tab[6].at(-1)] = true; game.board.render(S)', FLIP, TOP),
+    'glow': ('a hint: two cards and a place glow', 'table', 'game.board.flash(game.board.cardEls[game.Game.S.tab[3].at(-1)], game.board.cardEls[game.Game.S.tab[5].at(-1)], game.board.slotEls.f1)', [0, 60, 125, 190, 250, 310, 375, 440, 500, 750, 1000], TOP),
     'deal': ('the same cards dealt again', 'table', "game.Game.newGame('again')", [60, 150, 300, 450, 600, 800, 1000, 1200, 1400, 1600, 1900, 2200], None),
     'turn': ('from the menu to the table', 'menu', "document.getElementById('btn-play').click()", [0, 80, 160, 230, 250, 320, 400, 480, 570], None),
     'card': ("the menu's card turning over", 'menu', "document.getElementById('menu-card').click()", [0, 80, 160, 240, 310, 330, 400, 480, 560, 640], None),
