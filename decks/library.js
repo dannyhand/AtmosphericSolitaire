@@ -86,8 +86,11 @@ export default {
   },
   art: {
     letters,
+    // a laurel wreath
     ace: () => `<path class="k-soft" d="${laurel()}"/>`,
+    // a mouse, an owl and a lion
     court: (rank, put) => COURTS[rank](put),
+    // two shelves of books, and a globe
     back: () =>
       back(
         { back: 'url(#wood)', face: '#6d4436' },

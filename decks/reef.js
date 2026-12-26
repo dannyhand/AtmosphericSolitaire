@@ -53,9 +53,13 @@ export default {
   },
   art: {
     letters,
+    // soft ones
     pip: (suit) => shape(SOFT, suit),
+    // bubbles
     ace: () => `<path class="k-line" style="stroke-width:1.5" opacity=".6" d="${BUBBLES}"/>`,
+    // a clownfish, a seahorse and a turtle
     court: (rank, put) => COURTS[rank](put),
+    // two clownfish between the corals
     back: (c) =>
       back(
         c,

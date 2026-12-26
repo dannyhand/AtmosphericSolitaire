@@ -23,6 +23,7 @@ function pixels(rows, paints) {
 }
 /** The path of one kind of pixel, `size` big, with the first at x, y. */
 function dots(rows, size, x = 0, y = 0) {
+  // a number, as short as it can be written
   const f = (v) => +v.toFixed(2);
   return rows
     .flatMap((row, j) =>
@@ -280,6 +281,7 @@ export default {
   },
   art: {
     letters,
+    // the suits in pixels
     pip: (suit) => `<path class="pip" d="${SUITS[suit]}"/>`,
     // a square frame with its corners stepped
     ace: () => {
@@ -294,8 +296,11 @@ export default {
       }
       return `<path class="k-soft" d="${dots(ring, 2.2, -31.9, -31.9)}"/>`;
     },
+    // three cats
     court: (rank, put, suit) => COURTS[rank](suit),
+    // the arrow in pixels
     recycle: () => `<path d="${AGAIN}"/>`,
+    // the orange cat on a brick wall, twice
     back: (c) =>
       back(
         c,

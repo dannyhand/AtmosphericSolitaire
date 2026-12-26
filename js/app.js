@@ -333,6 +333,7 @@ const AFTER = {
   /** Draw 1 or Draw 3. */
   draw: () => (Game.dealsChanged(), noteDraw(), updateMenu()),
   deals: Game.dealsChanged,
+  /** Light cards on dark themes. */
   lightCards: () => showTheme(),
   leftHanded: sizeBoard,
   reduceMotion: motionChanged,

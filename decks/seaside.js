@@ -5,6 +5,7 @@ import { SOFT, back, hat, scallops, shape, twoWay } from './kit.js';
 
 /** A scallop shell, opening upwards from 0,0: its outline and the lines between its ribs. */
 function shell(r, ribs, spread) {
+  // a point on the i-th rib, this far out
   const at = (i, far) => {
     const a = ((i / ribs - 0.5) * spread * Math.PI) / 180;
     return `${(Math.sin(a) * far).toFixed(1)} ${(-Math.cos(a) * far).toFixed(1)}`;
@@ -22,6 +23,7 @@ const { outline, lines } = shell(33, 7, 126);
 
 /** A starfish with round arms, `r` from its middle at 0,0 to their ends. */
 function star(r) {
+  // a point this far from the middle
   const at = (deg, far) => {
     const a = (deg * Math.PI) / 180;
     return `${(Math.sin(a) * far).toFixed(1)} ${(-Math.cos(a) * far).toFixed(1)}`;
@@ -62,10 +64,14 @@ export default {
   colours: { red: '#cf3527', back: '#1287a0', line: '#8ccad6', emblem: '#ef8458', gold: '#e8a02e' },
   art: {
     letters,
+    // soft ones
     pip: (suit) => shape(SOFT, suit),
+    // the edge of a shell
     ace: () =>
       `<path class="k-line" style="stroke-width:1.5" opacity=".5" d="${scallops(29.5, 20)}"/><circle class="k-line" style="stroke-width:1.2" opacity=".3" r="27"/>`,
+    // a crab, a starfish and a pelican
     court: (rank, put) => COURTS[rank](put),
+    // two scallop shells with a pearl between them, in a frame of rope
     back: (c) => {
       const WAVES = Array.from(
         { length: 8 },

@@ -103,8 +103,23 @@ console.log(
   `decks: ${THEMES.length} themes can be read, with dark and light cards; ${HANDMADE.size} are handmade`
 );
 
-// Our page and Lettersphere's scenes share one page, so no name may mean something in both
+// index.html lists the modules that js/app.js needs before it can start
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const needed = new Set();
+/** Add a module and all that it imports, and what those import. (Not the ones fetched later, by import().) */
+function follow(file) {
+  if (needed.has(file)) return;
+  needed.add(file);
+  for (const [, from] of read(file).matchAll(/^(?:import|export)\b[^;]*?'(\.[^']+)'/gm))
+    follow(new URL(from, `http://x/${file}`).pathname.slice(1));
+}
+follow('js/app.js');
+follow('decks/kit.js');
+const listed = [...read('index.html').matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]);
+assert.deepEqual(listed.sort(), [...needed].sort(), 'the modulepreload links in index.html are out of date');
+console.log(`page: index.html fetches all ${listed.length} modules at once`);
+
+// Our page and Lettersphere's scenes share one page, so no name may mean something in both
 /** Everything that a pattern's first group finds in a text. */
 const names = (text, pattern) => new Set([...text.matchAll(pattern)].map((m) => m[1]));
 /** What the rules of a stylesheet are for, without what's in them. */

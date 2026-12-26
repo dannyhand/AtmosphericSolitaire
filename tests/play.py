@@ -345,6 +345,30 @@ def shuffle():
     check(theme(page) == 'seaside', "a theme that isn't there any more becomes Seaside")
     done(page)
 
+    # its place in the round is kept while it's off
+    deals = '''async (n) => { const seen = []; for (let i = 0; i < n; i++) { await game.Game.newGame('new'); seen.push(document.documentElement.dataset.theme); } return seen; }'''
+    page = open_page(settings={'reduceMotion': True})
+    page.click('#btn-play')
+    at_table(page)
+    seen = [theme(page)] + page.evaluate(deals, 19)
+    coming = page.evaluate('game.Shuffle.next()')
+    page.click('#btn-menu')
+    at_menu(page)
+    page.click('#shuffle')
+    page.click('#btn-play')
+    at_table(page)
+    played = page.evaluate(deals, 5)
+    page.reload()
+    at_table(page)
+    page.click('#btn-menu')
+    at_menu(page)
+    page.click('#shuffle')
+    check(set(played) == {'seaside'} and theme(page) == coming, 'after deals without it, and a reload, it goes on with the theme that was next')
+    seen.append(theme(page))
+    seen += page.evaluate(deals, size - len(seen))
+    check(len(set(seen)) == size, f'and the round still has all {size} themes, each once')
+    done(page)
+
 
 # Looks for mistakes in a handmade deck: a back that isn't the same upside down, and drawings that stick
 # out of the card or into the strip at the top, with the rank (they're measured on real cards, in points
@@ -607,6 +631,20 @@ def sizes():
         shoot(page, f'_{name}-longest')
         check(not bad and not page.errors, f'{name}: the menu, sheets, pop-ups and the longest column fit {bad or ""} {page.errors or ""}')
         page.context.close()
+
+    if options.browser != 'chromium':
+        return  # (only there can a phone's notch be made up)
+    for size, notch in (((390, 844), dict(top=47, bottom=34, left=0, right=0)), ((844, 390), dict(top=0, bottom=21, left=47, right=47))):
+        page = open_page(size, {'reduceMotion': True}, before=lambda p: p.context.new_cdp_session(p).send('Emulation.setSafeAreaInsetsOverride', {'insets': notch}))
+        clear = '''(notch) => [...document.querySelectorAll('.screen:not([hidden]) :is(h1, button, label, .slot, #bar)')].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width && (r.top < notch.top - 1 || r.left < notch.left - 1 || r.right > innerWidth - notch.right + 1 || r.bottom > innerHeight - notch.bottom + 1); }).map((el) => el.id || el.className || el.tagName)'''
+        bad = page.evaluate(clear, notch)
+        page.click('#btn-play')
+        at_table(page)
+        bad += page.evaluate(clear, notch)
+        check(not bad, f"{size[0]}x{size[1]}: clear of a phone's notch and its bottom edge {bad or ''}")
+        done(page)
 
 
 def play():

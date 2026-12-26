@@ -51,6 +51,7 @@ export const hat = (rank, x, y, size = 1, lean = 0) =>
   `<g class="k-gold" transform="translate(${x} ${y}) rotate(${lean}) scale(${size})">${HATS[rank]}</g>`;
 /** A ring of `n` little arcs around 0,0, like the edge of a shell: a path to draw as a line. */
 export function scallops(r, n) {
+  // where the i-th arc starts
   const at = (i) => {
     const a = (i / n) * Math.PI * 2;
     return `${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)}`;

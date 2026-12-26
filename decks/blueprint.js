@@ -67,15 +67,21 @@ export default {
     // squared paper (in shares of the card, so it's the same on a card of any size)
     paper:
       'repeating-linear-gradient(rgb(255 255 255 / 0.1) 0 1px, transparent 0 6.25%), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 0 9.09%)',
+    // outlines, lightly shaded
     pip: (suit) =>
       `<path class="pip" fill-opacity=".3" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="${PIPS[suit]}"/>`,
+    // the circle it was drawn in, with its middle marked
     ace: () =>
       '<g class="k-line" opacity=".75"><circle r="30" stroke-width="1" stroke-dasharray="5 2 1 2"/><path stroke-width="1" d="M0-35V-25M0 25V35M-35 0H-25M25 0H35M21.2-21.2L27-27M27-27H34"/><path stroke-width="1" d="M24.5-21.5L21.2-21.2L21.5-24.5"/></g>',
+    // a cap, a tiara and a crown, as wide as their rank
     court: (rank, put) => `${COURTS[rank]}${size(16, 72, 94.5, String(rank))}${put(44, 110, 15.5)}`,
+    // a drafted arrow
     recycle: () =>
       '<g class="k-line" stroke-width="3"><path style="stroke-width:3" d="M62.5 68A19 19 0 1 1 57 49.5M61.5 41.5V54H49"/><path opacity=".5" style="stroke-width:1" stroke-dasharray="5 2 1 2" d="M44 38V90M18 64H70"/></g>',
+    // squared paper with two rockets and a gear
     back: (c) => {
       const LINE = 'fill="none" stroke="#eaf2ff" stroke-linecap="round" stroke-linejoin="round"';
+      // lines both ways, this far apart, from the middle
       const grid = (step) =>
         `${Array.from({ length: 21 }, (_, i) => `M${44 + (i - 10) * step} 0V128`).join('')}${Array.from({ length: 33 }, (_, i) => `M0 ${64 + (i - 16) * step}H88`).join('')}`;
       return back(

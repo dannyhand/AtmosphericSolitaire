@@ -8,6 +8,7 @@ function flower(r, turn = 0) {
   let d = '';
   for (let i = 0; i < 5; i++) {
     const a = ((turn + i * 72) * Math.PI) / 180;
+    // a point of the petal, turned to its place
     const at = (x, y) =>
       `${(r * (x * Math.cos(a) - y * Math.sin(a))).toFixed(1)} ${(r * (x * Math.sin(a) + y * Math.cos(a))).toFixed(1)}`;
     d += `M0 0C${at(-0.62, -0.3)} ${at(-0.52, -0.98)} ${at(-0.12, -1)}L${at(0, -0.84)}L${at(0.12, -1)}C${at(0.52, -0.98)} ${at(0.62, -0.3)} 0 0`;
@@ -56,8 +57,11 @@ export default {
   },
   art: {
     letters,
+    // soft ones
     pip: (suit) => shape(SOFT, suit),
+    // a wreath of six blossoms
     ace: () => {
+      // the i-th blossom's place
       const at = (i) =>
         `${(Math.sin((i * Math.PI) / 3) * 29).toFixed(1)} ${(-Math.cos((i * Math.PI) / 3) * 29).toFixed(1)}`;
       const each = [0, 1, 2, 3, 4, 5];
@@ -66,7 +70,9 @@ export default {
         `${each.map((i) => `<path transform="translate(${at(i)})" d="${flower(6.5, i * 25)}"/>`).join('')}</g>`
       );
     },
+    // a sparrow, a butterfly and a crane
     court: (rank, put) => COURTS[rank](put),
+    // branches from two corners, petals falling, and two blossoms in a ring
     back: (c) =>
       back(
         c,

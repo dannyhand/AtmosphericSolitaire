@@ -54,9 +54,12 @@ export default {
   },
   art: {
     letters,
+    // the moon's phases, from new at the top to full at the bottom
     ace: () =>
       `<g opacity=".6"><path class="k-line" style="stroke-width:1" d="${PHASES.map(([, x, y]) => `M${(x - 4.2).toFixed(1)} ${y.toFixed(1)}a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0-8.4 0`).join('')}"/><path d="${PHASES.map(([i, x, y]) => phase(i, x, y, 4.2)).join('')}"/></g>`,
+    // a shooting star, the moon and a planet with a ring
     court: (rank, put) => COURTS[rank](put),
+    // two sleeping moons among the stars, over two planets with their lights on
     back: (c) =>
       back(
         c,

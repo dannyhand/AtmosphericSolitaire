@@ -24,6 +24,7 @@ const STAG =
   '<path fill="none" stroke="#0c2219" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M8 15.5L7.5 25.5M10.5 16L11 25.5M17.5 16L16.9 20.5L17.7 25.5M19.7 15L20.6 20L20 25.5"/><path fill="none" stroke="#0c2219" stroke-width=".95" stroke-linecap="round" d="M5.5 4.2C5 1 2.5-.5 2-3.8M4.8 1.3C3 1.3 1.5 .8 .2-.8M6 4.2C7.5 1.5 9.5 .3 9.5-3.2M7.6 1.3C9.5 1.3 11 .8 12.3-1M3-1.8L4.6-4.2M8.9-1.5L7.5-4.4"/></g>';
 
 const NEEDLES = Array.from({ length: 40 }, (_, i) => {
+  // a point this far from the middle
   const at = (deg, far) =>
     `${(Math.sin((deg * Math.PI) / 180) * far).toFixed(1)} ${(-Math.cos((deg * Math.PI) / 180) * far).toFixed(1)}`;
   return `M${at(i * 9, 28.5)}L${at(i * 9 + 8, 34)}M${at(i * 9 + 4, 28.5)}L${at(i * 9 + 12, 23.5)}`;
@@ -71,8 +72,11 @@ export default {
   },
   art: {
     letters,
+    // a wreath of pine needles
     ace: () => `<path class="k-line" style="stroke-width:1.4" opacity=".55" d="${NEEDLES}"/>`,
+    // a squirrel, a doe and a stag
     court: (rank, put) => COURTS[rank](put),
+    // the pool: the upper half, and the same upside down as its reflection
     back: (c) =>
       back(
         c,
