@@ -24,7 +24,9 @@ game" has "Watch it being solved", which plays a deal to its end.
 That's how many of 1,000 random deals the solver found a way to win when it could take its time, so
 it's at least that many. Players only get deals that can be won, unless they turn that off.
 
-They all have what Klondike has: undo, hints, winnable deals, Baby Mode, Daily Deals, the win show, and
+**Golf and Pyramid keep their relaxed rules.** Danny chose them, so don't make them stricter.
+
+All the games have what Klondike has: undo, hints, winnable deals, Baby Mode, Daily Deals, the win show, and
 statistics of their own. Spider, FreeCell and Yukon can finish by themselves too. Each game keeps its place
 when the player goes to another one. **Points** work the same everywhere: 10 for a card that's done with, 5 for
 a hidden card turned up, 15 off for taking one back. Where cards are only taken away, each move
@@ -98,8 +100,7 @@ from itself. Every other game can be played and won on the real page.
 8. Move [the lines below](#for-toolsmd) to `TOOLS.md`, and the rest of this page to `CLAUDE.md` in place of
    "Making another game from it".
 
-**To decide together:** where the picker goes (a button on the menu that opens it as a sheet?), and whether the
-relaxed rules of Golf and Pyramid are the ones to have.
+**Still to decide:** where the picker goes. A button on the menu that opens it as a sheet?
 
 ## For TOOLS.md
 
