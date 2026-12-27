@@ -26,7 +26,8 @@ const COURTS = {
 // `art` below is a deck's own drawings (decks/), if it has any. Each is a function that
 // gives SVG, and is used in place of the shared one:
 //   back(colours)      the whole back, a picture of 88 x 128 that looks the same upside down
-//   pip(suit)          a suit's symbol, about 28 across around 0,0
+//   pip(suit, place)   a suit's symbol, about 28 across around 0,0. place: 'middle' of the card, its 'corner',
+//                      where it's small, or in the 'court', where it's smaller yet and mostly cut out of something
 //   ace(suit)          what goes around the symbol on an ace, and on a ghost card: around
 //                      0,0, up to 36 from it
 //   court(rank, put, suit)  a jack (11), queen or king, in the panel from 10,38 to 78,120.
@@ -38,9 +39,9 @@ const COURTS = {
 //   paper              what the faces are printed on, over their colour: a CSS image
 // In them, "currentColor" is the suit's colour, and these classes give others: k-cut is
 // the card's own colour, k-gold is gold, k-soft is half see-through (css/game.css).
-/** A suit's symbol, this big, around x, y. */
-const pip = (art, suit, x, y, size) =>
-  `<g transform="translate(${x} ${y}) scale(${size / 30})">${art.pip?.(suit) ?? `<path class="pip" d="${PIPS[suit]}"/>`}</g>`;
+/** A suit's symbol, this big, around x, y. place: where on the card that is (see `pip` above). */
+const pip = (art, suit, x, y, size, place = 'middle') =>
+  `<g transform="translate(${x} ${y}) scale(${size / 30})">${art.pip?.(suit, place) ?? `<path class="pip" d="${PIPS[suit]}"/>`}</g>`;
 
 /** A drawing the size of a card. cls: its class, for css/game.css. */
 const svg = (cls, inner) => `<svg class="${cls}" viewBox="0 0 88 128" aria-hidden="true">${inner}</svg>`;
@@ -64,18 +65,19 @@ function rankText(r, letters) {
 export function faceSvg(c, art = {}) {
   const suit = suitOf(c);
   const r = rankOf(c);
-  // its own symbol, to have in a court card's drawing
-  const put = (x, y, size) => pip(art, suit, x, y, size);
+  /** Its own symbol. */
+  const put = (x, y, size, place) => pip(art, suit, x, y, size, place);
   let middle;
   if (r === 1) middle = `<g transform="translate(44 79)">${art.ace?.(suit) ?? RING}</g>${put(44, 79, 40)}`;
   else if (r < 11) middle = put(44, 81, 48);
   else
     middle =
       `<rect class="panel" x="10" y="38" width="68" height="82" rx="7"/>` +
-      (art.court?.(r, put, suit) ?? `<g transform="translate(44 66)">${COURTS[r]}</g>${put(44, 102, 23)}`);
+      (art.court?.(r, (x, y, size) => put(x, y, size, 'court'), suit) ??
+        `<g transform="translate(44 66)">${COURTS[r]}</g>${put(44, 102, 23)}`);
   return svg(
     isRed(c) ? 'face-art red' : 'face-art',
-    rankText(r, art.letters) + pip(art, suit, 71, 18.5, 18) + middle
+    rankText(r, art.letters) + put(71, 18.5, 18, 'corner') + middle
   );
 }
 /** A card's name for screen readers, as in "7 of Hearts". */

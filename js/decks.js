@@ -62,6 +62,15 @@ export const HANDMADE = new Set([
   'origami',
   'greenhouse',
   'picnic',
+  'dusk',
+  'sage',
+  'clay',
+  'lilac',
+  'lagoon',
+  'stone',
+  'storm',
+  'plumage',
+  'canyon',
 ]);
 
 const PATTERN_FOR = {

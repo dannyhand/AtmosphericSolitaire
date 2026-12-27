@@ -6,12 +6,14 @@ As drawings they look the same in every browser, are quicker to draw than text, 
     python3 tools/make-letters.py round      only these (the names are in SETS below)
 
 To add one, give it a line in SETS: any font on https://fontsource.org with the SIL Open Font License.
-Its figures should all be as tall as its capitals. (If they're a little shorter, a fourth value says how many
-times as big to make them.) Then add it to the credits in README.md.
+Its figures should all be as tall as its capitals. Then add it to the credits in README.md. What else a line can have:
+  figures   how many times as big to make the figures, when they're a little shorter than the capitals
+  instead   letters to take for others, such as a capital O for a 0 that looks like something else
+  rough     True for a font with hundreds of little dents, to leave out those that nobody can see
 
 Needs: npm (to fetch the fonts), and pip install fonttools brotli
 """
-import io, json, pathlib, subprocess, sys, tarfile, tempfile
+import io, json, math, pathlib, subprocess, sys, tarfile, tempfile
 from fontTools.pens.basePen import BasePen
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.transformPen import TransformPen
@@ -20,7 +22,7 @@ from fontTools.ttLib import TTFont
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'decks' / 'letters'
 TALL = 22  # how tall a capital is, on a card of 88 x 128
 LOW = 1.5  # how far a J or a Q may hang below the line (a figure a little more: 2.5)
-# name: (font, weight, what its letters are like[, how many times as big its figures are made])
+# name: (font, weight, what its letters are like[, what else: see above])
 SETS = {
     'round': ('fredoka', 600, 'round and friendly'),
     'soft': ('philosopher', 700, 'soft, a little art nouveau'),
@@ -30,7 +32,7 @@ SETS = {
     'wood': ('bree-serif', 400, 'sturdy, with warm serifs'),
     'drafted': ('architects-daughter', 400, 'lettered by hand on a plan'),
     'snowy': ('quicksand', 700, 'light, with round ends'),
-    'brushed': ('merienda', 700, 'written with a soft brush', 1.12),
+    'brushed': ('merienda', 700, 'written with a soft brush', {'figures': 1.12}),
     'warm': ('sansita', 800, 'full, with strokes that swell'),
     'witchy': ('mystery-quest', 400, 'with little curls'),
     'diver': ('righteous', 400, 'round and cut off straight, like on an old submarine'),
@@ -46,7 +48,7 @@ SETS = {
     'circus': ('ribeye', 400, 'thick and thin, as on a fairground stall'),
     'bayou': ('spicy-rice', 400, 'plump and swaying'),
     'clock': ('bigshot-one', 400, 'thick and thin, with drops at the ends, like the figures on a clock'),
-    'gothic': ('almendra', 700, 'written with a broad pen, as in an old manuscript', 1.31),
+    'gothic': ('almendra', 700, 'written with a broad pen, as in an old manuscript', {'figures': 1.31}),
     'rocky': ('piedra', 400, 'broken out of rock'),
     'stage': ('limelight', 400, 'half thick, half thin, as over the door of an old theatre'),
     'camp': ('ranchers', 400, 'as on a hand-painted sign'),
@@ -69,6 +71,15 @@ SETS = {
     'folded': ('foldit', 700, 'folded from strips of paper'),
     'grown': ('amarante', 400, 'art nouveau, as in wrought iron'),
     'tasty': ('bubblegum-sans', 400, 'as on a lemonade stand'),
+    'twilight': ('federo', 400, 'slender, as on an old star chart'),
+    'honeyed': ('overlock', 900, 'round at every end'),
+    'kneaded': ('titan-one', 400, 'rolled from fat strips of clay'),
+    'moonlit': ('yeseva-one', 400, 'soft, and a little proud'),
+    'tropical': ('galada', 400, 'as on the menu of a beach bar'),
+    'chiselled': ('caesar-dressing', 400, 'cut into stone', {'instead': {'0': 'O'}, 'rough': True}),
+    'warning': ('anton', 400, 'tall and heavy, as in a storm warning'),
+    'feathered': ('lemon', 400, 'plump, with strokes like feathers'),
+    'western': ('rye', 400, 'as over the door of a saloon'),
 }
 LETTERS = 'A234567890JQK1'
 
@@ -111,6 +122,52 @@ class Pen(BasePen):
         self.at = self.start
 
 
+class StraightPen(Pen):
+    """Writes a glyph down in straight lines only, between the points that matter."""
+
+    NEAR = 0.12  # how far beside the real edge a line may be: about a tenth of a pixel on a phone
+
+    def _moveTo(self, p):
+        """Start a new line."""
+        self.line = [p]
+
+    def _lineTo(self, p):
+        """Remember a point."""
+        self.line.append(p)
+
+    def _curveToOne(self, a, b, c):
+        """Remember a few points on a curve with two handles."""
+        o = self.line[-1]
+        for t in (0.25, 0.5, 0.75, 1):
+            u = 1 - t
+            self.line.append(tuple(u**3 * o[i] + 3 * u * u * t * a[i] + 3 * u * t * t * b[i] + t**3 * c[i] for i in (0, 1)))
+
+    def _qCurveToOne(self, a, b):
+        """Remember a few points on a curve with one handle."""
+        o = self.line[-1]
+        for t in (1 / 3, 2 / 3, 1):
+            self.line.append(tuple((1 - t) ** 2 * o[i] + 2 * t * (1 - t) * a[i] + t * t * b[i] for i in (0, 1)))
+
+    def _closePath(self):
+        """Write down what matters of the line. It's done in two halves, as it ends where it began."""
+        line = self.line
+        far = max(range(len(line)), key=lambda i: math.dist(line[i], line[0]))
+        first, *others = fewer(line[: far + 1], self.NEAR / self.size)[:-1] + fewer(line[far:] + line[:1], self.NEAR / self.size)[:-1]
+        super()._moveTo(first)
+        for p in others:
+            super()._lineTo(p)
+        super()._closePath()
+
+
+def fewer(line, near):
+    """The points of a line that are needed to stay this near to it: the ends, and the farthest one from those in between."""
+    (ax, ay), (bx, by) = line[0], line[-1]
+    long = math.dist(line[0], line[-1]) or 1
+    off = [abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / long for x, y in line]
+    far = max(range(len(line)), key=off.__getitem__)
+    return fewer(line[: far + 1], near)[:-1] + fewer(line[far:], near) if off[far] > near else [line[0], line[-1]]
+
+
 def short(d):
     """The same path with its numbers written as briefly as they can be."""
     return d.replace('.0', '').replace(' -', '-').replace('-0.', '-.').replace(' 0.', ' .').replace('l0.', 'l.').replace('q0.', 'q.').replace('c0.', 'c.')
@@ -151,15 +208,17 @@ def main():
         sys.exit(f"No lettering called {', '.join(unknown)}")
     OUT.mkdir(parents=True, exist_ok=True)
     for name in names:
-        font, weight, like, *bigger = SETS[name]
+        font, weight, like, *more = SETS[name]
+        more = more[0] if more else {}
         ttf = TTFont(io.BytesIO(font_file(font, weight)))
         glyphs, names_of = ttf.getGlyphSet(), ttf.getBestCmap()
         capitals = TALL / height_of_capitals(ttf)
-        figures = capitals * (bigger[0] if bigger else 1)
+        figures = capitals * more.get('figures', 1)
         lines = []
         for letter in LETTERS:
             size = capitals if letter in 'AJQK' else figures
-            glyph = glyphs[names_of[ord(letter)]]
+            shape = names_of[ord(more.get('instead', {}).get(letter, letter))]
+            glyph = glyphs[shape]
             bounds = BoundsPen(glyphs)
             glyph.draw(bounds)
             left, bottom = bounds.bounds[0], bounds.bounds[1] * size
@@ -172,10 +231,10 @@ def main():
             # (a curl that sticks out on the left would come too near the card's edge)
             right = max(0, -left * wide - 2.5 / size)
             # (of folded paper, every second strip shows its back, which is a lighter one: a path of its own)
-            pieces = [glyphs[g] for g in strips(ttf, names_of[ord(letter)])] or [glyph]
+            pieces = [glyphs[g] for g in strips(ttf, shape)] or [glyph]
             sides = []
             for side in (pieces[::2], pieces[1::2]):
-                pen = Pen(glyphs, size)
+                pen = (StraightPen if more.get('rough') else Pen)(glyphs, size)
                 for piece in side:
                     piece.draw(TransformPen(pen, (wide, 0, 0, tall, right, TALL / size * (1 - tall))))
                 sides += [json.dumps(short(''.join(pen.d)))[1:-1]] if side else []

@@ -195,7 +195,8 @@ What they have in common, so that they're one family:
 - **Lettering** from `decks/letters/` that suits the theme, and that can be read on a card 34 px
   wide, as on the narrowest phone: `tools/Claude/font-sheet.py` shows fonts at that size. (In one,
   the J looked like a 1 there, and the 10 like an 18. In another, the Q's short tail was under
-  the next card, which made it a 0.)
+  the next card, which made it a 0.) The same goes for the suits' symbols: `pip()` is told when one
+  is for the corner, so that it can be plainer there.
 - **One colour for a card**: the suit's, besides gold and the card's own colour. So it works in
   red and black, and with Light cards on.
 
