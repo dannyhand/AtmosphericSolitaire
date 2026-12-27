@@ -49,6 +49,11 @@ export const HANDMADE = new Set([
   'treasure',
   'neon',
   'neon-blue',
+  'neon-orange',
+  'neon-yellow',
+  'newspaper',
+  'prism',
+  'winter-lights',
 ]);
 
 const PATTERN_FOR = {

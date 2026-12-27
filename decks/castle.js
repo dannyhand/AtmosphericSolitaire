@@ -79,18 +79,18 @@ const SUITS = [
 // ---------------- the court ----------------
 /** Someone of the court, 22 squares wide and 27 high: # is their colour, + a shadow, o a dark spot, G gold and g a feather. */
 function person(rows) {
-  const { G = '', g = '' } = squares(rows, 3, 11, 38.5);
-  const { '+': shadow = '', o = '' } = squares(rows, 3, 11, 38.5);
+  const of = squares(rows, 3, 11, 38.5);
+  // everything that isn't gold, in one piece
   const body = squares(
     rows.map((row) => row.replace(/[+o]/g, '#').replace(/[Gg]/g, '.')),
     3,
     11,
     38.5
   )['#'];
-  return (
-    `<path d="${body}"/><g class="k-cut"><path class="k-soft" d="${shadow}"/><path d="${o}"/></g>` +
-    `<g class="k-gold"><path d="${G}"/><path class="k-soft" d="${g}"/></g>`
-  );
+  /** Those of one letter, if there are any. */
+  const some = (letter, soft) =>
+    of[letter] ? `<path${soft ? ' class="k-soft"' : ''} d="${of[letter]}"/>` : '';
+  return `<path d="${body}"/><g class="k-cut">${some('+', true)}${some('o')}</g><g class="k-gold">${some('G')}${some('g', true)}</g>`;
 }
 const KNIGHT = [
   '.............ggg......',

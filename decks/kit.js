@@ -152,17 +152,19 @@ export function outline(d, n = 8) {
   }
   return points;
 }
-/** The part of such an outline between two heights, as a path. */
-export function slice(points, top, bottom) {
-  // what's left of a list of points on one side of a height
-  const cut = (list, y, side) =>
+/** The part of such an outline between two heights, as a path. Or, with 0 for `axis`, between two x's. */
+export function slice(points, from, to, axis = 1) {
+  // what's left of a list of points on one side of a line straight across
+  const cut = (list, at, side) =>
     list.flatMap((p, i) => {
       const before = list.at(i - 1);
-      const [here, there] = [p, before].map((q) => (q[1] - y) * side >= 0);
-      const edge = () => [before[0] + ((p[0] - before[0]) * (y - before[1])) / (p[1] - before[1]), y];
+      const [here, there] = [p, before].map((q) => (q[axis] - at) * side >= 0);
+      // where the way from the point before crosses that line
+      const edge = () =>
+        p.map((v, j) => before[j] + ((v - before[j]) * (at - before[axis])) / (p[axis] - before[axis]));
       return [...(here !== there ? [edge()] : []), ...(here ? [p] : [])];
     });
-  const left = cut(cut(points, top, 1), bottom, -1);
+  const left = cut(cut(points, from, 1), to, -1);
   return left.length ? `M${left.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z` : '';
 }
 /** A star around 0,0 with `n` points, `r` far and `inner` between them: a closed path. */

@@ -109,7 +109,11 @@ export default {
             '<circle cx="61" cy="29" r="12.5" fill="#2b93e4"/><path d="M61 16.5A12.5 12.5 0 0 1 61 41.5A17 17 0 0 0 61 16.5Z" fill="#1d73c0"/><path d="M55 24h.1M57 33.5h.1M64 22h.1M51.5 30h.1" stroke="#1d73c0" stroke-width="4" stroke-linecap="round"/>' +
             `<path d="${HOUSES.map(house).join('')}" fill="${GLASS}" stroke="${CYAN}" stroke-width=".9" stroke-linejoin="round"/><path d="${windows(false)}" fill="#2f86c4"/><path d="${windows(true)}" fill="${MINT}"/><path d="M27 46V41M55 43V38.5M8.5 40V36.5" stroke="${CYAN}" stroke-width=".9" stroke-linecap="round"/>`
         ) +
-          `<rect x="3" y="60.5" width="82" height="7" fill="#052a55"/><path d="M5 60.5H83M5 67.5H83" stroke="${CYAN}" stroke-width="1.1"/><path d="M12 63.2H24M52 65H67M36 64H52M20 65.3H28M60 62.8H70M72 64.5H78" stroke="${MINT}" stroke-width=".9" stroke-linecap="round" opacity=".8"/>` +
+          `<rect x="3" y="60.5" width="82" height="7" fill="#052a55"/><path d="M5 60.5H83M5 67.5H83" stroke="${CYAN}" stroke-width="1.1"/>` +
+          twoWay(
+            `<path d="M10 62.7H23M33 63.4H46M58 62.5H70" stroke="${MINT}" stroke-width=".9" stroke-linecap="round" opacity=".8"/>`,
+            'glints'
+          ) +
           twoWay(`<path d="M3 3H85V15H3Z" fill="#04152f"/>${ROW}`, 'signs'),
         {
           defs: '<linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="62"><stop stop-color="#051a3c"/><stop offset="1" stop-color="#0d5aa6"/></linearGradient>',
