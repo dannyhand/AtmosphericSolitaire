@@ -33,7 +33,7 @@ In Spider, FreeCell and Yukon a win under `par` moves earns a point for each one
 
 | File in `js/games/` | What |
 |---|---|
-| `spider.js`, `golf.js`... | A game's rules, its instructions, what the solver has to know about it, and where its piles lie |
+| `spider.js`, `golf.js`... | A game's rules, what the solver has to know about it, and where its piles lie |
 | `kit.js` | What the rules share: cards, shuffling, piles, points. Its first lines say what a game (`S`) looks like |
 | `index.js` | The list of games, in the two groups that Help tells about |
 | `klondike.js` | Klondike was here first, and has its rules in `js/rules.js` and a solver of its own in `js/solver.js`. This puts them in the same form as the others |
@@ -43,9 +43,10 @@ In Spider, FreeCell and Yukon a win under `par` moves earns a point for each one
 | `play.js` | The game being played. `choose()` goes to another one. `R` is the chosen game's rules, and `S` the game on the table |
 | `deals.js`, `worker.js` | Where decks come from, with the solver on a thread of its own |
 | `miniature.js` | A game's table in small, for the picker and Help |
+| `texts.js` | What a game is called and what's said about it, from `js/i18n/` |
 
 The page for choosing one is `js/game-picker.js`, and Help is `js/help.js`. Both make their pages from the
-games' own files.
+games' own files and their texts.
 
 - **The solver plays by a game's own rules** (its `moves`, `moveCards` and `settle`), so it can't
   win by something that a player couldn't do. It has to know what sets two positions apart, though:
@@ -59,17 +60,21 @@ games' own files.
 `tests/games.mjs`: the test has them written down a second time, to notice mistakes. The rest of the
 tests try it by themselves.
 
+**Its texts** go into every file in `js/i18n/`, under its id: `golf.name`, `golf.about` (a few words for the
+picker), `golf.intro` (a sentence or two for the overview in Help), one for each point in `how`, and names for
+what there is to choose (`spider.option`, `spider.option.2`). `node tests/texts.mjs` says which are missing.
+
 | It exports | What |
 |---|---|
-| `id`, `name`, `about` | Its id (the same as its file's), its name, and a few words for the picker |
-| `intro`, `how` | For Help: a sentence or two for the overview, and its rules for players, as points: `['Goal', 'Clear the table.']`. The first is the goal, the last a tip, and one before that the points |
-| `option` | If there's something to choose: `{ setting, name, first, values }` |
+| `id` | The same as its file's name |
+| `how` | What its rules in Help are about, in order: `['goal', 'moving', 'points', 'tip']`. The first is the goal, the last a tip, and one before that the points. Their titles are `how.goal` and so on in `js/i18n/` |
+| `option` | If there's something to choose: `{ setting, first, values }` |
 | `pack`, `newState` | The cards it's played with; a game just dealt |
 | `cardsAt`, `legal`, `autoTarget`, `moveCards` | What moves together, whether it may go somewhere, where a tap sends it, and moving it |
 | `choices` | For pairs: every place a card can go with |
 | `whyNotDraw`, `drawCards` | Why the deck can't be used now, and using it |
 | `settle` | What follows from a move by itself: `{ turned, gone }` |
-| `scoreMove`, `isWon`, `finishPlan`, `news` | Points; whether it's won; the moves that finish it; short messages |
+| `scoreMove`, `isWon`, `finishPlan`, `news` | Points; whether it's won; the moves that finish it; short messages (as in `whyNotDraw`: a text's key, and what to fill in) |
 | `moves`, `rate`, `stage`, `also` | For hints and the solver: moves worth trying, how far from a win, which part of the game, and what else sets positions apart |
 | `size`, `layout` | How big the board is, and where the piles lie, upright and wide |
 

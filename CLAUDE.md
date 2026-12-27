@@ -12,8 +12,8 @@ one changes or a new one is added.
 ## The project
 
 - Nine kinds of solitaire, from Klondike to Aces Up, in front of living, animated
-  scenes. Plain HTML, CSS and ES modules: no framework and no build step. A web
-  browser version only for now.
+  scenes, in English and Spanish. Plain HTML, CSS and ES modules: no framework and
+  no build step. A web browser version only for now.
 - It's Danny's own game, with the themes of another one of his,
   [Lettersphere](https://github.com/dannyhand/Lettersphere). That's still changing,
   often in another Claude session at the same time: read it from here, but don't
@@ -32,7 +32,7 @@ one changes or a new one is added.
     `Store` in `js/storage.js`, which starts each key with `atmospheric.`.
   - The server should compress `.js` and `.css` files. The scenes are 2.3 MB
     without it and about 0.7 MB with it. It should speak HTTP/2 as well: a first
-    visit fetches some 70 files, most of them small.
+    visit fetches some 75 files, most of them small.
 - The repo is private until the game is ready to show, then public. Write
   everything in it as if it were public already.
 
@@ -45,6 +45,7 @@ one changes or a new one is added.
 | `js/menu.js` | The menu's card and what its buttons say; the statistics table |
 | `js/game-picker.js` | The page for choosing a game |
 | `js/help.js` | Help: the overview of the games, the basics, and each game's rules |
+| `js/i18n.js`, `js/i18n/` | Every text, a file for each language, and how the code and the page ask for them |
 | `js/theme-selector.js` | The theme selector |
 | `js/theme-shuffle.js` | Theme Shuffle: which theme the next deal gets |
 | `js/games/` | The games: a file for each with its rules, and what they share. **[GAMES.md](GAMES.md) says how it all works**, and how to add one |
@@ -58,7 +59,7 @@ one changes or a new one is added.
 | `js/decks.js` | What's special about a theme's deck, and fetching the handmade ones |
 | `decks/` | The handmade decks, a file for each theme; `kit.js` is what they share, `letters/` their lettering |
 | `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
-| `themes/` | Lettersphere's scenes. Made by a tool: see below |
+| `themes/` | Lettersphere's scenes, and the themes' names in each language. Made by a tool: see below |
 | `img/themes/` | The theme selector's pictures. Made by a tool too |
 | `icon.svg`, `favicon.svg` | The icon (Seaside's beach, behind a spade cut out of a card), and a simpler one for a browser's tab. `tools/make-images.py` makes `favicon.ico` and the pictures in `img/` from them |
 
@@ -73,9 +74,15 @@ one changes or a new one is added.
 - **Each game keeps its place** when the player goes to another one: it's saved under a key
   of its own, as `keptAs()` in `js/games/play.js` says. The statistics are apart too, also for
   each choice there is for a game (Draw 1 and Draw 3, or Spider's suits).
-- **A game's instructions are in its own file** (`intro` and `how`), beside the rules. Help and
-  the picker only show them, so change them there, together with what the rules do.
-  `tests/games.mjs` checks the numbers in them.
+- **Every word that players see is in `js/i18n/`**, and nowhere else. The code asks for it with
+  `tr('menu.play')`, and what stands in `index.html` is marked with `data-i18n`: `js/i18n.js`
+  explains it. The rules of the games know no language: what they have to say is a text's key.
+- **A game's instructions are there too**, under its id, and `how` in its own file lists what
+  they're about. Change them together with what the rules do. `tests/games.mjs` checks the
+  numbers in the English, and `tests/texts.mjs` that the other languages have the same.
+- **The language** is the one chosen in the options, or else the device's, or else English.
+  Changing it changes the page at once. So a text that the code writes by itself, and doesn't
+  mark with `data-i18n`, has to be written again then: see `languages` in `js/app.js`.
 - **Every deal can be won**, unless the player turns "Winnable deals only" off. The solver
   works out the next one ahead, in a worker, and if it isn't ready in time an easy one stands
   in: `takeDeal()` in `js/games/deals.js`. Baby Mode has only easy ones.
@@ -120,7 +127,10 @@ one changes or a new one is added.
   `tests/play.py reading` checks it.
 - Less motion (the option, or the device's setting) must leave everything working:
   ask `Motion.reduced`.
-- Text for players is short and plain. Comments say why, and stay true.
+- **Text for players** is short and plain, and goes into the file of every language. Always a whole
+  sentence, never a piece of one, as other languages put their words in another order. Where
+  Lettersphere has a Spanish word for something (`js/i18n/es.js` there), use the same one.
+- Comments say why, and stay true.
 - Format with Prettier (the settings are Lettersphere's):
   `npx prettier@3 --write js css tests tools decks index.html`.
 
@@ -153,8 +163,8 @@ second, and nothing should hold the page up for long. What has mattered so far:
 
 ## Screen sizes
 
-**Check every change to what players see at these**, with nothing cut off or
-overlapping. They're CSS pixels (width x height), which is what browser dev tools
+**Check every change to what players see at these, in every language** (Spanish words run
+longer), with nothing cut off or overlapping. They're CSS pixels (width x height), which is what browser dev tools
 use, not a screen's real pixel count. Lettersphere is checked at the same ones.
 
 | Size | What |
@@ -171,7 +181,8 @@ use, not a screen's real pixel count. Lettersphere is checked at the same ones.
 
 `tests/play.py` and `tests/play-games.py` check all of them, and save pictures with `--pictures`.
 **Look at the pictures too**: a mirrored card and a dark smudge behind the title
-both passed every check.
+both passed every check. `tools/Claude/languages.py` puts every screen with words on it side by
+side, in all languages.
 
 ## Making a handmade deck
 
@@ -218,13 +229,13 @@ that's how ranks were found that the next card hid.
 
 ## Making another game from it
 
-- **Another kind of solitaire** needs one file in `js/games/`, and a line in its `index.js`:
-  [GAMES.md](GAMES.md#a-games-own-file) says what's in it. The picker, Help, the statistics
-  and the tests find it there.
+- **Another kind of solitaire** needs one file in `js/games/`, a line in its `index.js`, and its
+  texts in `js/i18n/`: [GAMES.md](GAMES.md#a-games-own-file) says what's in it. The picker, Help,
+  the statistics and the tests find it there.
 - **For any other card game**, nearly as they are: the page and its styles, `app.js`, `menu.js`,
   `game-picker.js`, `help.js`, `theme-selector.js`, `theme-shuffle.js`, `deck-maker.js`,
   `card-art.js`, `decks.js`, `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`,
-  `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `arrange.js` and
+  `i18n.js` with `i18n/`, `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `arrange.js` and
   `miniature.js` know nothing about solitaire but its piles.
 - Give a game with a page of its own another `PREFIX` in `js/storage.js`: games on
   dannyhand.us share one localStorage. And an icon of its own: draw another `icon.svg` and
