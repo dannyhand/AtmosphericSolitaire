@@ -65,6 +65,9 @@ one changes or a new one is added.
   all of them, and `python3 tests/play.py leaving` tries them.
 - **There may be no game.** Nothing is dealt until the player gets to the table, so
   `Game.S` can be null.
+- **Every deal can be won**, unless the player turns "Winnable deals only" off. The solver
+  works out the next one ahead, in a worker, and if it isn't ready in time an easy one stands
+  in: `takeDeal()` in `js/deals.js`. Baby Mode has only easy ones.
 - **The scenes load last.** They're nearly all of the game's size, so
   `themes/js/backgrounds.js` is imported on its own, and the menu works before it's there
   (and without it). Nothing else may import it.

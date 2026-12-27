@@ -97,7 +97,7 @@ export async function newGame(kind = 'new') {
     const d = await dailyDeal(draw);
     deck = d.deck ?? R.newDeck();
     daily = d.deck ? d.date : null;
-  } else deck = await takeDeal(Settings.get('deals'), draw);
+  } else deck = await takeDeal(kindOfDeals(), draw);
   if (kind !== 'again') await page.readyToDeal();
   clearTimeout(slow);
   if (shuffling !== mine) return; // another was asked for meanwhile, or the player left
@@ -111,9 +111,11 @@ export async function newGame(kind = 'new') {
   begin(deck, draw, daily);
 }
 
+/** The kind of deals that the player wants: 'easy' (Baby Mode), 'winnable' or 'any'. */
+const kindOfDeals = () => (Settings.get('baby') ? 'easy' : Settings.get('winnable') ? 'winnable' : 'any');
 /** Have the slow deals worked out ahead: the next one of the kind that's chosen, and today's. */
 export function prepareDeals() {
-  prepareDeal(Settings.get('deals'), Settings.get('draw'));
+  prepareDeal(kindOfDeals(), Settings.get('draw'));
   dailyDeal(Settings.get('draw'));
 }
 /** After changing Draw 1 or 3, or the kind of deals: a game not started yet is thrown away. */

@@ -212,6 +212,7 @@ problems are listed again at the end.
 |---|---|
 | `animations` | The deal, the flips, the loose drawn cards; undo, hints, the kinds of deal |
 | `menu` | The menu, theme selector, options, Daily Deal and statistics |
+| `deals` | Winnable deals only, Baby Mode, both off, and a solver that doesn't answer |
 | `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while |
 | `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card or from under the next one, no J or Q hangs too low, and nobody sees the automatic deck first |
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |

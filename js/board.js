@@ -311,8 +311,8 @@ function dealOut(g) {
     const z = 99 + t.length;
     setTimeout(
       () => {
-        // (unless another game was dealt meanwhile)
-        if (S.seed === game && S.up[c])
+        // (unless this game is gone meanwhile)
+        if (S?.seed === game && S.up[c])
           place(cardEls[c], positions[c].x, positions[c].y, z, true, true, false, 0);
       },
       landed + i * 90

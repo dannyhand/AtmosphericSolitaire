@@ -601,7 +601,7 @@ dialog > p:empty {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 50px;
+  min-height: 44px; /* all of the options fit on a phone like this */
 }
 .row:not(:first-child) {
   border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
