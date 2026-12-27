@@ -1,5 +1,6 @@
-/* What the games in js/games/ need besides css/game.css. Sizes are in the board's points, like
-   there: --u is the px in one. #board has the game's id in data-game (js/games/table.js). */
+/* What the different games need on the table besides css/game.css, and the page for choosing one.
+   Sizes on the table are in the board's points, like there: --u is the px in one. #board has the
+   game's id in data-game (js/games/table.js). */
 
 /* ---------------- on the table ---------------- */
 /* a card that waits for its turn to go (transition-delay, from js/games/table.js) also keeps its height until then */
@@ -52,40 +53,14 @@
   opacity: 0;
   transition: opacity 0.6s;
 }
+:root.reduce-motion .face {
+  transition: none;
+}
 
-/* ---------------- choosing a game (js/games/picker.js) ---------------- */
-.game-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.game-tile {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 5px;
-  padding: 8px 6px 7px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent),
-    0 2px 10px rgba(0, 0, 0, 0.2);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.15;
-  white-space: nowrap;
-}
-.game-tile[aria-pressed='true'] {
-  background: var(--surface);
-  box-shadow:
-    inset 0 0 0 3px var(--accent),
-    0 2px 10px rgba(0, 0, 0, 0.2);
-}
-/* its table in small, right after the deal (not drawn like the icons in other buttons) */
-.game-tile svg {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  stroke: none;
+/* ---------------- a game's table in small (js/games/miniature.js) ---------------- */
+.mini {
+  display: block;
+  stroke: none; /* (not drawn like the icons in other buttons) */
 }
 .mini-up,
 .mini-down {
@@ -109,36 +84,154 @@
 .mini-suit.red {
   fill: var(--card-red);
 }
-/* the chosen one: what it is, and what there is to choose */
-.game-choice {
-  display: grid;
-  gap: 8px;
-  padding: 14px 16px 16px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--surface) 95%, transparent);
+
+/* ---------------- choosing a game (js/game-picker.js) ---------------- */
+/* This page, and Help, rise into view. */
+:is(#dlg-games, #dlg-help)[open] {
+  animation: page-in 0.22s ease-out;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+:root.reduce-motion :is(#dlg-games, #dlg-help)[open] {
+  animation: none;
+}
+/* It's over the scene: the menu makes way for it. */
+body:has(#dlg-games[open]) #menu {
+  visibility: hidden;
+}
+#dlg-games {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#dlg-games[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(10px, var(--safe-top)) max(12px, env(safe-area-inset-right, 0px)) max(12px, var(--safe-bottom))
+    max(12px, env(safe-area-inset-left, 0px));
+}
+#dlg-games::backdrop {
+  background: none;
+}
+#dlg-games > * {
+  flex: none;
+  width: 100%;
+  max-width: 460px;
+}
+#dlg-games > header,
+.game-row {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent),
     0 2px 12px rgba(0, 0, 0, 0.22);
 }
-.game-choice h2 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 650;
-  line-height: 1.1;
+#dlg-games > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 5px 2px 18px;
+  border-radius: 18px;
 }
-.game-choice p {
-  margin: 0;
+#dlg-games h2 {
+  padding: 0;
+}
+#dlg-games [data-close] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 99px;
+}
+/* (the padding is for the rows' shadows, which it would cut off) */
+#game-list {
+  flex: 0 1 auto;
+  display: grid;
+  gap: 7px;
+  width: calc(100% + 24px);
+  max-width: 484px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 8px 12px 12px;
+}
+.game-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: 18px;
+}
+.game-row:has(.game-pick[aria-pressed='true']) {
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 3px var(--accent),
+    0 2px 12px rgba(0, 0, 0, 0.22);
+}
+.game-pick {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 4px 0 4px 12px;
+  border-radius: 18px;
+  text-align: left;
+}
+.game-pick .mini {
+  width: 100%;
+  height: 52px;
+}
+.game-pick :is(b, small) {
+  display: block;
+  line-height: 1.2;
+}
+.game-pick b {
+  font-size: 19px;
+  font-weight: 650;
+}
+.game-pick small {
+  font-size: 14px;
+}
+/* a round button, in more room for a finger than it shows */
+.game-help {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 56px;
+  padding: 0;
+  border-radius: 18px;
+}
+.game-help b {
+  width: 36px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 36px;
 }
 .game-options {
+  grid-column: 1 / 3;
   display: flex;
   gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
+  margin: 0 12px 10px;
+  padding: 3px;
+  border-radius: 13px;
   background: var(--surface-2);
 }
 .game-options button {
   flex: 1;
-  min-height: 38px;
+  min-height: 34px;
   padding: 0 4px;
   border-radius: 10px;
   font-weight: 600;
@@ -148,55 +241,159 @@
   background: var(--accent);
   color: var(--accent-text);
 }
-.game-buttons {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  gap: 8px;
+#games-note {
+  width: fit-content;
+  margin: 0 auto 8px;
+  padding: 3px 14px;
+  border-radius: 99px;
+  background: var(--surface);
+  font-size: 15px;
+  text-align: center;
 }
-.game-buttons button {
-  min-height: 50px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  font-weight: 600;
-}
-.game-buttons .main {
+#games-play {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 20px;
+  border-radius: 18px;
   background: var(--accent);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
   color: var(--accent-text);
-  font-size: 19px;
+  white-space: nowrap;
+}
+#games-play b {
+  font-size: 24px;
+  font-weight: 650;
+}
+#games-play small {
+  font-size: 15px;
 }
 @media (hover: hover) {
-  .game-tile:hover,
-  .game-buttons button:hover,
+  .game-pick:hover,
+  .game-help:hover {
+    background: none !important;
+  }
+  .game-row:has(.game-pick:hover),
+  .game-help:hover b,
   .game-options button:hover {
     background: color-mix(in srgb, var(--accent) 22%, var(--surface)) !important;
   }
-  .game-buttons .main:hover,
+  #games-play:hover,
   .game-options button[aria-pressed='true']:hover {
     background: color-mix(in srgb, var(--accent) 88%, var(--text)) !important;
   }
 }
-/* how to play it */
-.game-rules {
-  margin: 0;
-  padding: 12px 20px 0 38px;
+/* on a phone on its side: two of them side by side, under a line with the title and Play */
+@media (max-height: 500px) and (min-width: 600px) {
+  #dlg-games[open] {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 1fr 1fr;
+    column-gap: 8px;
+    align-items: end;
+  }
+  #dlg-games > * {
+    max-width: none;
+  }
+  #dlg-games > header {
+    height: 52px;
+  }
+  #dlg-games > footer {
+    grid-area: 1 / 2;
+  }
+  #games-play {
+    min-height: 52px;
+  }
+  #game-list {
+    grid-column: 1 / 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-self: start;
+    max-height: 100%;
+    margin-left: -12px;
+  }
 }
-.game-rules li + li {
-  margin-top: 8px;
-}
-:root.reduce-motion .face {
-  transition: none;
+/* on a tablet or a desktop: a tile for each, with its table over its name */
+@media (min-width: 700px) and (min-height: 501px) {
+  #dlg-games[open] {
+    justify-content: center;
+    padding: 20px;
+  }
+  #dlg-games > header {
+    max-width: 940px;
+  }
+  #game-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 964px;
+    padding-block: 12px;
+  }
+  .game-row {
+    grid-template-rows: minmax(0, 1fr) auto;
+    border-radius: 20px;
+  }
+  .game-pick {
+    grid-area: 1 / 1 / 2 / 3;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 8px;
+    height: 100%;
+    padding: 14px 0 10px;
+    border-radius: 20px;
+  }
+  /* (as high as it can be with all nine of them on the screen) */
+  .game-pick .mini {
+    height: clamp(80px, (100dvh - 520px) / 3, 170px);
+    padding-inline: 16px;
+  }
+  .game-pick span {
+    padding: 0 60px 0 18px;
+  }
+  .game-pick b {
+    font-size: 21px;
+  }
+  .game-pick small {
+    font-size: 15px;
+  }
+  .game-help {
+    grid-area: 1 / 2;
+    align-self: end;
+    height: 60px;
+    width: 64px;
+  }
+  .game-options {
+    margin: 0 14px 14px;
+  }
 }
 @media (max-width: 339px) {
-  .game-tiles {
-    gap: 5px;
+  .game-pick {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 9px;
+    padding-left: 9px;
   }
-  .game-tile {
-    padding: 6px 3px 5px;
-    border-radius: 12px;
-    font-size: 12px;
+  .game-pick b {
+    font-size: 17px;
   }
-  .game-buttons button {
+  .game-pick small {
+    font-size: 13px;
+  }
+  .game-help {
+    width: 46px;
+  }
+  .game-options {
+    margin-inline: 8px;
+  }
+  .game-options button {
     padding: 0;
     font-size: 14px;
+  }
+  #games-play {
+    padding-inline: 14px;
+  }
+  #games-play b {
+    font-size: 21px;
+  }
+  #games-play small {
+    font-size: 13px;
   }
 }

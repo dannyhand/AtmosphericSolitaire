@@ -10,7 +10,20 @@ import * as golf from './golf.js';
 import * as monteCarlo from './monte-carlo.js';
 import * as acesUp from './aces-up.js';
 
-const ALL = [klondike, spider, freecell, yukon, tripeaks, pyramid, golf, monteCarlo, acesUp];
+/** The games by what they're like, with what Help says about each group. */
+export const GROUPS = [
+  {
+    name: 'Sort the cards',
+    about: 'Bring them all into order, from king to ace. There’s a lot to plan, and a game takes its time.',
+    games: [klondike, spider, freecell, yukon],
+  },
+  {
+    name: 'Clear the table',
+    about: 'Take cards away until the table is clear, or nearly. These are quicker, and easy to pick up.',
+    games: [tripeaks, pyramid, golf, monteCarlo, acesUp],
+  },
+];
+const ALL = GROUPS.flatMap((group) => group.games);
 /** Each game's rules, by its id. */
 export const GAMES = Object.fromEntries(ALL.map((R) => [R.id, R]));
 /** The rules of a game that was dealt. (One that was saved before there were others is Klondike.) */

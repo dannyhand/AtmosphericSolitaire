@@ -5,12 +5,22 @@ import { top, suitOf, rankOf } from './kit.js';
 export { moveCards, inOrder as also } from './kit.js';
 export const id = 'aces-up';
 export const name = 'Aces Up';
-export const about = 'A short one: only the aces stay';
+export const about = 'Throw away all but the aces';
+export const intro =
+  'Throw cards away until only the four aces are left. Quick to learn, and trickier than it looks.';
 export const how = [
-  'Get rid of every card but the four aces, which are the highest.',
-  'The last card of a column can go when another column ends in a higher card of the same suit.',
-  'The last card of any column can move to an empty one.',
-  'Tap the deck to give every column one more card.',
+  ['Goal', 'Get rid of every card but the four aces, which are the highest cards here.'],
+  [
+    'Throwing away',
+    'Tap the last card of a column. It goes if another column ends in a higher card of the same suit.',
+  ],
+  [
+    'Empty columns',
+    'The last card of any column can move there. A tap does that when it can’t be thrown away.',
+  ],
+  ['The deck', 'Tap it to give every column one more card. You can do that twelve times.'],
+  ['Points', '10 for a card, 15 for the next, then 20, and so on, until you use the deck.'],
+  ['Tip', 'An empty column lets you get at the card below. It’s also the best place for an ace.'],
 ];
 export const ends = true; // when there are no moves left, it says so
 /** The cards it's played with. */

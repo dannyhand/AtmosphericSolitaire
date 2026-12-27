@@ -224,10 +224,10 @@ def menu():
     page.click('#menu-card')
     page.wait_for_function("document.querySelector('#menu-card .face').className === 'face' && !document.querySelector('.turner').getAnimations().length")
     check(page.evaluate("document.querySelector('#menu-card .face-art').childElementCount") > 2, 'and turns over to a face')
-    page.click('#btn-options')
-    page.select_option('#draw', '1')
-    page.click('#dlg-options [data-close]')
-    check(page.inner_text('#btn-play small') == 'Draw 1', 'Draw 1 chosen in the options')
+    page.click('#btn-games')
+    page.click('[data-row=klondike] [data-value="1"]')
+    page.click('#dlg-games [data-close]')
+    check(page.inner_text('#btn-play small') == 'Draw 1' and page.inner_text('#btn-games small') == 'Klondike', 'Draw 1 chosen under Games')
 
     page.click('#btn-themes')
     tiles = page.evaluate('''async () => { const missing = []; for (const i of document.querySelectorAll('.tile img')) { i.loading = 'eager'; try { await i.decode(); } catch { missing.push(i.src); } }
@@ -264,10 +264,10 @@ def menu():
     t = state(page)['time']
     page.wait_for_timeout(2200)
     check(state(page)['time'] == t, 'the clock waits on the menu')
-    page.click('#btn-options')
-    page.select_option('#draw', '3')
-    check('stays Draw 1' in page.inner_text('#draw-note'), "changing to Draw 3 says that the game in progress doesn't")
-    page.click('#dlg-options [data-close]')
+    page.click('#btn-games')
+    page.click('[data-row=klondike] [data-value="3"]')
+    check(page.inner_text('#games-note') == 'From the next deal on: Draw 3' and 'Draw 1' in page.inner_text('#games-play'), "changing to Draw 3 says that the game in progress doesn't")
+    page.click('#dlg-games [data-close]')
     page.click('#btn-play')
     at_table(page)
     check(cards(page) == was, 'and the game is still there')
@@ -722,7 +722,7 @@ def play():
             spots = page.evaluate("""() => { const { board, positions, U } = game.board, r = board.getBoundingClientRect(), g = game.board.layout(), { S } = game.Game;
               const mid = p => [r.left + (p.x + 22) * U, r.top + (p.y + 4) * U];
               return { cards: [...S.tab.flat().filter(c => S.up[c]), ...S.waste.slice(-1), ...S.found.map(f => f.at(-1)).filter(c => c != null)].map(c => mid(positions[c])),
-                piles: [...g.found, ...S.tab.map((t, i) => t.length ? positions[t.at(-1)] : { x: g.tabX(i), y: g.tabY })].map(mid), stock: mid(g.stock) }; }""")
+                piles: [...g.found, ...S.tab.map((t, i) => t.length ? positions[t.at(-1)] : g.tab[i])].map(mid), stock: mid(g.stock) }; }""")
             if what < .3:
                 page.mouse.click(*spots['stock'])
             elif what < .65 and spots['cards']:

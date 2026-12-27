@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Atmospheric Solitaire</title>
-    <meta name="description" content="Klondike solitaire in front of living, animated scenes." />
+    <meta
+      name="description"
+      content="Klondike, Spider, FreeCell and more solitaire games, in front of living, animated scenes."
+    />
     <meta name="theme-color" content="#fbf2e2" />
     <script>
       // The theme from last time (js/app.js keeps this): its colour, so the page doesn't open in another
@@ -25,32 +28,51 @@
     <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="themes/themes.css" />
     <link rel="stylesheet" href="css/game.css" />
+    <link rel="stylesheet" href="css/games.css" />
+    <link rel="stylesheet" href="css/help.css" />
     <!-- all that js/app.js needs, to have it fetched at once instead of one after another (tests/rules.mjs
          checks this list) -->
     <link rel="modulepreload" href="js/app.js" />
-    <link rel="modulepreload" href="js/storage.js" />
-    <link rel="modulepreload" href="themes/js/themes.js" />
-    <link rel="modulepreload" href="themes/js/native.js" />
-    <link rel="modulepreload" href="themes/js/i18n.js" />
-    <link rel="modulepreload" href="themes/js/motion.js" />
-    <link rel="modulepreload" href="themes/js/storage.js" />
+    <link rel="modulepreload" href="decks/kit.js" />
+    <link rel="modulepreload" href="js/card-art.js" />
     <link rel="modulepreload" href="js/deck-maker.js" />
     <link rel="modulepreload" href="js/decks.js" />
-    <link rel="modulepreload" href="js/card-art.js" />
+    <link rel="modulepreload" href="js/game-picker.js" />
+    <link rel="modulepreload" href="js/games/aces-up.js" />
+    <link rel="modulepreload" href="js/games/arrange.js" />
+    <link rel="modulepreload" href="js/games/deals.js" />
+    <link rel="modulepreload" href="js/games/freecell.js" />
+    <link rel="modulepreload" href="js/games/golf.js" />
+    <link rel="modulepreload" href="js/games/index.js" />
+    <link rel="modulepreload" href="js/games/jobs.js" />
+    <link rel="modulepreload" href="js/games/kit.js" />
+    <link rel="modulepreload" href="js/games/klondike.js" />
+    <link rel="modulepreload" href="js/games/miniature.js" />
+    <link rel="modulepreload" href="js/games/monte-carlo.js" />
+    <link rel="modulepreload" href="js/games/play.js" />
+    <link rel="modulepreload" href="js/games/pyramid.js" />
+    <link rel="modulepreload" href="js/games/solver.js" />
+    <link rel="modulepreload" href="js/games/spider.js" />
+    <link rel="modulepreload" href="js/games/table.js" />
+    <link rel="modulepreload" href="js/games/tripeaks.js" />
+    <link rel="modulepreload" href="js/games/yukon.js" />
+    <link rel="modulepreload" href="js/help.js" />
+    <link rel="modulepreload" href="js/idle.js" />
+    <link rel="modulepreload" href="js/menu.js" />
     <link rel="modulepreload" href="js/rules.js" />
-    <link rel="modulepreload" href="js/board.js" />
-    <link rel="modulepreload" href="js/sound.js" />
-    <link rel="modulepreload" href="js/sparks.js" />
-    <link rel="modulepreload" href="js/game.js" />
-    <link rel="modulepreload" href="js/deals.js" />
     <link rel="modulepreload" href="js/solver-jobs.js" />
     <link rel="modulepreload" href="js/solver.js" />
-    <link rel="modulepreload" href="js/win-show.js" />
-    <link rel="modulepreload" href="js/menu.js" />
+    <link rel="modulepreload" href="js/sound.js" />
+    <link rel="modulepreload" href="js/sparks.js" />
+    <link rel="modulepreload" href="js/storage.js" />
     <link rel="modulepreload" href="js/theme-selector.js" />
-    <link rel="modulepreload" href="js/idle.js" />
     <link rel="modulepreload" href="js/theme-shuffle.js" />
-    <link rel="modulepreload" href="decks/kit.js" />
+    <link rel="modulepreload" href="js/win-show.js" />
+    <link rel="modulepreload" href="themes/js/i18n.js" />
+    <link rel="modulepreload" href="themes/js/motion.js" />
+    <link rel="modulepreload" href="themes/js/native.js" />
+    <link rel="modulepreload" href="themes/js/storage.js" />
+    <link rel="modulepreload" href="themes/js/themes.js" />
   </head>
   <body>
     <!-- the theme's scene, drawn by themes/js/backgrounds.js -->
@@ -64,6 +86,11 @@
       </button>
       <nav>
         <button id="btn-play" class="main"><b>Play</b><small></small></button>
+        <div class="games-line">
+          <button id="btn-games"><b>Games</b><small></small></button>
+          <!-- (Help opens at the chosen game, or at the one that a button names: js/app.js) -->
+          <button id="btn-help" data-help="" aria-label="Help" title="Help"><b>?</b></button>
+        </div>
         <button id="btn-daily"><b>Daily Deal</b><small></small></button>
         <label><b>Theme Shuffle</b><input id="shuffle" type="checkbox" role="switch" /></label>
         <div class="trio">
@@ -149,6 +176,34 @@
       </div>
     </dialog>
 
+    <!-- choosing a game: a page over the scene, in place of the menu (js/game-picker.js) -->
+    <dialog id="dlg-games" aria-labelledby="games-title">
+      <header>
+        <h2 id="games-title" tabindex="-1" autofocus>Games</h2>
+        <button data-close aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <div id="game-list"></div>
+      <footer>
+        <p id="games-note" hidden></p>
+        <button id="games-play"><b></b><small></small></button>
+      </footer>
+    </dialog>
+
+    <!-- Help, for all of the games (js/help.js) -->
+    <dialog id="dlg-help" aria-labelledby="help-title">
+      <header>
+        <h2 id="help-title">Help</h2>
+        <button data-close aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <nav id="help-jump" aria-label="Sections"></nav>
+      <!-- (focused, so that the arrow keys scroll it) -->
+      <div id="help-body" tabindex="0" autofocus></div>
+    </dialog>
+
     <!-- the scene and the menu's card stay in view beside it, wearing the theme -->
     <dialog id="dlg-themes" class="sheet" aria-labelledby="themes-title">
       <header>
@@ -182,7 +237,7 @@
     </dialog>
     <dialog id="dlg-reset" aria-labelledby="reset-title">
       <h2 id="reset-title" tabindex="-1" autofocus>Reset statistics?</h2>
-      <p>Everything goes back to zero, Daily Deals too. This can't be undone.</p>
+      <p>Every game goes back to zero, Daily Deals too. This can't be undone.</p>
       <div class="stack">
         <button id="btn-reset-yes" class="main">Reset</button>
         <button data-close>Cancel</button>
@@ -197,14 +252,6 @@
         </button>
       </header>
       <div class="rows">
-        <div class="row">
-          <label for="draw">Cards to draw</label>
-          <select id="draw" data-setting="draw">
-            <option value="1">Draw 1</option>
-            <option value="3">Draw 3</option>
-          </select>
-        </div>
-        <p id="draw-note" class="note" hidden></p>
         <label class="row"
           >Winnable deals only<input type="checkbox" role="switch" data-setting="winnable"
         /></label>

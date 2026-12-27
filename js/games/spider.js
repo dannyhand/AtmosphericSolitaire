@@ -7,11 +7,32 @@ export { moveCards, inOrder as also } from './kit.js';
 export const id = 'spider';
 export const name = 'Spider';
 export const about = 'Build long runs in one suit';
+export const intro =
+  'Long runs of cards, and two decks to make them with. It takes its time: gentle with one suit, hard with four.';
 export const how = [
-  'Build runs from king to ace in one suit. A complete run leaves the table, and eight of them win.',
-  'A card can go on any card that is one higher. Cards of one suit that are in order move together.',
-  'Any card can go to an empty column.',
-  'Tap the deck to give every column one more card. No column can be empty then.',
+  [
+    'Goal',
+    'Build eight runs from king down to ace, each in one suit. A complete run leaves the table by itself.',
+  ],
+  [
+    'Columns',
+    'Any card can go on one that’s one higher, whatever the suits. But only cards of the same suit move together.',
+  ],
+  ['Empty columns', 'Any card or run can go there.'],
+  ['Hidden cards', 'They turn up as soon as nothing lies on them.'],
+  [
+    'The deck',
+    'Tap it to give every column one more card. You can do that five times, but not while a column is empty.',
+  ],
+  [
+    'Suits',
+    'One suit is a gentle start. Two take some planning, and four are hard. You choose them under Games.',
+  ],
+  [
+    'Points',
+    '130 for a complete run, and 5 for each hidden card that turns up. When you win, each move under 300 earns one more.',
+  ],
+  ['Tip', 'Build in one suit where you can, and use empty columns to sort out the others.'],
 ];
 export const option = {
   setting: 'suits',

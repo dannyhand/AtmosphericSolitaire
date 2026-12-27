@@ -6,11 +6,21 @@ export { moveCards, clearTable as isWon } from './kit.js';
 export const id = 'tripeaks';
 export const name = 'TriPeaks';
 export const about = 'Clear three peaks, step by step';
+export const intro =
+  'Quick and easygoing. Three peaks to clear in long chains, one step up or down at a time.';
 export const how = [
-  'Clear the three peaks. A card can go to the pile when it is one higher or one lower, in any suit.',
-  'Aces and kings go on each other too.',
-  'A hidden card turns up when nothing lies on it any more.',
-  'Tap the deck to put a new card on the pile. It goes through once.',
+  ['Goal', 'Clear the three peaks: all of their cards go to the pile beside the deck.'],
+  [
+    'Moving',
+    'Tap a card that nothing lies on. It goes to the pile if it’s one higher or one lower than the top card there. Suits don’t matter, and aces and kings go on each other.',
+  ],
+  ['Hidden cards', 'They turn up as soon as nothing lies on them.'],
+  ['The deck', 'Nothing fits? Tap the deck for a new card on the pile. It goes through only once.'],
+  [
+    'Points',
+    '10 for a card, 15 for the next, then 20, and so on, until you use the deck. So long chains count the most. A hidden card that turns up earns 5, and the top of a peak 50.',
+  ],
+  ['Tip', 'When two cards fit, take the one that turns up another.'],
 ];
 // for the table (table.js) and the game (play.js)
 export const late = true; // the cards are dealt face down, and the last row turned over at the end

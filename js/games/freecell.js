@@ -6,11 +6,26 @@ export { moveCards, scoreMove, finishPlan, allFound as isWon, suitsDone as news 
 export const id = 'freecell';
 export const name = 'FreeCell';
 export const about = 'Nothing is hidden: plan ahead';
+export const intro = 'Every card lies face up from the start. So it’s all planning, with hardly any luck.';
 export const how = [
-  'Build the four foundations up from the ace, each in its suit.',
-  'In the columns, cards go down one by one, red on black and black on red. Any card can go to an empty column.',
-  'Each of the four cells holds one card, for as long as you like.',
-  'Cards that are in order move together. The more empty cells and columns there are, the more cards.',
+  [
+    'Goal',
+    'Build the four foundations up from ace to king, each in its own suit. They’re the places with a faint ace.',
+  ],
+  ['Columns', 'Cards go down one by one, red on black and black on red.'],
+  ['Cells', 'The four places without an ace. Each holds one card, for as long as you like.'],
+  [
+    'Moving together',
+    'Cards that lie in order can move together if there’s room: five while all the cells are empty, fewer with each one that’s taken, and twice as many with an empty column.',
+  ],
+  ['Empty columns', 'Any card can go there.'],
+  ['No deck', 'All the cards are on the table from the start.'],
+  ['Taking back', 'The top card of a foundation can go back to a column, if it helps you there.'],
+  [
+    'Points',
+    '10 for each card on a foundation. Taking one back costs 15. When you win, each move under 200 earns one more.',
+  ],
+  ['Tip', 'Look for the aces and twos first, and keep the cells free for as long as you can.'],
 ];
 export const par = 200; // a win in fewer moves than this earns a point for each one saved
 export const ghosts = 'suits'; // what shows on an empty foundation: its ace's ghost

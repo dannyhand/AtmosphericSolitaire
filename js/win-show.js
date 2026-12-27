@@ -6,7 +6,7 @@
 // page's help, even the turning from one side to the other. And nearly all of them
 // are made at the start, to begin when it's their turn, as making one in the middle
 // can hold up the others for a moment. So the show stays smooth on a slow phone.
-import { CW, CH, U, board, cardEls, layout, px, render, sparkColours } from './board.js';
+import { CW, CH, U, board, cardEls, layout, px, render, sparkColours } from './games/table.js';
 import { spark, clearSparks } from './sparks.js';
 import { sound } from './sound.js';
 

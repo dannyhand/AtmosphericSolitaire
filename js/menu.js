@@ -1,8 +1,8 @@
 // The menu: its card, which sways, wears the theme's deck and now and then
 // turns over to show one of its faces, and what the buttons say.
-import { Settings } from './storage.js';
 import { faceSvg } from './card-art.js';
-import { stats, inProgress, waiting, today, S } from './game.js';
+import { chosenFor, stats, inProgress, waiting, today, R, S } from './games/play.js';
+import { KINDS, kindOf } from './games/index.js';
 import { sound } from './sound.js';
 import { Motion } from '../themes/js/motion.js';
 
@@ -77,19 +77,28 @@ export const minutes = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2
 /** Is today's Daily Deal on the table? */
 export const onDaily = () => waiting() && S.daily === today();
 
-/** Write on the buttons what they'll do now: Play or Continue, which game, and today's date. */
+/** What a game on the table is, and how long it has taken, as in "Draw 3, 1:05". rules: its rules. */
+export function gameSays(rules, game) {
+  // (Klondike has kept its number of cards as `draw` since before there were other games)
+  const what = game.daily ? 'Daily Deal' : rules.option?.values[game.option ?? game.draw];
+  return [what, game.started && minutes(game.time)].filter(Boolean).join(', ');
+}
+/** What the Play button says now: [Play or Continue, what is played]. */
+export const playSays = () => [
+  inProgress() ? 'Continue' : 'Play',
+  gameSays(R, waiting() ? S : { option: chosenFor() }),
+];
+/** Write on the buttons what they'll do now: what Play plays, which game is chosen, and today's date. */
 export function updateMenu() {
-  const draw = Settings.get('draw');
   const [play, more] = $('btn-play').children;
-  const which = waiting() && S.daily ? 'Daily Deal' : `Draw ${waiting() ? S.draw : draw}`;
-  play.textContent = inProgress() ? 'Continue' : 'Play';
-  more.textContent = inProgress() ? `${which}, ${minutes(S.time)}` : which;
+  [play.textContent, more.textContent] = playSays();
+  $('btn-games').children[1].textContent = R.name;
   const date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const won = stats.daily[`${today()}-${draw}`] !== undefined;
+  const won = stats.daily[`${today()}-${kindOf(R, chosenFor())}`] !== undefined;
   $('btn-daily').children[1].textContent = won ? `${date}, won` : date;
 }
 
-/** The statistics table: a column each for Draw 1 and Draw 3. */
+/** The statistics of the chosen game: a column for each choice there is for it, like Draw 1 and Draw 3. */
 export function drawStats() {
   // a best result, or a dash when there's none yet
   const best = (v, show = String) => (v == null ? '–' : show(v));
@@ -102,12 +111,15 @@ export function drawStats() {
     ['Fastest win', (s) => best(s.bestTime, minutes)],
     ['Fewest moves', (s) => best(s.bestMoves)],
     ['Best score', (s) => s.bestScore || '–'],
-    ['Daily Deals won', (s, draw) => Object.keys(stats.daily).filter((k) => k.endsWith(`-${draw}`)).length],
+    // (they're kept under the date and the kind, as in 2027-01-31-spider-2)
+    ['Daily Deals won', (s, kind) => Object.keys(stats.daily).filter((k) => k.slice(11) === kind).length],
   ];
+  const kinds = KINDS.filter((k) => k.R === R);
+  const names = kinds.map(({ option }) => `<th scope="col">${R.option?.values[option] ?? ''}</th>`);
   $('stats').innerHTML =
-    '<tr><td></td><th scope="col">Draw 1</th><th scope="col">Draw 3</th></tr>' +
+    `<tr><th><b>${R.name}</b></th>${names.join('')}</tr>` +
     ROWS.map(
       ([name, value]) =>
-        `<tr><th scope="row">${name}</th>${[1, 3].map((d) => `<td>${value(stats[d], d)}</td>`).join('')}</tr>`
+        `<tr><th scope="row">${name}</th>${kinds.map(({ kind }) => `<td>${value(stats[kind], kind)}</td>`).join('')}</tr>`
     ).join('');
 }

@@ -129,7 +129,10 @@ const selectors = (css) =>
     .split('{')
     .map((part) => part.slice(part.lastIndexOf('}') + 1))
     .join(' ');
-const ours = read('css/game.css');
+const ours = fs
+  .readdirSync(new URL('../css', import.meta.url))
+  .map((f) => read(`css/${f}`))
+  .join('\n');
 const theirs = read('themes/themes.css');
 const scripts = fs
   .readdirSync(new URL('../themes/js', import.meta.url))
@@ -147,7 +150,7 @@ const SHARED = new Set(['reduce-motion']); // (meant to be in both)
 /** The names that are in both sets, and shouldn't be. */
 const both = (a, b) => [...a].filter((n) => b.has(n) && !SHARED.has(n));
 assert.deepEqual(both(styled, names(selectors(theirs), CLASS)), [], 'a class is styled by both stylesheets');
-assert.deepEqual(both(styled, drawn), [], 'css/game.css styles a class that the scenes use');
+assert.deepEqual(both(styled, drawn), [], 'a stylesheet in css/ styles a class that the scenes use');
 const FRAMES = /@keyframes\s+([\w-]+)/g;
 assert.deepEqual(both(names(ours, FRAMES), names(theirs, FRAMES)), [], 'two animations have the same name');
 const ID = /\bid="([\w-]+)"/g;

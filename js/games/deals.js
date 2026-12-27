@@ -1,6 +1,5 @@
 // Where decks come from, for any of the games: random, proved winnable, easy, or the Daily
-// Deal. It's js/deals.js with the game as one more thing to say. The slow ones are worked out
-// ahead in a worker, so New Game doesn't wait.
+// Deal. The slow ones are worked out ahead in a worker, so New Game doesn't wait.
 import { Store } from '../storage.js';
 import { whenIdle } from '../idle.js';
 import { anySeed, shuffled } from './kit.js';

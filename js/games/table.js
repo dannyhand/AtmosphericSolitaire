@@ -1,6 +1,5 @@
-// The table for any of the games. It's js/board.js with the places of Klondike's piles taken out:
-// those come from the game's own file now (its `size` and `layout`), through arrange.js. The animations
-// are the same, and so is everything it offers to the rest of the game, so it can take js/board.js's place.
+// The table: where the cards lie, how they move, taps and drags. It works for any of the games: where
+// its piles are comes from the game's own file (its `size` and `layout`), through arrange.js.
 //
 // Lengths are in points: a card is 44 x 64, and U is how many px a point is.
 import { Settings } from '../storage.js';

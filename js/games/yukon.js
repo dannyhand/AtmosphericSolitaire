@@ -7,11 +7,24 @@ export { moveCards, scoreMove, finishPlan, allFound as isWon, suitsDone as news 
 export const id = 'yukon';
 export const name = 'Yukon';
 export const about = 'Klondike without a deck';
+export const intro =
+  'Klondike without a deck. Whole stacks of cards can move, even when they’re in no order at all.';
 export const how = [
-  'Build the four foundations up from the ace, each in its suit.',
-  'Any card that is face up can move, and everything on top of it comes along, in any order.',
-  'It goes on a card that is one higher and of the other color. A king can go to an empty column.',
-  'There is no deck: all the cards are on the table.',
+  [
+    'Goal',
+    'Build the four foundations up from ace to king, each in its own suit. They’re the places with a faint ace.',
+  ],
+  ['Moving', 'Any card that’s face up can move, and everything on it comes along, in order or not.'],
+  ['Columns', 'It goes on a card that’s one higher and of the other color: red on black, or black on red.'],
+  ['Empty columns', 'Only a king can go there, alone or with the cards on it.'],
+  ['Hidden cards', 'They turn up as soon as nothing lies on them.'],
+  ['No deck', 'All the cards are on the table from the start.'],
+  ['Taking back', 'The top card of a foundation can go back to a column, if it helps you there.'],
+  [
+    'Points',
+    '10 for each card on a foundation, and 5 for each hidden card that turns up. Taking a card back from a foundation costs 15. When you win, each move under 200 earns one more.',
+  ],
+  ['Tip', 'Turn up the hidden cards as soon as you can. The aces and twos may be among them.'],
 ];
 export const par = 200; // a win in fewer moves than this earns a point for each one saved
 export const ghosts = 'suits'; // what shows on an empty foundation: its ace's ghost

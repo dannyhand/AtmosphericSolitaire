@@ -1,12 +1,12 @@
-"""Plays the games in js/games/ in a browser, on the page for trying them (games.html), with real taps and drags.
+"""Plays the games in js/games/ in a browser, with real taps and drags, from choosing them in the picker to winning.
 
   python3 tests/play-games.py                    everything (about ten minutes)
   python3 tests/play-games.py pairs keeping      only these parts (their names are at the end of this file)
   python3 tests/play-games.py --games golf       only these games, in the parts that go through all of them
   python3 tests/play-games.py --browser webkit   in Safari's engine instead of Chrome's (or firefox)
-  python3 tests/play-games.py --pictures DIR     also saves pictures: every game, at every size
+  python3 tests/play-games.py --pictures DIR     also saves pictures: every game, the picker and Help, at every size
 
-What tests/play.py is for the real game. Needs the same: pip install playwright && playwright install
+tests/play.py tries the rest of the page, with Klondike. Needs the same: pip install playwright && playwright install
 """
 import argparse, functools, http.server, json, pathlib, random, re, sys, threading
 from playwright.sync_api import sync_playwright
@@ -28,7 +28,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
-URL = f'http://127.0.0.1:{server.server_port}/games.html#test'
+URL = f'http://127.0.0.1:{server.server_port}/index.html#test'
 
 
 def check(ok, what):
@@ -40,7 +40,7 @@ def check(ok, what):
 
 # ---------------- opening the page ----------------
 def open_page(size=MAIN, settings=None, saved=None, **context):
-    """The page with the games to choose from. saved: more to have in localStorage, like {'game.golf': ...}."""
+    """The game, on its menu. saved: more to have in localStorage, like {'game.golf': ...}."""
     ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, **context)
     kept = {'settings': {'sound': False, 'theme': 'seaside', 'reduceMotion': True, **(settings or {})}, **(saved or {})}
     ctx.add_init_script(
@@ -61,18 +61,37 @@ def done(page):
     page.context.close()
 
 
-READY = "game.Game.S && !game.dealing() && !game.board.isClear()"
+STILL = "!document.querySelector('.screen:not([hidden])').getAnimations().length && !document.body.classList.contains('turning')"
+READY = f"window.game && game.Game.S && !game.dealing() && !game.board.isClear() && document.getElementById('menu').hidden && {STILL}"
+
+
+def at_table(page):
+    """Wait until the table shows and its cards are dealt."""
+    page.wait_for_function(READY, timeout=60000)
+
+
+def to_menu(page):
+    """Go back to the menu, unless that's where we are."""
+    if page.is_visible('#btn-menu'):
+        page.click('#btn-menu')
+    page.wait_for_function(f"document.getElementById('table').hidden && {STILL}")
+
+
+def pick(page, game, option=None):
+    """Choose a game in the picker, and something for it. The picker stays open."""
+    if not page.is_visible('#dlg-games'):
+        to_menu(page)
+        page.click('#btn-games')
+    page.click(f'[data-pick={game}]')
+    if option:
+        page.click(f'[data-row={game}] [data-value="{option}"]')
 
 
 def deal(page, game, option=None):
-    """Choose a game with the picker, and go to the table with it."""
-    if page.is_visible('#btn-menu'):
-        page.click('#btn-menu')
-    page.click(f'[data-pick={game}]')
-    if option:
-        page.evaluate('(o) => game.Game.chooseOption(o)', option)
-    page.click('.game-buttons .main')
-    page.wait_for_function(READY, timeout=60000)
+    """Choose a game in the picker, and go to the table with it."""
+    pick(page, game, option)
+    page.click('#games-play')
+    at_table(page)
 
 
 def state(page):
@@ -190,9 +209,7 @@ def play():
                 else:
                     was = cards(page)
                     page.reload()
-                    page.wait_for_function('window.game')
-                    page.click('.game-buttons .main')
-                    page.wait_for_function(READY)
+                    at_table(page)
                     if cards(page) != was:
                         bad.append('a reload changed the game')
                 bad += wrong(page)
@@ -338,8 +355,9 @@ def spider():
     ace = nearly()
     page.mouse.click(ace['x'] + 10, ace['y'] + 8)
     page.wait_for_timeout(120)
-    page.click('#btn-menu')
-    page.click('.game-buttons .main')
+    to_menu(page)
+    page.click('#btn-play')
+    at_table(page)
     bad = wrong(page)
     check(not bad and len(state(page)['found'][0]) == 13, f'leaving while a run is on its way: it is there when the player comes back {bad or ""}')
 
@@ -354,38 +372,51 @@ def spider():
 
 
 def keeping():
-    """Changing games: each keeps its place, its choices and its statistics; and the picker says so."""
+    """Changing games: each keeps its place, its choices and its statistics; and the picker and the menu say so."""
     page = open_page()
+    check(page.inner_text('#btn-games small') == 'Klondike' and page.inner_text('#btn-play small') == 'Draw 3', 'a new player starts with Klondike, Draw 3')
     deal(page, 'golf')
     page.keyboard.press('d')
     golf = cards(page)
     deal(page, 'freecell')
     page.evaluate("(() => { const { Game } = game; const m = Game.R.moves(Game.S)[0]; Game.move(m.src, m.dst); })()")
     freecell = cards(page)
-    page.click('#btn-menu')
-    check(page.inner_text('.game-buttons .main') == 'Continue' and 'FreeCell: 0:0' in page.inner_text('#choice p'), 'the picker offers to go on with a game')
-    page.click('[data-pick=golf]')
-    check(page.inner_text('.game-buttons .main') == 'Continue', 'and with another one that was left')
-    page.click('.game-buttons .main')
-    page.wait_for_function(READY)
+    to_menu(page)
+    check(page.inner_text('#btn-play b') == 'Continue' and page.inner_text('#btn-games small') == 'FreeCell', 'the menu offers to go on with a game, and says which')
+    page.click('#btn-games')
+
+    def said(game):
+        """What the picker says about a game."""
+        return page.inner_text(f'[data-pick={game}] small')
+
+    check(said('freecell').startswith('In progress: 0:') and said('golf').startswith('In progress: 0:') and said('yukon') == 'Klondike without a deck', 'the picker says which ones are in progress')
+    pick(page, 'golf')
+    check(page.inner_text('#games-play b') == 'Continue' and page.get_attribute('[data-pick=golf]', 'aria-pressed') == 'true' and page.locator('[data-pick][aria-pressed=true]').count() == 1, 'and offers to go on with one that was left')
+    page.click('#games-play')
+    at_table(page)
     check(cards(page) == golf and not wrong(page), 'which is just as it was')
     page.reload()
-    page.wait_for_function('window.game')
-    check(page.get_attribute('[data-pick=golf]', 'aria-pressed') == 'true', 'after a reload the same game is chosen')
+    at_table(page)
+    check(cards(page) == golf, 'also when the page is loaded again')
     deal(page, 'freecell')
     check(cards(page) == freecell and not wrong(page), 'and the other one is still there too')
-    page.click('#btn-menu')
-    page.click('[data-pick=spider]')
-    page.click('.game-options button:nth-child(3)')
-    page.click('.game-buttons .main')
-    page.wait_for_function(READY, timeout=60000)
+    deal(page, 'spider', 4)
     s = state(page)
     check(s['option'] == 4 and len({c % 52 for c in s['deck']}) == 52, 'four suits chosen, four suits dealt')
-    page.click('#btn-menu')
-    page.click('.game-options button:nth-child(1)')
-    page.click('.game-buttons .main')
-    page.wait_for_function(READY, timeout=60000)
+    deal(page, 'spider', 1)
     check(len({c % 52 for c in state(page)['deck']}) == 13, 'a deal not started yet is thrown away for one suit')
+    page.keyboard.press('d')
+    pick(page, 'spider', 2)
+    check(page.inner_text('#games-note') == 'From the next deal on: 2 suits' and said('spider').startswith('In progress: 1 suit, 0:'), 'a game that was started keeps its one suit, and the picker says so')
+    # choosing something for another game chooses that one too
+    page.click('[data-row=klondike] [data-value="1"]')
+    check(page.evaluate('game.Game.R.id') == 'klondike' and page.is_hidden('#games-note') and page.inner_text('#games-play small') == 'Draw 1', 'Draw 1 chooses Klondike too')
+    page.keyboard.press('Escape')
+    check(page.is_hidden('#dlg-games') and page.inner_text('#btn-games small') == 'Klondike', 'Escape closes the picker')
+    page.click('#btn-daily')
+    page.wait_for_function('game.Game.S?.daily && ' + READY, timeout=60000)
+    check(state(page)['game'] == 'klondike' and state(page)['option'] == 1, "the menu's Daily Deal is the chosen game's")
+    deal(page, 'spider')
     page.click('#btn-new')
     page.click('#dlg-new [data-deal=daily]')
     page.wait_for_function('game.Game.S.daily && ' + READY, timeout=60000)
@@ -401,10 +432,41 @@ def keeping():
         const S = R.newState(R.newDeck(), 3); R.drawCards(S); return { ...S, started: true, moves: 1 }; }""")
     done(page)
     old = open_page(saved={'game': kept})
-    old.click('.game-buttons .main')
-    old.wait_for_function(READY)
-    check(state(old)['tab'] == kept['tab'] and not wrong(old), 'a game of Klondike from before there were others goes on')
+    check(old.inner_text('#btn-play') == 'Continue\nDraw 3, 0:00', 'a game of Klondike from before there were others waits on the menu')
+    old.click('#btn-play')
+    at_table(old)
+    check(state(old)['tab'] == kept['tab'] and not wrong(old), 'and goes on')
     done(old)
+    old = open_page(settings={'game': 'golf'}, saved={'game': kept})
+    old.click('#btn-games')
+    check(old.inner_text('[data-pick=klondike] small') == 'In progress: Draw 3, 0:00', 'and the picker knows it while another one is chosen')
+    done(old)
+
+
+def statistics():
+    """The statistics: those of the chosen game, with a column for each choice there is for it, at every size."""
+    played = {'played': 1088, 'won': 1000, 'streak': 120, 'bestStreak': 654, 'bestTime': 5999, 'bestMoves': 1088, 'bestScore': 10880}
+    kinds = ['1', '3'] + KINDS
+    kept = {k.replace(':', '-'): played for k in kinds} | {'daily': {'2026-12-01-1': 5, '2026-12-01-spider-1': 5, '2026-12-02-spider-1': 5}}
+    for size in SIZES:
+        page = open_page(size, saved={'stats': kept})
+        bad = []
+        for game in GAMES:
+            pick(page, game)
+            page.click('#dlg-games [data-close]')
+            page.click('#btn-stats')
+            head, *rows = page.evaluate("[...document.querySelectorAll('#stats tr')].map((tr) => [...tr.children].map((el) => el.textContent))")
+            columns = {'klondike': ['Draw 1', 'Draw 3'], 'spider': ['1 suit', '2 suits', '4 suits']}.get(game, [''])
+            if head != [NAMES[game], *columns] or any(len(r) != len(head) for r in rows) or rows[0][1:] != ['1088'] * len(columns):
+                bad.append(f'{game}: {head} {rows[0]}')
+            if game in ('klondike', 'spider') and rows[-1][1] != {'klondike': '1', 'spider': '2'}[game]:
+                bad.append(f'{game}: {rows[-1]}')
+            if page.evaluate("[...document.querySelectorAll('#dlg-stats, #stats :is(th, td)')].some((el) => el.scrollWidth > el.clientWidth + 1)"):
+                bad.append(f'{game}: something is cut off')
+            shoot(page, f'statistics-{game}-{size[0]}x{size[1]}')
+            page.click('#dlg-stats [data-close]')
+        check(not bad and not page.errors, f'{size[0]}x{size[1]}: the statistics of every game {bad or ""} {page.errors or ""}')
+        page.context.close()
 
 
 def hints():
@@ -430,48 +492,163 @@ def hints():
     done(page)
 
 
-FITS = '''() => { const bad = [];
-  for (const el of document.querySelectorAll('#pick :is(h1, button, section, p, h2)')) { const r = el.getBoundingClientRect(); if (!r.width) continue;
-    if (r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1) bad.push(`"${el.textContent.trim().slice(0, 14)}" is off the screen`);
-    if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) bad.push(`"${el.textContent.trim()}" runs over`);
-    if (el.tagName === 'BUTTON' && (r.height < 34 || r.width < 34)) bad.push(`"${el.textContent.trim()}" is too small`); }
-  const parts = [...document.querySelectorAll('#pick > *')].map((el) => el.getBoundingClientRect());
+# What's wrong with the picker as it is on the screen now
+PICKER_FITS = '''() => { const bad = [], seen = (el) => el.getBoundingClientRect(), list = seen(document.getElementById('game-list')), page = document.getElementById('dlg-games');
+  for (const el of page.querySelectorAll('h2, button, p, b, small')) { const r = seen(el); if (!r.width) continue;
+    const what = `"${el.textContent.trim().slice(0, 14)}"`;
+    if (r.left < 0 || r.right > innerWidth + 1) bad.push(`${what} is off the side`);
+    if (!el.closest('#game-list') && (r.top < 0 || r.bottom > innerHeight + 1)) bad.push(`${what} is off the screen`);
+    if (el.scrollWidth > el.clientWidth + 1 && el.tagName !== 'B') bad.push(`${what} runs over`);
+    if (el.tagName === 'BUTTON' && (r.height < 34 || r.width < 34)) bad.push(`${what} is too small`); }
+  // the texts and the "?" of a game lie beside each other, and its choices under them
+  for (const row of page.querySelectorAll('.game-row')) { const [text, help, options] = ['.game-pick span', '.game-help b', '.game-options'].map((s) => row.querySelector(s) && seen(row.querySelector(s)));
+    const inside = [...row.querySelectorAll('.game-pick span > *')].map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); });
+    if (inside.some((r) => r.right > help.left + 1 && r.bottom > help.top && r.top < help.bottom)) bad.push(`${row.dataset.row}: its text runs into the "?"`);
+    if (options && options.top < Math.max(text.bottom, help.bottom) - 1) bad.push(`${row.dataset.row}: its choices lie over its text`); }
+  const parts = ['#dlg-games > header', '#game-list', '#dlg-games > footer'].map((s) => seen(document.querySelector(s)));
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1 && bad.push('two parts lie over each other')));
   return [...new Set(bad)]; }'''
 
 
 def picker():
-    """The picker, and every game's rules, at every size."""
+    """The picker at every size, also with a game in progress in each of its rows, and long texts everywhere."""
+    long = {'started': True, 'won': False, 'daily': '2020-01-01', 'time': 5999, 'moves': 1088, 'score': 1088}
+    for size in SIZES:
+        page = open_page(size)
+        # a game of each kind, saved as if it had taken very long
+        kept = page.evaluate("""async (more) => { const { GAMES } = await import(new URL('js/games/index.js', location.href));
+          return Object.fromEntries(Object.values(GAMES).map((R) => { const option = R.option ? Number(Object.keys(R.option.values).at(-1)) : null;
+            return [R.id === 'klondike' ? 'game' : `game.${R.id}`, { ...R.newState(R.pack(option), option), ...more }]; })); }""", long)
+        page.click('#btn-games')
+        bad = page.evaluate(PICKER_FITS)
+        shoot(page, f'picker-{size[0]}x{size[1]}')
+        page.context.close()
+        page = open_page(size, saved=kept)
+        page.click('#btn-games')
+        for game in GAMES:
+            page.click(f'[data-pick={game}]')
+            bad += [f'{game}: {b}' for b in page.evaluate(PICKER_FITS)]
+            if page.text_content('#btn-games small') != NAMES[game] or page.inner_text(f'[data-pick={game}] small') != 'In progress: Daily Deal, 99:59':
+                bad.append(f'{game}: it says something else')
+        page.click('[data-row=klondike] [data-value="1"]')
+        bad += page.evaluate(PICKER_FITS)
+        shoot(page, f'picker-busy-{size[0]}x{size[1]}')
+        page.click('#dlg-games [data-close]')
+        for game in GAMES:  # (its place on the menu)
+            page.evaluate('(id) => game.Game.choose(id)', game)
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            bad += page.evaluate("[...document.querySelectorAll('#menu nav :is(button, b, small)')].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline').map((el) => `on the menu, ${el.textContent} runs over`)")
+        check(not bad and not page.errors, f'{size[0]}x{size[1]}: the picker fits {bad or ""} {page.errors or ""}')
+        page.context.close()
+
+
+# Which section is at the top of Help, how far off it is, which button is lit, and whether that can be seen
+READING = """() => { const body = document.getElementById('help-body'), top = body.getBoundingClientRect().top, lit = document.querySelectorAll('#help-jump [aria-current=true]');
+  const first = [...body.children].reduce((a, b) => (Math.abs(b.getBoundingClientRect().top - top) < Math.abs(a.getBoundingClientRect().top - top) ? b : a));
+  const r = lit[0]?.getBoundingClientRect();
+  return { at: first.id.replace('help-', ''), off: Math.round(first.getBoundingClientRect().top - top), lit: [...lit].map((b) => b.dataset.jump).join(), seen: !!r && r.left >= -1 && r.right <= innerWidth + 1 }; }"""
+
+
+def helping():
+    """Help: the overview first, then the basics and every game's rules. It opens at the game that's asked for, at every size."""
+    order = ['overview', 'basics', *ALL, 'deals']
     for size in SIZES:
         page = open_page(size)
         bad = []
+
+        def at(section, how):
+            """Is this section at the top, with its button lit?"""
+            r = page.evaluate(READING)
+            if r != {'at': section, 'off': 0, 'lit': section, 'seen': True}:
+                bad.append(f'{how}: {r}')
+
+        # from the picker, at the game whose "?" was pressed
+        page.click('#btn-games')
         for game in GAMES:
-            page.click(f'[data-pick={game}]')
-            bad += [f'{game}: {b}' for b in page.evaluate(FITS)]
-            page.click('.game-buttons button:first-child')
-            r = page.evaluate("(() => { const d = document.getElementById('dlg-how'), r = d.getBoundingClientRect(); return [d.scrollWidth <= d.clientWidth + 1, r.top >= 0 && r.bottom <= innerHeight, d.querySelectorAll('li').length]; })()")
-            if r[:2] != [True, True] or r[2] < 2:
-                bad.append(f"{game}: its rules don't fit")
-            page.click('#dlg-how [data-close]')
-        shoot(page, f'picker-{size[0]}x{size[1]}')
-        check(not bad and not page.errors, f'{size[0]}x{size[1]}: the picker and the rules fit {bad or ""} {page.errors or ""}')
+            page.click(f'[data-help={game}]')
+            at(game, f'the "?" of {game}')
+            page.click('#dlg-help [data-close]')
+            if not page.is_visible('#dlg-games'):
+                bad.append('closing Help closed the picker too')
+        # from the menu, at the chosen game
+        for game in GAMES:
+            pick(page, game)
+            page.click('#dlg-games [data-close]')
+            page.click('#btn-help')
+            at(game, f'the "?" on the menu, with {game} chosen')
+            page.click('#dlg-help [data-close]')
+        page.click('#btn-help')
+        shoot(page, f'help-{GAMES[-1]}-{size[0]}x{size[1]}')
+        sections = page.evaluate("[...document.getElementById('help-body').children].map((s) => s.id.replace('help-', ''))")
+        jumps = page.evaluate("[...document.querySelectorAll('#help-jump button')].map((b) => b.dataset.jump)")
+        if not sections == jumps == order:
+            bad.append(f'its sections are {sections}, and its buttons {jumps}')
+        # nothing is cut off, in any section
+        bad += page.evaluate("""[...document.querySelectorAll('#dlg-help, #help-body, #help-body *')].filter((el) => !el.closest('svg') && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline').map((el) => `${el.tagName} "${el.textContent.slice(0, 20)}" runs over`)""")
+        bad += page.evaluate("[...document.querySelectorAll('#help-body :is(h3, h4, li, p, b)')].filter((el) => !el.textContent.trim() || /undefined|null|NaN/.test(el.textContent)).map((el) => `${el.tagName} says \"${el.textContent}\"`)")
+        # the buttons at the top, and the games in the overview
+        for section in order[:-1]:
+            page.click(f'#help-jump [data-jump={section}]')
+            at(section, f'the button for {section}')
+        page.click('#help-jump [data-jump=deals]')
+        if page.evaluate(READING)['lit'] != 'deals':
+            bad.append('the last button')
+        page.click('#help-jump [data-jump=overview]')
+        shoot(page, f'help-{size[0]}x{size[1]}')
+        for game in GAMES:
+            page.click(f'#help-overview [data-jump={game}]')
+            at(game, f'{game} in the overview')
+            page.click('#help-jump [data-jump=overview]')
+        # scrolled by hand, the lit button follows
+        for section in order:
+            page.evaluate("(id) => { const s = document.getElementById(`help-${id}`); document.getElementById('help-body').scrollTo(0, s.offsetTop + 60); }", section)
+            page.wait_for_function("(id) => document.querySelector('#help-jump [aria-current=true]').dataset.jump === id", arg=section, timeout=3000)
+        check(not bad and not page.errors, f'{size[0]}x{size[1]}: Help opens where it should, and all of it fits {bad or ""} {page.errors or ""}')
         page.context.close()
+
+    page = open_page(settings={'reduceMotion': False, 'game': 'tripeaks'})
+    page.keyboard.press('?')
+    check(page.evaluate(READING)['at'] == 'tripeaks', 'the ? key opens it too')
+    page.click('#help-jump [data-jump=deals]')
+    lit = {page.evaluate(READING)['lit'] for _ in range(12)}
+    page.wait_for_function("(() => { const b = document.getElementById('help-body'); return b.scrollTop + b.clientHeight >= b.scrollHeight - 2; })()", timeout=5000)
+    check(lit == {'deals'} and page.evaluate(READING)['lit'] == 'deals', f'it scrolls to a section with only that button lit on the way {lit}')
+    page.keyboard.press('Escape')
+    check(page.is_hidden('#dlg-help'), 'Escape closes it')
+    deal(page, 'pyramid')
+    page.keyboard.press('?')
+    time = state(page)['time']
+    page.wait_for_timeout(1300)
+    check(page.evaluate(READING)['at'] == 'pyramid' and state(page)['time'] == time, 'also at the table, where the clock waits')
+    page.keyboard.press('Escape')
+    done(page)
+
+
+def notch():
+    """The table, the picker and Help on phones that keep a part of the screen for themselves."""
     if options.browser != 'chromium':
-        return  # (only there can a phone's notch be made up)
+        return print('(only Chromium can make up a notch)')
     for size, notch in (((390, 844), dict(top=47, bottom=34, left=0, right=0)), ((844, 390), dict(top=0, bottom=21, left=47, right=47))):
         page = open_page(size)
         page.context.new_cdp_session(page).send('Emulation.setSafeAreaInsetsOverride', {'insets': notch})
+        clear = '''([what, notch]) => [...document.querySelectorAll(what)].filter((el) => { const r = el.getBoundingClientRect();
+              return r.width && getComputedStyle(el).visibility !== 'hidden' && (r.top < notch.top - 2 || r.left < notch.left - 1 || r.right > innerWidth - notch.right + 1 || r.bottom > innerHeight - notch.bottom + 1); }).map((el) => el.id || el.className || el.tagName)'''
         bad = []
+        page.click('#btn-games')
+        bad += page.evaluate(clear, ['#dlg-games > header, #dlg-games > footer, #dlg-games [data-close], .game-row:first-child', notch])
+        page.click('[data-help=klondike]')
+        bad += page.evaluate(clear, ['#dlg-help > header *, #help-jump [aria-current=true], #help-klondike > header', notch])
+        page.click('#dlg-help [data-close]')
+        page.click('#dlg-games [data-close]')
         for game in GAMES:
             deal(page, game)
             page.evaluate('game.board.sizeBoard()')
-            bad += page.evaluate('''([game, notch]) => [...document.querySelectorAll('#board .card, #board .slot, #bar')].some((el) => { const r = el.getBoundingClientRect();
-              return r.width && getComputedStyle(el).visibility !== 'hidden' && (r.top < notch.top - 2 || r.left < notch.left - 1 || r.right > innerWidth - notch.right + 1 || r.bottom > innerHeight - notch.bottom + 1); }) ? [game] : []''', [game, notch])
+            bad += [f'{game}: {b}' for b in page.evaluate(clear, ['#board .card, #board .slot, #bar', notch])][:1]
         check(not bad, f"{size[0]}x{size[1]}: clear of a phone's notch and its bottom edge {bad or ''}")
         done(page)
 
 
-PARTS = [picker, play, pairs, spider, keeping, hints, solving, winning]
+PARTS = [picker, helping, statistics, notch, play, pairs, spider, keeping, hints, solving, winning]
 # every game in js/games/index.js, by its id
 FOLDER = ROOT / 'js' / 'games'
 ALL = [re.search(r"export const id = '([\w-]+)'", (FOLDER / file).read_text(encoding='utf8'))[1]
@@ -487,6 +664,8 @@ unknown = [n for n in options.parts if n not in [p.__name__ for p in PARTS]]
 if unknown:
     args.error(f"no part called {', '.join(unknown)}")
 GAMES = options.games.split(',')
+# their names
+NAMES = {id: re.search(r"export const name = '([^']+)'", (FOLDER / f'{id}.js').read_text(encoding='utf8'))[1] for id in ALL}
 # (Klondike's solver is another one, which tests/play.py tries out)
 KINDS = [k for g in GAMES if g != 'klondike' for k in (['spider:1', 'spider:2', 'spider:4'] if g == 'spider' else [g])]
 if options.pictures:
