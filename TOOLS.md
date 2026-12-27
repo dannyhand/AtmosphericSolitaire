@@ -123,9 +123,9 @@ python3 tools/make-letters.py          # all of them
 python3 tools/make-letters.py round    # only these
 ```
 
-Makes the files in `decks/letters/`: the ranks A to K in seven letterings, taken from free
+Makes the files in `decks/letters/`: the ranks A to K in each lettering, taken from free
 fonts and written down as drawings. That way they look the same in every browser, and the
-game needs no font files for them. It's only needed for a new one: give it a line in `SETS`
+game needs no font files for them. (Circuit draws its own, as a segment display.) It's only needed for a new one: give it a line in `SETS`
 in the script (any font on [Fontsource](https://fontsource.org) with the SIL Open Font
 License), and add the font to the credits in `README.md`.
 

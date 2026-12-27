@@ -9,6 +9,7 @@ function frost(deg, near, far) {
   const at = (d, r) =>
     `${(Math.sin((d * Math.PI) / 180) * r).toFixed(1)} ${(-Math.cos((d * Math.PI) / 180) * r).toFixed(1)}`;
   const long = far - near;
+  // two twigs, one to each side
   const twig = (from, turn, out) =>
     [-1, 1]
       .map((side) => `M${at(deg, near + long * from)}L${at(deg + side * turn, near + long * out)}`)
@@ -34,7 +35,7 @@ const COURTS = {
     '<path class="k-cut" opacity=".55" d="M44 51.5C32.5 51.5 24.5 59 22.5 69C26 65 31.5 64 36 67C40 70 42.5 76 44 82C45.5 76 48 70 52 67C56.5 64 62 65 65.5 69C63.5 59 55.5 51.5 44 51.5Z"/>' +
     '<ellipse cx="34.5" cy="61.5" rx="3" ry="2.1" transform="rotate(-14 34.5 61.5)"/><ellipse cx="53.5" cy="61.5" rx="3" ry="2.1" transform="rotate(14 53.5 61.5)"/>' +
     '<g class="k-cut"><circle cx="33.5" cy="74" r="3.1"/><circle cx="54.5" cy="74" r="3.1"/><path d="M39.5 85.5C39.5 83 48.5 83 48.5 85.5C48.5 88.3 45.8 90 44 90S39.5 88.3 39.5 85.5Z"/><path d="M40.5 92.5H47.5C47.7 96.5 46 98.3 44 98.3S40.3 96.5 40.5 92.5Z"/><path class="k-line" style="stroke-width:1.6" d="M44 89V91.5Q40.5 94.8 36.5 92M44 91.5Q47.5 94.8 51.5 92"/>' +
-    `${put(44, 108, 13)}</g><circle cx="34.5" cy="73.1" r="1.1"/><circle cx="55.5" cy="73.1" r="1.1"/><path d="M42.3 93.8H45.7C45.7 96 45 97 44 97S42.3 96 42.3 93.8Z"/>${hat(11, 44, 54.5, 0.88, -4)}`,
+    `${put(44, 108, 13)}</g><circle cx="34.5" cy="73.1" r="1.1"/><circle cx="55.5" cy="73.1" r="1.1"/><path d="M42.3 93.8H45.7C45.7 96 45 97 44 97S42.3 96 42.3 93.8Z"/>${hat(11, 38.5, 57, 0.8, -15)}`,
   // a seal
   12: (put) =>
     '<path d="M42 58C45 71 50 82 59.5 87.5C63.5 89.5 66.5 88 67 84C63.5 80 62.5 74.5 64.5 69C69 70 72 73.5 73 78C76 75.5 80 75.5 83 77.5C81.5 83 77.5 86.5 74 88.5C75 100 67 113 49 115.5C35 117.5 21 116 16 105.5C12 96.5 14 85 15 76.5C11.5 74.5 9.5 71.5 10.5 68C11.5 64.5 14 62.5 16 60C18 51.5 26 47 33.5 49C38 50.2 41 53.5 42 58Z"/>' +

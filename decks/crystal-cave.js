@@ -9,19 +9,18 @@ const crystal = (wide, tall) => {
   const w = wide / 2;
   return `M${-w * 0.8} 0L${-w} ${-(tall - wide * 0.95)}L${w * 0.15} ${-tall}L${w} ${-(tall - wide * 0.8)}L${w * 0.8} 0Z`;
 };
-const RING = Array.from({ length: 16 }, (_, i) => {
-  const a = (i * Math.PI) / 8;
-  const tall = i % 2 ? 6.5 : 10;
-  return stamp(crystal(i % 2 ? 3.4 : 4.6, tall), Math.sin(a) * 25.5, -Math.cos(a) * 25.5, i * 22.5);
-}).join('');
-const EDGES = Array.from({ length: 8 }, (_, i) =>
-  stamp(
-    'M.3 -10L-.3 -5.5L-.3 0',
-    Math.sin((i * Math.PI) / 4) * 25.5,
-    -Math.cos((i * Math.PI) / 4) * 25.5,
-    i * 45
-  )
-).join('');
+/** The lit side of that crystal. */
+const litSide = (wide, tall) => {
+  const w = wide / 2;
+  return `M${-w * 0.8} 0L${-w} ${-(tall - wide * 0.95)}L${w * 0.15} ${-tall}L${w * 0.1} ${-(tall - wide * 1.1)}L0 0Z`;
+};
+/** A ring of sixteen crystals around 0,0, big and small in turn, each drawn by `draw`. */
+const ring = (draw) =>
+  Array.from({ length: 16 }, (_, i) => {
+    const a = (i * Math.PI) / 8;
+    const [wide, tall] = i % 2 ? [3.6, 6.5] : [5.2, 10];
+    return stamp(draw(wide, tall), Math.sin(a) * 25.5, -Math.cos(a) * 25.5, i * 22.5);
+  }).join('');
 
 const WING =
   '<path d="M37 82C31 71 21 64.5 7.5 63.5C10.5 69.5 11.5 76 10 83C14 80.5 18.5 82 21 87C24.5 83.5 29.5 85 31.5 91C33.5 88.5 36.5 88.5 39 91Z"/><path class="k-cut k-line k-soft" style="stroke-width:1.4" d="M34 80C27 75 18 69 9.5 65.5M34 81C29.5 80 25 81.5 21.5 84.5M35 83C33.5 84.5 32.5 86.5 32 88.5"/>';
@@ -52,7 +51,7 @@ const COURTS = {
     '<path class="k-edge" d="M44 80C52 80 56 87 55.5 95C55 103 50 108.5 44 108.5S33 103 32.5 95C32 87 36 80 44 80Z"/>' +
     '<path d="M33.5 66L29.5 46C34.5 48 40 53 42 58ZM54.5 66L58.5 46C53.5 48 48 53 46 58Z"/><path class="k-cut k-soft" d="M34.5 60.5L32.5 51C35 52.5 37.5 55 38.7 57.3ZM53.5 60.5L55.5 51C53 52.5 50.5 55 49.3 57.3Z"/><path class="k-edge" d="M44 56C53 56 58.5 62.5 58.5 70.5S52 84.5 44 84.5S29.5 78.5 29.5 70.5S35 56 44 56Z"/>' +
     '<g class="k-cut"><circle cx="37.5" cy="69.5" r="3.4"/><circle cx="50.5" cy="69.5" r="3.4"/><path d="M42.7 74H45.3L44 75.5Z"/><path d="M38.5 77H49.5C49 80.5 47 82 44 82S39 80.5 38.5 77Z"/>' +
-    `${put(44, 95.5, 14)}</g><path d="M39.7 77L41.2 80L42.7 77ZM45.3 77L46.8 80L48.3 77Z"/><circle cx="38.5" cy="68.4" r="1.2"/><circle cx="51.5" cy="68.4" r="1.2"/>${hat(11, 43.5, 59.5, 0.74, -4)}`,
+    `${put(44, 95.5, 14)}</g><path d="M39.7 77L41.2 80L42.7 77ZM45.3 77L46.8 80L48.3 77Z"/><circle cx="38.5" cy="68.4" r="1.2"/><circle cx="51.5" cy="68.4" r="1.2"/>${hat(11, 37.5, 60.5, 0.62, -20)}`,
   // an axolotl
   12: (put) =>
     `<path d="${GILLS.map((g) => gill(...g)).join('')}"/><g transform="matrix(-1 0 0 1 88 0)"><path d="${GILLS.map((g) => gill(...g)).join('')}"/></g>` +
@@ -62,17 +61,21 @@ const COURTS = {
     `${put(44, 105.5, 15)}</g><circle cx="31.5" cy="73.4" r="1.1"/><circle cx="58.5" cy="73.4" r="1.1"/>${hat(12, 44, 61.5, 0.92)}`,
   // a golem
   13: (put) =>
-    `<path class="k-soft" d="${stamp(crystal(8, 27), 17.5, 103, -14)}${stamp(crystal(6.5, 19), 25, 101, 4)}${stamp(crystal(6.5, 18), 10.5, 106, -30)}${stamp(crystal(8, 27), 70.5, 103, 14)}${stamp(crystal(6.5, 19), 63, 101, -4)}${stamp(crystal(6.5, 18), 77.5, 106, 30)}"/>` +
-    '<path class="k-edge" d="M7.5 120L9 106L22 95.5H66L79 106L80.5 120Z"/><path class="k-cut k-line k-soft" style="stroke-width:1.4" d="M22 95.5L27 107L9 106M27 107L24 120M66 95.5L61 107L79 106M61 107L64 120"/>' +
-    '<path class="k-edge" d="M29.5 64L35.5 55H52.5L58.5 64L62.5 78L56 93.5L50 97H38L32 93.5L25.5 78Z"/>' +
-    '<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.4" d="M29.5 64L37 67.5L51 67.5L58.5 64M37 67.5L35.5 55M51 67.5L52.5 55M25.5 78L32.5 82M62.5 78L55.5 82M32.5 82L32 93.5M55.5 82L56 93.5"/><path d="M31.5 73.5L39.5 71L42 75.5L37 78.5L32.5 77.5ZM56.5 73.5L48.5 71L46 75.5L51 78.5L55.5 77.5Z"/><path d="M36.5 86H51.5L49.5 91.5H38.5Z"/>' +
-    `${put(44, 109, 16)}</g><path d="M39 86H42.5V88.5H39ZM46 88.8H49.3V91.5H46Z"/><path d="M36 74.3L38.5 73.7L39 76L36.8 76.8ZM51 74.3L48.5 73.7L48 76L50.2 76.8Z"/>${hat(13, 44, 58.5, 0.95)}`,
+    `<path class="k-soft" d="${stamp(crystal(8, 25), 17, 103, -10)}${stamp(crystal(6.5, 17), 24.5, 101, 6)}${stamp(crystal(6, 15), 10.5, 105, -20)}${stamp(crystal(8, 25), 71, 103, 10)}${stamp(crystal(6.5, 17), 63.5, 101, -6)}${stamp(crystal(6, 15), 77.5, 105, 20)}"/>` +
+    '<path class="k-edge" d="M27 96H61L66 104L63 120H25L22 104Z"/>' +
+    '<path class="k-edge" d="M12 98.5L21 97L26.5 103L25 113L19 120H9.5L5.5 113L7 104ZM76 98.5L67 97L61.5 103L63 113L69 120H78.5L82.5 113L81 104Z"/>' +
+    '<path class="k-cut k-line k-soft" style="stroke-width:1.3" d="M12 98.5L15.5 107L25 113M15.5 107L6 112.5M76 98.5L72.5 107L63 113M72.5 107L82 112.5"/>' +
+    '<path class="k-edge" d="M33 57.5H55L64.5 66.5L67 81L60.5 92.5L50.5 97.5H37.5L27.5 92.5L21 81L23.5 66.5Z"/>' +
+    '<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.3" d="M23.5 66.5L32 65.5L37 57.5M64.5 66.5L56 65.5L51 57.5M21 81L28 85.5L27.5 92.5M67 81L60 85.5L60.5 92.5"/>' +
+    '<path d="M31 74L33.6 69.8H38.8L41.4 74L38.8 78.2H33.6ZM46.6 74L49.2 69.8H54.4L57 74L54.4 78.2H49.2Z"/><path d="M36 84H52L49.5 89.5L44 91.5L38.5 89.5Z"/>' +
+    `${put(44, 109, 14)}</g><path d="M39.5 84H43.5V87H39.5Z"/><path d="M37 71.2L39 73.2L37 75.2L35 73.2ZM52.6 71.2L54.6 73.2L52.6 75.2L50.6 73.2Z"/>${hat(13, 44, 60.5, 0.95)}`,
 };
 
 /** A crystal for the back, growing from x, y: its left and right sides, and its tip, each in a shade of its own. */
 const grown = (x, y, deg, wide, tall, [light, mid, dark]) => {
   const w = wide / 2;
   const [a, b, tip] = [-(tall - wide * 0.95), -(tall - wide * 0.8), -tall];
+  // a number, as short as it can be written
   const f = (v) => +v.toFixed(1);
   return `<g transform="translate(${x} ${y}) rotate(${deg})"><path d="M${f(-w * 0.8)} 0L${f(-w)} ${f(a)}L${f(-w * 0.1)} ${f(a + wide * 0.25)}L0 0Z" fill="${mid}"/><path d="M0 0L${f(-w * 0.1)} ${f(a + wide * 0.25)}L${f(w)} ${f(b)}L${f(w * 0.8)} 0Z" fill="${dark}"/><path d="M${f(-w)} ${f(a)}L${f(w * 0.15)} ${f(tip)}L${f(-w * 0.1)} ${f(a + wide * 0.25)}Z" fill="${light}"/><path d="M${f(w * 0.15)} ${f(tip)}L${f(w)} ${f(b)}L${f(-w * 0.1)} ${f(a + wide * 0.25)}Z" fill="${mid}" fill-opacity=".85"/></g>`;
 };
@@ -93,8 +96,7 @@ export default {
   art: {
     letters,
     // crystals, big and small
-    ace: () =>
-      `<g opacity=".6"><path d="${RING}"/><path class="k-cut k-line" style="stroke-width:.9" d="${EDGES}"/></g>`,
+    ace: () => `<path opacity=".42" d="${ring(crystal)}"/><path opacity=".45" d="${ring(litSide)}"/>`,
     // a bat, an axolotl and a golem
     court: (rank, put) => COURTS[rank](put),
     // crystals from the corners, and a gem where the halves meet
