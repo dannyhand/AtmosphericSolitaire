@@ -11,6 +11,7 @@ Its figures should all be as tall as its capitals. Then add it to the credits in
   instead   letters to take for others, such as a capital O for a 0 that looks like something else
   rough     for a font with hundreds of little dents, to leave out those that nobody can see: how far beside
             the real edge a line may be (0.12 is about a tenth of a pixel on a phone)
+  tall      how tall a capital is, when that's not the usual 22 of a card's 128
 
 Needs: npm (to fetch the fonts), and pip install fonttools brotli
 """
@@ -90,6 +91,10 @@ SETS = {
     'fingertip': ('itim', 400, 'written with a finger on a misty window'),
     'harbour': ('stardos-stencil', 700, 'stencilled, as on the crates in a harbour'),
     'sparkler': ('kaushan-script', 400, 'written in the air with a sparkler'),
+    'legible': ('atkinson-hyperlegible', 700, "made for people who don't see well", {'instead': {'0': 'O'}, 'tall': 25}),
+    'geometric': ('spartan', 800, 'drawn with a ruler and compasses'),
+    'highway': ('overpass', 800, 'as on road signs'),
+    'nightlight': ('comfortaa', 700, 'thin and round, with little light in them'),
 }
 LETTERS = 'A234567890JQK1'
 
@@ -227,7 +232,8 @@ def main():
         more = more[0] if more else {}
         ttf = TTFont(io.BytesIO(font_file(font, weight)))
         glyphs, names_of = ttf.getGlyphSet(), ttf.getBestCmap()
-        capitals = TALL / height_of_capitals(ttf)
+        high = more.get('tall', TALL)
+        capitals = high / height_of_capitals(ttf)
         figures = capitals * more.get('figures', 1)
         lines = []
         for letter in LETTERS:
@@ -241,7 +247,7 @@ def main():
             # like an I, a Q like an O and a 9 like a 0. So those are squeezed until they stand on it (a Q's sides a
             # little too).
             low = LOW if letter in 'JQ' else 2.5 if letter.isdigit() else 99
-            tall = (TALL + LOW) / (TALL - bottom) if bottom < -low else 1
+            tall = (high + LOW) / (high - bottom) if bottom < -low else 1
             wide = tall**0.5 if letter == 'Q' else 1
             # (a curl that sticks out on the left would come too near the card's edge)
             right = max(0, -left * wide - 2.5 / size)
@@ -251,10 +257,10 @@ def main():
             for side in (pieces[::2], pieces[1::2]):
                 pen = StraightPen(glyphs, size, more['rough']) if 'rough' in more else Pen(glyphs, size)
                 for piece in side:
-                    piece.draw(TransformPen(pen, (wide, 0, 0, tall, right, TALL / size * (1 - tall))))
+                    piece.draw(TransformPen(pen, (wide, 0, 0, tall, right, high / size * (1 - tall))))
                 sides += [json.dumps(short(''.join(pen.d)))[1:-1]] if side else []
             lines.append(f"  {letter}: [{(glyph.width * wide + right) * size:.1f}, {', '.join(map(repr, sides))}],")
-        about = f'// Ranks for a deck: {like}. Made by tools/make-letters.py from {font} (SIL Open Font License).\n// Each letter: [how far it is to the next, its path{' and a lighter one' * ('COLR' in ttf)}]. 22 tall, on a line at 0.\n'
+        about = f'// Ranks for a deck: {like}. Made by tools/make-letters.py from {font} (SIL Open Font License).\n// Each letter: [how far it is to the next, its path{' and a lighter one' * ('COLR' in ttf)}]. {high} tall, on a line at 0.\n'
         (OUT / f'{name}.js').write_text(about + 'export default {\n' + '\n'.join(lines) + '\n};\n')
         subprocess.run(['npx', 'prettier@3', '--write', str(OUT / f'{name}.js')], cwd=OUT.parent.parent, check=True, capture_output=True)
         print(f'{name}: {font} {weight}, {(OUT / f"{name}.js").stat().st_size} bytes')

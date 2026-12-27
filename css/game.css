@@ -782,6 +782,14 @@ input[role='switch']:checked::before {
 .tile i:empty {
   display: none; /* (it isn't here yet) */
 }
+/* the cards' edge, as on the table: without it, a black card on black can't be seen */
+.tile i::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--card-edge);
+  content: '';
+}
 .tile i svg {
   display: block;
   width: 100%;

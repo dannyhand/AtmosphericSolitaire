@@ -175,11 +175,11 @@ both passed every check.
 ## Making a handmade deck
 
 Every theme has an automatic deck, until it's given its own: `decks/<theme id>.js`, with its
-id added to `HANDMADE` in `js/decks.js`. All have one now but High contrast, Monochrome,
-Color-safe and Night Red, and `node tools/sync-themes.mjs --list` names any new ones. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
-`decks/kit.js` has what they share, such as `both()` for a character's two sides, `ribbon()`
-for a tail, `slice()` for a suit in stripes and `within()` for a pattern on one. `seaside.js` is a
-good one to start from.
+id added to `HANDMADE` in `js/decks.js`. All 71 have one now, and `node tools/sync-themes.mjs --list`
+names any new ones. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
+`decks/kit.js` has what they share, such as `both()` for a character's two sides, `ribbon()` for a
+tail, `slice()` for a suit in stripes and `within()` for a pattern on one. `seaside.js` is a good one
+to start from.
 
 What they have in common, so that they're one family:
 
@@ -203,6 +203,11 @@ What they have in common, so that they're one family:
   that way too: in black, a round head on a stick or a rag doll looks like a caricature of a person.
 - **Its shapes are worked out once**, as constants, and not again for each card:
   `tests/play.py decks` says when putting the 52 together takes too long.
+
+**High contrast, Monochrome, Color-safe and Night Red have simple decks**, on purpose, and don't
+follow all of this. What counts there is what the theme is for: ranks and suits as large and bright
+as can be in the first, no colours in the second, signs that can be told apart by their shapes alone
+in the third, and as little light as possible in the last.
 
 Tidy it with `tools/Claude/tidy-decks.py`, and look at it with `tools/deck-sheet.py`: as it is,
 `--close` and `--light`. Then run `tests/rules.mjs` and `tests/play.py decks`, and look at it at
@@ -236,5 +241,4 @@ every size with `tools/Claude/deck-sizes.py`: that's how ranks were found that t
 
 ## Still to come
 
-Perhaps decks for the four special themes; the icon; the images for link previews; the PWA; and
-putting it on dannyhand.us/solitaire.
+The icon; the images for link previews; the PWA; and putting it on dannyhand.us/solitaire.
