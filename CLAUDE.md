@@ -147,7 +147,8 @@ second, and nothing should hold the page up for long. What has mattered so far:
   scene, the selector's decks, and the next winnable deal. (When the solver started on that
   one right away, it held up the cards of this one, although it's in a worker.)
 - **A deck's shapes are worked out once**, as constants in its file, and not by the functions
-  that draw a card: those run for all 52 when a deal changes the theme.
+  that draw a card: those run for all 52 when a deal changes the theme. (Lighthouse's stripes
+  weren't at first, and held up the page for a second.)
 
 ## Screen sizes
 
@@ -174,8 +175,8 @@ both passed every check.
 ## Making a handmade deck
 
 Every theme has an automatic deck, until it's given its own: `decks/<theme id>.js`, with its
-id added to `HANDMADE` in `js/decks.js`. `node tools/sync-themes.mjs --list` names the themes
-still to do. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
+id added to `HANDMADE` in `js/decks.js`. All have one now but High contrast, Monochrome,
+Color-safe and Night Red, and `node tools/sync-themes.mjs --list` names any new ones. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
 `decks/kit.js` has what they share, such as `both()` for a character's two sides, `ribbon()`
 for a tail, `slice()` for a suit in stripes and `within()` for a pattern on one. `seaside.js` is a
 good one to start from.
@@ -198,7 +199,10 @@ What they have in common, so that they're one family:
   the next card, which made it a 0.) The same goes for the suits' symbols: `pip()` is told when one
   is for the corner, so that it can be plainer there.
 - **One colour for a card**: the suit's, besides gold and the card's own colour. So it works in
-  red and black, and with Light cards on.
+  red and black, and with Light cards on. Spades and clubs are black there, so look at the court
+  that way too: in black, a round head on a stick or a rag doll looks like a caricature of a person.
+- **Its shapes are worked out once**, as constants, and not again for each card:
+  `tests/play.py decks` says when putting the 52 together takes too long.
 
 Tidy it with `tools/Claude/tidy-decks.py`, and look at it with `tools/deck-sheet.py`: as it is,
 `--close` and `--light`. Then run `tests/rules.mjs` and `tests/play.py decks`, and look at it at
@@ -232,5 +236,5 @@ every size with `tools/Claude/deck-sizes.py`: that's how ranks were found that t
 
 ## Still to come
 
-More handmade decks, in batches; the icon; the images for link previews; the PWA; and
+Perhaps decks for the four special themes; the icon; the images for link previews; the PWA; and
 putting it on dannyhand.us/solitaire.

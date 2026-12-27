@@ -24,7 +24,7 @@ for (const file of readdirSync(folder).sort()) {
   );
   for (const suit of [0, 1, 2, 3])
     lines.push(
-      art.pip?.(suit) ?? '-',
+      ...['middle', 'corner', 'court'].map((place) => art.pip?.(suit, place) ?? '-'),
       art.ace?.(suit) ?? '-',
       ...[11, 12, 13].map((rank) => art.court(rank, put, suit))
     );

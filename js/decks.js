@@ -71,6 +71,15 @@ export const HANDMADE = new Set([
   'storm',
   'plumage',
   'canyon',
+  'tavern',
+  'graphite',
+  'plum',
+  'ember',
+  'noir',
+  'ringworld',
+  'rainy-window',
+  'lighthouse',
+  'fireworks',
 ]);
 
 const PATTERN_FOR = {

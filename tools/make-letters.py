@@ -9,7 +9,8 @@ To add one, give it a line in SETS: any font on https://fontsource.org with the 
 Its figures should all be as tall as its capitals. Then add it to the credits in README.md. What else a line can have:
   figures   how many times as big to make the figures, when they're a little shorter than the capitals
   instead   letters to take for others, such as a capital O for a 0 that looks like something else
-  rough     True for a font with hundreds of little dents, to leave out those that nobody can see
+  rough     for a font with hundreds of little dents, to leave out those that nobody can see: how far beside
+            the real edge a line may be (0.12 is about a tenth of a pixel on a phone)
 
 Needs: npm (to fetch the fonts), and pip install fonttools brotli
 """
@@ -76,10 +77,19 @@ SETS = {
     'kneaded': ('titan-one', 400, 'rolled from fat strips of clay'),
     'moonlit': ('yeseva-one', 400, 'soft, and a little proud'),
     'tropical': ('galada', 400, 'as on the menu of a beach bar'),
-    'chiselled': ('caesar-dressing', 400, 'cut into stone', {'instead': {'0': 'O'}, 'rough': True}),
+    'chiselled': ('caesar-dressing', 400, 'cut into stone', {'instead': {'0': 'O'}, 'rough': 0.12}),
     'warning': ('anton', 400, 'tall and heavy, as in a storm warning'),
     'feathered': ('lemon', 400, 'plump, with strokes like feathers'),
     'western': ('rye', 400, 'as over the door of a saloon'),
+    'alehouse': ('new-rocker', 400, 'on the sign of an old inn'),
+    'sketched': ('cabin-sketch', 700, 'sketched with a pencil', {'rough': 0.25}),
+    'crate': ('carter-one', 400, 'painted on a crate of fruit'),
+    'hewn': ('skranji', 700, 'hewn from a lump of coal', {'rough': 0.12}),
+    'typed': ('courier-prime', 700, "typed, like a detective's report"),
+    'spacecraft': ('aldrich', 400, 'square, as on the side of a spaceship'),
+    'fingertip': ('itim', 400, 'written with a finger on a misty window'),
+    'harbour': ('stardos-stencil', 700, 'stencilled, as on the crates in a harbour'),
+    'sparkler': ('kaushan-script', 400, 'written in the air with a sparkler'),
 }
 LETTERS = 'A234567890JQK1'
 
@@ -123,9 +133,12 @@ class Pen(BasePen):
 
 
 class StraightPen(Pen):
-    """Writes a glyph down in straight lines only, between the points that matter."""
+    """Writes a glyph down in straight lines only, between the points that matter: `near` is how far beside the real edge they may be."""
 
-    NEAR = 0.12  # how far beside the real edge a line may be: about a tenth of a pixel on a phone
+    def __init__(self, glyphs, size, near):
+        """Start an empty path."""
+        super().__init__(glyphs, size)
+        self.near = near / size
 
     def _moveTo(self, p):
         """Start a new line."""
@@ -152,7 +165,9 @@ class StraightPen(Pen):
         """Write down what matters of the line. It's done in two halves, as it ends where it began."""
         line = self.line
         far = max(range(len(line)), key=lambda i: math.dist(line[i], line[0]))
-        first, *others = fewer(line[: far + 1], self.NEAR / self.size)[:-1] + fewer(line[far:] + line[:1], self.NEAR / self.size)[:-1]
+        first, *others = fewer(line[: far + 1], self.near)[:-1] + fewer(line[far:] + line[:1], self.near)[:-1]
+        if len(others) < 2:
+            return  # (a speck that has nothing left)
         super()._moveTo(first)
         for p in others:
             super()._lineTo(p)
@@ -234,7 +249,7 @@ def main():
             pieces = [glyphs[g] for g in strips(ttf, shape)] or [glyph]
             sides = []
             for side in (pieces[::2], pieces[1::2]):
-                pen = (StraightPen if more.get('rough') else Pen)(glyphs, size)
+                pen = StraightPen(glyphs, size, more['rough']) if 'rough' in more else Pen(glyphs, size)
                 for piece in side:
                     piece.draw(TransformPen(pen, (wide, 0, 0, tall, right, TALL / size * (1 - tall))))
                 sides += [json.dumps(short(''.join(pen.d)))[1:-1]] if side else []
