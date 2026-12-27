@@ -22,6 +22,8 @@ const ring = (draw) =>
     return stamp(draw(wide, tall), Math.sin(a) * 25.5, -Math.cos(a) * 25.5, i * 22.5);
   }).join('');
 
+const RING = `<path opacity=".42" d="${ring(crystal)}"/><path opacity=".45" d="${ring(litSide)}"/>`;
+
 const WING =
   '<path d="M37 82C31 71 21 64.5 7.5 63.5C10.5 69.5 11.5 76 10 83C14 80.5 18.5 82 21 87C24.5 83.5 29.5 85 31.5 91C33.5 88.5 36.5 88.5 39 91Z"/><path class="k-cut k-line k-soft" style="stroke-width:1.4" d="M34 80C27 75 18 69 9.5 65.5M34 81C29.5 80 25 81.5 21.5 84.5M35 83C33.5 84.5 32.5 86.5 32 88.5"/>';
 /** One of an axolotl's gills: a feather `tall` high, turned by `deg`, growing from x, y. */
@@ -43,10 +45,15 @@ const GILLS = [
   [23, 75, -88, 15],
   [24.5, 81, -114, 12],
 ];
+const GILL = GILLS.map((g) => gill(...g)).join('');
+// crystals on the ground beside the bat, and on the golem's shoulders
+const GROUND = `${stamp(crystal(6, 20), 17, 120, 4)}${stamp(crystal(5, 13), 24, 120, 14)}${stamp(crystal(5, 13), 11.5, 120, -10)}${stamp(crystal(6, 18), 71, 120, -4)}${stamp(crystal(5, 12), 64.5, 120, -13)}${stamp(crystal(5, 12), 76.5, 120, 9)}`;
+const SHOULDERS = `${stamp(crystal(8, 25), 17, 103, -10)}${stamp(crystal(6.5, 17), 24.5, 101, 6)}${stamp(crystal(6, 15), 10.5, 105, -20)}${stamp(crystal(8, 25), 71, 103, 10)}${stamp(crystal(6.5, 17), 63.5, 101, -6)}${stamp(crystal(6, 15), 77.5, 105, 20)}`;
+
 const COURTS = {
   // a bat
   11: (put) =>
-    `<g class="k-soft"><path d="${stamp(crystal(6, 20), 17, 120, 4)}${stamp(crystal(5, 13), 24, 120, 14)}${stamp(crystal(5, 13), 11.5, 120, -10)}${stamp(crystal(6, 18), 71, 120, -4)}${stamp(crystal(5, 12), 64.5, 120, -13)}${stamp(crystal(5, 12), 76.5, 120, 9)}"/></g>` +
+    `<path class="k-soft" d="${GROUND}"/>` +
     `${WING}<g transform="matrix(-1 0 0 1 88 0)">${WING}</g><path d="M38 106L36.5 111M41 107L41 112M47 107L47 112M50 106L51.5 111" class="k-line" style="stroke-width:2"/>` +
     '<path class="k-edge" d="M44 80C52 80 56 87 55.5 95C55 103 50 108.5 44 108.5S33 103 32.5 95C32 87 36 80 44 80Z"/>' +
     '<path d="M33.5 66L29.5 46C34.5 48 40 53 42 58ZM54.5 66L58.5 46C53.5 48 48 53 46 58Z"/><path class="k-cut k-soft" d="M34.5 60.5L32.5 51C35 52.5 37.5 55 38.7 57.3ZM53.5 60.5L55.5 51C53 52.5 50.5 55 49.3 57.3Z"/><path class="k-edge" d="M44 56C53 56 58.5 62.5 58.5 70.5S52 84.5 44 84.5S29.5 78.5 29.5 70.5S35 56 44 56Z"/>' +
@@ -54,14 +61,14 @@ const COURTS = {
     `${put(44, 95.5, 14)}</g><path d="M39.7 77L41.2 80L42.7 77ZM45.3 77L46.8 80L48.3 77Z"/><circle cx="38.5" cy="68.4" r="1.2"/><circle cx="51.5" cy="68.4" r="1.2"/>${hat(11, 37.5, 60.5, 0.62, -20)}`,
   // an axolotl
   12: (put) =>
-    `<path d="${GILLS.map((g) => gill(...g)).join('')}"/><g transform="matrix(-1 0 0 1 88 0)"><path d="${GILLS.map((g) => gill(...g)).join('')}"/></g>` +
+    `<path d="${GILL}"/><g transform="matrix(-1 0 0 1 88 0)"><path d="${GILL}"/></g>` +
     '<path class="k-soft" d="M52 104C62 100 70 92 74 82C80.5 92 79 110 64 118H50Z"/><path d="M50 106C60 106 69 99 74.5 86C76.5 100 70 114 56 118H44Z"/><path d="M33 93C27 95.5 22.5 99 20 104M21.5 100.5L16.5 101.5M20 104L16.5 106.5M20 104L21.5 108.5M55 93C60.5 95 64 97.5 66.5 101.5" class="k-line" style="stroke-width:3"/>' +
     '<path class="k-edge" d="M34.5 88C29.5 97 28.5 109 33 118H55C59.5 109 58.5 97 53.5 88Z"/><path class="k-edge" d="M44 58C58 58 67.5 65.5 67.5 76C67.5 87 57 93.5 44 93.5S20.5 87 20.5 76C20.5 65.5 30 58 44 58Z"/>' +
     '<g class="k-cut"><circle cx="30.5" cy="74.5" r="3.2"/><circle cx="57.5" cy="74.5" r="3.2"/><path class="k-line" d="M36 80.5Q44 87.5 52 80.5"/><path class="k-soft" d="M27.5 82.5h.1M60.5 82.5h.1" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path class="k-soft" d="M39 67.5h.1M44 65h.1M49 67.5h.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
     `${put(44, 105.5, 15)}</g><circle cx="31.5" cy="73.4" r="1.1"/><circle cx="58.5" cy="73.4" r="1.1"/>${hat(12, 44, 61.5, 0.92)}`,
   // a golem
   13: (put) =>
-    `<path class="k-soft" d="${stamp(crystal(8, 25), 17, 103, -10)}${stamp(crystal(6.5, 17), 24.5, 101, 6)}${stamp(crystal(6, 15), 10.5, 105, -20)}${stamp(crystal(8, 25), 71, 103, 10)}${stamp(crystal(6.5, 17), 63.5, 101, -6)}${stamp(crystal(6, 15), 77.5, 105, 20)}"/>` +
+    `<path class="k-soft" d="${SHOULDERS}"/>` +
     '<path class="k-edge" d="M27 96H61L66 104L63 120H25L22 104Z"/>' +
     '<path class="k-edge" d="M12 98.5L21 97L26.5 103L25 113L19 120H9.5L5.5 113L7 104ZM76 98.5L67 97L61.5 103L63 113L69 120H78.5L82.5 113L81 104Z"/>' +
     '<path class="k-cut k-line k-soft" style="stroke-width:1.3" d="M12 98.5L15.5 107L25 113M15.5 107L6 112.5M76 98.5L72.5 107L63 113M72.5 107L82 112.5"/>' +
@@ -96,7 +103,7 @@ export default {
   art: {
     letters,
     // crystals, big and small
-    ace: () => `<path opacity=".42" d="${ring(crystal)}"/><path opacity=".45" d="${ring(litSide)}"/>`,
+    ace: () => RING,
     // a bat, an axolotl and a golem
     court: (rank, put) => COURTS[rank](put),
     // crystals from the corners, and a gem where the halves meet

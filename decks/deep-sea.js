@@ -46,6 +46,54 @@ const SUCKERS = [
   [41.3, 103.5],
   [39.7, 109],
 ];
+// the jellyfish's tentacles
+const THIN = [
+  [
+    [24, 82, 1.8],
+    [20, 92, 1.7],
+    [25, 101, 1.5],
+    [20, 110, 1.2],
+    [22, 117, 0.6],
+  ],
+  [
+    [64, 82, 1.8],
+    [68, 92, 1.7],
+    [63, 101, 1.5],
+    [68, 110, 1.2],
+    [66, 117, 0.6],
+  ],
+  [
+    [44, 82, 1.8],
+    [47, 94, 1.7],
+    [42, 104, 1.5],
+    [45, 113, 1.1],
+    [43, 119, 0.6],
+  ],
+]
+  .map((t) => ribbon(t))
+  .join('');
+const THICK = [
+  [
+    [34, 80, 4],
+    [30, 91, 3.6],
+    [36, 101, 3],
+    [30.5, 111, 2],
+    [33, 118, 0.8],
+  ],
+  [
+    [54, 80, 4],
+    [58, 91, 3.6],
+    [52, 101, 3],
+    [57.5, 111, 2],
+    [55, 118, 0.8],
+  ],
+]
+  .map((t) => ribbon(t))
+  .join('');
+// ...and all of the octopus's arms and suckers
+const ALL_ARMS = [...ARMS, ...ARMS.map(mirrored)].map((arm) => ribbon(arm)).join('');
+const ALL_SUCKERS = [...SUCKERS, ...mirrored(SUCKERS)].map(([x, y]) => round(x, y, 1.1)).join('');
+
 const COURTS = {
   // an anglerfish
   11: (put) =>
@@ -56,46 +104,15 @@ const COURTS = {
     `<path class="k-line" style="stroke-width:2.4" d="M40 62C37 47 24 43 18.5 50.5"/><circle class="k-gold" opacity=".28" cx="16.5" cy="61" r="11"/>${put(16.5, 61, 16)}${hat(11, 53.5, 63, 0.85, 10)}`,
   // a jellyfish
   12: (put) =>
-    `<g class="k-soft"><path d="${ribbon([
-      [24, 82, 1.8],
-      [20, 92, 1.7],
-      [25, 101, 1.5],
-      [20, 110, 1.2],
-      [22, 117, 0.6],
-    ])}"/><path d="${ribbon([
-      [64, 82, 1.8],
-      [68, 92, 1.7],
-      [63, 101, 1.5],
-      [68, 110, 1.2],
-      [66, 117, 0.6],
-    ])}"/><path d="${ribbon([
-      [44, 82, 1.8],
-      [47, 94, 1.7],
-      [42, 104, 1.5],
-      [45, 113, 1.1],
-      [43, 119, 0.6],
-    ])}"/></g>` +
-    `<path d="${ribbon([
-      [34, 80, 4],
-      [30, 91, 3.6],
-      [36, 101, 3],
-      [30.5, 111, 2],
-      [33, 118, 0.8],
-    ])}${ribbon([
-      [54, 80, 4],
-      [58, 91, 3.6],
-      [52, 101, 3],
-      [57.5, 111, 2],
-      [55, 118, 0.8],
-    ])}"/>` +
+    `<path class="k-soft" d="${THIN}"/><path d="${THICK}"/>` +
     '<path class="k-edge" d="M44 53C62 53 72 65 72 78.5C72 83 69 85.5 65.5 83C62.5 81 59.8 82 58 84.5C56 87 52 87 50.5 84.5C49 82 46 82 44 84.5C42 87 39 87 37.5 84.5C36 82 32 82 30 84.5C28.2 86.5 25.5 85.5 22.5 83C19 85.5 16 83 16 78.5C16 65 26 53 44 53Z"/>' +
     '<g class="k-cut"><path class="k-line" d="M31 72.5Q35 76.5 39 72.5M49 72.5Q53 76.5 57 72.5M31.5 73L29.5 74.5M56.5 73L58.5 74.5"/><path class="k-line" style="stroke-width:1.7" d="M41 77Q44 79.5 47 77"/><path class="k-line k-soft" style="stroke-width:1.8" d="M22 72C23.5 65.5 27.5 61 32.5 59"/>' +
     `${put(44, 64.5, 13)}</g>${hat(12, 44, 56, 0.9)}`,
   // an octopus
   13: (put) =>
-    `<path d="${[...ARMS, ...ARMS.map(mirrored)].map((arm) => ribbon(arm)).join('')}"/>` +
+    `<path d="${ALL_ARMS}"/>` +
     '<path class="k-edge" d="M44 55C57 55 67 64 67 77C67 84 62.5 88 61 93C59.5 98 53 99.5 44 99.5S28.5 98 27 93C25.5 88 21 84 21 77C21 64 31 55 44 55Z"/>' +
-    `<g class="k-cut"><path class="k-soft" d="${[...SUCKERS, ...mirrored(SUCKERS)].map(([x, y]) => round(x, y, 1.1)).join('')}"/><circle cx="33.5" cy="81" r="4.6"/><circle cx="54.5" cy="81" r="4.6"/><path class="k-line" d="M39 90Q44 94 49 90"/>${put(44, 69, 14)}</g>` +
+    `<g class="k-cut"><path class="k-soft" d="${ALL_SUCKERS}"/><circle cx="33.5" cy="81" r="4.6"/><circle cx="54.5" cy="81" r="4.6"/><path class="k-line" d="M39 90Q44 94 49 90"/>${put(44, 69, 14)}</g>` +
     `<circle cx="35" cy="79.6" r="1.7"/><circle cx="56" cy="79.6" r="1.7"/><circle cx="32" cy="82.7" r=".8"/><circle cx="53" cy="82.7" r=".8"/>${hat(13, 44, 59.5, 0.95)}`,
 };
 
