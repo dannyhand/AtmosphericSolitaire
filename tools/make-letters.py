@@ -61,6 +61,14 @@ SETS = {
     'headline': ('rozha-one', 400, 'as black as a front page'),
     'clear': ('k2d', 700, 'cut straight and clean'),
     'festive': ('oleo-script', 700, 'as on a Christmas card'),
+    'fresh': ('grandstander', 800, 'plump, and dancing a little'),
+    'bubbly': ('cherry-bomb-one', 400, 'as round as bubbles'),
+    'country': ('corben', 700, 'full and soft, as on a pot of jam'),
+    'washed': ('caveat-brush', 400, 'painted with a round brush'),
+    'scented': ('arima', 700, 'soft, with ends like petals'),
+    'folded': ('foldit', 700, 'folded from strips of paper'),
+    'grown': ('amarante', 400, 'art nouveau, as in wrought iron'),
+    'tasty': ('bubblegum-sans', 400, 'as on a lemonade stand'),
 }
 LETTERS = 'A234567890JQK1'
 
@@ -118,11 +126,21 @@ def font_file(font, weight):
 
 
 def height_of_capitals(ttf):
-    """What the font says, unless its K is quite another height (as in Piedra)."""
+    """What the font says, unless it says nothing or its K is quite another height (as in Piedra)."""
     glyphs, k = ttf.getGlyphSet(), BoundsPen(ttf.getGlyphSet())
     glyphs[ttf.getBestCmap()[ord('K')]].draw(k)
-    says, real = ttf['OS/2'].sCapHeight or 700, k.bounds[3]
+    real = k.bounds[3]
+    says = getattr(ttf['OS/2'], 'sCapHeight', 0) or real
     return says if abs(real / says - 1) < 0.1 else real
+
+
+def strips(ttf, glyph):
+    """The pieces that a colour font like Foldit puts a letter together from, the lowest first. Other fonts have none."""
+    if 'COLR' not in ttf or ttf['COLR'].version != 1:
+        return []
+    colours = ttf['COLR'].table
+    whole = next(r.Paint for r in colours.BaseGlyphList.BaseGlyphPaintRecord if r.BaseGlyph == glyph)
+    return [p.Glyph for p in colours.LayerList.Paint[whole.FirstLayerIndex : whole.FirstLayerIndex + whole.NumLayers]]
 
 
 def main():
@@ -142,7 +160,7 @@ def main():
         for letter in LETTERS:
             size = capitals if letter in 'AJQK' else figures
             glyph = glyphs[names_of[ord(letter)]]
-            bounds, pen = BoundsPen(glyphs), Pen(glyphs, size)
+            bounds = BoundsPen(glyphs)
             glyph.draw(bounds)
             left, bottom = bounds.bounds[0], bounds.bounds[1] * size
             # In a tight column the next card hides what's below the line, and without its hook or its tail a J looks
@@ -153,9 +171,16 @@ def main():
             wide = tall**0.5 if letter == 'Q' else 1
             # (a curl that sticks out on the left would come too near the card's edge)
             right = max(0, -left * wide - 2.5 / size)
-            glyph.draw(TransformPen(pen, (wide, 0, 0, tall, right, TALL / size * (1 - tall))))
-            lines.append(f"  {letter}: [{(glyph.width * wide + right) * size:.1f}, {json.dumps(short(''.join(pen.d)))[1:-1]!r}],")
-        about = f'// Ranks for a deck: {like}. Made by tools/make-letters.py from {font} (SIL Open Font License).\n// Each letter: [how far it is to the next, its path]. 22 tall, on a line at 0.\n'
+            # (of folded paper, every second strip shows its back, which is a lighter one: a path of its own)
+            pieces = [glyphs[g] for g in strips(ttf, names_of[ord(letter)])] or [glyph]
+            sides = []
+            for side in (pieces[::2], pieces[1::2]):
+                pen = Pen(glyphs, size)
+                for piece in side:
+                    piece.draw(TransformPen(pen, (wide, 0, 0, tall, right, TALL / size * (1 - tall))))
+                sides += [json.dumps(short(''.join(pen.d)))[1:-1]] if side else []
+            lines.append(f"  {letter}: [{(glyph.width * wide + right) * size:.1f}, {', '.join(map(repr, sides))}],")
+        about = f'// Ranks for a deck: {like}. Made by tools/make-letters.py from {font} (SIL Open Font License).\n// Each letter: [how far it is to the next, its path{' and a lighter one' * ('COLR' in ttf)}]. 22 tall, on a line at 0.\n'
         (OUT / f'{name}.js').write_text(about + 'export default {\n' + '\n'.join(lines) + '\n};\n')
         subprocess.run(['npx', 'prettier@3', '--write', str(OUT / f'{name}.js')], cwd=OUT.parent.parent, check=True, capture_output=True)
         print(f'{name}: {font} {weight}, {(OUT / f"{name}.js").stat().st_size} bytes')
