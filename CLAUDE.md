@@ -11,8 +11,9 @@ one changes or a new one is added.
 
 ## The project
 
-- Klondike solitaire in front of living, animated scenes. Plain HTML, CSS and ES
-  modules: no framework and no build step. A web browser version only for now.
+- Nine kinds of solitaire, from Klondike to Aces Up, in front of living, animated
+  scenes. Plain HTML, CSS and ES modules: no framework and no build step. A web
+  browser version only for now.
 - It's Danny's own game, with the themes of another one of his,
   [Lettersphere](https://github.com/dannyhand/Lettersphere). That's still changing,
   often in another Claude session at the same time: read it from here, but don't
@@ -30,7 +31,8 @@ one changes or a new one is added.
   - The domain's other pages share its localStorage. Everything goes through
     `Store` in `js/storage.js`, which starts each key with `atmospheric.`.
   - The server should compress `.js` and `.css` files. The scenes are 2.3 MB
-    without it and about 0.7 MB with it.
+    without it and about 0.7 MB with it. It should speak HTTP/2 as well: a first
+    visit fetches some 70 files, most of them small.
 - The repo is private until the game is ready to show, then public. Write
   everything in it as if it were public already.
 
@@ -38,16 +40,19 @@ one changes or a new one is added.
 
 | File | What |
 |---|---|
-| `index.html`, `css/game.css` | The page and its styles |
+| `index.html`, `css/` | The page and its styles: `game.css`, `games.css` for what's special about some games and for choosing one, and `help.css` |
 | `js/app.js` | Starts the game; the theme on the screen; going between the menu and the table; buttons, pop-ups, options |
 | `js/menu.js` | The menu's card and what its buttons say; the statistics table |
+| `js/game-picker.js` | The page for choosing a game |
+| `js/help.js` | Help: the overview of the games, the basics, and each game's rules |
 | `js/theme-selector.js` | The theme selector |
 | `js/theme-shuffle.js` | Theme Shuffle: which theme the next deal gets |
-| `js/game.js` | The game being played: moves, undo, hints, finishing, winning, statistics |
-| `js/rules.js` | The rules and the scoring, with nothing about the screen |
-| `js/board.js` | Where the cards lie, how they move, taps and drags |
+| `js/games/` | The games: a file for each with its rules, and what they share. **[GAMES.md](GAMES.md) says how it all works**, and how to add one |
+| `js/games/play.js` | The game being played, whichever it is: choosing one, moves, undo, hints, finishing, winning, statistics |
+| `js/games/table.js` | How the cards move, taps and drags |
+| `js/games/deals.js` | Where decks come from, through a solver in workers |
+| `js/rules.js`, `js/solver.js`, `js/solver-jobs.js` | Klondike's own rules and scoring, and its own solver |
 | `js/win-show.js`, `js/sparks.js` | The win show; sparkles |
-| `js/deals.js` | Where decks come from, through the solver (`js/solver*.js`) in workers |
 | `js/deck-maker.js` | Works out each theme's card colours from the theme's own |
 | `js/card-art.js` | Draws the cards, the ghost cards and the backs' patterns |
 | `js/decks.js` | What's special about a theme's deck, and fetching the handmade ones |
@@ -63,10 +68,16 @@ one changes or a new one is added.
   happen in the middle of a deal, a win or a turn: `Game.leave()` has to cope with
   all of them, and `python3 tests/play.py leaving` tries them.
 - **There may be no game.** Nothing is dealt until the player gets to the table, so
-  `Game.S` can be null.
+  `Game.S` can be null. `Game.R` is always there: the rules of the chosen game.
+- **Each game keeps its place** when the player goes to another one: it's saved under a key
+  of its own, as `keptAs()` in `js/games/play.js` says. The statistics are apart too, also for
+  each choice there is for a game (Draw 1 and Draw 3, or Spider's suits).
+- **A game's instructions are in its own file** (`intro` and `how`), beside the rules. Help and
+  the picker only show them, so change them there, together with what the rules do.
+  `tests/games.mjs` checks the numbers in them.
 - **Every deal can be won**, unless the player turns "Winnable deals only" off. The solver
   works out the next one ahead, in a worker, and if it isn't ready in time an easy one stands
-  in: `takeDeal()` in `js/deals.js`. Baby Mode has only easy ones.
+  in: `takeDeal()` in `js/games/deals.js`. Baby Mode has only easy ones.
 - **The scenes load last.** They're nearly all of the game's size, so
   `themes/js/backgrounds.js` is imported on its own, and the menu works before it's there
   (and without it). Nothing else may import it.
@@ -77,7 +88,7 @@ one changes or a new one is added.
 - **`index.html` lists every module the game starts with**, to have them all fetched at once.
   `tests/rules.mjs` fails when one is missing from the list.
 - **Lengths on the board are in points**: a card is 44 x 64, and `--u` is the px in
-  one. `sizeBoard()` in `js/board.js` works them out, clear of the bar and of a
+  one. `sizeBoard()` in `js/games/table.js` works them out, clear of the bar and of a
   phone's notch.
 - **Theme Shuffle** (the switch on the menu) is on until it's turned off, as in
   Lettersphere. Every deal gets another theme, and none comes back before all have been
@@ -97,12 +108,15 @@ one changes or a new one is added.
   or way of scoring. (Fonts with an open license are fine, with a credit in the
   README.)
 - **Keep the animations** as they are: the deal, the two-way card flips and the
-  drawn cards lying loosely (`js/board.js`), the win show, the menu's swaying card
+  drawn cards lying loosely (`js/games/table.js`), the win show, the menu's swaying card
   and the turn between the menu and the table.
 - Every suit must be readable on every theme, with dark and light cards.
   `tests/rules.mjs` checks it.
 - Dark themes have dark cards; "Light cards on dark themes" is an option. Every
   theme is open from the start.
+- Every text must be readable in every theme, High contrast most of all: there
+  `--surface-2` would be the colour of the text (see `css/game.css`).
+  `tests/play.py reading` checks it.
 - Less motion (the option, or the device's setting) must leave everything working:
   ask `Motion.reduced`.
 - Text for players is short and plain. Comments say why, and stay true.
@@ -120,7 +134,7 @@ second, and nothing should hold the page up for long. What has mattered so far:
   `opacity`. Changing styles at every frame is for what follows a finger.
 - **Start as few animations as possible while others are running.** Starting one can hold up
   everything on the screen for up to 50 ms. So a card's flip is one animation, not two
-  (`flip()` in `js/board.js`), and the win show makes nearly all of its own at the start,
+  (`flip()` in `js/games/table.js`), and the win show makes nearly all of its own at the start,
   each to begin when it's its turn.
 - **Nothing inside a card may `inherit`** something that isn't inherited by itself, such
   as `border-radius`: the browser then works out the inside again at every step of the
@@ -153,7 +167,7 @@ use, not a screen's real pixel count. Lettersphere is checked at the same ones.
 | 1280 x 800 | laptop |
 | 1920 x 1080 | desktop |
 
-`tests/play.py` checks all of them, and saves a picture of each with `--pictures`.
+`tests/play.py` and `tests/play-games.py` check all of them, and save pictures with `--pictures`.
 **Look at the pictures too**: a mirrored card and a dark smudge behind the title
 both passed every check.
 
@@ -189,28 +203,31 @@ every size with `tools/Claude/deck-sizes.py`: that's how ranks were found that t
 
 ## Making another game from it
 
-- **For any card game**, nearly as they are: the page and its styles, `app.js`, `menu.js`,
-  `theme-selector.js`, `theme-shuffle.js`, `deck-maker.js`, `card-art.js`, `decks.js`,
-  `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`, `themes/`, `decks/`,
-  and everything in `tools/`.
-- **Klondike's own**: `rules.js`, `solver*.js` and `deals.js`; the hints and the finishing
-  by itself in `game.js`; and where the piles are in `board.js` (`makeBoard`, `layout`,
-  `render` and `dealOut`).
-- Give the new game its own `PREFIX` in `js/storage.js`: games on dannyhand.us share one
-  localStorage.
+- **Another kind of solitaire** needs one file in `js/games/`, and a line in its `index.js`:
+  [GAMES.md](GAMES.md#a-games-own-file) says what's in it. The picker, Help, the statistics
+  and the tests find it there.
+- **For any other card game**, nearly as they are: the page and its styles, `app.js`, `menu.js`,
+  `game-picker.js`, `help.js`, `theme-selector.js`, `theme-shuffle.js`, `deck-maker.js`,
+  `card-art.js`, `decks.js`, `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`,
+  `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `arrange.js` and
+  `miniature.js` know nothing about solitaire but its piles.
+- Give a game with a page of its own another `PREFIX` in `js/storage.js`: games on
+  dannyhand.us share one localStorage.
 
 ## How changes go in
 
-- Work on a branch from `main` and open a pull request. Danny merges it.
+- Work on a branch from `main` and open a pull request. Danny merges it, and raises the
+  version when a new one goes out (it's in the options' footer, in `index.html`). Don't
+  change it yourself.
 - Commits: author "Claude" <noreply@anthropic.com>, ending with
   `Co-Authored-By: Claude <noreply@anthropic.com>`.
 - PR descriptions: what changed, why, and how it was tested. If it's built on
   another PR that isn't merged yet, say so at the top.
-- Before opening one, run both tests, `tools/uncommented.py`, `tools/speed.py` when it
-  might be slower, and `tests/play.py` in Safari's and Firefox's engines too when the
-  page or its styles changed.
+- Before opening one, run the tests, `tools/uncommented.py`, `tools/speed.py` when it
+  might be slower, and the two browser tests in Safari's and Firefox's engines too when
+  the page or its styles changed.
 
 ## Still to come
 
-More handmade decks, in batches; a how-to-play page; the icon; the images for link
-previews; the PWA; and putting it on dannyhand.us/solitaire.
+More handmade decks, in batches; the icon; the images for link previews; the PWA; and
+putting it on dannyhand.us/solitaire.

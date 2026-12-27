@@ -239,7 +239,7 @@ export const suitsDone = (S, before) =>
   S.found.flatMap((f, i) => (f.length === 13 && before.found[i].length < 13 ? [`${SUITS[i]} complete`] : []));
 
 // ---------------- where the piles lie ----------------
-// In points, as in js/board.js: a card is 44 x 64. A game's layout(space) says where its piles are.
+// In points, as in table.js: a card is 44 x 64. A game's layout(space) says where its piles are.
 // `space` is what there is: wide (is the screen wide?), left (is the deck to be on the left?), high (the
 // screen's height), above and below (what to keep clear at the top, and for the bar).
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """speed.py for the games in js/games/: how smoothly each of them runs on a slow phone (a browser slowed down 4 times),
-on the page for trying them (games.html). What it prints means the same as there: see TOOLS.md.
+at everything that's special about them. What it prints means the same as there: see TOOLS.md.
 
     python3 tools/Claude/games-speed.py                          every game, in Seaside
     python3 tools/Claude/games-speed.py spider monte-carlo       only these games
     python3 tools/Claude/games-speed.py --themes library,reef    in these themes
     python3 tools/Claude/games-speed.py --solver                 how long the solver takes for its jobs, slowed down
 
-Klondike is in it to compare with: its numbers are what the real game has now.
+Klondike is in it to compare with.
 """
 import argparse, ast, collections, json, math, pathlib, statistics, time, types
 from playwright.sync_api import sync_playwright
@@ -34,15 +34,15 @@ GAMES = ['klondike', 'spider', 'freecell', 'yukon', 'tripeaks', 'pyramid', 'golf
 def open_table(browser, game, theme, slow=True):
     """The game on its table, slowed down."""
     context = browser.new_context(viewport=dict(width=PHONE[0], height=PHONE[1]), has_touch=True)
-    saved = {'settings': dict(theme=theme, sound=False, game=game, suits=4)}
+    saved = {'settings': dict(theme=theme, themeShuffle=False, sound=False, game=game, suits=4)}
     context.add_init_script(speed.WATCH)
     context.add_init_script('for (const [k, v] of Object.entries(%s)) localStorage.setItem(`atmospheric.${k}`, JSON.stringify(v));' % json.dumps(saved))
     page = context.new_page()
     page.on('pageerror', lambda e: print(f'  error: {e}'))
-    page.goto(f'{serve(ROOT)}games.html#test')
+    page.goto(f'{serve(ROOT)}#test')
     page.wait_for_function('window.game')
     page.wait_for_timeout(1200)
-    page.evaluate("game.goTo('table')")
+    page.click('#btn-play')
     page.wait_for_function('game.Game.S && !game.dealing()', timeout=60000)
     page.wait_for_timeout(4500)  # (the solver is done with the next deal by then)
     if slow:

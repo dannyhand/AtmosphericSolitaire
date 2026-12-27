@@ -7,10 +7,19 @@ export { moveCards, clearTable as isWon } from './kit.js';
 export const id = 'golf';
 export const name = 'Golf';
 export const about = 'Seven short columns, one pile';
+export const intro = 'Easy to learn: like TriPeaks, but with seven short columns, and every card in view.';
 export const how = [
-  'Clear the seven columns. The last card of a column can go to the pile when it is one higher or one lower, in any suit.',
-  'Aces and kings go on each other too.',
-  'Tap the deck to put a new card on the pile. It goes through once.',
+  ['Goal', 'Clear the seven columns: all of their cards go to the pile beside the deck.'],
+  [
+    'Moving',
+    'Tap the last card of a column. It goes to the pile if it’s one higher or one lower than the top card there. Suits don’t matter, and aces and kings go on each other.',
+  ],
+  ['The deck', 'Nothing fits? Tap the deck for a new card on the pile. It goes through only once.'],
+  [
+    'Points',
+    '10 for a card, 15 for the next, then 20, and so on, until you use the deck. So long chains count the most.',
+  ],
+  ['Tip', 'You can see all the cards, so look ahead. A chain can go up, down and up again.'],
 ];
 export const bare = true; // nothing shows where a column was
 export const ends = true; // when there are no moves left, it says so

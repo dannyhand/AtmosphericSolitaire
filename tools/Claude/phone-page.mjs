@@ -3,8 +3,8 @@
 // Lettersphere's scenes that this theme needs: about 300 KB instead of 2.5 MB. The sound is left out, and the font
 // comes from Google Fonts.
 //
-//   node tools/Claude/phone-page.mjs /tmp/phone                       games.html, in Seaside
-//   node tools/Claude/phone-page.mjs /tmp/phone index.html library    the real game, in another theme
+//   node tools/Claude/phone-page.mjs /tmp/phone            in Seaside
+//   node tools/Claude/phone-page.mjs /tmp/phone library    in another theme
 //
 // To see it here first: python3 -m http.server -d /tmp/phone
 import { execFileSync } from 'node:child_process';
@@ -13,7 +13,7 @@ import { dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const [OUT, PAGE = 'games.html', THEME = 'seaside'] = process.argv.slice(2);
+const [OUT, THEME = 'seaside'] = process.argv.slice(2);
 if (!OUT || existsSync(OUT)) {
   console.error(OUT ? `${OUT} is there already` : 'Where should it go? For example, to /tmp/phone');
   process.exit(1);
@@ -30,6 +30,23 @@ function write(file, text) {
 }
 /** Code without its comments. */
 const bare = (code) => code.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|\s\/\/ .*$/gm, '');
+/** The names in a piece of code: its words, without those in texts, unless they're in the `${}` of one. */
+function namesIn(code) {
+  let names = '';
+  const inside = []; // the quotes and brackets that are open, from the first text on
+  for (let i = 0; i < code.length; i++) {
+    const [sign, open] = [code[i], inside.at(-1)];
+    if (open && open !== '{') {
+      if (sign === '\\') i++;
+      else if (sign === open) inside.pop();
+      else if (open === '`' && code.startsWith('${', i)) inside.push(code[++i]);
+      names += ' ';
+    } else if (`'"\``.includes(sign) || (sign === '{' && open)) inside.push(sign);
+    else if (sign === '}' && open) inside.pop();
+    else names += sign;
+  }
+  return new Set(names.match(/[\w$]+/g));
+}
 
 // ---------------- the scenes: only what this theme needs ----------------
 const SCENES = 'themes/js/';
@@ -73,7 +90,7 @@ function onlyMine(text, [name]) {
 const modules = {}; // the ones that were taken apart: file -> { parts, imports, kept }
 /**
  * Take a module apart: parts are its statements, with the comments above them: { text, names (what it makes), words
- * (everything it mentions) }; imports: name -> the file it comes from. It goes by the lines, as Prettier leaves
+ * (the names it mentions) }; imports: name -> the file it comes from. It goes by the lines, as Prettier leaves
  * them: a statement starts at the left edge, and when it's a long one a bracket there ends it.
  */
 function takeApart(file) {
@@ -94,7 +111,7 @@ function takeApart(file) {
         module.imports[name] = normalize(dirname(file) + '/' + from[2]);
     else if (code) {
       const mine = onlyMine(text, names);
-      module.parts.push({ text: mine.trim(), names, words: new Set(bare(mine).match(/[\w$]+/g)) });
+      module.parts.push({ text: mine.trim(), names, words: namesIn(bare(mine)) });
     }
     text = '';
     begun = false;
@@ -188,27 +205,22 @@ function onlyNeeded(css, code) {
 }
 
 // ---------------- the rest of the game, as it is ----------------
-let page = read(PAGE);
-const mapped =
-  JSON.parse(page.match(/<script type="importmap">([\s\S]*?)<\/script>/)?.[1] ?? '{}').imports ?? {};
+let page = read('index.html');
 const taken = new Set();
 /** Take a module along, with everything that it imports. */
 function take(file) {
   if (taken.has(file)) return;
   taken.add(file);
   let text = read(file);
-  // the copy starts in its one theme
-  if (file === 'js/storage.js') text = text.replace(/(DEFAULT_THEME = )'[\w-]+'/, `$1'${THEME}'`);
-  for (const [whole, names, how] of text.matchAll(
+  // the copy starts in its one theme, without the sound that isn't there
+  if (file === 'js/storage.js')
+    text = text.replace(/(DEFAULT_THEME = )'[\w-]+'/, `$1'${THEME}'`).replace('sound: true', 'sound: false');
+  for (const [, names, how] of text.matchAll(
     /(?:import (?:\* as \w+|(?:\w+, )?\{([^}]*)\}|\w+) from |import |import\(|new URL\()'(\.[^']*\.js)'/g
   )) {
     const path = normalize(join(dirname(file), how));
-    const now = mapped[`./${path}`]?.slice(2) ?? path;
-    // (what the page's import map says is written into the modules instead)
-    if (now !== path)
-      text = text.replace(whole, whole.replace(how, relative(dirname(file), now).replace(/^(?!\.)/, './')));
-    if (!isScene(now)) take(now);
-    else for (const name of names?.match(/\w+/g) ?? ['Background']) keep(now, name);
+    if (!isScene(path)) take(path);
+    else for (const name of names?.match(/\w+/g) ?? ['Background']) keep(path, name);
   }
   write(file, text);
 }
@@ -235,8 +247,6 @@ if (taken.has('js/theme-selector.js')) {
 // the page itself. (Every published page says what it is in "claude:search".)
 const about = page.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1] ?? '';
 page = page
-  .replace(/ *<!--[^>]*-->\n(?= *<script type="importmap">)/, '')
-  .replace(/ *<script type="importmap">[\s\S]*?<\/script>\n/, '')
   .replace(/ *<link rel="(?:modulepreload|preload)"[^>]*>\n/g, '')
   .replace(/ *<label class="row"\s*>Sound<[\s\S]*?<\/label>\n?/, '')
   .replace('</title>', `</title>\n    <meta name="claude:search" content="${about}" />`)

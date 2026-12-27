@@ -4,11 +4,24 @@ import { rankOf } from './kit.js';
 
 export const id = 'monte-carlo';
 export const name = 'Monte Carlo';
-export const about = 'Pair up neighbors of the same rank';
+export const about = 'Find pairs that touch';
+export const intro = 'A calm one for sharp eyes. Find two cards of the same rank that touch.';
 export const how = [
-  'Take away all the cards in pairs. Two of the same rank go together when they touch: side by side, one above the other, or corner to corner.',
-  'Tap the deck to close the gaps. The cards move up in order, and new ones fill the end. Take as many pairs as you like first.',
-  'When a card goes with more than one other, tap it and then the one you want.',
+  ['Goal', 'Take away all the cards, two at a time.'],
+  [
+    'Pairs',
+    'Two cards of the same rank go together when they touch: side by side, one above the other, or corner to corner.',
+  ],
+  [
+    'The deck',
+    'Tap it to close the gaps. The cards move up in order, row by row, and new ones fill the end.',
+  ],
+  [
+    'Choosing',
+    'Tap a card, and it goes with the one that fits. If there’s more than one, tap the one you want next.',
+  ],
+  ['Points', '10 for a pair, 15 for the next, then 20, and so on, until you use the deck.'],
+  ['Tip', 'Before you close the gaps, look at which cards will touch when they move up.'],
 ];
 export const ends = true; // when there are no moves left, it says so
 export const sure = true; // `moves` has every move there is, so the solver knows when a game can't be won any more

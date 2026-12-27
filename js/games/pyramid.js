@@ -8,11 +8,24 @@ export { clearTable as isWon } from './kit.js';
 export const id = 'pyramid';
 export const name = 'Pyramid';
 export const about = 'Find pairs that make 13';
+export const intro = 'A pyramid to take apart, with pairs of cards that make 13.';
 export const how = [
-  'Clear the pyramid. Take two cards that make 13: an ace and a queen, a 2 and a jack, and so on up to a 6 and a 7. A king goes by itself.',
-  'A card can go when nothing lies on it, or only the card it goes with.',
-  'Tap the deck to turn up a card, which you can use too. It goes through as often as you like.',
-  'When a card goes with more than one other, tap it and then the one you want.',
+  ['Goal', 'Clear the pyramid. Take two cards at a time that make 13 together.'],
+  ['Pairs', 'Ace and queen, 2 and jack, 3 and 10, 4 and 9, 5 and 8, or 6 and 7. A king is 13 by itself.'],
+  [
+    'Which cards',
+    'Those that nothing lies on. A card can also go with the one it lies on, if nothing else lies there.',
+  ],
+  [
+    'The deck',
+    'Tap it to turn up a card that you can use too. It goes through as often as you like. What’s left of it at the end doesn’t matter.',
+  ],
+  [
+    'Choosing',
+    'Tap a card, and it goes with the one that fits. If there’s more than one, tap the one you want next.',
+  ],
+  ['Points', '10 for a pair or a king, 15 for the next, then 20, and so on, until you use the deck.'],
+  ['Tip', 'Take pairs inside the pyramid first. The cards of the deck come around again.'],
 ];
 // for the table (table.js) and the game (play.js)
 export const again = true; // the deck can be gone through again

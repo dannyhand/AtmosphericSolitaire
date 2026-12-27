@@ -5,9 +5,11 @@ import { THEMES, getTheme, applyTheme } from '../themes/js/themes.js';
 import { Motion } from '../themes/js/motion.js';
 import { applyDeck, artOf } from './deck-maker.js';
 import { HANDMADE, deckHere, loadDeck, waitForDeck } from './decks.js';
-import { makeBoard, drawArt, sizeBoard, dealing, isClear } from './board.js';
-import * as Game from './game.js';
+import { drawArt, sizeBoard, dealing, isClear } from './games/table.js';
+import * as Game from './games/play.js';
 import { drawMenuCard, drawStats, minutes, onDaily, runMenu, updateMenu } from './menu.js';
+import { openPicker } from './game-picker.js';
+import { openHelp } from './help.js';
 import { makeSelector, markTheme, openSelector } from './theme-selector.js';
 import * as Shuffle from './theme-shuffle.js';
 import { whenIdle } from './idle.js';
@@ -187,7 +189,7 @@ function sayNext() {
   ).onfinish = sayNext;
 }
 
-/** What js/game.js tells the page, and asks it. */
+/** What js/games/play.js tells the page, and asks it. */
 const page = {
   /** Is the table showing? */
   playing: () => screen === 'table',
@@ -217,11 +219,15 @@ const page = {
   cheer: () => withScenes((Background) => Background.celebrate(theme().id)),
   /** Show the pop-up for a win. */
   won(S) {
-    const st = Game.stats[S.draw];
+    const st = Game.statsOf(S);
     $('won-note').textContent =
       `${S.daily ? 'Daily Deal. ' : ''}${S.score} points in ${minutes(S.time)} and ${S.moves} moves. ` +
-      `Draw ${S.draw}: ${st.won} won of ${st.played}.`;
-    if (!document.querySelector('dialog[open]')) $('dlg-won').showModal();
+      `${Game.titleOf(Game.R, S.option)}: ${st.won} won of ${st.played}.`;
+    const open = document.querySelector('dialog[open]');
+    if (!open) $('dlg-won').showModal();
+    // (over Help, it waits until that's closed)
+    else if (open === $('dlg-help'))
+      open.addEventListener('close', () => page.playing() && Game.S === S && page.won(S), { once: true });
   },
 };
 
@@ -245,9 +251,11 @@ $('btn-new').addEventListener(
   })
 );
 addEventListener('keydown', (e) => {
-  if (screen !== 'table' || turning || document.querySelector('dialog[open]') || e.altKey) return;
+  if (turning || document.querySelector('dialog[open]') || e.altKey) return;
   const key = e.key.toLowerCase();
-  if (key === 'z') settled(Game.undo)();
+  if (key === '?') openHelp();
+  else if (screen !== 'table') return;
+  else if (key === 'z') settled(Game.undo)();
   else if (e.ctrlKey || e.metaKey) return;
   else if (key === 'h') settled(Game.hint)();
   else if (key === 'd') Game.drawFromDeck();
@@ -259,6 +267,17 @@ addEventListener('keydown', (e) => {
 
 // ---------------- the menu's buttons ----------------
 $('btn-play').addEventListener('click', toTable);
+$('btn-games').addEventListener('click', openPicker);
+$('games-play').addEventListener('click', () => {
+  $('dlg-games').close();
+  toTable();
+});
+// every "?": the one on the menu and the one at the table open Help at the chosen game, and those in the picker
+// each at its own
+document.addEventListener('click', (e) => {
+  const help = e.target.closest('[data-help]');
+  if (help) openHelp(help.dataset.help || undefined);
+});
 /** From the menu: turn to a clear table, and deal it there. */
 function startDaily() {
   if (turning) return;
@@ -307,31 +326,16 @@ document.addEventListener('click', (e) => e.target.closest('button:not(#menu-car
 // ---------------- options ----------------
 const settings = [...document.querySelectorAll('[data-setting]')];
 $('btn-options').addEventListener('click', () => {
-  for (const el of settings) {
-    const v = Settings.get(el.dataset.setting);
-    if (el.type === 'checkbox') el.checked = v;
-    else el.value = v;
-  }
+  for (const el of settings) el.checked = Settings.get(el.dataset.setting);
   // when the device asks for less motion, that's how it is
   const motion = document.querySelector('[data-setting="reduceMotion"]');
   motion.checked = Motion.reduced;
   motion.disabled = Motion.system;
   $('motion-note').hidden = !Motion.system;
-  noteDraw();
   $('dlg-options').showModal();
 });
-/** In the options: say so when the game in progress keeps the number of cards it was dealt with. */
-function noteDraw() {
-  const { S } = Game;
-  const draw = Settings.get('draw');
-  const other = Game.inProgress() && S.draw !== draw;
-  $('draw-note').hidden = !other;
-  if (other) $('draw-note').textContent = `Your game stays Draw ${S.draw}. The next one is Draw ${draw}.`;
-}
 // what else to do after a setting changed
 const AFTER = {
-  /** Draw 1 or Draw 3. */
-  draw: () => (Game.dealsChanged(), noteDraw(), updateMenu()),
   winnable: Game.dealsChanged,
   baby: Game.dealsChanged,
   /** Light cards on dark themes. */
@@ -342,17 +346,15 @@ const AFTER = {
 for (const el of settings)
   el.addEventListener('change', () => {
     const key = el.dataset.setting;
-    Settings.set(key, el.type === 'checkbox' ? el.checked : key === 'draw' ? +el.value : el.value);
+    Settings.set(key, el.checked);
     AFTER[key]?.();
   });
 
 // ---------------- go ----------------
-makeBoard();
 makeSelector(pickTheme);
 await showTheme(500);
-sizeBoard();
-addEventListener('resize', sizeBoard);
 Game.start(page);
+addEventListener('resize', sizeBoard);
 screen = wanted(); // (the table, when the page was loaded again in the middle of a game)
 SCREENS[screen].hidden = false;
 SCREENS[screen].animate([{ opacity: 0 }, { opacity: 1 }], 250);
@@ -364,7 +366,7 @@ prepareNext();
 
 // for tests/ and tools/, only when the page is opened with #test
 if (location.hash === '#test') {
-  const board = await import('./board.js');
+  const board = await import('./games/table.js');
   await scenes;
   window.game = { Game, Settings, Shuffle, THEMES, HANDMADE, pickTheme, dealing, board };
 }

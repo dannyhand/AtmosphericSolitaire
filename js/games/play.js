@@ -1,7 +1,6 @@
-// The game being played, whichever it is: dealing, moves, undo, hints, finishing, winning and
-// the statistics. It's js/game.js with the rules of the chosen game (js/games/index.js) in place of
-// Klondike's, and it offers the page the same things, so it can take js/game.js's place. New here
-// are choosing a game, pairs, and what a move brings about by itself, like a run that's complete.
+// The game being played, whichever it is: choosing and dealing one, moves, undo, hints, finishing,
+// winning and the statistics. What's allowed in it is up to the rules of the chosen game: R, one of
+// those in js/games/index.js.
 import { Store, Settings } from '../storage.js';
 import { winShow, stopShow } from '../win-show.js';
 import { sound, buzz } from '../sound.js';
@@ -65,8 +64,8 @@ export function resetStats() {
   saveStats();
   // the games in progress count from their win: they can't be won without being played
   for (const id in GAMES) {
-    const game = id === R.id ? S : Store.get(keptAs(id), null);
-    if (!game?.started || game.won) continue;
+    const game = startedGame(id);
+    if (!game) continue;
     game.uncounted = true;
     Store.set(keptAs(id), game);
   }
@@ -85,8 +84,13 @@ export const canUndo = () => undos.length > 0 && !S.won && !finishing;
 export const canFinish = () => !!plan && !finishing && !S.won;
 /** Is the game finishing by itself just now? */
 export const isFinishing = () => !!finishing;
-/** Is there a game that was started and isn't won? (Dealing another one would lose it.) */
-export const inProgress = () => !!S && S.started && !S.won;
+/** A game (by its id) that was started and isn't won yet, or null: the one on the table, or one that was kept. */
+export function startedGame(id) {
+  const game = id === R.id ? S : Store.get(keptAs(id), null);
+  return game?.started && !game.won ? game : null;
+}
+/** Is there one on the table? (Dealing another would lose it.) */
+export const inProgress = () => !!startedGame(R.id);
 /** Is there a game on the table, started or not? */
 export const waiting = () => !!S && !S.won;
 /** May the cards not be touched just now? (While they're being dealt, for one, or a complete run is leaving.) */

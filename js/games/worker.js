@@ -1,5 +1,4 @@
-// Runs the solver on a thread of its own, so the game never waits for it. (js/solver-worker.js
-// does the same for Klondike alone.)
+// Runs the solver on a thread of its own, so the game never waits for it.
 import { doJob } from './jobs.js';
 
 /** Do a job from js/games/deals.js, and send back what came of it. */

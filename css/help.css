@@ -1,0 +1,223 @@
+/* Help (js/help.js): the whole screen on a phone, and a panel in the middle of a bigger one. Its sections
+   scroll under a row of buttons that jump to them. */
+#dlg-help {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--bg);
+}
+#dlg-help[open] {
+  display: flex;
+  flex-direction: column;
+  padding: var(--safe-top) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+}
+#dlg-help > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 4px 20px;
+}
+#dlg-help h2 {
+  padding: 0;
+}
+#dlg-help [data-close] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 99px;
+}
+#help-jump {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 14px 10px;
+}
+#help-jump button {
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#help-jump button[aria-current='true'] {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--accent-text);
+}
+/* (the room at the end lets the last sections come up to the top too) */
+#help-body {
+  position: relative;
+  flex: 1;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 35%, transparent) transparent;
+  padding: 0 14px max(34dvh, var(--safe-bottom));
+}
+#help-body:focus {
+  outline: none;
+}
+#help-body section {
+  margin-bottom: 14px;
+  padding: 16px 18px 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+}
+#help-body :is(h3, h4, p, ul) {
+  margin: 0;
+}
+#help-body h3 {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+#help-body h4 {
+  margin-top: 16px;
+  font-size: 18px;
+  font-weight: 650;
+}
+#help-body h3 + p {
+  margin-top: 4px;
+}
+#help-body ul {
+  margin-top: 10px;
+  padding-left: 18px;
+}
+#help-body li + li {
+  margin-top: 8px;
+}
+#help-body li::marker {
+  color: var(--accent);
+}
+#help-body b {
+  font-weight: 650;
+}
+/* a game's own section starts with its table in small */
+#help-body header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+#help-body header .mini {
+  flex: none;
+  width: 92px;
+  height: 74px;
+}
+#help-body header p {
+  margin-top: 2px;
+}
+/* the games in the first section: each goes to its rules */
+.help-game {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: calc(100% + 16px);
+  margin: 4px -8px 0;
+  padding: 7px 8px;
+  border-radius: 14px;
+  text-align: left;
+}
+.help-game .mini {
+  width: 100%;
+  height: 56px;
+}
+.help-game b {
+  display: block;
+  font-size: 17px;
+}
+.help-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 10px;
+}
+.help-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.help-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.help-keys {
+  padding-top: 10px;
+}
+/* a small note under the last section (its colours are mixed with the text's, to be easy to read in every theme) */
+#help-body .help-footer {
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+.help-footer a {
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
+}
+@media (max-width: 339px) {
+  #help-body section {
+    padding-inline: 14px;
+  }
+  #help-body header {
+    gap: 12px;
+  }
+  #help-body header .mini {
+    width: 76px;
+    height: 62px;
+  }
+  .help-game {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (hover: none) {
+  .help-keys {
+    display: none;
+  }
+}
+@media (hover: hover) {
+  #help-jump button:hover {
+    background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  }
+  #help-jump button[aria-current='true']:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+  }
+}
+@media (min-width: 700px) and (min-height: 501px) {
+  #dlg-help {
+    width: min(660px, calc(100% - 56px));
+    height: calc(100% - 56px);
+    margin: auto;
+    border-radius: 22px;
+  }
+  #help-jump {
+    flex-wrap: wrap;
+    padding: 2px 18px 12px;
+  }
+  #help-body {
+    padding-inline: 18px;
+  }
+}

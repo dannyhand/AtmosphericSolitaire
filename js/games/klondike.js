@@ -9,10 +9,33 @@ export { suitsDone as news } from './kit.js';
 export const id = 'klondike';
 export const name = 'Klondike';
 export const about = 'The classic';
+export const intro =
+  'The classic that most people just call Solitaire. A bit of luck, and a bit of planning.';
 export const how = [
-  'Build the four foundations up from the ace, each in its suit.',
-  'In the columns, cards go down one by one, red on black and black on red. A king can go to an empty column.',
-  'Tap the deck to turn over more cards. It goes through as often as you like.',
+  [
+    'Goal',
+    'Build the four foundations up from ace to king, each in its own suit. They’re the places with a faint ace.',
+  ],
+  [
+    'Columns',
+    'Cards go down one by one, red on black and black on red. Cards that lie in order can move together.',
+  ],
+  ['Empty columns', 'Only a king can go there, alone or with the cards on it.'],
+  ['Hidden cards', 'They turn up as soon as nothing lies on them.'],
+  [
+    'The deck',
+    'Tap it to turn over the next cards. You can use the top one. When the deck is empty, tap its place to go through it again, as often as you like.',
+  ],
+  [
+    'Draw 1 or Draw 3',
+    'That’s how many cards the deck turns over at a time. Draw 1 is easier. You choose it under Games.',
+  ],
+  ['Taking back', 'The top card of a foundation can go back to a column, if it helps you there.'],
+  [
+    'Points',
+    '10 for each card on a foundation, 5 for each hidden card that turns up, and 5 for a card of the deck that you place in a column. Taking a card back from a foundation costs 15.',
+  ],
+  ['Tip', 'Turn up hidden cards first. And don’t empty a column until you have a king for it.'],
 ];
 export const option = {
   setting: 'draw',
@@ -115,7 +138,7 @@ function fromSolver(S, m) {
 // ---------------- where the piles lie ----------------
 /** How big the board is at least: [wide, high], in points. */
 export const size = { tall: [320, 480], wide: [484, 320] };
-/** Where everything goes: the same as in js/board.js. */
+/** Where everything goes (see `layout` in table.js). */
 export function layout(space) {
   const { wide, left } = space;
   const [width] = size[wide ? 'wide' : 'tall'];

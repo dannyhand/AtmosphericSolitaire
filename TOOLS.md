@@ -11,7 +11,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | Which themes have no handmade deck yet? | `node tools/sync-themes.mjs --list` |
 | See the decks | `python3 tools/deck-sheet.py` |
 | A deck needs another lettering | `python3 tools/make-letters.py` |
-| Something in the game changed | `node tests/rules.mjs`, then `python3 tests/play.py` |
+| Something in the game changed | `npm test`, or only the tests for what changed: `node tests/rules.mjs` and `python3 tests/play.py` for the page, themes and decks, `node tests/games.mjs` and `python3 tests/play-games.py` for the games, the picker and Help |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
 | Code was added | `python3 tools/uncommented.py` |
@@ -156,7 +156,9 @@ reef   their rain   now   screen 60 fps, 0% late   page 48 fps, 26% late   [61, 
 | `<-- look` | Worth a look. It doesn't have to be wrong. |
 
 The parts: `menu` (at rest, its card, the theme selector, turning to the table and back),
-`deal`, `shuffle` (a deal that changes the theme), `play` (drawing and dragging) and `win`.
+`pages` (choosing a game, and Help), `deal`, `shuffle` (a deal that changes the theme), `play`
+(drawing and dragging) and `win`. It plays Klondike: `games-speed.py` ([below](#toolsclaude))
+does the same for the other games.
 
 Two runs of the same thing differ by a few frames per second. So run nothing else at the
 time, add `--times 3` for the middle of three runs, and compare with `--against`, which
@@ -167,7 +169,7 @@ isn't used here, so it does better on the screen.
 
 ```sh
 python3 tools/uncommented.py               # the whole repo
-python3 tools/uncommented.py js/game.js    # only these files or folders
+python3 tools/uncommented.py js/games      # only these files or folders
 ```
 
 Lists the functions that have no comment saying what they're for. It should end with
@@ -194,7 +196,23 @@ Takes a few seconds and needs no browser. It checks:
 - that `index.html` lists all the modules the game starts with. If this fails after adding
   one, add it there;
 - that our styles and the scenes' share no names. If this fails after a sync,
-  rename ours, in `css/game.css`.
+  rename ours, in `css/`.
+
+### tests/games.mjs
+
+```sh
+node tests/games.mjs                 # all of them, about half a minute
+node tests/games.mjs spider golf     # only these games
+```
+
+What `rules.mjs` is for Klondike, for every game, also without a browser. It checks:
+
+- positions made by hand, and 100,000 random moves against rules that are written down a
+  second time;
+- that the solver's wins can be played, and it wins whatever a simple player does;
+- the deals: whole, winnable or easy as asked, and the same Daily Deal every time;
+- that every game has instructions, and that the numbers in them are what the rules do;
+- where every card goes at every screen size, clear of the bar and the other piles.
 
 ### tests/play.py
 
@@ -205,20 +223,21 @@ python3 tests/play.py --browser webkit   # in Safari's engine (or firefox)
 python3 tests/play.py --pictures folder  # also saves pictures
 ```
 
-Plays the real game in a hidden browser. Each check prints `ok` or `FAIL`, and the
-problems are listed again at the end.
+Plays the game in a hidden browser: Klondike, and all of the page but the picker and Help.
+Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 
 | Part | What it checks |
 |---|---|
 | `animations` | The deal, the flips, the loose drawn cards; undo, hints, the kinds of deal |
-| `menu` | The menu, theme selector, options, Daily Deal and statistics |
+| `menu` | The menu, theme selector, options and their links, Daily Deal and statistics |
 | `deals` | Winnable deals only, Baby Mode, both off, and a solver that doesn't answer |
 | `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while |
 | `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card or from under the next one, no J or Q hangs too low, and nobody sees the automatic deck first |
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
-| `winning` | Finishing, the win show, the next game |
+| `winning` | Finishing, the win show, the next game; a win while Help is open |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
-| `sizes` | The menu, sheets, pop-ups and the longest column there can be, with every rank in it readable, at every screen size; and that all is clear of a phone's notch |
+| `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme |
+| `sizes` | The menu, sheets, the options' footer, pop-ups and the longest column there can be, with every rank in it readable, at every screen size; and that all is clear of a phone's notch |
 | `play` | Random taps, drags, undos and reloads at every screen size, checked against the rules |
 | `themes` | Every theme shows its scene |
 
@@ -231,6 +250,29 @@ how something looks: the checks don't see everything.
 
 `--browser webkit` is close to Safari but not the same: here it draws no 3D, so
 cards turn flat. Try a real iPhone by hand now and then.
+
+### tests/play-games.py
+
+```sh
+python3 tests/play-games.py                    # everything, about ten minutes
+python3 tests/play-games.py picker helping     # only these parts
+python3 tests/play-games.py --games golf       # only these games
+```
+
+The same for the games: from choosing them in the picker to winning them. It has the same
+options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
+
+| Part | What it checks |
+|---|---|
+| `picker` | Choosing a game, at every screen size, also with all of them in progress and the longest texts there can be |
+| `helping` | Help opens at the right game, from the menu, the picker and the table; its buttons and links; that nothing is cut off, at every size |
+| `statistics` | A column for each choice there is for a game, at every size |
+| `notch` | The picker, Help and every game's table are clear of a phone's notch |
+| `play` | Taps, drags, undos and reloads in every game at every size, checked against the rules |
+| `pairs`, `spider` | What's special about the games with pairs, and about Spider |
+| `keeping` | Each game keeps its place, its choices and its statistics while others are played |
+| `hints` | Hints, and what's said when a game can't be won any more |
+| `solving`, `winning` | Every game played to its end by the solver's moves; the win show; the next deal |
 
 The tests and tools reach into the game through `window.game`, which is only there when
 the page is opened with `#test` at the end of its address.
@@ -245,14 +287,17 @@ opens the game in a hidden browser: build new ones on that.
 
 | Script | What it's for |
 |---|---|
-| `film.py deal` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. |
+| `film.py deal run` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. `--help` lists the films there are, for every game. |
+| `games-speed.py spider` | `speed.py` for the other games. `--solver` says how long the solver takes on a slow phone. |
+| `spare-deals.mjs spider-4` | Finds the deals that stand in while the solver is busy, for a game where easy ones are rare (`spares` in its file) |
+| `phone-page.mjs /tmp/phone` | A small copy of the game with one theme, which Claude can publish as a private page to try on a real phone |
 | `scenes-match.py ../Lettersphere` | After a sync: does every scene look here as it does there? |
 | `wins.py out.png meadow glacier` | After a sync: wins as they really go, with the scenes' own effects behind the cards |
 | `leaks.py` | Does the game use more and more memory the longer it's played? |
 | `stress.py` | Does the game make a browser crash? Repeats one action in many short runs, also in another version or without some styles, to find what does it. |
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
-| `phones.py out.png menu reef themes` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row. |
+| `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row. |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |

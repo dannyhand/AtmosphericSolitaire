@@ -3,6 +3,6 @@
   "type": "module",
   "scripts": {
     "themes": "node tools/sync-themes.mjs",
-    "test": "node tests/rules.mjs && python3 tests/play.py"
+    "test": "node tests/rules.mjs && node tests/games.mjs && python3 tests/play.py && python3 tests/play-games.py"
   }
 }

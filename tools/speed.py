@@ -228,6 +228,20 @@ def menu(root, theme, other):
         yield 'and back', frames(page, 700, lambda: tap(page, '#btn-menu'))
 
 
+def pages(root, theme, other):
+    """The page for choosing a game, and Help."""
+    with game(root, theme, 'menu') as page:
+        if not page.query_selector('#btn-games'):
+            return print('  (this version has neither)')
+        yield 'opening the games', frames(page, 700, lambda: tap(page, '#btn-games'))
+        yield 'choosing Spider', frames(page, 900, lambda: tap(page, '[data-pick=spider]'))
+        yield 'opening Help', frames(page, 700, lambda: tap(page, '[data-help=spider]'))
+        yield 'scrolling to Golf', frames(page, 1200, lambda: tap(page, '#help-jump [data-jump=golf]'))
+        page.evaluate("document.getElementById('dlg-help').close()")
+        page.wait_for_timeout(300)
+        yield 'opening Help again', frames(page, 700, lambda: tap(page, '[data-help=yukon]'))
+
+
 def deal(root, theme, other):
     """Dealing a new game."""
     with game(root, theme) as page:
@@ -281,7 +295,7 @@ def win(root, theme, other):
         yield 'their rain', frames(page, 2500)
 
 
-PARTS = [menu, deal, shuffle, play, win]
+PARTS = [menu, pages, deal, shuffle, play, win]
 
 
 def main():

@@ -28,7 +28,9 @@ export const DEFAULT_THEME = 'seaside';
 const values = {
   theme: DEFAULT_THEME, // the player's own choice (js/theme-shuffle.js has the theme on the screen)
   themeShuffle: true, // a different theme with every deal
-  draw: 3, // cards turned over at a time: 1 or 3
+  game: 'klondike', // the chosen game: its id, from js/games/index.js
+  draw: 3, // Klondike: cards turned over at a time, 1 or 3
+  suits: 1, // Spider: how many suits there are, 1, 2 or 4
   winnable: true, // only deals that can be won (the solver makes sure)
   baby: false, // Baby Mode: only easy deals
   lightCards: false, // light cards on dark themes too

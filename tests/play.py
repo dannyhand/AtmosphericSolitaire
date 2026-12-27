@@ -224,10 +224,17 @@ def menu():
     page.click('#menu-card')
     page.wait_for_function("document.querySelector('#menu-card .face').className === 'face' && !document.querySelector('.turner').getAnimations().length")
     check(page.evaluate("document.querySelector('#menu-card .face-art').childElementCount") > 2, 'and turns over to a face')
+    page.click('#btn-games')
+    page.click('[data-row=klondike] [data-value="1"]')
+    page.click('#dlg-games [data-close]')
+    check(page.inner_text('#btn-play small') == 'Draw 1' and page.inner_text('#btn-games small') == 'Klondike', 'Draw 1 chosen under Games')
     page.click('#btn-options')
-    page.select_option('#draw', '1')
+    page.click('#dlg-options footer [data-help]')
+    check(page.is_visible('#help-klondike'), '"How to play" in the options opens Help')
+    page.click('#dlg-help [data-close]')
+    links = page.evaluate("[...document.querySelectorAll('a')].map((a) => [a.href, a.target, a.rel])")
+    check(links and all(href.startswith('https://') and target == '_blank' and rel == 'noopener' for href, target, rel in links), f'every link opens a page of its own {len(links)}')
     page.click('#dlg-options [data-close]')
-    check(page.inner_text('#btn-play small') == 'Draw 1', 'Draw 1 chosen in the options')
 
     page.click('#btn-themes')
     tiles = page.evaluate('''async () => { const missing = []; for (const i of document.querySelectorAll('.tile img')) { i.loading = 'eager'; try { await i.decode(); } catch { missing.push(i.src); } }
@@ -264,10 +271,10 @@ def menu():
     t = state(page)['time']
     page.wait_for_timeout(2200)
     check(state(page)['time'] == t, 'the clock waits on the menu')
-    page.click('#btn-options')
-    page.select_option('#draw', '3')
-    check('stays Draw 1' in page.inner_text('#draw-note'), "changing to Draw 3 says that the game in progress doesn't")
-    page.click('#dlg-options [data-close]')
+    page.click('#btn-games')
+    page.click('[data-row=klondike] [data-value="3"]')
+    check(page.inner_text('#games-note') == 'From the next deal on: Draw 3' and 'Draw 1' in page.inner_text('#games-play'), "changing to Draw 3 says that the game in progress doesn't")
+    page.click('#dlg-games [data-close]')
     page.click('#btn-play')
     at_table(page)
     check(cards(page) == was, 'and the game is still there')
@@ -585,6 +592,17 @@ def winning():
     check(state(page)['won'], 'with "finish by itself" on, it needs no tap; with less motion there is no show')
     done(page)
 
+    page = open_game(settings={'reduceMotion': True}, game=nearly_won())
+    page.click('#btn-finish')
+    page.click('#btn-rules')
+    page.wait_for_function('game.Game.S.won', timeout=20000)
+    page.wait_for_timeout(1000)
+    check(page.is_visible('#dlg-help') and page.is_hidden('#dlg-won'), 'when it is won behind Help, Help stays open')
+    page.click('#dlg-help [data-close]')
+    page.wait_for_selector('#dlg-won[open]', timeout=5000)
+    check(True, 'and the pop-up comes when that is closed')
+    done(page)
+
 
 def loading():
     """The first moments, on a slow line; less motion; and the sound."""
@@ -662,6 +680,14 @@ SHEET_FITS = '''id => { const d = document.getElementById(id), r = d.getBounding
   for (const el of d.querySelectorAll('#theme-kinds, .row, button, th, td')) if (el.scrollWidth > el.clientWidth + 1) bad.push(`${id}: "${el.textContent.trim().slice(0, 20)}" runs over`);
   return bad; }'''
 
+# The options' footer stays at the end of the sheet, wherever that's scrolled to, and covers nothing at its end
+FOOTER = '''() => { const d = document.getElementById('dlg-options'), f = d.querySelector('footer'), bad = [], at = (el) => el.getBoundingClientRect();
+  for (const to of [9999, 0]) { d.scrollTo(0, to);
+    if (Math.abs(at(f).bottom - at(d).bottom) > 1) bad.push("the options' footer isn't at the end");
+    if (to && [...d.querySelectorAll('.row')].some((r) => at(r).bottom > at(f).top + 1)) bad.push("the options' footer covers an option"); }
+  for (const el of f.querySelectorAll('span, a, button')) if (at(el).right > at(d).right - 10 || at(el).left < at(d).left + 10) bad.push(`"${el.textContent.trim().slice(0, 20)}" runs over`);
+  return bad; }'''
+
 
 def sizes():
     """The menu, the sheets, the pop-ups and the longest game there can be, at every size."""
@@ -674,6 +700,7 @@ def sizes():
             page.click(f'#btn-{what}')
             shoot(page, f'_{name}-{what}')
             bad += page.evaluate(SHEET_FITS, f'dlg-{what}')
+            bad += page.evaluate(FOOTER) if what == 'options' else []
             page.click(f'#dlg-{what} [data-close]')
         for d in ('dlg-new', 'dlg-won', 'dlg-daily', 'dlg-reset'):
             page.evaluate("id => { const p = document.querySelector(`#${id} p`); p.textContent ||= '1085 points in 99:59 and 1088 moves. Draw 3: 120 won of 1000.'; document.getElementById(id).showModal(); }", d)
@@ -722,7 +749,7 @@ def play():
             spots = page.evaluate("""() => { const { board, positions, U } = game.board, r = board.getBoundingClientRect(), g = game.board.layout(), { S } = game.Game;
               const mid = p => [r.left + (p.x + 22) * U, r.top + (p.y + 4) * U];
               return { cards: [...S.tab.flat().filter(c => S.up[c]), ...S.waste.slice(-1), ...S.found.map(f => f.at(-1)).filter(c => c != null)].map(c => mid(positions[c])),
-                piles: [...g.found, ...S.tab.map((t, i) => t.length ? positions[t.at(-1)] : { x: g.tabX(i), y: g.tabY })].map(mid), stock: mid(g.stock) }; }""")
+                piles: [...g.found, ...S.tab.map((t, i) => t.length ? positions[t.at(-1)] : g.tab[i])].map(mid), stock: mid(g.stock) }; }""")
             if what < .3:
                 page.mouse.click(*spots['stock'])
             elif what < .65 and spots['cards']:
@@ -749,6 +776,41 @@ def play():
         page.context.close()
 
 
+# The texts of the page that are hard to tell from what's behind them: their colours are less than 3 to 1 apart
+FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  // a CSS colour in numbers: red, green, blue and how solid it is
+  const rgb = (colour) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = colour; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data]; };
+  const light = (c) => { const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  // (what's nearly solid counts as such: only the scene is behind it)
+  const behind = (el) => { for (; el; el = el.parentElement) { const c = rgb(getComputedStyle(el).backgroundColor); if (c[3] > 225) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
+  const bad = [];
+  for (const el of document.querySelectorAll('body :is(h1, h2, h3, h4, b, small, p, a, button, label, th, td, li, span)')) {
+    if (el.closest('.tile, #theme-list, svg, .face, #say') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const [a, b] = [light(rgb(getComputedStyle(el).color)), light(behind(el))].sort((x, y) => y - x);
+    if ((a + 0.05) / (b + 0.05) < 3) bad.push(`"${el.textContent.trim().slice(0, 16)}" ${((a + 0.05) / (b + 0.05)).toFixed(1)}`);
+  }
+  return [...new Set(bad)].slice(0, 5); }'''
+
+
+def reading():
+    """Every text of the menu, the pop-ups, the picker and Help, in every theme's colours."""
+    page = open_page(settings={'reduceMotion': True})
+    for what in ('games', 'help', 'stats', 'options'):  # (some of them are only filled when they're opened)
+        page.click(f'#btn-{what}')
+        page.click(f'#dlg-{what} [data-close]')
+    page.mouse.move(2, 2)  # (off the buttons, which have another colour under the mouse)
+    # (all of them open at once: Safari's engine doesn't keep up the colours of what isn't shown)
+    page.evaluate("document.querySelectorAll('dialog').forEach((d) => d.showModal())")
+    bad = {}
+    for t in page.evaluate('game.THEMES.map(t => t.id)'):
+        page.evaluate('id => game.pickTheme(id)', t)
+        faint = page.evaluate(FAINT)
+        if faint:
+            bad[t] = faint
+    check(not bad, f"every text can be told from what's behind it, in every theme {bad or ''}")
+    done(page)
+
+
 def themes():
     """Every theme's scene, on the table."""
     page = open_game()
@@ -765,7 +827,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, deals, shuffle, decks, leaving, winning, loading, sizes, play, themes]
+PARTS = [animations, menu, deals, shuffle, decks, leaving, winning, loading, reading, sizes, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

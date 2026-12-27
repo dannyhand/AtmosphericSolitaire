@@ -478,18 +478,120 @@ assert.equal(
   KINDS.length,
   'every kind of game has a name of its own'
 );
-for (const R of Object.values(GAMES)) {
-  assert(
-    R.name && R.about.length < 40 && R.how.length > 1,
-    `${R.id}: it says what it is, and how it's played`
-  );
+for (const R of Object.values(GAMES))
   assert.equal(
     kindOf(R, optionOf(R, 'nonsense')),
     kindOf(R, R.option?.first),
     `${R.id}: a choice that isn't there is the first one`
   );
-}
 console.log('deals: whole, winnable or easy as asked, and the same Daily Deal every time');
+
+// ---------------- the instructions ----------------
+// What they say in numbers must be what the rules do, so that neither changes without the other.
+/**
+ * The points for a move. from and to: kinds of piles; i: which of those it comes from; turned: how many hidden cards
+ * it turns up; gone: the cards that leave the table.
+ */
+function points(R, from, to, { i = 9, turned = 0, gone = [], option = R.option?.first } = {}) {
+  const S = Object.assign(R.newState(R.pack(option), option), { score: 100 });
+  R.scoreMove(S, { pile: from, i, j: 0 }, { pile: to, i: 0 }, 5, turned, gone);
+  return S.score - 100;
+}
+/** The points for three moves in a row, and for one more after the deck was used. */
+function chain(R) {
+  const S = R.newState(R.pack());
+  const scores = [0];
+  // take a card away
+  const take = () => {
+    R.scoreMove(S, { pile: 'tab', i: 9, j: 0 }, { pile: 'found', i: 0 }, 5, 0);
+    scores.push(S.score);
+  };
+  take();
+  take();
+  take();
+  if (R.id === 'monte-carlo') S.tab[3] = []; // (its deck needs a gap)
+  R.drawCards(S);
+  take();
+  return scores.slice(1).map((score, k) => score - scores[k]);
+}
+/** How often the deck can be used before it's empty. */
+const uses = (R) => {
+  const S = R.newState(R.pack(R.option?.first), R.option?.first);
+  let n = 0;
+  for (; S.stock.length; n++) R.drawCards(S);
+  return n;
+};
+const { klondike, spider, freecell, yukon, tripeaks, golf, pyramid } = GAMES;
+const CHAIN = [10, 15, 20, 10];
+// what's written, whether it's true
+const FACTS = {
+  klondike: [
+    ['10 for each card on a foundation', points(klondike, 'tab', 'found') === 10],
+    ['5 for each hidden card that turns up', points(klondike, 'tab', 'tab', { turned: 1 }) === 5],
+    ['5 for a card of the deck that you place in a column', points(klondike, 'waste', 'tab') === 5],
+    ['from a foundation costs 15', points(klondike, 'found', 'tab') === -15],
+    ['as often as you like', klondike.again],
+    ['Draw 1 or Draw 3', Object.values(klondike.option.values).join(' or ') === 'Draw 1 or Draw 3'],
+  ],
+  spider: [
+    ['eight runs', spider.newState(spider.pack(1), 1).found.length === 8],
+    ['130 for a complete run', points(spider, 'tab', 'tab', { gone: Array(13).fill(0) }) === 130],
+    ['5 for each hidden card that turns up', points(spider, 'tab', 'tab', { turned: 1 }) === 5],
+    ['each move under 300', spider.par === 300],
+    ['five times', uses(spider) === 5],
+  ],
+  freecell: [
+    ['10 for each card on a foundation', points(freecell, 'tab', 'found') === 10],
+    ['Taking one back costs 15', points(freecell, 'found', 'tab') === -15],
+    ['each move under 200', freecell.par === 200],
+    ['The four places without an ace', freecell.newState(freecell.pack()).cell.length === 4],
+    ['five while all the cells are empty', freecell.room(set(freecell, { tab: Array(8).fill([1]) })) === 5],
+    [
+      'fewer with each one that’s taken',
+      freecell.room(set(freecell, { tab: Array(8).fill([1]), cell: [[2], [], [], []] })) === 4,
+    ],
+    ['twice as many with an empty column', freecell.room(set(freecell, { tab: Array(7).fill([1]) })) === 10],
+  ],
+  yukon: [
+    ['10 for each card on a foundation', points(yukon, 'tab', 'found') === 10],
+    ['5 for each hidden card that turns up', points(yukon, 'tab', 'tab', { turned: 1 }) === 5],
+    ['from a foundation costs 15', points(yukon, 'found', 'tab') === -15],
+    ['each move under 200', yukon.par === 200],
+  ],
+  tripeaks: [
+    ['A hidden card that turns up earns 5', points(tripeaks, 'tab', 'waste', { turned: 1 }) === 15],
+    ['the top of a peak 50', points(tripeaks, 'tab', 'waste', { i: 0 }) === 10 + 50],
+    ['only once', !tripeaks.again],
+  ],
+  golf: [
+    ['only once', !golf.again],
+    ['the seven columns', golf.newState(golf.pack()).tab.length === 7],
+  ],
+  pyramid: [['as often as you like', pyramid.again]],
+  'aces-up': [['twelve times', uses(GAMES['aces-up']) === 12]],
+};
+for (const R of Object.values(GAMES)) {
+  const labels = R.how.map(([label]) => label);
+  assert(
+    R.name && R.about.length <= 32 && R.intro,
+    `${R.id}: it says what it is, in a few words and in more`
+  );
+  assert(
+    labels[0] === 'Goal' && labels.at(-1) === 'Tip' && labels.includes('Points'),
+    `${R.id}: its instructions go from the goal to a tip, with the points among them`
+  );
+  assert.equal(new Set(labels).size, labels.length, `${R.id}: no two of them are about the same`);
+  for (const text of [R.intro, ...R.how.map(([, t]) => t)])
+    assert(/^[A-Z\d].*[.?]$/.test(text) && !/['"]/.test(text), `${R.id}: whole sentences: ${text}`);
+  const told = R.how.map(([label, text]) => `${label}: ${text}`).join(' ');
+  for (const [words, fact] of FACTS[R.id] ?? []) {
+    assert(told.includes(words), `${R.id}: its instructions don't say "${words}" any more`);
+    assert(fact, `${R.id}: "${words}" isn't true any more`);
+  }
+  if (!told.includes('15 for the next')) continue;
+  assert.deepEqual(chain(R), CHAIN, `${R.id}: 10 points, 15 for the next, then 20, until the deck is used`);
+}
+console.log('instructions: every game has them, and their numbers are those of the rules');
 
 // ---------------- where the cards go ----------------
 // (CSS pixels, the same sizes as in tests/play.py)
@@ -540,26 +642,3 @@ for (const [width, height] of SIZES)
 console.log(
   `places: every card on the screen, and clear of the bar and the other piles, at ${SIZES.length} sizes`
 );
-
-// ---------------- the styles ----------------
-/** A file of the repo, as text. */
-const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-/** Everything that a pattern's first group finds in a text. */
-const names = (text, pattern) => new Set([...text.matchAll(pattern)].map((m) => m[1]));
-/** What the rules of a stylesheet are for, without what's in them. */
-const selectors = (css) =>
-  css
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('{')
-    .map((part) => part.slice(part.lastIndexOf('}') + 1))
-    .join(' ');
-const CLASS = /\.([a-zA-Z][\w-]*)/g;
-const ours = names(selectors(read('css/games.css')), CLASS);
-const theirs = names(selectors(read('themes/themes.css')), CLASS);
-theirs.delete('reduce-motion'); // (meant to be in both)
-assert.deepEqual(
-  [...ours].filter((n) => theirs.has(n)),
-  [],
-  "css/games.css styles a class of the scenes'"
-);
-console.log(`styles: none of the ${ours.size} classes in css/games.css is one of the scenes'`);
