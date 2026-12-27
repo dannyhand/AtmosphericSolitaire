@@ -223,7 +223,7 @@ def menu():
     check(page.evaluate("document.querySelector('#menu-card .face').className") == 'face back', "its card wears the theme's back")
     page.click('#menu-card')
     page.wait_for_function("document.querySelector('#menu-card .face').className === 'face' && !document.querySelector('.turner').getAnimations().length")
-    check(page.evaluate("document.querySelector('#menu-card svg text').textContent") in 'AJQK', 'and turns over to a face')
+    check(page.evaluate("document.querySelector('#menu-card .face-art').childElementCount") > 2, 'and turns over to a face')
     page.click('#btn-options')
     page.select_option('#draw', '1')
     page.click('#dlg-options [data-close]')
@@ -233,6 +233,10 @@ def menu():
     tiles = page.evaluate('''async () => { const missing = []; for (const i of document.querySelectorAll('.tile img')) { i.loading = 'eager'; try { await i.decode(); } catch { missing.push(i.src); } }
       return { tiles: document.querySelectorAll('.tile').length, pictures: document.querySelectorAll('.tile img').length, themes: game.THEMES.length, missing }; }''')
     check(tiles['tiles'] == tiles['pictures'] == tiles['themes'] and not tiles['missing'], f'every theme has a tile and a picture {tiles}')
+    bare = page.evaluate('''async () => { const all = [...document.querySelectorAll('.tile')], two = (t) => t.querySelectorAll('i > svg').length === 2;
+      for (const t of all) { t.scrollIntoView(); for (let i = 0; i < 60 && !two(t); i++) await new Promise((r) => setTimeout(r, 50)); }
+      return all.filter((t) => !two(t)).map((t) => t.dataset.theme); }''')
+    check(not bare, f'and wears its deck {bare or ""}')
     page.click('#theme-kinds button:nth-child(4)')
     page.click('.tile[data-theme=castle]')
     check(theme(page) == 'castle' and page.get_attribute('.tile[data-theme=castle]', 'aria-pressed') == 'true', 'picking one shows it')
@@ -296,8 +300,9 @@ def shuffle():
     page.click('#btn-play')
     at_table(page)
     check(theme(page) == 'seaside', 'and is dealt the first game in it')
-    seen = ['seaside'] + page.evaluate('''async () => { const seen = [];
-      for (let i = 1; i < game.Shuffle.POOL.length * 2; i++) { const next = game.Shuffle.next(); await game.Game.newGame('new'); const now = document.documentElement.dataset.theme; seen.push(now === next ? now : `${now}, not ${next}`); }
+    seen = ['seaside'] + page.evaluate('''async () => { const seen = [], { deckHere } = await import(new URL('js/decks.js', location.href));
+      for (let i = 1; i < game.Shuffle.POOL.length * 2; i++) { const next = game.Shuffle.next(); await game.Game.newGame('new'); const now = document.documentElement.dataset.theme;
+        seen.push(now !== next ? `${now}, not ${next}` : deckHere(now) ? now : `${now} without its deck`); }
       return seen; }''')
     size = len(seen) // 2
     themes = page.evaluate('game.THEMES.map(t => t.id)')
@@ -339,6 +344,100 @@ def shuffle():
     page = open_page(settings={'theme': 'one that is gone'})
     check(theme(page) == 'seaside', "a theme that isn't there any more becomes Seaside")
     done(page)
+
+    # its place in the round is kept while it's off
+    deals = '''async (n) => { const seen = []; for (let i = 0; i < n; i++) { await game.Game.newGame('new'); seen.push(document.documentElement.dataset.theme); } return seen; }'''
+    page = open_page(settings={'reduceMotion': True})
+    page.click('#btn-play')
+    at_table(page)
+    seen = [theme(page)] + page.evaluate(deals, 19)
+    coming = page.evaluate('game.Shuffle.next()')
+    page.click('#btn-menu')
+    at_menu(page)
+    page.click('#shuffle')
+    page.click('#btn-play')
+    at_table(page)
+    played = page.evaluate(deals, 5)
+    page.reload()
+    at_table(page)
+    page.click('#btn-menu')
+    at_menu(page)
+    page.click('#shuffle')
+    check(set(played) == {'seaside'} and theme(page) == coming, 'after deals without it, and a reload, it goes on with the theme that was next')
+    seen.append(theme(page))
+    seen += page.evaluate(deals, size - len(seen))
+    check(len(set(seen)) == size, f'and the round still has all {size} themes, each once')
+    done(page)
+
+
+# Looks for mistakes in a handmade deck: a back that isn't the same upside down, and drawings that stick
+# out of the card or into the strip at the top, with the rank (they're measured on real cards, in points
+# of 88 x 128)
+DECK = '''async (id) => {
+  const at = (f) => new URL(f, location.href).href, bad = [];
+  const { deckHere, waitForDeck } = await import(at('js/decks.js')), { artOf, deckBack, deckColours } = await import(at('js/deck-maker.js')), { faceSvg, ghostSvg } = await import(at('js/card-art.js'));
+  await waitForDeck(id, 5000);
+  if (!deckHere(id)) return ["it can't be loaded"];
+  const theme = game.THEMES.find((t) => t.id === id), art = artOf(id);
+  const back = new Image();
+  back.src = deckBack(theme, deckColours(theme)).slice(5, -2);
+  try { await back.decode(); } catch { return ["its back can't be drawn"]; }
+  const pixels = (deg) => { const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = 176; c.height = 256;
+    g.translate(88, 128); g.rotate(deg * Math.PI / 180); g.drawImage(back, -88, -128, 176, 256); return g.getImageData(0, 0, 176, 256).data; };
+  const a = pixels(0), b = pixels(180);
+  let off = 0;
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 60) off++;
+  if (off > a.length / 1000) bad.push(`its back isn't the same upside down (${(100 * off / a.length).toFixed(1)}% differs)`);
+  const box = document.createElement('div');
+  box.style.cssText = 'position: fixed; left: 0; top: 0; width: 880px; height: 1280px';
+  document.body.append(box);
+  const look = (what, svg, skip, top) => {
+    box.innerHTML = svg;
+    const drawing = box.firstChild;
+    if (new DOMParser().parseFromString(svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml').querySelector('parsererror')) bad.push(`${what} is written wrong`);
+    [...drawing.children].slice(skip).forEach((part) => part.querySelectorAll('path, circle, ellipse, rect').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.left < 10 || r.right > 870 || r.top < top * 10 || r.bottom > 1270) bad.push(`${what} sticks out: ${[r.left, r.top, r.right, r.bottom].map((v) => (v / 10).toFixed(0))}`);
+    }));
+  };
+  for (const suit of [0, 1, 2, 3]) {
+    // (skipping the rank and the suit in the corner, and the panel)
+    look(`the ace of ${suit}`, faceSvg(suit * 13, art), 2, 31);
+    for (const rank of [10, 11, 12]) look(`court card ${rank + 1} of ${suit}`, faceSvg(suit * 13 + rank, art), 3, 31);
+    look(`the ghost of ${suit}`, ghostSvg(suit, art), 1, 8);
+  }
+  box.remove();
+  return [...new Set(bad)];
+}'''
+
+
+def decks():
+    """The handmade decks: their drawings, and that nobody sees another deck first."""
+    page = open_page()
+    for deck in page.evaluate('[...game.HANDMADE]'):
+        bad = page.evaluate(DECK, deck)
+        check(not bad, f'{deck} {bad or ""}')
+    done(page)
+
+    # Seaside's own back starts with a border and a clip path, the automatic one with a pattern
+    backs = "window.__backs = []; new MutationObserver(() => { const b = document.documentElement.style.getPropertyValue('--card-back'); if (b && b !== __backs.at(-1)) __backs.push(b); }).observe(document, { attributes: true, subtree: true, attributeFilter: ['style'] })"
+
+    def slowly(ms):
+        """Makes the decks come this much later (ms)."""
+        return lambda page: (page.add_init_script(backs), page.route('**/decks/*.js', lambda r: (page.wait_for_timeout(ms), r.continue_())))
+
+    page = open_page(before=slowly(60))
+    page.wait_for_selector('#menu:not([hidden])')
+    seen = page.evaluate("__backs.map(b => b.includes('pattern') ? 'automatic' : 'handmade')")
+    check(seen == ['handmade'], f'a deck that comes a little late is waited for {seen}')
+    page.unroute_all(behavior='wait')
+    done(page)
+    page = open_page(before=lambda p: (p.add_init_script(backs), p.route('**/decks/*.js', lambda r: r.abort())))
+    page.click('#btn-play')
+    at_table(page)
+    seen = page.evaluate("__backs.map(b => b.includes('pattern') ? 'automatic' : 'handmade')")
+    check(seen == ['automatic'] and not page.evaluate(CHECK), f"without them, the game is played with the automatic ones {seen}")
+    page.context.close()
 
 
 def leaving():
@@ -434,9 +533,13 @@ def winning():
 def loading():
     """The first moments, on a slow line; less motion; and the sound."""
     page = open_page(settings={'theme': 'daylight'})
+    # the next visit, in a browser that has kept the settings but no files
+    kept = page.context.storage_state()
+    page.context.close()
+    page = browser.new_context(storage_state=kept).new_page()
     waiting = []
     page.route('**/js/app.js', lambda route: waiting.append(route))  # (kept waiting)
-    page.goto(URL.replace('#test', '?again#test'), wait_until='commit')
+    page.goto(URL, wait_until='commit')
     page.wait_for_function("document.body && getComputedStyle(document.body).backgroundColor === 'rgb(244, 246, 251)'")
     check(page.evaluate("document.getElementById('menu').hidden"), "opens in the theme's own colour, with nothing on it that doesn't work yet")
     for route in waiting:
@@ -533,6 +636,20 @@ def sizes():
         check(not bad and not page.errors, f'{name}: the menu, sheets, pop-ups and the longest column fit {bad or ""} {page.errors or ""}')
         page.context.close()
 
+    if options.browser != 'chromium':
+        return  # (only there can a phone's notch be made up)
+    for size, notch in (((390, 844), dict(top=47, bottom=34, left=0, right=0)), ((844, 390), dict(top=0, bottom=21, left=47, right=47))):
+        page = open_page(size, {'reduceMotion': True}, before=lambda p: p.context.new_cdp_session(p).send('Emulation.setSafeAreaInsetsOverride', {'insets': notch}))
+        clear = '''(notch) => [...document.querySelectorAll('.screen:not([hidden]) :is(h1, button, label, .slot, #bar)')].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width && (r.top < notch.top - 1 || r.left < notch.left - 1 || r.right > innerWidth - notch.right + 1 || r.bottom > innerHeight - notch.bottom + 1); }).map((el) => el.id || el.className || el.tagName)'''
+        bad = page.evaluate(clear, notch)
+        page.click('#btn-play')
+        at_table(page)
+        bad += page.evaluate(clear, notch)
+        check(not bad, f"{size[0]}x{size[1]}: clear of a phone's notch and its bottom edge {bad or ''}")
+        done(page)
+
 
 def play():
     """Random taps, drags, undos and reloads at every size, checked against the rules after each one."""
@@ -591,7 +708,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, shuffle, leaving, winning, loading, sizes, play, themes]
+PARTS = [animations, menu, shuffle, decks, leaving, winning, loading, sizes, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

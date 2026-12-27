@@ -70,7 +70,11 @@ def serve(root):
 
 
 def old_copy(ref):
-    """The repo as it was at a branch, tag or commit, in a temporary folder that goes when this ends."""
+    """The repo as it was at a branch, tag or commit, in a temporary folder that goes when this ends.
+    A branch is taken as it was last fetched from GitHub, since the one here may be behind.
+    """
+    if not subprocess.run(['git', '-C', str(ROOT), 'rev-parse', '-q', '--verify', f'origin/{ref}'], capture_output=True).returncode:
+        ref = f'origin/{ref}'
     folder = pathlib.Path(tempfile.mkdtemp(prefix='atmospheric-old-'))
     atexit.register(shutil.rmtree, folder, ignore_errors=True)
     tar = subprocess.run(['git', '-C', str(ROOT), 'archive', ref], check=True, capture_output=True).stdout
@@ -138,18 +142,19 @@ def smooth(gaps):
 
 def frames(page, ms=0, during=None):
     """How smooth the page is while during() runs, and for `ms` more: dict(screen, page: see smooth;
-    tasks: the page's tasks over 50 ms; work: ms of each kind of work in one of its frames).
+    tasks: the page's tasks over 50 ms; work: ms of each kind of work in one of its frames; longest: ms
+    of each kind in its longest task; drawn: ms and number of pieces of the screen that were drawn).
     """
     cdp = page.context.new_cdp_session(page)
     events, done = [], []
     cdp.on('Tracing.dataCollected', lambda e: events.extend(e['value']))
     cdp.on('Tracing.tracingComplete', lambda e: done.append(True))
-    cdp.send('Tracing.start', dict(transferMode='ReportEvents', categories='viz,devtools.timeline,toplevel'))
+    cdp.send('Tracing.start', dict(transferMode='ReportEvents', categories='viz,devtools.timeline,toplevel' + (',cc' if options.why else '')))
     page.evaluate('__watch(true)')
     if during:
         during()
     page.wait_for_timeout(ms)
-    drawn = page.evaluate('__watch(false)')
+    gaps = page.evaluate('__watch(false)')
     cdp.send('Tracing.end')
     while not done:
         page.wait_for_timeout(20)
@@ -160,9 +165,28 @@ def frames(page, ms=0, during=None):
     work = collections.Counter()
     for e in on_page:
         if e['name'] in WORK:
-            work[WORK[e['name']]] += e.get('dur', 0) / 1000 / max(len(drawn), 1)
-    tasks = [round(e['dur'] / 1000) for e in on_page if e['name'].endswith('RunTask') and e.get('dur', 0) > 50000]
-    return dict(screen=smooth([b - a for a, b in zip(shown, shown[1:])]), page=smooth(drawn), tasks=tasks, work=work)
+            work[WORK[e['name']]] += e.get('dur', 0) / 1000 / max(len(gaps), 1)
+    whole = [e for e in on_page if e['name'].endswith('RunTask')]
+    tasks = [round(e['dur'] / 1000) for e in whole if e.get('dur', 0) > 50000]
+    drawn = [e.get('dur', 0) / 1000 for e in events if e['name'] == 'RasterTask' and e.get('ph') == 'X']
+    return dict(screen=smooth([b - a for a, b in zip(shown, shown[1:])]), page=smooth(gaps), tasks=tasks, work=work,
+                longest=consists_of(max(whole, key=lambda e: e.get('dur', 0)), on_page), drawn=(sum(drawn), len(drawn)))
+
+
+def consists_of(task, events):
+    """How long each kind of work took in one of the page's tasks (ms), without what it had inside it."""
+    end = task['ts'] + task.get('dur', 0)
+    inside = sorted((e for e in events if e['name'] in WORK and task['ts'] <= e['ts'] < end), key=lambda e: (e['ts'], -e.get('dur', 0)))
+    took, around = collections.Counter(), []
+    for e in inside:
+        while around and around[-1]['ts'] + around[-1].get('dur', 0) <= e['ts']:
+            around.pop()
+        if around:
+            took[WORK[around[-1]['name']]] -= e.get('dur', 0) / 1000
+        took[WORK[e['name']]] += e.get('dur', 0) / 1000
+        around.append(e)
+    whole = task.get('dur', 0) / 1000
+    return {'all': whole, **took, 'other scripts': whole - sum(took.values())}
 
 
 def told(runs):
@@ -173,7 +197,12 @@ def told(runs):
     look = '  <-- look' if s_late > 10 or p < 45 or max(tasks, default=0) > 150 else ''
     text = f'screen {s:4.0f} fps, {s_late:2.0f}% late   page {p:4.0f} fps, {p_late:2.0f}% late   {tasks or ""}{look}'
     if options.why:
-        text += '\n' + ' ' * 20 + ', '.join(f'{k} {v:.1f}' for k, v in runs[0]['work'].most_common() if v >= 0.1) + '  (ms in each frame)'
+        first, under = runs[0], '\n' + ' ' * 20
+        # what's worth telling, the longest first
+        tell = lambda work, least: ', '.join(f'{k} {v:.{1 if least < 1 else 0}f}' for k, v in sorted(work.items(), key=lambda i: -i[1]) if v >= least)
+        text += under + 'in each frame (ms): ' + tell(first['work'], 0.1)
+        text += under + 'in the longest task (ms): ' + tell(first['longest'], 1)
+        text += under + f"drawing, beside the page: {first['drawn'][0]:.0f} ms in {first['drawn'][1]} pieces"
     return text
 
 

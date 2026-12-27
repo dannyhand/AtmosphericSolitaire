@@ -4,6 +4,7 @@ import { Store, Settings } from './storage.js';
 import { THEMES, getTheme, applyTheme } from '../themes/js/themes.js';
 import { Motion } from '../themes/js/motion.js';
 import { applyDeck, artOf } from './deck-maker.js';
+import { HANDMADE, deckHere, loadDeck, waitForDeck } from './decks.js';
 import { makeBoard, drawArt, sizeBoard, dealing, isClear } from './board.js';
 import * as Game from './game.js';
 import { drawMenuCard, drawStats, minutes, onDaily, runMenu, updateMenu } from './menu.js';
@@ -28,21 +29,31 @@ const theme = () => getTheme(Shuffle.shown());
 const showScene = () => withScenes((Background) => Background.render(theme().id, true));
 
 let artShown = null; // the drawings on the cards: a theme's own, or the shared ones
-/** Dress everything in the theme: the page, the cards, the menu's card and the scene. */
-function showTheme() {
-  const now = theme();
-  applyTheme(now.id);
+/** Dress the cards and the menu's card in a theme's deck. */
+function showDeck(now) {
   applyDeck(now, Settings.get('lightCards'));
   const art = artOf(now.id);
-  if (art !== artShown) {
-    artShown = art;
-    drawArt(art);
-    drawMenuCard(art);
-  }
+  if (art === artShown) return;
+  artShown = art;
+  drawArt(art);
+  drawMenuCard(art);
+}
+/**
+ * Dress everything in the theme: the page, the scene, the cards and the menu's card. A handmade
+ * deck that isn't here yet gets a moment to come (ms), so the automatic one isn't seen first. If
+ * it's later than that, it follows.
+ */
+async function showTheme(patience = 300) {
+  const now = theme();
+  applyTheme(now.id);
   markTheme(now.id);
   $('shuffle').checked = Settings.get('themeShuffle');
-  Store.set('look', now.vars.bg); // (index.html opens in this colour next time)
+  Store.set('look', { bg: now.vars.bg, deck: HANDMADE.has(now.id) && now.id }); // (for index.html, next time)
   showScene();
+  if (!deckHere(now.id) && patience) await waitForDeck(now.id, patience);
+  if (now !== theme()) return; // (it was changed again meanwhile)
+  showDeck(now);
+  if (!deckHere(now.id)) loadDeck(now.id).then(() => now === theme() && showDeck(now));
 }
 /** The player chose this theme (its id). */
 function pickTheme(id) {
@@ -51,17 +62,19 @@ function pickTheme(id) {
 }
 let preparing = 0; // the timer
 /**
- * Have the next deal's scene made ahead (Theme Shuffle), so that a deal doesn't have to
- * wait for it: a few seconds from now, when this deal is over and nothing is going on.
+ * Get ready for the next deal's theme (Theme Shuffle), so that a deal doesn't have to wait
+ * for it. Its deck is fetched now, and its scene made a few seconds from now, when this deal
+ * is over and nothing is going on.
  */
 function prepareNext() {
-  // make it, unless the next deal's theme is the same
+  // make its scene, unless the next deal's theme is the same
   const prepare = () => {
     const id = Shuffle.next();
     if (id) withScenes((Background) => Background.prepare(id));
   };
   clearTimeout(preparing);
   preparing = setTimeout(() => whenIdle(prepare), 3000);
+  loadDeck(Shuffle.next());
 }
 $('shuffle').addEventListener('change', (e) => {
   Shuffle.turn(e.target.checked);
@@ -179,11 +192,13 @@ const page = {
   /** Is the table showing? */
   playing: () => screen === 'table',
   say,
+  /** Wait for the next deal's deck, if it isn't here yet, but not for long. */
+  readyToDeal: () => waitForDeck(Shuffle.next(), 1000),
   /** New cards are about to be dealt: with Theme Shuffle, in another theme. */
   newDeal() {
     const was = theme().id;
     Shuffle.deal();
-    if (theme().id !== was) showTheme();
+    if (theme().id !== was) showTheme(0);
     prepareNext();
   },
   /** Show the score, time and moves as they are now, and which buttons can be used. */
@@ -318,7 +333,8 @@ const AFTER = {
   /** Draw 1 or Draw 3. */
   draw: () => (Game.dealsChanged(), noteDraw(), updateMenu()),
   deals: Game.dealsChanged,
-  lightCards: showTheme,
+  /** Light cards on dark themes. */
+  lightCards: () => showTheme(),
   leftHanded: sizeBoard,
   reduceMotion: motionChanged,
 };
@@ -332,7 +348,7 @@ for (const el of settings)
 // ---------------- go ----------------
 makeBoard();
 makeSelector(pickTheme);
-showTheme();
+await showTheme(500);
 sizeBoard();
 addEventListener('resize', sizeBoard);
 Game.start(page);
@@ -349,5 +365,5 @@ prepareNext();
 if (location.hash === '#test') {
   const board = await import('./board.js');
   await scenes;
-  window.game = { Game, Settings, Shuffle, THEMES, pickTheme, dealing, board };
+  window.game = { Game, Settings, Shuffle, THEMES, HANDMADE, pickTheme, dealing, board };
 }

@@ -98,6 +98,7 @@ export async function newGame(kind = 'new') {
     deck = d.deck ?? R.newDeck();
     daily = d.deck ? d.date : null;
   } else deck = await takeDeal(Settings.get('deals'), draw);
+  if (kind !== 'again') await page.readyToDeal();
   clearTimeout(slow);
   if (shuffling !== mine) return; // another was asked for meanwhile, or the player left
   shuffling = 0;

@@ -6,20 +6,51 @@
     <title>Atmospheric Solitaire</title>
     <meta name="description" content="Klondike solitaire in front of living, animated scenes." />
     <meta name="theme-color" content="#fbf2e2" />
+    <script>
+      // The theme from last time (js/app.js keeps this): its colour, so the page doesn't open in another
+      // one, and its deck, to have it here as soon as the rest
+      {
+        let look = { deck: 'seaside' };
+        try {
+          look = JSON.parse(localStorage.getItem('atmospheric.look')) || look;
+        } catch {}
+        if (look.bg) {
+          document.documentElement.style.setProperty('--bg', look.bg);
+          document.querySelector('meta[name="theme-color"]').content = look.bg;
+        }
+        if (look.deck) import(`./decks/${look.deck}.js`).catch(() => {});
+      }
+    </script>
     <link rel="icon" href="data:," />
     <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="themes/themes.css" />
     <link rel="stylesheet" href="css/game.css" />
-    <script>
-      // The theme's colour from last time, so the page doesn't open in another one (js/app.js keeps it)
-      try {
-        const bg = JSON.parse(localStorage.getItem('atmospheric.look'));
-        if (bg) {
-          document.documentElement.style.setProperty('--bg', bg);
-          document.querySelector('meta[name="theme-color"]').content = bg;
-        }
-      } catch {}
-    </script>
+    <!-- all that js/app.js needs, to have it fetched at once instead of one after another (tests/rules.mjs
+         checks this list) -->
+    <link rel="modulepreload" href="js/app.js" />
+    <link rel="modulepreload" href="js/storage.js" />
+    <link rel="modulepreload" href="themes/js/themes.js" />
+    <link rel="modulepreload" href="themes/js/native.js" />
+    <link rel="modulepreload" href="themes/js/i18n.js" />
+    <link rel="modulepreload" href="themes/js/motion.js" />
+    <link rel="modulepreload" href="themes/js/storage.js" />
+    <link rel="modulepreload" href="js/deck-maker.js" />
+    <link rel="modulepreload" href="js/decks.js" />
+    <link rel="modulepreload" href="js/card-art.js" />
+    <link rel="modulepreload" href="js/rules.js" />
+    <link rel="modulepreload" href="js/board.js" />
+    <link rel="modulepreload" href="js/sound.js" />
+    <link rel="modulepreload" href="js/sparks.js" />
+    <link rel="modulepreload" href="js/game.js" />
+    <link rel="modulepreload" href="js/deals.js" />
+    <link rel="modulepreload" href="js/solver-jobs.js" />
+    <link rel="modulepreload" href="js/solver.js" />
+    <link rel="modulepreload" href="js/win-show.js" />
+    <link rel="modulepreload" href="js/menu.js" />
+    <link rel="modulepreload" href="js/theme-selector.js" />
+    <link rel="modulepreload" href="js/idle.js" />
+    <link rel="modulepreload" href="js/theme-shuffle.js" />
+    <link rel="modulepreload" href="decks/kit.js" />
   </head>
   <body>
     <!-- the theme's scene, drawn by themes/js/backgrounds.js -->

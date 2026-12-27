@@ -27,3 +27,4 @@ The first brings the scenes in, and the second makes the theme selector's pictur
 
 - Card sound: ["card-slide" by bapttx](https://freesound.org/s/843344/) (Freesound), CC0 1.0
 - Font: [Outfit](https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License (`fonts/outfit-LICENSE.txt`)
+- Lettering on the cards, drawn from fonts with the same license: Fredoka, Philosopher, Abril Fatface, Lilita One, Josefin Sans, Bree Serif and Architects Daughter (all on [Google Fonts](https://fonts.google.com))

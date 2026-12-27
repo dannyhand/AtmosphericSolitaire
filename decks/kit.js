@@ -1,0 +1,83 @@
+// What the handmade decks share: ways to put a drawing together, a few kinds of
+// suits, and what jacks, queens and kings wear.
+
+// ---------------- backs ----------------
+/** A drawing of half a back, and the same again turned upside down: it looks the same both ways up. */
+export const twoWay = (half) => `<g id="half">${half}</g><use href="#half" transform="rotate(180 44 64)"/>`;
+/** A whole back: `inside` on a field of c.back (or another fill), in a border of the card's own colour. */
+export const back = (c, inside, { defs = '', field = c.back } = {}) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 128"><defs><clipPath id="in"><rect x="5" y="5" width="78" height="118" rx="4"/></clipPath>${defs}</defs>` +
+  `<rect width="88" height="128" fill="${c.face}"/><g clip-path="url(#in)"><rect x="5" y="5" width="78" height="118" fill="${field}"/>${inside}</g></svg>`;
+/** `n` copies of a drawing around 0,0, or a part of the way round (from and to in degrees). */
+export const around = (n, drawing, from = 0, to = 360) =>
+  Array.from({ length: n }, (_, i) => {
+    const deg = from + ((to - from) * i) / (to - from === 360 ? n : n - 1);
+    return `<g transform="rotate(${+deg.toFixed(2)})">${typeof drawing === 'function' ? drawing(i) : drawing}</g>`;
+  }).join('');
+/** A closed path around 0,0 whose distance to it goes in and out: r far, `deep` more and less, n times. */
+export function wavy(r, deep, n, steps = n * 8) {
+  let d = '';
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const far = r + deep * Math.cos(a * n);
+    d += `${i ? 'L' : 'M'}${(Math.sin(a) * far).toFixed(1)} ${(-Math.cos(a) * far).toFixed(1)}`;
+  }
+  return `${d}Z`;
+}
+
+// ---------------- suits ----------------
+// each a list of four: diamonds, hearts, spades, clubs, about 28 across around 0,0
+/** Plump ones with round corners. */
+export const SOFT = [
+  'M-2-14Q0-16.4 2-14L11.4-2Q12.9 0 11.4 2L2 14Q0 16.4-2 14L-11.4 2Q-12.9 0-11.4-2Z',
+  'M0 14.6C-2.6 14.6-14.6 5.4-14.6-4.4C-14.6-10-10.9-13.6-7-13.6C-3.8-13.6-1.3-11.9 0-9.3C1.3-11.9 3.8-13.6 7-13.6C10.9-13.6 14.6-10 14.6-4.4C14.6 5.4 2.6 14.6 0 14.6Z',
+  'M0-15.2C1.5-15.2 2.3-13.4 3.4-12C6.6-7.9 14.2-3.4 14.2 3.9C14.2 8.7 10.8 11 7.5 11C5.2 11 3.2 10 2 8.4C2.2 10.5 3.3 12 4.7 12.9C5.9 13.7 5.3 15 4 15H-4C-5.3 15-5.9 13.7-4.7 12.9C-3.3 12-2.2 10.5-2 8.4C-3.2 10-5.2 11-7.5 11C-10.8 11-14.2 8.7-14.2 3.9C-14.2-3.4-6.6-7.9-3.4-12C-2.3-13.4-1.5-15.2 0-15.2Z',
+  'M0-15.2C4-15.2 6.9-12 6.9-8.3C6.9-6.5 6.2-4.9 5.1-3.7C5.9-4 6.8-4.2 7.7-4.2C11.5-4.2 14.4-1.2 14.4 2.6C14.4 6.4 11.4 9.4 7.6 9.4C5.3 9.4 3.3 8.3 2.1 6.7C2.2 9.6 3.3 11.8 4.7 12.8C5.9 13.6 5.3 15 4 15H-4C-5.3 15-5.9 13.6-4.7 12.8C-3.3 11.8-2.2 9.6-2.1 6.7C-3.3 8.3-5.3 9.4-7.6 9.4C-11.4 9.4-14.4 6.4-14.4 2.6C-14.4-1.2-11.5-4.2-7.7-4.2C-6.8-4.2-5.9-4-5.1-3.7C-6.2-4.9-6.9-6.5-6.9-8.3C-6.9-12-4 -15.2 0-15.2Z',
+];
+/** A suit's symbol from a list like that. */
+export const shape = (list, suit) => `<path class="pip" d="${list[suit]}"/>`;
+
+// ---------------- what they wear ----------------
+const HATS = {
+  // a cap with a feather
+  11: '<path class="k-soft" d="M5-9C8-17 16-23 26-23C25-15 18-8 9-5Z"/><path d="M-15 .5C-19-5-14-12.5-4-13C7-13.5 15-9 16-3C16.3 0 14 1 10 .8C2 .4-7-.6-15 .5Z"/>',
+  // a tiara: three points on a curved band, and a gem in the middle one
+  12: '<path d="M0-20.5C2.5-16 6-13.5 6-7H-6C-6-13.5-2.5-16 0-20.5ZM-10.5-14.5C-8-12-6.8-10-6.7-6L-11.5-4C-12.3-8.5-12-11.5-10.5-14.5ZM10.5-14.5C8-12 6.8-10 6.7-6L11.5-4C12.3-8.5 12-11.5 10.5-14.5Z"/><path d="M-16 1.5C-13-6-7-8.5 0-8.5S13-6 16 1.5C11-2.5 5.5-4 0-4S-11-2.5-16 1.5Z"/><circle cx="-15.5" cy="-6" r="1.7"/><circle cx="15.5" cy="-6" r="1.7"/><circle class="k-cut" cx="0" cy="-12.2" r="2"/>',
+  // a crown
+  13: '<path d="M-14 0L-17-13.5L-8.5-7L0-17L8.5-7L17-13.5L14 0C5 2.5-5 2.5-14 0Z"/><circle cx="-17.5" cy="-15" r="2.2"/><circle cx="17.5" cy="-15" r="2.2"/><circle cx="0" cy="-19" r="2.5"/>',
+};
+/** What a jack, queen or king has on its head: `size` times 30 wide, standing on x, y, leaning over by `lean` degrees. */
+export const hat = (rank, x, y, size = 1, lean = 0) =>
+  `<g class="k-gold" transform="translate(${x} ${y}) rotate(${lean}) scale(${size})">${HATS[rank]}</g>`;
+/** A ring of `n` little arcs around 0,0, like the edge of a shell: a path to draw as a line. */
+export function scallops(r, n) {
+  // where the i-th arc starts
+  const at = (i) => {
+    const a = (i / n) * Math.PI * 2;
+    return `${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)}`;
+  };
+  const wide = (Math.PI * r) / n;
+  return `M${at(0)}${Array.from({ length: n }, (_, i) => `A${wide.toFixed(1)} ${wide.toFixed(1)} 0 0 1 ${at(i + 1)}`).join('')}`;
+}
+/**
+ * The same path somewhere else: moved to x, y, turned by `deg` and `size` times as big. Many copies
+ * of a leaf can so be one path, which is quicker to draw. (For paths with absolute steps and
+ * points only: M, L, C, Q, Z.)
+ */
+export function stamp(d, x, y, deg = 0, size = 1) {
+  const a = (deg * Math.PI) / 180;
+  const cos = Math.cos(a) * size;
+  const sin = Math.sin(a) * size;
+  return d.replace(/(-?[\d.]+)[ ,]*(-?[\d.]+)/g, (_, px, py) => {
+    const nx = (x + px * cos - py * sin).toFixed(1);
+    const ny = (y + px * sin + py * cos).toFixed(1);
+    return `${nx} ${ny} `;
+  });
+}
+/** A star around 0,0 with `n` points, `r` far and `inner` between them: a closed path. */
+export const star = (n, r, inner, turn = 0) =>
+  `M${Array.from({ length: n * 2 }, (_, i) => {
+    const a = ((turn + (i * 180) / n) * Math.PI) / 180;
+    const far = i % 2 ? inner : r;
+    return `${(Math.sin(a) * far).toFixed(1)} ${(-Math.cos(a) * far).toFixed(1)}`;
+  }).join('L')}Z`;

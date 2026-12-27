@@ -1,18 +1,27 @@
 // The decks. Every theme gets one made from its own colours (js/deck-maker.js),
-// new themes included, so this file only holds what's special about a theme's.
+// new themes included. The themes in HANDMADE have one drawn by hand as well, each
+// in a file of its own, decks/<id>.js, which is fetched when it's needed. Until it's
+// here, the theme wears its automatic deck.
 //
-// A deck's entry can have:
-//   pattern   the card back's pattern (a name in PATTERNS, js/card-art.js);
+// A deck can have:
+//   pattern   the automatic back's pattern (a name in PATTERNS, js/card-art.js);
 //             without one the theme's id picks it
-//   colours   any of face, ink, red, edge, back, line, emblem, instead of the
-//             ones worked out
+//   colours   any of face, ink, red, edge, back, line, emblem and gold, instead of
+//             the ones worked out
 //   hollow    true: hearts and diamonds are drawn as outlines, for themes where
 //             colour can't tell the suits apart
 //   fixed     true: the deck stays as it is with Light cards on
-//   art       { back(colours), pip(suit), court(rank) }: handmade drawings (SVG)
-//             to use instead of the shared ones
-//   handmade  true: finished by hand. tools/sync-themes.mjs --list names the
-//             themes that don't have this yet.
+//   art       the drawings of a handmade one, as SVG. js/card-art.js says what's in it.
+export const HANDMADE = new Set([
+  'seaside',
+  'blossom',
+  'library',
+  'reef',
+  'midnight',
+  'forest',
+  'alleycat',
+  'blueprint',
+]);
 
 const PATTERN_FOR = {
   waves: 'lagoon seaside reef deep-sea coral treasure lighthouse storm glacier',
@@ -36,3 +45,27 @@ export const DECKS = {
 };
 for (const [pattern, ids] of Object.entries(PATTERN_FOR))
   for (const id of ids.split(' ')) DECKS[id] = { pattern, ...DECKS[id] };
+
+const coming = new Map(); // id -> its handmade deck, on its way or here
+/**
+ * Fetch a theme's handmade deck, if it has one that isn't here yet. The promise is kept
+ * when it's here, or can't be had (then the automatic one stays, and it's tried again
+ * another time).
+ */
+export function loadDeck(id) {
+  if (!HANDMADE.has(id)) return Promise.resolve();
+  if (!coming.has(id))
+    coming.set(
+      id,
+      import(`../decks/${id}.js`).then(
+        (m) => Object.assign((DECKS[id] ??= {}), m.default),
+        () => coming.delete(id)
+      )
+    );
+  return coming.get(id);
+}
+/** Is there nothing to wait for: is its handmade deck here, or has it none? */
+export const deckHere = (id) => !HANDMADE.has(id) || !!DECKS[id]?.art;
+/** Fetch it and wait for it, but no longer than this (ms). */
+export const waitForDeck = (id, ms) =>
+  deckHere(id) ? null : Promise.race([loadDeck(id), new Promise((enough) => setTimeout(enough, ms))]);
