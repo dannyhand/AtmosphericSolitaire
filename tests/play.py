@@ -175,7 +175,7 @@ CHECK = """() => {
 
 # ---------------- the parts ----------------
 def animations():
-    """The animations brought over from Awesome Solitaire, undo and hints."""
+    """The animations, undo and hints."""
     page = open_game()
     first = state(page)
     tap_deck(page)

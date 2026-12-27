@@ -100,8 +100,8 @@ let leaving = false; // the Menu button was pressed, and the browser is about to
 const wanted = () => (history.state?.screen === 'table' ? 'table' : 'menu');
 
 /**
- * Turn the menu over to the table or back, like a card, with Awesome
- * Solitaire's timings. The scene stays where it is.
+ * Turn the menu over to the table or back, like a card. The scene stays where
+ * it is.
  */
 function goTo(next) {
   if (turning || screen === next) return;
