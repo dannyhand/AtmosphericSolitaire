@@ -1,0 +1,202 @@
+/* What the games in js/games/ need besides css/game.css. Sizes are in the board's points, like
+   there: --u is the px in one. #board has the game's id in data-game (js/games/table.js). */
+
+/* ---------------- on the table ---------------- */
+/* a card that waits for its turn to go (transition-delay, from js/games/table.js) also keeps its height until then */
+.card {
+  transition:
+    transform 0.2s ease-out,
+    z-index 0s;
+}
+/* FreeCell's cells: open places, lighter than the foundations beside them */
+.c-slot:empty {
+  background: color-mix(in srgb, var(--card-face) 48%, transparent);
+  box-shadow: inset 0 0 0 max(1px, calc(0.9 * var(--u))) color-mix(in srgb, var(--accent) 60%, transparent);
+}
+/* where a complete run goes in Spider: only the next one of the eight shows */
+#board[data-game='spider'] .f-slot:not(.next) {
+  visibility: hidden;
+}
+/* Monte Carlo's gaps, and the place for cards that are out of the game, stay in the background */
+#board[data-game='monte-carlo'] .t-slot,
+#board:is([data-game='pyramid'], [data-game='monte-carlo'], [data-game='aces-up']) .f-slot {
+  background: color-mix(in srgb, var(--card-face) 20%, transparent);
+  box-shadow: inset 0 0 0 max(1px, calc(0.6 * var(--u))) color-mix(in srgb, var(--card-ink) 18%, transparent);
+}
+
+/* The first card of a pair, lifted a little, and the ones it can go with. (On the face, as the card itself is
+   moved by js/games/table.js, and with `translate`, as `transform` is what turns it over.) */
+.face {
+  transition: translate 0.12s ease-out;
+}
+.picked .face {
+  translate: 0 calc(-4 * var(--u));
+}
+.picked .face,
+.mate .face {
+  box-shadow:
+    inset 0 0 0 max(1px, calc(0.5 * var(--u))) var(--card-edge),
+    0 0 0 max(2px, calc(1.6 * var(--u))) var(--accent-2),
+    0 calc(1.5 * var(--u)) calc(7 * var(--u)) var(--accent-2);
+}
+/* a hint that says to take a move back */
+#bar .flash {
+  position: relative;
+}
+#bar .flash::after {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent-2) 35%, transparent);
+}
+/* the win show plays with 52 cards; the rest of two decks make way for it */
+#board.winning .rest {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+/* ---------------- choosing a game (js/games/picker.js) ---------------- */
+.game-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.game-tile {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 5px;
+  padding: 8px 6px 7px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent),
+    0 2px 10px rgba(0, 0, 0, 0.2);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.game-tile[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 3px var(--accent),
+    0 2px 10px rgba(0, 0, 0, 0.2);
+}
+/* its table in small, right after the deal (not drawn like the icons in other buttons) */
+.game-tile svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  stroke: none;
+}
+.mini-up,
+.mini-down {
+  stroke: color-mix(in srgb, var(--text) 45%, transparent);
+  stroke-width: 1.6;
+}
+.mini-up {
+  fill: var(--card-face);
+}
+.mini-down {
+  fill: color-mix(in srgb, var(--accent) 75%, var(--bg));
+}
+.mini-place {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 38%, transparent);
+  stroke-width: 2;
+}
+.mini-suit {
+  fill: var(--card-ink);
+}
+.mini-suit.red {
+  fill: var(--card-red);
+}
+/* the chosen one: what it is, and what there is to choose */
+.game-choice {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent),
+    0 2px 12px rgba(0, 0, 0, 0.22);
+}
+.game-choice h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.1;
+}
+.game-choice p {
+  margin: 0;
+}
+.game-options {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.game-options button {
+  flex: 1;
+  min-height: 38px;
+  padding: 0 4px;
+  border-radius: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.game-options button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.game-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 8px;
+}
+.game-buttons button {
+  min-height: 50px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.game-buttons .main {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 19px;
+}
+@media (hover: hover) {
+  .game-tile:hover,
+  .game-buttons button:hover,
+  .game-options button:hover {
+    background: color-mix(in srgb, var(--accent) 22%, var(--surface)) !important;
+  }
+  .game-buttons .main:hover,
+  .game-options button[aria-pressed='true']:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text)) !important;
+  }
+}
+/* how to play it */
+.game-rules {
+  margin: 0;
+  padding: 12px 20px 0 38px;
+}
+.game-rules li + li {
+  margin-top: 8px;
+}
+:root.reduce-motion .face {
+  transition: none;
+}
+@media (max-width: 339px) {
+  .game-tiles {
+    gap: 5px;
+  }
+  .game-tile {
+    padding: 6px 3px 5px;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+  .game-buttons button {
+    padding: 0;
+    font-size: 14px;
+  }
+}

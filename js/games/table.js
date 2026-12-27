@@ -1,0 +1,466 @@
+// The table for any of the games. It's js/board.js with the places of Klondike's piles taken out:
+// those come from the game's own file now (its `size` and `layout`), through arrange.js. The animations
+// are the same, and so is everything it offers to the rest of the game, so it can take js/board.js's place.
+//
+// Lengths are in points: a card is 44 x 64, and U is how many px a point is.
+import { Settings } from '../storage.js';
+import { SUITS } from '../rules.js';
+import { faceSvg, ghostSvg, recycleSvg, cardName } from '../card-art.js';
+import { sound } from '../sound.js';
+import { spark, sizeSparks } from '../sparks.js';
+import { Motion } from '../../themes/js/motion.js';
+import { arrange, fit, hiddenIn, sidePlaces, tossed } from './arrange.js';
+import { CW, CH, faceOf, top } from './kit.js';
+
+export { CW, CH };
+export const board = document.getElementById('board');
+export const cardEls = []; // by the card's number, with holes for the cards that this game doesn't have
+export const slotEls = {}; // the places of the piles: t0, t1... f0... c0... stock and waste
+export let U = 1;
+export let positions = {}; // card -> { x, y }
+let R = null; // the rules of the game that the table is set for
+let S = null; // the game on it
+let art = {}; // the theme's own drawings, if it has any (js/decks.js)
+let space = null; // the room there is on the screen: see `fit` in arrange.js
+let dealtAt = 0; // when the deal's animation ends
+/** Are the cards still being dealt? */
+export const dealing = () => performance.now() < dealtAt;
+/** A sound of the cards, unless the player has left the table. */
+const hear = (name, how) => !board.closest('[hidden]') && sound(name, how);
+/** A length in points, as px for CSS. */
+export const px = (v) => (v * U).toFixed(2) + 'px';
+/** The CSS transform that puts something at x, y (in points). */
+const at = (x, y) => `translate3d(${px(x)},${px(y)},0)`;
+
+// ---------------- setting the table ----------------
+/** Set the table for a game (its rules): the places of its piles. Its cards come when they're dealt. */
+export function setGame(rules) {
+  if (rules === R) return;
+  clearBoard();
+  R = rules;
+  board.dataset.game = R.id; // (for css/games.css)
+  sizeBoard();
+  Object.keys(slotEls).forEach((name) => {
+    slotEls[name].remove();
+    delete slotEls[name];
+  });
+  // a place for a pile. label: what it's called, for screen readers
+  const slot = (name, label) => {
+    const el = document.createElement('div');
+    el.className = `slot ${name.replace(/\d/g, '')}-slot`;
+    if (label) el.setAttribute('aria-label', label);
+    board.append(el);
+    slotEls[name] = el;
+  };
+  const g = layout();
+  g.found?.forEach((_, f) => slot(`f${f}`, R.ghosts === 'suits' ? `${SUITS[f]} foundation` : 'Done'));
+  g.cell?.forEach((_, c) => slot(`c${c}`, 'Cell'));
+  if (g.stock) slot('stock', 'Deck');
+  if (!R.bare) g.tab.forEach((_, t) => slot(`t${t}`));
+  drawGhosts();
+  placeSlots(g);
+}
+
+/** Where a complete run goes: the ghost of a crown, as a king ends up on top. */
+const CROWN =
+  '<svg class="ghost-art" viewBox="0 0 88 128" aria-hidden="true"><rect class="fine" x="5" y="5" width="78" height="118" rx="5"/>' +
+  '<g class="k-gold"><path d="M23 78L18 54L33 65.5L44 46.5L55 65.5L70 54L65 78C52 81.5 36 81.5 23 78Z"/>' +
+  '<circle cx="17.5" cy="50" r="3.6"/><circle cx="44" cy="42" r="4.2"/><circle cx="70.5" cy="50" r="3.6"/></g></svg>';
+/** Draw what shows in the empty places: the ghost cards, and the arrow where the deck can be used again. */
+function drawGhosts() {
+  for (const name in slotEls) {
+    if (name === 'stock') slotEls.stock.innerHTML = R.again ? recycleSvg(art) : '';
+    if (name[0] === 'f' && R.ghosts)
+      slotEls[name].innerHTML = R.ghosts === 'crown' ? CROWN : ghostSvg(+name.slice(1), art);
+  }
+}
+/** Draw the faces and ghosts. drawings: the theme's own, if it has any (js/decks.js). */
+export function drawArt(drawings = {}) {
+  art = drawings;
+  drawGhosts();
+  cardEls.forEach((el, c) => (el.face.innerHTML = faceSvg(faceOf(c), art)));
+}
+let brought = null; // the deck that the cards on the table are for
+/** Have the cards of the game that's on the table, and no others. */
+function bringCards() {
+  if (brought === S.deck) return;
+  brought = S.deck;
+  const deck = S.deck.slice().sort((a, b) => a - b);
+  cardEls.forEach((el, c) => {
+    if (deck.includes(c)) return;
+    el.remove();
+    delete cardEls[c];
+  });
+  if (deck.every((c) => cardEls[c])) return;
+  // (always in the same order, as that decides which of two cards just as high goes over the other)
+  for (const c of deck) board.append((cardEls[c] ??= makeCard(c)));
+}
+/** Make a card. */
+function makeCard(c) {
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.dataset.c = c;
+  el.face = document.createElement('div');
+  el.face.innerHTML = faceSvg(faceOf(c), art);
+  el.append(el.face);
+  return el;
+}
+
+/** Fit the board to the window. */
+export function sizeBoard() {
+  const { style } = document.documentElement;
+  const css = getComputedStyle(document.documentElement);
+  // one of the stylesheet's own lengths, in px
+  const read = (name) => parseFloat(css.getPropertyValue(name)) || 0;
+  space = fit(R, {
+    width: innerWidth,
+    height: innerHeight,
+    barMax: read('--bar-max'),
+    top: read('--safe-top'),
+    bottom: read('--safe-bottom'),
+  });
+  U = space.u;
+  style.setProperty('--u', `${U}px`);
+  style.setProperty('--board-w', space.width);
+  style.setProperty('--bar-high', `${space.barHigh}px`);
+  style.setProperty('--bar-off', `${space.barOff}px`);
+  sizeSparks();
+  placeSlots(layout());
+  render(S, { instant: true });
+}
+
+/** Take the cards off the table, until the next deal. */
+export function clearBoard() {
+  S = null;
+  slotEls.stock?.classList.remove('spent');
+  board.classList.add('empty');
+}
+/** Is the table without cards? */
+export const isClear = () => board.classList.contains('empty');
+
+/**
+ * Where everything goes, in points, from the game's own file:
+ *   width     how wide the board is
+ *   bottom    where the columns must end
+ *   tab       the columns: a list of { x, y }
+ *   fan       how far apart the cards of a column lie: { up, down }, for the hidden ones
+ *   found, cell   more lists of { x, y }
+ *   stock     the deck: { x, y }. With dx or dy it's spread out that much, a card at a time (or `each` cards)
+ *   waste     the pile beside it: { x, y }, or a function (p, n) for the p-th of n cards side by side
+ * A place can also have z, how much higher its cards lie, and `loose`, for cards tossed down by hand.
+ */
+export const layout = () => R.layout({ ...space, left: Settings.get('leftHanded') });
+
+// ---------------- the cards ----------------
+/** Show a card's front or back (up), upside down or not (turned), at once. */
+function dress(face, up, turned) {
+  face.className = `face${up ? '' : ' back'}${turned ? ' turned' : ''}`;
+}
+
+const HALF = 120; // ms until a card that's turning over is edge-on...
+const WHOLE = 250; // ...and until it's done
+/**
+ * Turn a card over, in two halves: edge-on showing the old side, then the new
+ * side round from there. A hidden card in a column lies upside down, so it
+ * flips over its top edge and lands the right way up; a card from the deck
+ * turns sideways. (Both halves are one animation: starting a second one in the
+ * middle would hold up every frame for a moment.) wait: ms before it starts.
+ */
+function flip(face, up, turned, wait = 0) {
+  face.next = [up, turned];
+  if (face.flipping) return;
+  if (!wait) hear('flip', { throttle: 0.035, gain: 0.8 });
+  const was = face.classList.contains('turned');
+  const axis = was !== turned ? 'rotateX' : 'rotateY';
+  // turned this far (and a little bigger, as if it's lifted)
+  const at = (upsideDown, deg, size) => ({
+    transform: `perspective(${px(260)}) ${upsideDown ? 'rotate(180deg) ' : ''}${axis}(${deg}deg) scale(${size})`,
+  });
+  const turn = face.animate(
+    [
+      { ...at(was, 0, 1), easing: 'ease-in' },
+      { ...at(was, 90, 1.08), offset: HALF / WHOLE },
+      { ...at(turned, -90, 1.08), offset: HALF / WHOLE, easing: 'ease-out' },
+      at(turned, 0, 1),
+    ],
+    { duration: WHOLE, delay: wait }
+  );
+  face.flipping = turn;
+  // show the side it was last asked to show, which may have changed on the way
+  const change = () => face.flipping === turn && dress(face, ...face.next);
+  turn.ready.then(
+    () => setTimeout(change, wait + HALF),
+    () => {} // (it was called off before it began)
+  );
+  turn.onfinish = turn.oncancel = () => {
+    change();
+    face.flipping = null;
+  };
+}
+
+/**
+ * Put a card somewhere (it slides there: css/game.css): x, y in points; z: how high it
+ * lies; up: is it face up; animate: turn it over if that changed; turned: upside down;
+ * tilt: how askew it lies, in degrees; wait: ms before it goes.
+ */
+function place(el, x, y, z, up, animate, turned, tilt, wait = 0) {
+  el.style.transitionDelay = wait ? `${wait}ms` : '';
+  el.style.transform = at(x, y) + (tilt ? ` rotate(${tilt.toFixed(2)}deg)` : '');
+  el.style.zIndex = z;
+  const face = el.face;
+  const was = el.up;
+  el.up = up;
+  if (animate && was !== undefined && was !== up && !Motion.reduced) flip(face, up, turned, wait);
+  else if (face.flipping) face.next = [up, turned];
+  else dress(face, up, turned);
+  el.setAttribute('aria-label', up ? cardName(faceOf(+el.dataset.c)) : 'Hidden card');
+}
+
+/** Put the empty places (under the cards) where they go. */
+function placeSlots(g) {
+  // put one there, if there's such a place
+  const spot = (name, p) => slotEls[name] && (slotEls[name].style.transform = at(p.x, p.y));
+  g.found?.forEach((p, i) => spot(`f${i}`, p));
+  g.cell?.forEach((p, i) => spot(`c${i}`, p));
+  g.tab.forEach((p, i) => spot(`t${i}`, p));
+  if (g.stock) spot('stock', g.stock);
+}
+
+let lifted = new Set(); // the cards on their way...
+let landing = 0; // ...and the timer for when they're there
+/** Have cards that are on their way go over the others, for so many ms. */
+function lift(cards, ms) {
+  if (!cards.length) return;
+  cards.forEach((c) => lifted.add(cardEls[c]));
+  lifted.forEach((el) => (el.style.zIndex = 400 + el.z));
+  clearTimeout(landing);
+  landing = setTimeout(() => {
+    lifted.forEach((el) => {
+      el.style.transitionDelay = '';
+      if (!el.classList.contains('dragged')) el.style.zIndex = el.z;
+    });
+    lifted.clear();
+  }, ms);
+}
+
+/**
+ * Put every card where the game says it is.
+ * instant: without moving there (a resize). deal: with the deal's animation. inTurn: the cards that
+ * move go one after another, `step` ms apart, and the first after `wait` ms: all of them (true), or
+ * these in this order while the others go at once.
+ */
+export function render(state, { instant = false, deal = false, inTurn, step = 45, wait = 0 } = {}) {
+  S = state;
+  if (!S || board.classList.contains('winning')) return;
+  bringCards();
+  board.classList.remove('empty');
+  deal &&= !Motion.reduced;
+  const g = layout();
+  placeSlots(g);
+  slotEls.stock?.classList.toggle('spent', !S.waste.length && !S.stock.length);
+  // (css/games.css shows only the next of Spider's places for complete runs)
+  const next = S.found.findIndex((f) => !f.length);
+  g.found?.forEach((_, i) => slotEls[`f${i}`].classList.toggle('next', i === next));
+
+  const all = arrange(R, S, g, deal);
+  const moved = all.filter(({ c, x, y }) => positions[c]?.x !== x || positions[c]?.y !== y).map(({ c }) => c);
+  const waits = new Map(); // card -> ms before it goes
+  if (inTurn && !Motion.reduced)
+    (inTurn === true ? moved : inTurn).forEach((c, k) => {
+      waits.set(c, wait + k * step);
+      if (k % 2 === 0) setTimeout(() => hear('place', { gain: 0.5, throttle: 0.05 }), wait + k * step);
+    });
+  positions = {};
+  for (const { c, x, y, z, up, turned, tilt, covered } of all) {
+    const el = cardEls[c];
+    if (instant) el.classList.add('still');
+    el.classList.toggle('covered', !!covered);
+    el.z = z;
+    place(el, x, y, z, up, !instant && !deal, !!turned, tilt, waits.get(c));
+    positions[c] = { x, y };
+  }
+  if (deal) dealOut(g);
+  else if (instant) {
+    void board.offsetWidth;
+    cardEls.forEach((el) => el.classList.remove('still'));
+  } else if (R.lift !== false) lift(moved, 230 + wait + waits.size * step);
+}
+
+/** Cards stream out of the deck in an arc, row by row, then the top ones turn over from left to right. */
+function dealOut(g) {
+  const FLY = 380;
+  const order = [];
+  const rows = Math.max(...S.tab.map((t) => t.length));
+  for (let r = 0; r < rows; r++) for (const t of S.tab) if (r < t.length) order.push(t[r]);
+  order.push(...S.waste);
+  const STEP = Math.min(34, 952 / order.length); // (more cards go faster, so that nobody has to wait longer)
+  const landed = order.length * STEP + FLY;
+  // the ones to turn over at the end
+  const late = R.late ? [...S.tab.filter((t, i) => t.length > hiddenIn(R, S, i)).map(top), ...S.waste] : [];
+  dealtAt = performance.now() + landed + late.length * 90 + (R.late ? 300 : 60);
+  cardEls.forEach((el) => {
+    el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    el.classList.add('still');
+  });
+  // from the deck, or from below the screen in a game that has none
+  const from = positions[top(S.stock)] ?? { x: g.width / 2 - CW / 2, y: space.high + 6 };
+  order.forEach((c, i) => {
+    const el = cardEls[c];
+    const p = positions[c];
+    const mid =
+      at(from.x + (p.x - from.x) * 0.55, from.y + (p.y - from.y) * 0.25 - 10) +
+      ` rotate(${-8 + Math.random() * 6}deg)`;
+    el.animate(
+      [{ transform: at(from.x, from.y) }, { transform: mid, offset: 0.5 }, { transform: el.style.transform }],
+      { duration: FLY, delay: i * STEP, easing: 'cubic-bezier(.3,.55,.35,1)', fill: 'backwards' }
+    );
+    // hidden until it leaves the deck, or the shadows of them all would make a dark ring around it
+    el.animate([{ opacity: 0 }, { opacity: 0 }], i * STEP);
+    if (i % 3 === 0)
+      setTimeout(() => hear('place', { gain: 0.35, vary: 0.15, throttle: 0.08 }), i * STEP + FLY * 0.4);
+  });
+  setTimeout(() => cardEls.forEach((el) => el.classList.remove('still')), 50);
+  const game = S.seed;
+  late.forEach((c, i) =>
+    setTimeout(
+      () => {
+        // (unless this game is gone meanwhile, or the card)
+        if (S?.seed !== game || cardEls[c].up) return;
+        const tilt = S.waste.includes(c) ? tossed(S, c) : 0;
+        place(cardEls[c], positions[c].x, positions[c].y, cardEls[c].z, true, true, false, tilt);
+      },
+      landed + i * 90
+    )
+  );
+}
+
+/** Sparkles over a card that has just been turned up, in the theme's colours. */
+export function glint(c) {
+  const p = positions[c];
+  if (!p || Motion.reduced) return;
+  const r = board.getBoundingClientRect();
+  spark(r.left + (p.x + CW / 2) * U, r.top + (p.y + CH * 0.45) * U, U, {
+    n: 15,
+    sx: CW * 0.75,
+    sy: CH * 0.55,
+    speed: [6, 26],
+    dir: -Math.PI / 3,
+    fan: 2.4,
+    life: [1.1, 1.8],
+    size: [3, 6],
+    colours: sparkColours(),
+    delay: 0.3,
+    rise: 6,
+  });
+}
+/** The theme's two bright colours, for sparkles. */
+export function sparkColours() {
+  const v = getComputedStyle(document.documentElement);
+  return ['--accent', '--accent-2'].map((k) => v.getPropertyValue(k).trim());
+}
+
+/** Make cards or a place glow for a moment: a hint, or a card that can't go anywhere. */
+export function flash(...els) {
+  for (const el of els) {
+    if (!el) continue;
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 1100);
+  }
+}
+/** What a place shows: its top card, or the place itself when it's empty. (For flash.) */
+export function elementAt(state, { pile, i = 0 }) {
+  if (pile === 'waste') return cardEls[top(state.waste)];
+  const names = { tab: 't', found: 'f', cell: 'c' };
+  const cards = state[pile][i];
+  return cards.length ? cardEls[top(cards)] : slotEls[names[pile] + i];
+}
+/** In the games with pairs: show that a card was picked, and which ones it goes with. No card: none is any more. */
+export function markPair(card, mates = []) {
+  cardEls.forEach((el, c) => {
+    el.classList.toggle('picked', c === card);
+    el.classList.toggle('mate', mates.includes(c));
+  });
+}
+
+// ---------------- tapping and dragging ----------------
+/**
+ * Listen for taps and drags on the board, and say what they mean through `on`:
+ *   busy()             may nothing be touched now?
+ *   pick(card)         the cards that come along when this one is picked up: { src, cards }, or null
+ *   stock()            the deck was tapped
+ *   stuck(card)        a card was tapped that can't be picked up
+ *   tap(src)           one that can was tapped
+ *   drop(src, places)  ...or let go over these places, the likeliest first
+ */
+export function listen(on) {
+  let drag = null; // what's being held, and since where
+  // the finger is up, or the drag is over some other way: what was held, no longer held
+  const letGo = () => {
+    drag?.cards.forEach((c) => cardEls[c]?.classList.remove('dragged'));
+    const d = drag;
+    drag = null;
+    return d;
+  };
+  // is this point (in points) on the deck, spread out or not?
+  const onDeck = (x, y) => {
+    const g = layout();
+    const [deck] = sidePlaces(g, S.stock.length);
+    return g.stock && x >= deck.x && x <= deck.x + deck.w && y >= deck.y && y <= deck.y + deck.h;
+  };
+  board.addEventListener('pointerdown', (e) => {
+    if (drag || e.button || on.busy()) return;
+    const r = board.getBoundingClientRect();
+    if (onDeck((e.clientX - r.left) / U, (e.clientY - r.top) / U)) return on.stock();
+    const el = e.target.closest('.card');
+    const held = el && on.pick(+el.dataset.c);
+    if (!held) return el && on.stuck?.(+el.dataset.c);
+    drag = { ...held, x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, dy: 0, moved: false };
+    drag.from = held.cards.map((c) => ({ ...positions[c] }));
+    board.setPointerCapture(e.pointerId);
+  });
+  board.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== drag?.id) return;
+    const dx = (e.clientX - drag.x) / U;
+    const dy = (e.clientY - drag.y) / U;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    Object.assign(drag, { moved: true, dx, dy });
+    drag.cards.forEach((c, k) => {
+      const el = cardEls[c];
+      el.classList.add('dragged');
+      el.style.zIndex = 800 + k;
+      el.style.transform = at(drag.from[k].x + dx, drag.from[k].y + dy);
+    });
+  });
+  board.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== drag?.id) return;
+    const d = letGo();
+    if (!d.moved) return on.tap(d.src);
+    // the piles it was let go over, the one it covers most first
+    const g = layout();
+    const x = d.from[0].x + d.dx;
+    const y = d.from[0].y + d.dy;
+    const piles = S.tab.map((t, i) => ({
+      dst: { pile: 'tab', i, j: Math.max(0, t.length - 1) },
+      ...(t.length ? positions[top(t)] : g.tab[i]),
+    }));
+    for (const pile of ['found', 'cell']) g[pile]?.forEach((p, i) => piles.push({ dst: { pile, i }, ...p }));
+    if (S.waste.length) piles.push({ dst: { pile: 'waste', i: 0 }, ...positions[top(S.waste)] });
+    // how much of a pile it covers
+    const covers = (p) => Math.max(0, CW - Math.abs(x - p.x)) * Math.max(0, CH - Math.abs(y - p.y));
+    on.drop(
+      d.src,
+      piles
+        .filter((p) => covers(p) > 0)
+        .sort((a, b) => covers(b) - covers(a))
+        .map((p) => p.dst)
+    );
+    if (S && R.lift !== false) lift(d.cards, 230);
+  });
+  board.addEventListener('pointercancel', (e) => {
+    if (e.pointerId !== drag?.id) return;
+    letGo();
+    render(S);
+  });
+}
