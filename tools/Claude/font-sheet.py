@@ -54,7 +54,7 @@ with ThreadPoolExecutor(6) as together:
             rules += f'@font-face{{font-family:f{i};src:url(data:font/woff2;base64,{base64.b64encode(data).decode()})}}'
             ranks = ''.join(f'<p style="font:{size * em:.1f}px f{i}">A 2 3 4 5 6 7 8 9 10 J Q K</p>' for size in SIZES)
         rows += f'<div><small>{name}<br>{note}</small>{ranks}</div>'
-style = 'body{margin:0;font:12px sans-serif;color:#1c2333}div{display:grid;grid-template-columns:200px 250px 380px auto;height:70px;padding:0 14px;white-space:nowrap}small{padding-top:20px;color:#06c}p{margin:0;height:70px;line-height:70px!important}div:nth-child(even){background:#1c2333;color:#f3efe2}div:nth-child(even) small{color:#7fd8ff}'
+style = 'body{margin:0;width:max-content;min-width:100%;font:12px sans-serif;color:#1c2333}div{display:grid;grid-template-columns:200px 250px 380px auto;height:70px;padding:0 14px;white-space:nowrap}small{padding-top:20px;color:#06c}p{margin:0;height:70px;line-height:70px!important}div:nth-child(even){background:#1c2333;color:#f3efe2}div:nth-child(even) small{color:#7fd8ff}'
 with sync_playwright() as p:
     browser = p.chromium.launch()
     page = browser.new_page(viewport={'width': 1640, 'height': 100}, device_scale_factor=1.5)

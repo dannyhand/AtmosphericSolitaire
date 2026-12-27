@@ -252,7 +252,7 @@ opens the game in a hidden browser: build new ones on that.
 | `stress.py` | Does the game make a browser crash? Repeats one action in many short runs, also in another version or without some styles, to find what does it. |
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
-| `phones.py out.png menu reef themes` | Screens side by side as on a phone, to show how it's coming along |
+| `phones.py out.png menu reef themes` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row. |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |
