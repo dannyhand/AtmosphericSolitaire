@@ -1,6 +1,6 @@
 # Atmospheric Solitaire
 
-Klondike solitaire in front of living, animated scenes. It runs in a web browser: plain HTML, CSS and JavaScript, with no build step.
+Solitaire in front of living, animated scenes: Klondike, Spider, FreeCell, Yukon, TriPeaks, Pyramid, Golf, Monte Carlo and Aces Up. It runs in a web browser: plain HTML, CSS and JavaScript, with no build step.
 
 The scenes come from [Lettersphere](https://github.com/dannyhand/Lettersphere).
 
@@ -11,6 +11,10 @@ Serve the folder and open it (modules don't load from a plain file):
 ```sh
 python3 -m http.server
 ```
+
+## The games
+
+Each game's rules are in a file of its own in `js/games/`. [GAMES.md](GAMES.md) says how it all works, and how to add another one.
 
 ## Updating the themes
 
