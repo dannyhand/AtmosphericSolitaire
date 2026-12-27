@@ -529,6 +529,11 @@
 :root[data-theme='alleycat'] {
   --veil: 48%; 
 }
+:root[data-theme='blossom'],
+:root[data-theme='dunes'],
+:root[data-theme='seaside'] {
+  --veil: 60%; 
+}
 :root[data-theme='fairground'] {
   --veil: 85%; 
 }
@@ -660,6 +665,67 @@
   }
   to {
     transform: rotate(1.4deg);
+  }
+}
+.bx-perch {
+  position: absolute;
+  left: 34%;
+  top: 25.5%;
+  width: 14.5%;
+  height: 18%;
+  transform-origin: 40% 95%;
+  will-change: transform;
+  animation: bx-perch var(--d) ease-in-out infinite;
+}
+.bx-perch > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bx-perch {
+  0%,
+  22%,
+  58%,
+  100% {
+    transform: none;
+  }
+  26%,
+  34% {
+    transform: rotate(-16deg);
+  }
+  30% {
+    transform: rotate(-9deg);
+  }
+  38%,
+  54% {
+    transform: rotate(5deg);
+  }
+  72% {
+    transform: translateY(-7%);
+  }
+  75% {
+    transform: none;
+  }
+}
+.bx-glide {
+  will-change: transform;
+  animation: bx-glide var(--d) linear infinite;
+}
+@keyframes bx-glide {
+  0% {
+    transform: translateX(0) scaleX(1);
+  }
+  48% {
+    transform: translateX(var(--far)) scaleX(1);
+  }
+  50% {
+    transform: translateX(var(--far)) scaleX(-1);
+  }
+  98% {
+    transform: translateX(0) scaleX(-1);
+  }
+  100% {
+    transform: translateX(0) scaleX(1);
   }
 }
 .bx-curtain {
@@ -1028,6 +1094,154 @@
   100% {
     transform: translate(118vw, var(--dy));
     opacity: 0;
+  }
+}
+.bx-bow {
+  opacity: 0;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  animation: bx-bow 3.6s ease-out 0.1s both;
+}
+@keyframes bx-bow {
+  0% {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  35%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+.bx-spring {
+  transform-origin: 50% 96%;
+  will-change: transform;
+  animation: bx-spring 1.9s cubic-bezier(0.3, 0.6, 0.4, 1) var(--t) both;
+}
+@keyframes bx-spring {
+  0% {
+    transform: scale(0);
+  }
+  26% {
+    transform: scale(1.12) rotate(var(--turn));
+  }
+  44% {
+    transform: scale(0.97) rotate(calc(var(--turn) * -1));
+  }
+  62%,
+  100% {
+    transform: scale(1) rotate(var(--turn));
+  }
+}
+.bx-flit {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bx-flit var(--d) ease-in-out var(--t) both;
+}
+@keyframes bx-flit {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate(calc(var(--dx) * 0.3 + var(--wx)), calc(var(--up) * 0.3)) rotate(var(--lean));
+  }
+  65% {
+    transform: translate(calc(var(--dx) * 0.65 - var(--wx)), calc(var(--up) * 0.66))
+      rotate(calc(var(--lean) * -0.7));
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--up)) rotate(calc(var(--lean) * 0.6));
+    opacity: 0;
+  }
+}
+.bx-waft {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bx-waft var(--d) linear var(--t) both;
+}
+@keyframes bx-waft {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate(calc(var(--far) * 0.5), calc(var(--dy) * 1.2));
+  }
+  100% {
+    transform: translate(var(--far), var(--dy));
+    opacity: 0;
+  }
+}
+.bx-flurry {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bx-flurry var(--d) cubic-bezier(0.35, 0.1, 0.6, 1) var(--t) both;
+}
+.bx-flurry > svg,
+.bx-crane > svg,
+.bx-beat > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bx-flurry {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  10%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--turn));
+    opacity: 0;
+  }
+}
+.bx-crane {
+  will-change: transform;
+  animation: bx-crane var(--d) linear var(--t) both;
+}
+@keyframes bx-crane {
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+.bx-crane > svg {
+  position: absolute;
+  inset: 0;
+}
+.bx-beat {
+  position: absolute;
+  inset: 0;
+  transform-origin: 55% 84%;
+  will-change: transform;
+  animation: bx-beat var(--d) ease-in-out infinite alternate;
+}
+.bx-beat-far {
+  left: -7%;
+}
+@keyframes bx-beat {
+  from {
+    transform: scaleY(1) skewX(-4deg);
+  }
+  to {
+    transform: scaleY(-0.62) skewX(6deg);
   }
 }
 .bx-bloom {
@@ -1492,6 +1706,114 @@
   to {
     transform: scaleX(0.25);
   }
+}
+.bx-smoke {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 35%, rgba(255, 255, 255, 0) 72%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bx-smoke var(--d) linear var(--delay) infinite;
+}
+@keyframes bx-smoke {
+  0% {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.4 - 50%), calc(var(--dy) * 0.6 - 50%)) scale(1.9);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(calc(var(--dx) - 50%), calc(var(--dy) - 50%)) scale(3.4);
+    opacity: 0;
+  }
+}
+.bx-flocked > svg,
+.bx-graze > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bx-graze {
+  position: absolute;
+  inset: 0;
+  transform-origin: 28% 38%;
+  will-change: transform;
+  animation: bx-graze var(--d) ease-in-out var(--delay) infinite;
+}
+@keyframes bx-graze {
+  0%,
+  8%,
+  92%,
+  100% {
+    transform: rotate(46deg);
+  }
+  22% {
+    transform: rotate(0deg);
+  }
+  30%,
+  44%,
+  58%,
+  72% {
+    transform: rotate(4deg);
+  }
+  37%,
+  51%,
+  65% {
+    transform: rotate(-3deg);
+  }
+  80% {
+    transform: rotate(0deg);
+  }
+}
+.bx-ear {
+  will-change: transform;
+  animation: bx-ear 8s ease-in-out var(--delay) infinite;
+}
+@keyframes bx-ear {
+  0%,
+  62%,
+  70%,
+  90%,
+  100% {
+    transform: none;
+  }
+  64%,
+  67% {
+    transform: rotate(var(--turn));
+  }
+  93%,
+  97% {
+    transform: rotate(calc(var(--turn) * 0.7));
+  }
+}
+.bx-seed {
+  will-change: transform;
+  animation: bx-seed var(--d) linear var(--delay) infinite;
+}
+@keyframes bx-seed {
+  0% {
+    transform: translate(0, 0) rotate(12deg);
+  }
+  25% {
+    transform: translate(calc(var(--far) * 0.27), calc(var(--dy) * 0.6)) rotate(-8deg);
+  }
+  50% {
+    transform: translate(calc(var(--far) * 0.5), calc(var(--dy) * 0.25)) rotate(10deg);
+  }
+  75% {
+    transform: translate(calc(var(--far) * 0.77), var(--dy)) rotate(-10deg);
+  }
+  100% {
+    transform: translate(var(--far), calc(var(--dy) * 0.7)) rotate(8deg);
+  }
+}
+:root.reduce-motion #bg .bx-seed {
+  transform: translate(calc(var(--far) * var(--rs)), calc(var(--dy) * 0.5));
 }
 .bx-glints {
   inset: 0;
@@ -1995,6 +2317,83 @@
     opacity: 0;
   }
 }
+.bm-draw {
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.005;
+  animation: bm-draw var(--d) linear var(--t) both;
+}
+@keyframes bm-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.bm-drawer {
+  will-change: transform;
+  animation: bm-drawer 1.9s linear both;
+}
+@keyframes bm-drawer {
+  0% {
+    transform: translate(var(--far), calc(var(--y0) * 0.4));
+  }
+  15.8% {
+    transform: translate(var(--x0), var(--y0));
+  }
+  29.5% {
+    transform: translate(var(--x1), var(--y1));
+  }
+  43.2% {
+    transform: translate(var(--x2), var(--y2));
+  }
+  56.8% {
+    transform: translate(var(--x3), var(--y3));
+  }
+  70.5% {
+    transform: translate(var(--x4), var(--y4));
+  }
+  84.2% {
+    transform: translate(var(--x5), var(--y5));
+  }
+  100% {
+    transform: translate(var(--far), calc(var(--y0) * 1.4));
+  }
+}
+.bm-crayon {
+  opacity: 0;
+  will-change: transform;
+  animation: bm-crayon 1.7s linear 1.25s both;
+}
+@keyframes bm-crayon {
+  0% {
+    transform: translate(var(--far), var(--y1));
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  17.6% {
+    transform: translate(var(--x0), var(--y0));
+  }
+  82.4% {
+    transform: translate(var(--x1), var(--y1));
+  }
+  100% {
+    transform: translate(var(--far), calc(var(--y1) * 4));
+    opacity: 1;
+  }
+}
+.bm-scrub {
+  width: 100%;
+  height: 100%;
+  animation: bm-scrub 0.09s ease-in-out 1.55s 12 alternate both;
+}
+@keyframes bm-scrub {
+  from {
+    transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1));
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
 .bm-launch {
   opacity: 0;
   animation: bm-launch var(--d) cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--t) both;
@@ -2099,6 +2498,57 @@
 :root.reduce-motion #bg .bm-spray {
   transform: rotate(var(--at, 0deg));
 }
+.bm-hummer {
+  position: absolute;
+  will-change: transform;
+  animation: bm-hummer 2.6s ease-in-out infinite alternate;
+}
+.bm-hummer svg,
+.bm-flower > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bm-hummer {
+  from {
+    transform: translate(1.5%, 2%) rotate(-2deg);
+  }
+  35% {
+    transform: translate(-1%, -1.5%) rotate(1deg);
+  }
+  70% {
+    transform: translate(2%, 1%);
+  }
+  to {
+    transform: translate(-1.5%, -2.5%) rotate(3deg);
+  }
+}
+.bm-wing,
+.bm-farwing {
+  position: absolute;
+  will-change: transform;
+  animation: bm-wing 0.16s ease-in-out infinite alternate;
+}
+.bm-farwing {
+  transform: rotate(-22deg) scale(0.92); 
+  animation-name: bm-farwing;
+}
+@keyframes bm-wing {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(58deg) scaleY(0.82);
+  }
+}
+@keyframes bm-farwing {
+  from {
+    transform: rotate(-38deg) scale(0.92);
+  }
+  to {
+    transform: rotate(30deg) scale(0.92, 0.75);
+  }
+}
 .bm-splash {
   opacity: 0;
   animation: bm-splash 2.2s cubic-bezier(0.15, 0.7, 0.3, 1) var(--t) both;
@@ -2135,6 +2585,42 @@
   100% {
     transform: translate(var(--x), var(--y)) scale(1);
     opacity: 0;
+  }
+}
+.bm-flower {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bm-flower 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.25) var(--t) both;
+}
+@keyframes bm-flower {
+  from {
+    transform: rotate(var(--r)) scale(0.05);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.bm-visit {
+  will-change: transform;
+  animation: bm-visit 2.75s 0.75s both;
+}
+@keyframes bm-visit {
+  0% {
+    transform: translate(var(--x0), var(--y0));
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  28%,
+  68% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translate(var(--x1), var(--y1));
   }
 }
 .bm-glint {
@@ -2209,29 +2695,47 @@
 :root.reduce-motion #bg .bm-swallow {
   opacity: 0;
 }
-.bm-petal {
-  transform-origin: 50% 100%;
-  opacity: 0;
-  animation: bm-petal 1.2s cubic-bezier(0.2, 0.8, 0.3, 1.1) var(--t) both;
+.bm-sails {
+  will-change: transform;
+  animation: bm-turning var(--d) linear infinite;
 }
-.bm-petal > svg,
+@keyframes bm-turning {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+.bm-ink {
+  opacity: 0;
+  animation: bm-ink var(--d) ease-in-out var(--t, 0s) both;
+}
+.bm-whirl {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    bm-turning var(--d) linear infinite,
+    bm-ink 3.9s ease-in-out both;
+}
+.bm-gild {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    bm-turning 2.6s linear infinite reverse,
+    bm-ink 3.3s ease-in-out 0.5s both;
+}
+@keyframes bm-ink {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  78% {
+    opacity: 1;
+  }
+}
 .bm-bud > svg {
   display: block;
   width: 100%;
   height: 100%;
-}
-@keyframes bm-petal {
-  0% {
-    transform: rotate(var(--a)) scale(0.2, 0);
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    transform: rotate(var(--a)) scale(1, 1);
-    opacity: 1;
-  }
 }
 .bm-bud {
   opacity: 0;
@@ -2311,6 +2815,107 @@
 :root.reduce-motion #bg .bm-wave {
   opacity: 0.8;
 }
+.bm-scuttle {
+  will-change: transform;
+  animation: bm-scuttle var(--d) linear infinite;
+}
+.bm-scuttle > svg,
+.bm-legs > svg,
+.bm-wiggle > svg,
+.bm-swimby > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bm-scuttle {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  22%,
+  37% {
+    transform: translateX(calc(var(--far) * 0.55)) rotate(3deg);
+  }
+  45%,
+  63% {
+    transform: translateX(var(--far)) rotate(-2deg);
+  }
+  78%,
+  86% {
+    transform: translateX(calc(var(--far) * 0.3)) rotate(2deg);
+  }
+  93%,
+  100% {
+    transform: translateX(0);
+  }
+}
+.bm-legs {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  animation: bm-legs 0.3s ease-in-out var(--delay) infinite alternate;
+}
+@keyframes bm-legs {
+  from {
+    transform: translateY(-2.5%) scaleX(1.03);
+  }
+  to {
+    transform: translateY(2.5%) scaleX(0.95);
+  }
+}
+.bm-hatch {
+  will-change: transform, opacity;
+  animation: bm-hatch var(--d) linear infinite;
+}
+@keyframes bm-hatch {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+.bm-wiggle {
+  position: absolute;
+  will-change: transform;
+  animation: bm-wiggle 0.9s ease-in-out var(--delay) infinite alternate;
+}
+@keyframes bm-wiggle {
+  from {
+    transform: rotate(calc(var(--turn) - 9deg));
+  }
+  to {
+    transform: rotate(calc(var(--turn) + 9deg));
+  }
+}
+:root.reduce-motion #bg .bm-wiggle {
+  transform: rotate(var(--turn));
+}
+.bm-adrift {
+  will-change: transform;
+  animation: bm-adrift var(--d) ease-in-out infinite alternate;
+}
+@keyframes bm-adrift {
+  from {
+    transform: translate(calc(var(--by) * -1), var(--by)) rotate(calc(var(--from) - var(--turn)));
+  }
+  to {
+    transform: translate(var(--by), calc(var(--by) * -1)) rotate(calc(var(--from) + var(--turn)));
+  }
+}
+:root.reduce-motion #bg .bm-adrift {
+  transform: rotate(var(--from));
+}
 .bm-gull {
   opacity: 0;
   will-change: transform;
@@ -2348,14 +2953,45 @@
     transform: translateY(100vh);
   }
   45% {
-    transform: translateY(-8vh);
+    transform: translateY(-12vh);
   }
   100% {
     transform: translateY(100vh);
   }
 }
-#bg svg.bm-clip {
-  overflow: hidden;
+.bm-gift {
+  opacity: 0;
+  animation: bm-gift 0.2s linear 1.5s both;
+}
+@keyframes bm-gift {
+  to {
+    opacity: 1;
+  }
+}
+.bm-swimby {
+  position: absolute;
+  will-change: transform;
+  animation: bm-swimby var(--d) cubic-bezier(0.35, 0.3, 0.6, 0.8) var(--t) both;
+}
+@keyframes bm-swimby {
+  from {
+    transform: translate(var(--x0), var(--y0)) rotate(var(--turn));
+  }
+  to {
+    transform: translate(var(--x1), var(--y1)) rotate(var(--turn));
+  }
+}
+.bm-row {
+  transform-origin: 50% 40%;
+  animation: bm-row 0.45s ease-in-out infinite alternate;
+}
+@keyframes bm-row {
+  from {
+    transform: scaleY(0.55) translateY(-6%);
+  }
+  to {
+    transform: scaleY(1.2) translateY(3%);
+  }
 }
 .bm-signal > i {
   position: absolute;
@@ -2712,6 +3348,116 @@
     transform: rotate(360deg);
   }
 }
+.bm-sweep {
+  left: 0;
+  right: 0;
+  transform-origin: 50% 0;
+  background: linear-gradient(transparent, rgba(255, 246, 255, 0.62) 60%, transparent);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bm-sweep 1.9s cubic-bezier(0.5, 0.1, 0.8, 0.6) 0.15s both;
+}
+@keyframes bm-sweep {
+  0% {
+    transform: scaleY(0.12);
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--dy)) scaleY(1.2);
+    opacity: 0;
+  }
+}
+.bm-blown {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bm-blown var(--d) cubic-bezier(0.35, 0.15, 0.65, 1) var(--t) both;
+}
+.bm-blown > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bm-blown {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--far), var(--dy)) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+.bm-lover {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    bm-heart var(--d) linear var(--t) both,
+    bm-appear 0.3s linear calc(var(--t) - 0.2s) both;
+}
+@keyframes bm-heart {
+  0% {
+    transform: translate(50%, 100%) rotate(18deg) scaleX(1);
+  }
+  8.3% {
+    transform: translate(43.82%, 87.16%) rotate(26deg) scaleX(1);
+  }
+  16.7% {
+    transform: translate(34.55%, 76.64%) rotate(26deg) scaleX(1);
+  }
+  25% {
+    transform: translate(24.49%, 67%) rotate(26deg) scaleX(1);
+  }
+  33.3% {
+    transform: translate(14.59%, 57.18%) rotate(26deg) scaleX(1);
+  }
+  41.7% {
+    transform: translate(5.88%, 46.08%) rotate(20deg) scaleX(1);
+  }
+  50% {
+    transform: translate(0.49%, 32.74%) rotate(0deg) scaleX(0);
+  }
+  58.3% {
+    transform: translate(1.52%, 18.26%) rotate(-20deg) scaleX(-1);
+  }
+  66.7% {
+    transform: translate(9.27%, 6.51%) rotate(-16deg) scaleX(-1);
+  }
+  75% {
+    transform: translate(21.23%, 0.42%) rotate(-4deg) scaleX(-1);
+  }
+  83.3% {
+    transform: translate(34.3%, 1.85%) rotate(10deg) scaleX(-1);
+  }
+  91.7% {
+    transform: translate(42.4%, 11%) rotate(16deg) scaleX(-1);
+  }
+  100% {
+    transform: translate(41.6%, 23%) rotate(0deg) scaleX(-1);
+  }
+}
+@keyframes bm-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.bm-dots {
+  opacity: 0;
+  animation: bm-appear 0.2s linear var(--t) both;
+}
 /* ---- backgrounds-special.css ---- */
 .bs-draw > svg,
 .bs-paper > svg,
@@ -2987,36 +3733,101 @@
   }
 }
 .bn-wisp {
-  height: 0.5vmin;
   border-radius: 50%;
-  background: linear-gradient(90deg, transparent, rgba(255, 244, 222, 0.85), transparent);
+  background: radial-gradient(
+    ellipse 100% 100% at 12% 55%,
+    rgba(255, 246, 226, 0.95),
+    rgba(255, 246, 226, 0.4) 40%,
+    transparent 78%
+  );
   opacity: 0;
+  transform-origin: 0 50%;
   will-change: transform, opacity;
   animation: bn-wisp var(--d) ease-in-out var(--delay, 0s) infinite;
 }
 @keyframes bn-wisp {
   0% {
-    transform: translateX(-6vmin) scaleX(0.5);
+    transform: translateX(-6%) scaleX(0.3);
     opacity: 0;
   }
   35% {
     opacity: 0.9;
   }
   100% {
-    transform: translateX(20vmin) scaleX(1.3);
+    transform: translateX(55%) scaleX(1.25);
     opacity: 0;
   }
 }
-.bn-cactus {
-  transform-origin: 50% 100%;
-  animation: bn-lean 6s ease-in-out infinite alternate;
+.bn-brush,
+.bn-ear {
+  will-change: transform;
 }
-@keyframes bn-lean {
-  from {
-    transform: rotate(-0.8deg);
+.bn-brush {
+  animation: bn-brush 3.4s ease-in-out infinite alternate;
+}
+@keyframes bn-brush {
+  0%,
+  30% {
+    transform: rotate(-5deg);
   }
-  to {
-    transform: rotate(0.8deg);
+  100% {
+    transform: rotate(6deg);
+  }
+}
+.bn-ear {
+  animation: bn-ear 7s ease-in-out var(--delay) infinite;
+}
+@keyframes bn-ear {
+  0%,
+  86%,
+  100% {
+    transform: none;
+  }
+  89%,
+  95% {
+    transform: rotate(var(--turn));
+  }
+  92% {
+    transform: rotate(calc(var(--turn) * 0.3));
+  }
+}
+.bn-bloom {
+  transform-origin: 50% 96%;
+  will-change: transform;
+  animation: bn-bloom 1.9s cubic-bezier(0.3, 0.6, 0.4, 1) var(--t) both;
+}
+@keyframes bn-bloom {
+  0% {
+    transform: scale(0);
+  }
+  26% {
+    transform: scale(1.14) rotate(var(--turn));
+  }
+  42% {
+    transform: scale(0.96) rotate(calc(var(--turn) * -1));
+  }
+  60%,
+  100% {
+    transform: scale(1) rotate(var(--turn));
+  }
+}
+.bn-gale {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bn-gale var(--d) linear var(--t) both;
+}
+@keyframes bn-gale {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(var(--far), var(--dy));
+    opacity: 0;
   }
 }
 .bn-roll {
@@ -3046,11 +3857,6 @@
   width: 100%;
   height: 100%;
   animation: bg-spin var(--sd) linear infinite;
-}
-.bn-grain {
-  border-radius: 50%;
-  background: #f6dfb6;
-  box-shadow: 0 0 0 1px rgba(185, 128, 73, 0.25);
 }
 .bn-shafts {
   animation: bn-shafts 9s ease-in-out infinite alternate;
@@ -3447,23 +4253,6 @@
     transform: rotate(var(--a, 2deg));
   }
 }
-.bn-burst {
-  opacity: 0;
-  animation: bn-burst var(--d) cubic-bezier(0.15, 0.6, 0.3, 1) var(--t) both;
-}
-@keyframes bn-burst {
-  0% {
-    transform: translate(0, 0) scale(0.5);
-    opacity: 0;
-  }
-  14% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--dx), var(--dy)) scale(1);
-    opacity: 0;
-  }
-}
 .bn-rev {
   animation-direction: reverse;
 }
@@ -3561,6 +4350,72 @@
   box-shadow:
     inset 0 0 0 1.5px rgba(222, 164, 36, 0.7),
     0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+.bn-squirt {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bn-squirt 1.3s cubic-bezier(0.1, 0.7, 0.3, 1) var(--t) both;
+}
+@keyframes bn-squirt {
+  0% {
+    transform: scale(0.42);
+    opacity: 0;
+  }
+  12%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(3%) scale(1);
+    opacity: 0;
+  }
+}
+.bn-dunk {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bn-dunk 2.8s var(--t) both;
+}
+.bn-dunk > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bn-dunk {
+  0% {
+    transform: translateY(var(--from)) rotate(0deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.35, 1);
+  }
+  42% {
+    transform: rotate(var(--spin));
+    animation-timing-function: ease-in-out;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--by)) rotate(calc(var(--spin) * 1.25));
+    opacity: 0;
+  }
+}
+.bn-trail {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bn-trail 1.7s ease-out var(--t) both;
+}
+@keyframes bn-trail {
+  0% {
+    transform: translateY(14%);
+    opacity: 0;
+  }
+  22% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--up));
+    opacity: 0;
+  }
 }
 .bn-surface {
   left: 0;
@@ -3939,6 +4794,133 @@
   }
   to {
     transform: scale(-1, 0.62);
+  }
+}
+.bn-sheet {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bn-sheet 1.75s both;
+}
+@keyframes bn-sheet {
+  0% {
+    transform: translateY(-70%) rotate(-24deg) scale(0.7);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  30% {
+    transform: none;
+    opacity: 1;
+  }
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  90% {
+    transform: scale(0.86);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+}
+.bn-quarter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bn-across {
+  animation: bn-across 0.2s ease-in 0.6s both;
+}
+@keyframes bn-across {
+  99% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+.bn-over {
+  animation: bn-over 0.2s ease-out 0.8s both;
+}
+@keyframes bn-over {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(-1);
+  }
+}
+.bn-under {
+  animation: bn-gone 0.01s linear 1s both;
+}
+.bn-over.bn-under {
+  animation:
+    bn-over 0.2s ease-out 0.8s both,
+    bn-gone 0.01s linear 1s both;
+}
+@keyframes bn-gone {
+  to {
+    opacity: 0;
+  }
+}
+.bn-upward {
+  opacity: 0;
+  animation: bn-upward 0.2s ease-in 1s;
+}
+@keyframes bn-upward {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+}
+.bn-onto {
+  opacity: 0;
+  animation: bn-onto 0.2s ease-out 1.2s forwards;
+}
+@keyframes bn-onto {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(-1);
+    opacity: 1;
+  }
+}
+.bn-born {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bn-born 2.3s 1.55s both;
+}
+@keyframes bn-born {
+  0% {
+    transform: scale(0.45) rotate(-10deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1.5);
+  }
+  14% {
+    transform: none;
+    opacity: 1;
+  }
+  32% {
+    transform: translateY(4%);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7);
+  }
+  96% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(-12deg);
+    opacity: 0;
   }
 }
 .bn-falls {
@@ -4852,6 +5834,37 @@
     opacity: 0;
   }
 }
+.bw-sprout {
+  opacity: 0;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  animation: bw-sprout 3s var(--t) both;
+}
+@keyframes bw-sprout {
+  0% {
+    transform: scale(0.3, 0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  16% {
+    transform: scale(0.94, 1.08) rotate(var(--turn));
+    animation-timing-function: ease-in-out;
+  }
+  24% {
+    transform: rotate(calc(var(--turn) * -0.6));
+  }
+  45% {
+    transform: rotate(var(--turn));
+  }
+  82% {
+    transform: rotate(calc(var(--turn) * -0.4));
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--turn)) scale(1, 0.94);
+    opacity: 0;
+  }
+}
 .bw-bloom {
   opacity: 0;
   will-change: transform, opacity;
@@ -4967,6 +5980,157 @@
     transform: translateY(var(--dy)) rotate(3deg);
   }
 }
+.bf-slider {
+  position: absolute;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bf-slider var(--d) linear var(--delay) infinite;
+}
+@keyframes bf-slider {
+  0% {
+    transform: translate(10.96%, 14%);
+    opacity: 1;
+  }
+  2.34% {
+    transform: translate(7.9%, 19.33%);
+    opacity: 1;
+  }
+  4.68% {
+    transform: translate(0%, 23.34%);
+    opacity: 1;
+  }
+  7.02% {
+    transform: translate(-8.2%, 25.35%);
+    opacity: 1;
+  }
+  9.37% {
+    transform: translate(-11.81%, 25.86%);
+    opacity: 1;
+  }
+  9.61% {
+    transform: translate(-11.79%, 25.88%);
+    opacity: 0;
+  }
+  18.48% {
+    transform: translate(12.6%, 37.09%);
+    opacity: 0;
+  }
+  18.73% {
+    transform: translate(12.67%, 37.72%);
+    opacity: 1;
+  }
+  21.07% {
+    transform: translate(9.11%, 43.41%);
+    opacity: 1;
+  }
+  23.41% {
+    transform: translate(0%, 47.57%);
+    opacity: 1;
+  }
+  25.76% {
+    transform: translate(-9.41%, 49.43%);
+    opacity: 1;
+  }
+  28.1% {
+    transform: translate(-13.52%, 49.57%);
+    opacity: 1;
+  }
+  28.34% {
+    transform: translate(-13.5%, 49.55%);
+    opacity: 0;
+  }
+  37.21% {
+    transform: translate(14.3%, 60.76%);
+    opacity: 0;
+  }
+  37.46% {
+    transform: translate(14.37%, 61.43%);
+    opacity: 1;
+  }
+  39.8% {
+    transform: translate(10.31%, 67.49%);
+    opacity: 1;
+  }
+  42.15% {
+    transform: translate(0%, 71.8%);
+    opacity: 1;
+  }
+  44.49% {
+    transform: translate(-10.62%, 73.51%);
+    opacity: 1;
+  }
+  46.83% {
+    transform: translate(-15.23%, 73.29%);
+    opacity: 1;
+  }
+  47.08% {
+    transform: translate(-15.2%, 73.22%);
+    opacity: 0;
+  }
+  55.95% {
+    transform: translate(16%, 84.43%);
+    opacity: 0;
+  }
+  56.19% {
+    transform: translate(16.08%, 85.15%);
+    opacity: 1;
+  }
+  57.65% {
+    transform: translate(14.33%, 89.26%);
+    opacity: 1;
+  }
+  59.1% {
+    transform: translate(9.19%, 92.88%);
+    opacity: 1;
+  }
+  60.55% {
+    transform: translate(1.81%, 95.58%);
+    opacity: 1;
+  }
+  62% {
+    transform: translate(-6.12%, 97.13%);
+    opacity: 1;
+  }
+  64.2% {
+    transform: translate(-27%, 97%);
+    opacity: 1;
+  }
+  66% {
+    transform: translate(-30%, 97.8%);
+    opacity: 1;
+  }
+  94% {
+    transform: translate(-30%, 97.8%);
+    opacity: 1;
+  }
+  96% {
+    transform: translate(-30%, 97.8%);
+    opacity: 0;
+  }
+  97% {
+    transform: translate(10.96%, 14%);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(10.96%, 14%);
+    opacity: 0;
+  }
+}
+.bf-paddle {
+  will-change: transform;
+  animation: bf-paddle var(--d) ease-in-out infinite alternate;
+}
+@keyframes bf-paddle {
+  from {
+    transform: translate(calc(var(--dx) * -1), 0);
+  }
+  50% {
+    transform: translate(0, var(--dy));
+  }
+  to {
+    transform: translate(var(--dx), 0);
+  }
+}
 .bf-bulbs {
   will-change: opacity;
   animation: bf-bulbs 1.4s ease-in-out var(--delay, 0s) infinite alternate;
@@ -5021,6 +6185,27 @@
   }
   100% {
     transform: rotate(var(--a)) translateY(6vmin) scaleX(1);
+    opacity: 0;
+  }
+}
+.bf-loose {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bf-loose var(--d) cubic-bezier(0.4, 0.1, 0.6, 1) var(--t) both;
+}
+@keyframes bf-loose {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.4), calc(var(--up) * 0.5)) rotate(var(--turn));
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--up)) rotate(calc(var(--turn) * -1));
     opacity: 0;
   }
 }
@@ -5444,6 +6629,44 @@
   }
   to {
     transform: scaleY(0.78);
+  }
+}
+.be-asleep {
+  will-change: transform;
+  animation: be-asleep 2.4s ease-in-out infinite alternate;
+}
+.be-asleep > svg,
+.be-awake > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes be-asleep {
+  to {
+    transform: scale(1.022);
+  }
+}
+.be-awake {
+  opacity: 0;
+  animation: be-awake 3.5s 0.35s both;
+}
+@keyframes be-awake {
+  0% {
+    transform: translateY(1.5%);
+    opacity: 0;
+  }
+  5% {
+    transform: translateY(-2%);
+    opacity: 1;
+  }
+  10%,
+  94% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(1%);
+    opacity: 0;
   }
 }
 .be-toss {
@@ -6184,6 +7407,88 @@
     opacity: 0;
   }
 }
+.bv-tilt {
+  width: 100%;
+  height: 100%;
+  transform: rotate(28deg);
+}
+.bv-wreath {
+  will-change: transform;
+  animation: bv-wreath 3.9s ease-out both;
+}
+@keyframes bv-wreath {
+  from {
+    transform: rotate(-70deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+.bv-gather {
+  position: absolute;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bv-gather 3.2s var(--t) both;
+}
+@keyframes bv-gather {
+  0% {
+    transform: translate(var(--fx), var(--fy)) rotate(var(--spin)) scale(0.5);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.2, 0.5, 0.35, 1);
+  }
+  10% {
+    opacity: 1;
+  }
+  42% {
+    transform: none;
+    opacity: 1;
+  }
+  76% {
+    transform: none;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: translate(var(--ox), var(--oy)) rotate(var(--off)) scale(0.8);
+    opacity: 0;
+  }
+}
+.bv-inbloom {
+  position: absolute;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bv-inbloom 1.75s 1.5s both;
+}
+@keyframes bv-inbloom {
+  0% {
+    transform: scale(0.94) rotate(-5deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1.3);
+  }
+  28%,
+  70% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.03);
+    opacity: 0;
+  }
+}
+.bv-dewflash {
+  position: absolute;
+  opacity: 0;
+  animation: bv-dewflash 1s ease-in-out 1.75s both;
+}
+@keyframes bv-dewflash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+}
 .bv-swim {
   left: 0;
   will-change: transform;
@@ -6225,6 +7530,136 @@
   }
   100% {
     transform: translate(var(--dx), var(--up)) scale(1.1);
+    opacity: 0;
+  }
+}
+.bv-bob {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+  animation: bv-bob var(--d) ease-in-out infinite alternate;
+}
+.bv-bob > svg,
+.bv-calm > svg,
+.bv-puffed > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bv-bob {
+  from {
+    transform: translateY(-9%) rotate(-3deg);
+  }
+  to {
+    transform: translateY(9%) rotate(3deg);
+  }
+}
+.bv-crawl {
+  will-change: transform;
+  animation: bv-crawl var(--d) linear infinite;
+}
+@keyframes bv-crawl {
+  0%,
+  4% {
+    transform: translateX(0) scaleX(1);
+  }
+  16%,
+  24% {
+    transform: translateX(calc(var(--far) * 0.4)) scaleX(1);
+  }
+  46%,
+  52% {
+    transform: translateX(var(--far)) scaleX(1);
+  }
+  53% {
+    transform: translateX(var(--far)) scaleX(-1);
+  }
+  70%,
+  78% {
+    transform: translateX(calc(var(--far) * 0.5)) scaleX(-1);
+  }
+  98% {
+    transform: translateX(0) scaleX(-1);
+  }
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+.bv-visit {
+  will-change: transform;
+  animation: bv-visit 3.9s both;
+}
+@keyframes bv-visit {
+  0% {
+    transform: translateX(var(--from));
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  27%,
+  72% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  100% {
+    transform: translateX(var(--to));
+  }
+}
+.bv-calm,
+.bv-puffed {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+  animation: bv-calm 3.9s linear both;
+}
+.bv-puffed {
+  animation-name: bv-puffed;
+}
+@keyframes bv-calm {
+  0%,
+  29% {
+    transform: scale(0.72);
+    opacity: 1;
+  }
+  31%,
+  66% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  68%,
+  100% {
+    transform: scale(0.72);
+    opacity: 1;
+  }
+}
+@keyframes bv-puffed {
+  0%,
+  29% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(0.72);
+    opacity: 1;
+  }
+  34% {
+    transform: scale(1.14);
+  }
+  38%,
+  46%,
+  54% {
+    transform: scale(0.98) rotate(-3deg);
+  }
+  42%,
+  50%,
+  60% {
+    transform: scale(1.02) rotate(3deg);
+  }
+  66% {
+    transform: scale(0.74);
+    opacity: 1;
+  }
+  68%,
+  100% {
+    transform: scale(0.6);
     opacity: 0;
   }
 }
@@ -6991,6 +8426,41 @@
     transform: rotate(11deg);
   }
 }
+.bc-kid {
+  will-change: transform;
+  transform-origin: 50% 96%;
+  animation: bc-kid var(--d) ease-in-out var(--delay) infinite alternate;
+}
+.bc-kid > svg,
+.bc-wag > svg,
+.bc-swing > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bc-kid {
+  from {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-1.5%);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+.bc-wag {
+  will-change: transform;
+  animation: bc-wag 0.55s ease-in-out infinite alternate;
+}
+@keyframes bc-wag {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
 .bc-launch {
   opacity: 0;
   will-change: transform;
@@ -7010,6 +8480,37 @@
   100% {
     transform: translate(var(--dx), var(--up)) rotate(calc(var(--tilt) + 8deg));
     opacity: 1;
+  }
+}
+.bc-dayflare {
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 252, 236, 0.95),
+    rgba(255, 246, 206, 0.6) 40%,
+    transparent
+  );
+}
+.bc-soar {
+  position: absolute;
+  will-change: transform;
+  animation: bc-soar var(--d) linear var(--t) both;
+}
+@keyframes bc-soar {
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+.bc-swing {
+  position: absolute;
+  will-change: transform;
+  animation: bc-swing var(--d) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes bc-swing {
+  from {
+    transform: translate(calc(var(--wx) * -1), calc(var(--wy) * -1));
+  }
+  to {
+    transform: translate(var(--wx), var(--wy));
   }
 }
 .bc-lamps {
@@ -7562,6 +9063,135 @@
     transform: scale(1.08, 0.9);
   }
 }
+.bd-whale {
+  position: relative;
+}
+.bd-hull,
+.bd-fluke,
+.bd-oar,
+.bd-look {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bd-fluke {
+  transform-origin: 30.9% 46%;
+  will-change: transform;
+  animation: bd-fluke 1.9s ease-in-out infinite alternate;
+}
+@keyframes bd-fluke {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+.bd-oar {
+  transform-origin: 70% 56%;
+  will-change: transform;
+  animation: bd-oar 3.1s ease-in-out infinite alternate;
+}
+@keyframes bd-oar {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+.bd-calf,
+.bd-seal {
+  position: absolute;
+}
+.bd-pass {
+  left: 0;
+  will-change: transform;
+  animation: bd-pass var(--d) linear var(--delay) infinite;
+}
+@keyframes bd-pass {
+  0% {
+    transform: translate(var(--from), 8%) rotate(-3deg);
+  }
+  25% {
+    transform: translate(calc(var(--from) * 0.75 + var(--to) * 0.25), -10%) rotate(1deg);
+  }
+  50% {
+    transform: translate(calc(var(--from) * 0.5 + var(--to) * 0.5), 6%) rotate(3deg);
+  }
+  75% {
+    transform: translate(calc(var(--from) * 0.25 + var(--to) * 0.75), 10%) rotate(-3deg);
+  }
+  100% {
+    transform: translate(var(--to), -8%) rotate(-3deg);
+  }
+}
+.bd-look {
+  transform-origin: 26% 62%;
+  will-change: transform;
+  animation: bd-look 9s ease-in-out infinite;
+}
+@keyframes bd-look {
+  0%,
+  42%,
+  78%,
+  100% {
+    transform: none;
+  }
+  50%,
+  70% {
+    transform: rotate(13deg);
+  }
+}
+.bd-dive {
+  will-change: transform;
+  animation: bd-dive var(--d) ease-in-out -1s infinite;
+}
+@keyframes bd-dive {
+  0% {
+    transform: translate(var(--from), 0) rotate(6deg);
+  }
+  9% {
+    transform: translate(calc(var(--from) + var(--span) * 0.25), var(--dy)) rotate(4deg);
+  }
+  18% {
+    transform: translate(calc(var(--from) + var(--span) * 0.5), calc(var(--dy) * 1.3)) rotate(-5deg);
+  }
+  27% {
+    transform: translate(calc(var(--from) + var(--span) * 0.75), calc(var(--dy) * 0.5)) rotate(-7deg);
+  }
+  36%,
+  100% {
+    transform: translate(calc(var(--from) + var(--span)), calc(var(--dy) * -0.2)) rotate(-4deg);
+  }
+}
+.bd-snow {
+  will-change: transform;
+  animation: bd-snow var(--d) linear var(--delay) infinite;
+}
+.bd-snow > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bd-snow {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translate(var(--dx), calc(var(--dy) * 0.25)) rotate(7deg);
+  }
+  50% {
+    transform: translate(0, calc(var(--dy) * 0.5));
+  }
+  75% {
+    transform: translate(calc(var(--dx) * -0.8), calc(var(--dy) * 0.75)) rotate(-7deg);
+  }
+  100% {
+    transform: translate(0, var(--dy));
+  }
+}
 .bd-above {
   position: absolute;
   inset: 0 0 auto;
@@ -7608,6 +9238,62 @@
     transform: scale(1.12);
   }
 }
+.bd-fan {
+  will-change: transform;
+  animation: bg-spin 6s linear infinite;
+}
+.bd-vee {
+  will-change: transform;
+  animation: bd-vee var(--d) linear var(--delay) infinite;
+}
+@keyframes bd-vee {
+  to {
+    transform: translate(var(--far), var(--dy));
+  }
+}
+.bd-peck {
+  position: absolute;
+  will-change: transform;
+  animation: bd-peck 6.5s ease-in-out infinite;
+}
+@keyframes bd-peck {
+  0%,
+  30%,
+  100% {
+    transform: none;
+  }
+  4%,
+  12%,
+  20% {
+    transform: rotate(24deg);
+  }
+  8%,
+  16% {
+    transform: rotate(9deg);
+  }
+  45%,
+  60% {
+    transform: rotate(-7deg);
+  }
+  66%,
+  82% {
+    transform: rotate(3deg);
+  }
+}
+.bd-buzz {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 34%;
+  animation: bd-buzz 0.09s linear infinite alternate;
+}
+@keyframes bd-buzz {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.55) rotate(5deg);
+  }
+}
 .bd-row {
   transform-origin: 50% 100%;
   will-change: transform;
@@ -7638,6 +9324,52 @@
   100% {
     transform: scale(1.1) rotate(var(--spin));
     opacity: 0;
+  }
+}
+.bd-flee {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: bd-flee var(--d) cubic-bezier(0.35, 0.2, 0.7, 0.8) var(--t) both;
+}
+.bd-flee > svg,
+.bd-wings > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@keyframes bd-flee {
+  0% {
+    transform: scaleX(var(--way)) rotate(var(--tilt)) scale(0.4);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(calc(var(--dx) * 0.3), calc(var(--up) * 0.5)) scaleX(var(--way)) rotate(var(--tilt));
+  }
+  86% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--up)) scaleX(var(--way)) rotate(calc(var(--tilt) * 0.4));
+    opacity: 0;
+  }
+}
+.bd-wings {
+  position: absolute;
+  inset: 0;
+  transform-origin: 56% 58%;
+  will-change: transform;
+  animation: bd-wings var(--d) ease-in-out infinite alternate;
+}
+@keyframes bd-wings {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(-0.75);
   }
 }
 .bd-bolt,

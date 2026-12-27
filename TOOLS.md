@@ -247,6 +247,7 @@ opens the game in a hidden browser: build new ones on that.
 |---|---|
 | `film.py deal` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. |
 | `scenes-match.py ../Lettersphere` | After a sync: does every scene look here as it does there? |
+| `wins.py out.png meadow glacier` | After a sync: wins as they really go, with the scenes' own effects behind the cards |
 | `leaks.py` | Does the game use more and more memory the longer it's played? |
 | `stress.py` | Does the game make a browser crash? Repeats one action in many short runs, also in another version or without some styles, to find what does it. |
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched |
