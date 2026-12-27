@@ -5,8 +5,8 @@ import letters from './letters/folded.js';
 import { around, back, both, hat, round, twoWay } from './kit.js';
 
 // ---------------- the ranks ----------------
-// The lettering's own J could be a T, its Q an O, and its 0 has a strip across, which makes an N of it
-// on a small card. These are folded more plainly.
+// The lettering's own J could be a T, its Q an O, its K an H, and its 0 has a strip across, which makes
+// an N of it on a small card. These are folded more plainly.
 const RANKS = {
   ...letters,
   faint: 0.74,
@@ -16,6 +16,7 @@ const RANKS = {
     'M1.1-5V-18.3L6.3-22.6V-5ZM14.6-5V-17.6H19.8V-5ZM10.2-9.2H15.7L22.3 .7H16.8Z',
     'M6.3-17.6V-22.6H15.6L19.8-17.6ZM5.3 0L1.1-5H14.6V0Z',
   ],
+  K: [22, 'M1.3 0V-22.6H6.5V0ZM8.8-9.6L13-14.6L21.8 0H14.7Z', 'M6.5-6.9V-14.4L13.3-22.6H20.2Z'],
   0: [
     19,
     'M1.1-5V-17.9L6.3-22.2V-5ZM12.7 0V-17.2H17.9V-4.1Z',
