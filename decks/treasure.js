@@ -1,6 +1,6 @@
 // Treasure: the dragon keeps an eye on you, among its scales and its coins. The court is a
-// mole who digs for gems, a genie and a chest with teeth, the suits are cut stones, and
-// coins lie around the aces.
+// treasure map, a genie and a chest with teeth, the suits are cut stones, and coins lie
+// around the aces.
 import letters from './letters/hoard.js';
 import { SOFT, around, back, both, hat, ribbon, round, shape, twoWay } from './kit.js';
 
@@ -20,8 +20,15 @@ const FACETS = [
 ];
 
 // ---------------- the court ----------------
-const CLAW =
-  '<path class="k-edge" d="M27.5 97C19 95.5 10.5 98.5 8.5 105C7 110.5 10.5 115 16.5 115.5C23.5 116 29.5 112 31 106Z"/><path d="M9.5 106L3.5 104.5L8.5 109.5L3 111L10 113L7 117.5L14 115.5L14.5 119.5L18.5 115.5"/>';
+// the map: torn along its sides, and rolled up at both ends
+const SHEET =
+  'M17.5 63H70.5L69.5 71L72 73.5L69.8 76.5L71 88L68.5 90L71.5 93.5L70 103L71 113H17L18.2 105L15.8 102.5L18.5 99L17.2 86L19.5 83L16.8 79.5L18.3 71Z';
+/** One of its rolled ends, around the height y: `way` says to which side the paper goes, 1 down and -1 up. */
+const ROLL = (y, way) =>
+  `<path class="k-edge" d="M16 ${y - 5.5}H72C75.5 ${y - 5.5} 78 ${y - 3} 78 ${y}S75.5 ${y + 5.5} 72 ${y + 5.5}H16C12.5 ${y + 5.5} 10 ${y + 3} 10 ${y}S12.5 ${y - 5.5} 16 ${y - 5.5}Z"/>` +
+  `<g class="k-cut">${both(`<path class="k-line" style="stroke-width:1.4" d="M16.5 ${y - 2.6 * way}C13.8 ${y - 2.6 * way} 12.9 ${y + 0.3 * way} 14.2 ${y + 1.5 * way}C15.6 ${y + 2.7 * way} 18 ${y + 1.6 * way} 17.3 ${y - 0.1 * way}"/>`)}<path class="k-line k-soft" style="stroke-width:1.3" d="M22 ${y + 1.8 * way}H66"/></g>`;
+// the way to the treasure
+const TRAIL = 'M24.5 97C26.5 104.5 34 106 38 101.5C40.5 98.5 42.5 96 46.5 97.5';
 const GENIE_ARM =
   '<path class="k-edge" d="M30.5 72C24.5 74 20.5 79 20.5 85C22.5 91.5 32 92.5 41 91C47 90.3 50 88.5 49 86C44 84.5 36 87 29.5 86C29.5 83 31.5 80 34 78.5Z"/>';
 // it comes out of the lamp's spout
@@ -40,11 +47,12 @@ const TEETH = [15, 24.7, 34.4, 44.1, 53.8, 63.5]
   .join('');
 
 const COURTS = {
-  // a mole
+  // a treasure map
   11: (put) =>
-    '<path d="M44 56C61 56 70 71 70 90C70 106 63 119.5 44 119.5S18 106 18 90C18 71 27 56 44 56Z"/>' +
-    `${both(CLAW)}<g class="k-cut">${both('<path class="k-line" d="M27 73.5Q30.5 70 34.5 73.5"/><path class="k-soft" d="M22.5 81h.1" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path class="k-line k-soft" style="stroke-width:1.3" d="M34 83L23.5 85.5M34.5 86L26 90.5"/>')}` +
-    `<path d="M44 74.5C48.5 74.5 51.5 77 51 80.5C50.5 84 47 85.5 44 85.5S37.5 84 37 80.5C36.5 77 39.5 74.5 44 74.5Z"/><path class="k-line" style="stroke-width:1.7" d="M38.5 90.5Q44 94.5 49.5 90.5"/><path d="M41.5 92.5H46.5V96C46.5 97 41.5 97 41.5 96Z"/>${put(44, 107.5, 15)}</g><path d="M41 78.5C41.5 77 43.5 76.5 45 77" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M43.7 93.5V96" stroke="currentColor" stroke-width=".9"/>${hat(11, 44, 61, 0.98)}`,
+    `<path class="k-edge" d="${SHEET}"/>` +
+    `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.3" d="M22 91.5L26.5 84.5L29.5 88.5L33 82.5L38.5 91.5M24.5 87.5L26.5 88.5L28 86.5M31 86.5L33 87.5L35 86"/><path class="k-line" style="stroke-width:2.2;stroke-dasharray:.1 4.3" d="${TRAIL}"/>` +
+    `<circle cx="35.5" cy="76" r="3.2"/><circle cx="52.5" cy="76" r="3.2"/><path class="k-line" style="stroke-width:1.8" d="M39.5 81.5Q44 85.5 48.5 81.5"/>${put(58.5, 97, 16)}</g><circle cx="36.5" cy="75" r="1.1"/><circle cx="53.5" cy="75" r="1.1"/>` +
+    `${ROLL(64, 1)}${ROLL(113, -1)}${hat(11, 43, 61.8, 0.98, -4)}`,
   // a genie
   12: (put) =>
     `<g class="k-gold"><path fill="currentColor" d="${LAMP}"/></g><g class="k-cut"><ellipse cx="69.5" cy="110.6" rx="3.2" ry="1.9"/><path class="k-line k-soft" style="stroke-width:1.4" d="M40 111.5C46 113.5 55 113.5 61 111.5"/></g><path class="k-edge" d="${SMOKE}"/>` +
@@ -100,7 +108,7 @@ export default {
     // coins
     ace: () =>
       `<g opacity=".5">${around(14, '<circle cy="-30.2" r="5.8"/>')}</g><g class="k-cut">${around(14, '<circle class="k-line k-soft" style="stroke-width:1.1" cy="-30.2" r="3.5"/>')}</g>`,
-    // a mole, a genie and a chest
+    // a map, a genie and a chest
     court: (rank, put) => COURTS[rank](put),
     // the dragon's eye
     back: (c) =>
