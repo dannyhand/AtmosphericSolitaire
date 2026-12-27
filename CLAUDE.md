@@ -162,8 +162,8 @@ both passed every check.
 Every theme has an automatic deck, until it's given its own: `decks/<theme id>.js`, with its
 id added to `HANDMADE` in `js/decks.js`. `node tools/sync-themes.mjs --list` names the themes
 still to do. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
-`decks/kit.js` has what they share, such as `both()` for a character's two sides and `ribbon()`
-for a tail. `seaside.js` is a good one to start from.
+`decks/kit.js` has what they share, such as `both()` for a character's two sides, `ribbon()`
+for a tail and `slice()` for a suit in stripes. `seaside.js` is a good one to start from.
 
 What they have in common, so that they're one family:
 
@@ -178,7 +178,8 @@ What they have in common, so that they're one family:
 - **An ornament** around the aces, which the ghost cards have too.
 - **Lettering** from `decks/letters/` that suits the theme, and that can be read on a card 34 px
   wide, as on the narrowest phone: `tools/Claude/font-sheet.py` shows fonts at that size. (In one,
-  the J looked like a 1 there, and the 10 like an 18.)
+  the J looked like a 1 there, and the 10 like an 18. In another, the Q's short tail was under
+  the next card, which made it a 0.)
 - **One colour for a card**: the suit's, besides gold and the card's own colour. So it works in
   red and black, and with Light cards on.
 

@@ -4,6 +4,9 @@
 import letters from './letters/arcade.js';
 import { SOFT, back, both, hat, round, stamp, twoWay } from './kit.js';
 
+// the lettering's own Q has so short a tail that it looks like a 0 here: this is a 0 with a long one
+const Q = [letters.Q[0], `${letters[0][1]}M11.5-10.5L16-10.5L22.8 .8L17.6 .8Z`];
+
 // a bolt of lightning around 0,0: the same upside down
 const BOLT = 'M3.6-10L-5.6 1.9L-.7 1.9L-3.6 10L5.6-1.9L.7-1.9Z';
 // the suits, each with a bolt cut out of it, a bit higher or lower
@@ -72,7 +75,7 @@ export default {
     edge: '#b8a90f',
   },
   art: {
-    letters,
+    letters: { ...letters, Q },
     // with a bolt of lightning
     pip: (suit) => `<path class="pip" fill-rule="evenodd" d="${SUITS[suit]}"/>`,
     // the lights of the table, some of them on
