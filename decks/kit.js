@@ -2,8 +2,12 @@
 // suits, and what jacks, queens and kings wear.
 
 // ---------------- backs ----------------
-/** A drawing of half a back, and the same again turned upside down: it looks the same both ways up. */
-export const twoWay = (half) => `<g id="half">${half}</g><use href="#half" transform="rotate(180 44 64)"/>`;
+/**
+ * A drawing of half a back, and the same again turned upside down: it looks the same both ways up.
+ * (Its second half lies over the first. When they overlap, use it once for each layer, with another id.)
+ */
+export const twoWay = (half, id = 'half') =>
+  `<g id="${id}">${half}</g><use href="#${id}" transform="rotate(180 44 64)"/>`;
 /** A whole back: `inside` on a field of c.back (or another fill), in a border of the card's own colour. */
 export const back = (c, inside, { defs = '', field = c.back } = {}) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 128"><defs><clipPath id="in"><rect x="5" y="5" width="78" height="118" rx="4"/></clipPath>${defs}</defs>` +
@@ -73,6 +77,50 @@ export function stamp(d, x, y, deg = 0, size = 1) {
     const ny = (y + px * sin + py * cos).toFixed(1);
     return `${nx} ${ny} `;
   });
+}
+/** A closed path that goes smoothly past a list of points [x, y]. */
+export function smooth(points) {
+  // halfway between a point and the one before it
+  const half = (i) => {
+    const [a, b] = [points.at(i - 1), points[i]];
+    return `${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`;
+  };
+  return `M${half(0)}${points.map((p, i) => `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${half((i + 1) % points.length)}`).join('')}Z`;
+}
+/**
+ * A long shape around a curved line, like a tail or a tentacle: a closed path. The line goes smoothly
+ * through `points`, each [x, y, half its width there]. n: how many steps from one to the next.
+ */
+export function ribbon(points, n = 5) {
+  // the i-th point, or the last one there is
+  const at = (i) => points[Math.max(0, Math.min(points.length - 1, i))];
+  const one = [];
+  const other = [];
+  for (let i = 0; i < points.length - 1; i++)
+    for (let k = i ? 1 : 0; k <= n; k++) {
+      const t = k / n;
+      const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+      // where the line is at this step, how wide, and which way it goes
+      const now = [0, 1, 2].map(
+        (j) =>
+          b[j] +
+          (t * (c[j] - a[j]) +
+            t * t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) +
+            t * t * t * (3 * (b[j] - c[j]) + d[j] - a[j])) /
+            2
+      );
+      const [dx, dy] = [0, 1].map(
+        (j) =>
+          c[j] -
+          a[j] +
+          2 * t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) +
+          3 * t * t * (3 * (b[j] - c[j]) + d[j] - a[j])
+      );
+      const far = Math.max(now[2], 0) / (Math.hypot(dx, dy) || 1);
+      one.push([now[0] - dy * far, now[1] + dx * far]);
+      other.unshift([now[0] + dy * far, now[1] - dx * far]);
+    }
+  return smooth([...one, ...other]);
 }
 /** A star around 0,0 with `n` points, `r` far and `inner` between them: a closed path. */
 export const star = (n, r, inner, turn = 0) =>
