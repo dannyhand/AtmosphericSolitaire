@@ -22,7 +22,7 @@ const PAINTED = SOFT.map((d) => {
   return smooth(
     points.flatMap(([x, y], i) => {
       const [bx, by] = points[i + 1] ?? first;
-      const steps = Math.max(1, Math.round(Math.hypot(bx - x, by - y) / 1.9));
+      const steps = Math.max(1, Math.round(Math.hypot(bx - x, by - y) / 2.2));
       return Array.from({ length: steps }, (_, k) => [
         x + ((bx - x) * k) / steps + 0.24 * Math.sin(i * 1.7 + k),
         y + ((by - y) * k) / steps + 0.24 * Math.cos(i * 2.3 + k),
@@ -105,7 +105,7 @@ export default {
     letters,
     // painted, with a dark edge
     pip: (suit) =>
-      `<g class="pip"><path opacity=".78" d="${PAINTED[suit]}"/><path opacity=".5" d="${POOLS[suit][0]}"/><path class="k-line" style="stroke-width:1.3" opacity=".85" d="${PAINTED[suit]}"/></g><path class="k-cut" opacity=".26" d="${POOLS[suit][1]}"/>`,
+      `<g class="pip"><path fill-opacity=".78" stroke="currentColor" stroke-opacity=".6" stroke-width="1.3" stroke-linejoin="round" d="${PAINTED[suit]}"/><path opacity=".5" d="${POOLS[suit][0]}"/></g><path class="k-cut" opacity=".26" d="${POOLS[suit][1]}"/>`,
     // one stroke
     ace: () =>
       `<g opacity=".42"><path d="${STROKE}"/><path class="k-line" style="stroke-width:1" d="${BRISTLES}"/><path d="${round(24, -26.5, 1.5)}${round(28.5, -22.5, 0.9)}${round(-31.5, 16.5, 1.2)}${round(-34.5, 10, 0.8)}"/></g>`,

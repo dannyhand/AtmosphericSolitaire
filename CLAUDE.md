@@ -163,7 +163,8 @@ Every theme has an automatic deck, until it's given its own: `decks/<theme id>.j
 id added to `HANDMADE` in `js/decks.js`. `node tools/sync-themes.mjs --list` names the themes
 still to do. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
 `decks/kit.js` has what they share, such as `both()` for a character's two sides, `ribbon()`
-for a tail and `slice()` for a suit in stripes. `seaside.js` is a good one to start from.
+for a tail, `slice()` for a suit in stripes and `within()` for a pattern on one. `seaside.js` is a
+good one to start from.
 
 What they have in common, so that they're one family:
 
@@ -174,7 +175,8 @@ What they have in common, so that they're one family:
   has the feathered cap, the queen the tiara and the king the crown (`hat()`), all in gold.
   Each has its suit's symbol somewhere on it. Nothing of it, hat included, reaches into the
   card's top 36 units, which is what shows of a covered card. **Nobody comes twice**: every
-  deck's first lines say who is in its court (`head -4 decks/*.js`).
+  deck's first lines say who is in its court (`head -4 decks/*.js`). And **anybody must see at once
+  who or what it is**: Treasure's first jack was a mole, and Danny had to ask.
 - **An ornament** around the aces, which the ghost cards have too.
 - **Lettering** from `decks/letters/` that suits the theme, and that can be read on a card 34 px
   wide, as on the narrowest phone: `tools/Claude/font-sheet.py` shows fonts at that size. (In one,
