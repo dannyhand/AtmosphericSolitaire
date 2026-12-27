@@ -85,7 +85,7 @@ const COURTS = {
   11: (put) =>
     `<path class="k-soft" d="${stamp(SPLINTER, 13, 62, 40, 1.2)}${stamp(SPLINTER, 76, 63, -48, 1.1)}${stamp(SPLINTER, 17, 105, -32, 1.3)}${stamp(SPLINTER, 71, 104, 35, 1.3)}${stamp(SPLINTER, 25, 114, 64, 0.9)}"/>` +
     '<path class="k-edge" d="M27.5 59.5H60.5L76 77.5L44 119.5L12 77.5Z"/>' +
-    `<g class="k-cut"><path opacity=".2" d="M27.5 59.5L33 77.5H12ZM60.5 59.5L55 77.5L44 59.5ZM12 77.5H33L44 119.5Z"/><path opacity=".36" d="M27.5 59.5H44L33 77.5Z"/><path opacity=".1" d="M55 77.5H76L44 119.5Z"/><path class="k-line" opacity=".55" style="stroke-width:1.1" d="M12 77.5H76M27.5 59.5L33 77.5L44 59.5L55 77.5L60.5 59.5M33 77.5L44 119.5L55 77.5"/>` +
+    `<g class="k-cut"><path opacity=".2" d="M27.5 59.5L33 77.5H12ZM60.5 59.5L55 77.5L44 59.5ZM12 77.5H33L44 119.5Z"/><path opacity=".36" d="M27.5 59.5H44L33 77.5Z"/><path opacity=".1" d="M55 77.5H76L44 119.5Z"/><path class="k-line" opacity=".55" style="stroke-width:1.1" d="M12 77.5H76M27.5 59.5L33 77.5L44 59.5L55 77.5L60.5 59.5M33 77.5L37.3 94M41.3 109L44 119.5L46.7 109M50.7 94L55 77.5"/>` +
     `${both('<circle cx="37.5" cy="84.5" r="2.9"/>')}<path class="k-line" style="stroke-width:1.7" d="M40.5 90.5Q44 94 47.5 90.5"/>${put(44, 101.5, 11)}</g><circle cx="38.5" cy="83.5" r="1"/><circle cx="51.5" cy="83.5" r="1"/>${hat(11, 44, 62.5, 1, -3)}`,
   // a hummingbird
   12: (put) =>

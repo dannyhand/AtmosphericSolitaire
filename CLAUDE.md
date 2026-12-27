@@ -210,8 +210,10 @@ as can be in the first, no colours in the second, signs that can be told apart b
 in the third, and as little light as possible in the last.
 
 Tidy it with `tools/Claude/tidy-decks.py`, and look at it with `tools/deck-sheet.py`: as it is,
-`--close` and `--light`. Then run `tests/rules.mjs` and `tests/play.py decks`, and look at it at
-every size with `tools/Claude/deck-sizes.py`: that's how ranks were found that the next card hid.
+`--close`, `--court` and `--light`. Then run `tests/rules.mjs`, `tests/play.py decks` and
+`tools/Claude/suits-clear.py` (a heart is wider at the top than a spade, so it can run into a mouth
+or a hat where the spade doesn't), and look at it at every size with `tools/Claude/deck-sizes.py`:
+that's how ranks were found that the next card hid.
 
 ## Making another game from it
 

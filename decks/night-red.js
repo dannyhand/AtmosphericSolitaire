@@ -25,10 +25,10 @@ const COURTS = {
     `<g transform="translate(-3 4.5)">${eye(ROUND, '')}</g><g transform="translate(34 4.5)">${eye(ROUND, '')}</g><path class="k-line" style="stroke-width:3.4" d="M13.5 72.5C18 65.5 29 64.5 35 69.5M74.5 72.5C70 65.5 59 64.5 53 69.5"/>${put(26.5, 91, 16)}${put(63.5, 91, 16)}${hat(11, 44, 61, 1.1, -4)}`,
   // with long lashes
   12: (put) =>
-    `${both(`${eye('M8 90C14 77.5 33 75.5 41 89C34.5 101.5 15 102.5 8 90Z', '')}<path class="k-line" style="stroke-width:2.3" d="M9.5 86L5 81.5M14.5 81L11 75M20.5 78L18.5 71.5"/>`)}${put(25, 89, 15)}${put(63, 89, 15)}${hat(12, 44, 70, 1.2)}`,
+    `${both(`${eye('M8 90C13.5 74 34 72 41.5 89.5C35 105 14 106 8 90Z', '')}<path class="k-line" style="stroke-width:2.3" d="M9.5 86L5 81.5M14.5 80.5L10.8 74.5M20.5 77.5L18.5 71"/>`)}${put(25, 89.3, 13)}${put(63, 89.3, 13)}${hat(12, 44, 70, 1.2)}`,
   // not amused
   13: (put) =>
-    `${both(`${eye('M9.5 84L41 88C40.5 97 34 103 25 103S9.5 95 9.5 84Z', '')}<path class="k-line" style="stroke-width:5" d="M8 76L40 82.5"/>`)}${put(25.5, 95, 11.5)}${put(62.5, 95, 11.5)}${hat(13, 44, 70, 1.25)}`,
+    `${both(`${eye('M9.5 84L41 88C40.5 97 34 103 25 103S9.5 95 9.5 84Z', '')}<path class="k-line" style="stroke-width:5" d="M8 76L40 82.5"/>`)}${put(25.5, 94.6, 10)}${put(62.5, 94.6, 10)}${hat(13, 44, 70, 1.25)}`,
 };
 
 // ---------------- the back ----------------

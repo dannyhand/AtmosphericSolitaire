@@ -12,8 +12,8 @@ const COURTS = {
     '<path class="k-line k-soft" style="stroke-width:1.3" d="M30 79C24 92 15 100 11 119"/>' +
     `<path class="k-line" style="stroke-width:1.7" d="M49.5 108C53 113.5 58 109.5 62 112.5S70 118.5 76 112.5"/><path d="${BOW}" transform="translate(57.5 111) rotate(8)"/><path d="${BOW}" transform="translate(69 115.3) rotate(-4)"/>` +
     '<g transform="rotate(-9 44 78)"><path d="M42 53.5Q44 51.5 46 53.5L66 73.5Q67.8 75.5 66.3 77.8L45.8 107.5Q44 110 42.2 107.5L21.7 77.8Q20.2 75.5 22 73.5Z"/>' +
-    '<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.3" d="M44 57.5L61.8 75.5L44 101.5L26.2 75.5Z"/><circle cx="37" cy="73.5" r="3.2"/><circle cx="51" cy="73.5" r="3.2"/><path class="k-line" d="M39.5 80Q44 84.5 48.5 80"/>' +
-    `${put(44, 92.5, 13)}</g><circle cx="37.8" cy="72.6" r="1.2"/><circle cx="51.8" cy="72.6" r="1.2"/>${hat(11, 43, 60, 0.85, 2)}</g>`,
+    '<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.3" d="M44 57.5L61.8 75.5L44 101.5L26.2 75.5Z"/><circle cx="37" cy="71.5" r="3.2"/><circle cx="51" cy="71.5" r="3.2"/><path class="k-line" d="M39.5 77.5Q44 82 48.5 77.5"/>' +
+    `${put(44, 89, 12)}</g><circle cx="37.8" cy="70.6" r="1.2"/><circle cx="51.8" cy="70.6" r="1.2"/>${hat(11, 43, 60, 0.85, 2)}</g>`,
   // a cloud
   12: (put) =>
     `${put(26, 109.5, 12)}${put(44, 112.5, 12)}${put(62, 109.5, 12)}` +

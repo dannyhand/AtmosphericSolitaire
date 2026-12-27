@@ -60,7 +60,7 @@ const COURTS = {
     '<g class="k-soft"><path d="M43 72C32 65 27 50 34 45.5C43 41 51 57 49 72Z"/><path d="M51 72C49 60 54 46.5 62.5 48C70.5 51 63 65 56 72Z"/></g><path class="k-line k-soft" style="stroke-width:1.7" stroke-dasharray=".1 4" d="M10 97C13 109 26 117.5 40 114.5S60 113.5 72 118"/>' +
     '<path class="k-line" style="stroke-width:2.4" d="M38 103L36 109.5M48 103.5L48 110M57 100.5L59.5 106.5"/><path d="M69 83C69 95 57 105 41 105C27 105 14.5 98 9 89.5C14.5 80.5 27 69.5 43 68.5C59 67.5 69 72 69 83Z"/>' +
     '<g class="k-cut"><path d="M27.5 73C23.5 81 23.5 94.5 28.5 102.5L35.5 104.7C30.5 95 30.5 79.5 35 70ZM16 80.5C14 85 14.3 92.5 17 97.5L21.5 100C18.8 94 18.5 84.5 21 76.5Z"/></g>' +
-    `<circle class="k-edge" cx="64.5" cy="83.5" r="14"/><path class="k-line" d="M75.5 75C78.5 70 81.5 70 83.5 72.5"/><circle cx="84" cy="73" r="2"/><g class="k-cut"><circle cx="66.5" cy="82" r="3.7"/><path class="k-line" style="stroke-width:1.8" d="M67.5 90Q72 91 74.5 87"/><circle class="k-soft" cx="59" cy="90" r="2.8"/>${put(42.2, 88, 14)}</g><circle cx="67.7" cy="81.3" r="1.7"/>${hat(11, 61.5, 72.5, 0.72, -14)}`,
+    `<circle class="k-edge" cx="64.5" cy="83.5" r="14"/><path class="k-line" d="M75.5 75C78.5 70 81.5 70 83.5 72.5"/><circle cx="84" cy="73" r="2"/><g class="k-cut"><circle cx="66.5" cy="82" r="3.7"/><path class="k-line" style="stroke-width:1.8" d="M67.5 90Q72 91 74.5 87"/><circle class="k-soft" cx="59" cy="90" r="2.8"/>${put(41.2, 88, 13.5)}</g><circle cx="67.7" cy="81.3" r="1.7"/>${hat(11, 61.5, 72.5, 0.72, -14)}`,
   // a sunflower
   12: (put) =>
     `<g transform="translate(44 83)"><path class="k-soft" d="${INNER}"/><path class="k-edge" style="stroke-width:1.4" d="${OUTER}"/><circle class="k-edge" r="20.5"/></g>` +

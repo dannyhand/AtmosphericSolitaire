@@ -30,7 +30,7 @@ const COURTS = {
   // a husky
   11: (put) =>
     '<path d="M21 120C22 106 31 97 44 97S66 106 67 120Z"/><g class="k-gold"><path class="k-edge" d="M24.5 96C35 103 53 103 63.5 96C64 99 63.5 101 62 103L44 120.5L26 103C24.5 101 24 99 24.5 96Z"/></g>' +
-    `<g class="k-cut">${put(44, 108, 13)}</g><g transform="translate(2.64 5.97) scale(.94)">${both(EAR)}` +
+    `<g class="k-cut">${put(44, 108.2, 11.8)}</g><g transform="translate(2.64 5.97) scale(.94)">${both(EAR)}` +
     '<path class="k-edge" d="M44 51C57.5 51 66.5 60 67.5 71.5C68 79 66 85 62 90C57.5 95.5 52 99.5 44 99.5S30.5 95.5 26 90C22 85 20 79 20.5 71.5C21.5 60 30.5 51 44 51Z"/>' +
     '<path class="k-cut" opacity=".55" d="M44 51.5C32.5 51.5 24.5 59 22.5 69C26 65 31.5 64 36 67C40 70 42.5 76 44 82C45.5 76 48 70 52 67C56.5 64 62 65 65.5 69C63.5 59 55.5 51.5 44 51.5Z"/>' +
     '<ellipse cx="34.5" cy="61.5" rx="3" ry="2.1" transform="rotate(-14 34.5 61.5)"/><ellipse cx="53.5" cy="61.5" rx="3" ry="2.1" transform="rotate(14 53.5 61.5)"/>' +
@@ -47,7 +47,7 @@ const COURTS = {
     '<path d="M12 120C13 105 26 97 44 97S75 105 76 120Z"/><circle cx="26.5" cy="59" r="7"/><circle cx="61.5" cy="59" r="7"/><circle class="k-cut k-soft" cx="27" cy="59.5" r="3.2"/><circle class="k-cut k-soft" cx="61" cy="59.5" r="3.2"/>' +
     '<path class="k-edge" d="M44 53C57.5 53 66 62 66 74C66 81 63.5 85.5 60 89C58 98 52 103 44 103S30 98 28 89C24.5 85.5 22 81 22 74C22 62 30.5 53 44 53Z"/>' +
     '<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.6" d="M32.5 93C31.5 85 36 80.5 44 80.5S56.5 85 55.5 93"/><path d="M38 84.5C38 81.5 50 81.5 50 84.5C50 88 46.5 90 44 90S38 88 38 84.5Z"/><path class="k-line" style="stroke-width:1.7" d="M44 90V93Q40.5 97 36.5 94.5M44 93Q47.5 97 51.5 94.5"/><circle cx="34" cy="75" r="2.6"/><circle cx="54" cy="75" r="2.6"/>' +
-    `${put(44, 111.8, 14)}</g><circle cx="34.8" cy="74.2" r=".9"/><circle cx="54.8" cy="74.2" r=".9"/>${hat(13, 44, 58.5, 0.98)}`,
+    `${put(44, 112.3, 12.8)}</g><circle cx="34.8" cy="74.2" r=".9"/><circle cx="54.8" cy="74.2" r=".9"/>${hat(13, 44, 58.5, 0.98)}`,
 };
 
 export default {
