@@ -265,7 +265,7 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 | Part | What it checks |
 |---|---|
 | `picker` | Choosing a game, at every screen size, also with all of them in progress and the longest texts there can be |
-| `helping` | Help opens at the right game, from the menu and from the picker; its buttons and links; that nothing is cut off, at every size |
+| `helping` | Help opens at the right game, from the menu, the picker and the table; its buttons and links; that nothing is cut off, at every size |
 | `statistics` | A column for each choice there is for a game, at every size |
 | `notch` | The picker, Help and every game's table are clear of a phone's notch |
 | `play` | Taps, drags, undos and reloads in every game at every size, checked against the rules |

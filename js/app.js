@@ -223,7 +223,11 @@ const page = {
     $('won-note').textContent =
       `${S.daily ? 'Daily Deal. ' : ''}${S.score} points in ${minutes(S.time)} and ${S.moves} moves. ` +
       `${Game.titleOf(Game.R, S.option)}: ${st.won} won of ${st.played}.`;
-    if (!document.querySelector('dialog[open]')) $('dlg-won').showModal();
+    const open = document.querySelector('dialog[open]');
+    if (!open) $('dlg-won').showModal();
+    // (over Help, it waits until that's closed)
+    else if (open === $('dlg-help'))
+      open.addEventListener('close', () => page.playing() && Game.S === S && page.won(S), { once: true });
   },
 };
 
@@ -268,7 +272,8 @@ $('games-play').addEventListener('click', () => {
   $('dlg-games').close();
   toTable();
 });
-// the "?" beside Games, which opens Help at the chosen game, and those in the picker, each at its own game
+// every "?": the one on the menu and the one at the table open Help at the chosen game, and those in the picker
+// each at its own
 document.addEventListener('click', (e) => {
   const help = e.target.closest('[data-help]');
   if (help) openHelp(help.dataset.help || undefined);

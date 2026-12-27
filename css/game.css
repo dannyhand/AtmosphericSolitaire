@@ -468,9 +468,10 @@ button svg {
   stroke-linejoin: round;
 }
 #bar button {
+  flex: 0 1 48px;
   display: grid;
   place-items: center;
-  width: 48px;
+  min-width: 36px;
   height: 100%;
   padding: 0;
   border-radius: 99px;
@@ -510,19 +511,37 @@ button:disabled {
   font-size: 20px;
   font-weight: 650;
 }
-@media (max-width: 339px) {
-  #bar button {
-    width: 38px;
+/* on an upright phone the score stands over the rest, to leave room for the buttons */
+@media (max-width: 439px) {
+  #numbers {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    gap: 0 0.6em;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
   }
+  #numbers b {
+    grid-column: 1 / 3;
+    font-size: 19px;
+    line-height: 1.05;
+  }
+}
+@media (max-width: 339px) {
   #moves {
     display: none;
   }
   #numbers {
-    gap: 0.5em;
-    font-size: 13px;
+    display: block;
+    padding-bottom: 2px;
+    font-size: 11.5px;
+    line-height: 1;
   }
   #numbers b {
-    font-size: 18px;
+    display: block;
+    font-size: 16px;
+    line-height: 1;
   }
 }
 
@@ -938,7 +957,7 @@ input[role='switch']:checked::before {
     padding: 0 10px;
   }
   #bar button {
-    width: 68px;
+    flex-basis: 64px;
   }
   #bar svg {
     width: 30px;

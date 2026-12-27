@@ -585,6 +585,17 @@ def winning():
     check(state(page)['won'], 'with "finish by itself" on, it needs no tap; with less motion there is no show')
     done(page)
 
+    page = open_game(settings={'reduceMotion': True}, game=nearly_won())
+    page.click('#btn-finish')
+    page.click('#btn-rules')
+    page.wait_for_function('game.Game.S.won', timeout=20000)
+    page.wait_for_timeout(1000)
+    check(page.is_visible('#dlg-help') and page.is_hidden('#dlg-won'), 'when it is won behind Help, Help stays open')
+    page.click('#dlg-help [data-close]')
+    page.wait_for_selector('#dlg-won[open]', timeout=5000)
+    check(True, 'and the pop-up comes when that is closed')
+    done(page)
+
 
 def loading():
     """The first moments, on a slow line; less motion; and the sound."""

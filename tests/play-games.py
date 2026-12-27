@@ -615,12 +615,27 @@ def helping():
     check(lit == {'deals'} and page.evaluate(READING)['lit'] == 'deals', f'it scrolls to a section with only that button lit on the way {lit}')
     page.keyboard.press('Escape')
     check(page.is_hidden('#dlg-help'), 'Escape closes it')
-    deal(page, 'pyramid')
+    done(page)
+
+    # at the table: the "?" in the bar
+    page, bad = open_page(), []
+    for game in GAMES:
+        deal(page, game)
+        page.click('#btn-rules')
+        if page.evaluate(READING)['at'] != game:
+            bad.append(f'{game}: {page.evaluate(READING)}')
+        page.click('#dlg-help [data-close]')
+        bad += [f'{game}: {b}' for b in wrong(page)]
+    check(not bad, f'at the table, it opens at the game that is played {bad or ""}')
+    deal(page, 'golf')
+    page.keyboard.press('d')
     page.keyboard.press('?')
     time = state(page)['time']
-    page.wait_for_timeout(1300)
-    check(page.evaluate(READING)['at'] == 'pyramid' and state(page)['time'] == time, 'also at the table, where the clock waits')
+    page.wait_for_timeout(2300)
+    check(page.is_visible('#dlg-help') and state(page)['time'] == time, 'with the ? key too, and the clock waits')
     page.keyboard.press('Escape')
+    page.wait_for_timeout(1300)
+    check(state(page)['time'] > time, 'until it is closed')
     done(page)
 
 

@@ -66,6 +66,11 @@ const basics = () =>
     'Menu',
     'Here you can go to another game. Each of them waits for you just as you left it.'
   ) +
+  line(
+    iconOf('btn-rules'),
+    'Help',
+    'Opens this page at the rules of the game you’re playing. The clock waits meanwhile.'
+  ) +
   '<p class="help-keys"><b>On a keyboard:</b> Z takes back a move, H gives a hint, D uses the deck, N is for a new game, and ? opens this page.</p>';
 
 /** The rules of a game. */
