@@ -92,6 +92,9 @@ from itself. Every other game can be played and won on the real page.
 6. Put the picker (`makePicker()` in `js/games/picker.js`) on the menu, with "How to play". "Cards to draw" moves
    there from the options, as it's Klondike's. The statistics show the chosen game, a column for each `option`.
 7. Let `tests/play-games.py` open `index.html`, and add the two new tests to `package.json`.
+   In `tests/play.py`, "an easy deal stands in" fails about 1 time in 12, as it did before: it also asks
+   whether Klondike's solver finds a way to win in time, which it doesn't for 8% of the easy deals. It
+   should only ask whether the deal is easy.
 8. Move [the lines below](#for-toolsmd) to `TOOLS.md`, and the rest of this page to `CLAUDE.md` in place of
    "Making another game from it".
 
