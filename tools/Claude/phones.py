@@ -4,7 +4,8 @@
     python3 tools/Claude/phones.py out.png menu forest reef themes
 
 Each is one of: menu, themes, stats, options, or the id of a theme for the table in it, a few moves into a game.
-A theme before "menu" and the others puts them in it: "reef:menu". --size 1280x800 for another screen.
+A theme before "menu" and the others puts them in it: "reef:menu". --size 1280x800 for another screen, and
+--across 3 to begin a new row after every three of them, which is easier to look at on a phone.
 """
 import argparse, pathlib
 from PIL import Image, ImageDraw
@@ -15,6 +16,7 @@ args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.Raw
 args.add_argument('out', type=pathlib.Path)
 args.add_argument('screens', nargs='+')
 args.add_argument('--size', type=lambda s: tuple(int(x) for x in s.split('x')), default=PHONE)
+args.add_argument('--across', type=int, default=99)
 options = args.parse_args()
 W, H = options.size
 GAP = 18
@@ -46,8 +48,10 @@ with sync_playwright() as playwright:
     chromium = playwright.chromium.launch()
     shots = [shoot(chromium, s) for s in options.screens]
     chromium.close()
-out = Image.new('RGB', ((W + GAP) * len(shots) + GAP, H + 2 * GAP), 'white')
+across = min(options.across, len(shots))
+rows = -(-len(shots) // across)
+out = Image.new('RGB', ((W + GAP) * across + GAP, (H + GAP) * rows + GAP), 'white')
 for i, (im, mask) in enumerate(shots):
-    out.paste(im, (GAP + i * (W + GAP), GAP), mask)
+    out.paste(im, (GAP + i % across * (W + GAP), GAP + i // across * (H + GAP)), mask)
 out.save(options.out)
 print(options.out, out.size)
