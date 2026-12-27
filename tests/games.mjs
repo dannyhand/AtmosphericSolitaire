@@ -420,8 +420,20 @@ for (const { R, option, kind } of kinds) {
     assert(R.isWon(S), `${kind}: and it wins`);
   }
   assert(won, `${kind}: the solver finds a way to win one deal in 12`);
+  // whatever a simple player wins with the same moves, the solver can win too. (If it says that there's no way, it
+  // takes two different positions for the same one: see keyOf in js/games/kit.js.)
+  for (let n = 0, easy = 0; n < 1000 && easy < 60; n++) {
+    const S = R.newState(K.shuffled(R.pack(option), 20000 + n), option);
+    if (!isEasy(R, S)) continue;
+    easy++;
+    assert.notEqual(
+      solve(R, S, 60000),
+      false,
+      `${kind}: the solver finds that easy deal ${20000 + n} can be won`
+    );
+  }
 }
-console.log('solver: what it plays is allowed, and wins');
+console.log('solver: what it plays is allowed, and wins, and it wins whatever a simple player does');
 
 // ---------------- deals ----------------
 for (const { R, option, kind } of kinds) {

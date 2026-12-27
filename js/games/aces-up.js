@@ -2,7 +2,7 @@
 import * as K from './kit.js';
 import { top, suitOf, rankOf } from './kit.js';
 
-export { moveCards } from './kit.js';
+export { moveCards, inOrder as also } from './kit.js';
 export const id = 'aces-up';
 export const name = 'Aces Up';
 export const about = 'A short one: only the aces stay';

@@ -294,6 +294,8 @@ export function disorder(S) {
   });
   return far;
 }
+/** For keyOf, where the deck deals cards onto the columns: which column is where makes a difference until it's empty. */
+export const inOrder = (S) => (S.stock.length ? S.tab.map((t) => (t.length ? faceOf(top(t)) : 100)) : []);
 /** Stir a number into a hash. */
 function stir(h, v) {
   const x = Math.imul(h ^ v, 0x9e3779b1);
@@ -301,8 +303,9 @@ function stir(h, v) {
 }
 /**
  * A number that stands for a position, to know it again. The order of the columns and of the
- * cells makes no difference. also: a list of numbers for whatever else does. (Two positions can
- * get the same number, but that's less than one in a million searches.)
+ * cells makes no difference, nor does which of two identical cards is where. also: a list of
+ * numbers for whatever else does (see inOrder, for one). (Two positions can get the same number,
+ * but that's less than one in a million searches.)
  */
 export function keyOf(S, also = []) {
   let a = S.stock.length;
@@ -312,8 +315,8 @@ export function keyOf(S, also = []) {
     let x = kind;
     let y = ~kind;
     for (const c of pile) {
-      x = stir(x, c + 1);
-      y = stir(y, c + 99);
+      x = stir(x, faceOf(c) + 1);
+      y = stir(y, faceOf(c) + 99);
     }
     a = (a + stir(x, 11)) | 0;
     b = (b + stir(y, 12)) | 0;

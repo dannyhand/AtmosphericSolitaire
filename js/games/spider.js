@@ -3,7 +3,7 @@
 import * as K from './kit.js';
 import { top, suitOf, rankOf } from './kit.js';
 
-export { moveCards } from './kit.js';
+export { moveCards, inOrder as also } from './kit.js';
 export const id = 'spider';
 export const name = 'Spider';
 export const about = 'Build long runs in one suit';
@@ -199,8 +199,8 @@ export const budget = (job, suits) =>
 // to find one on the spot. They're seeds for the shuffle, from tools/Claude/spare-deals.mjs.
 export const spares = {
   4: [
-    19, 26, 65, 75, 87, 135, 148, 186, 198, 219, 228, 236, 241, 251, 261, 279, 299, 319, 324, 336, 353, 365,
-    404, 409, 410, 479, 519, 526, 561, 595, 620, 674, 678, 686, 693, 712, 749, 751, 762, 802,
+    19, 26, 75, 87, 135, 148, 158, 179, 183, 186, 198, 219, 236, 241, 261, 279, 299, 324, 336, 353, 365, 404,
+    409, 410, 496, 519, 526, 527, 532, 561, 595, 615, 620, 650, 674, 678, 686, 693, 749, 751,
   ],
 };
 
