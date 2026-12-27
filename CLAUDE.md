@@ -178,7 +178,8 @@ What they have in common, so that they're one family:
   deck's first lines say who is in its court (`head -4 decks/*.js`).
 - **An ornament** around the aces, which the ghost cards have too.
 - **Lettering** from `decks/letters/` that suits the theme, and that can be read on a card 34 px
-  wide, as on the narrowest phone. (In one, the J looked like a 1 there, and the 10 like an 18.)
+  wide, as on the narrowest phone: `tools/Claude/font-sheet.py` shows fonts at that size. (In one,
+  the J looked like a 1 there, and the 10 like an 18.)
 - **One colour for a card**: the suit's, besides gold and the card's own colour. So it works in
   red and black, and with Light cards on.
 

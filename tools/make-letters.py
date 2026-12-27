@@ -152,4 +152,5 @@ def main():
         print(f'{name}: {font} {weight}, {(OUT / f"{name}.js").stat().st_size} bytes')
 
 
-main()
+if __name__ == '__main__':
+    main()
