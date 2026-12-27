@@ -8,7 +8,7 @@
 
 tests/play.py tries the rest of the page, with Klondike. Needs the same: pip install playwright && playwright install
 """
-import argparse, functools, http.server, json, pathlib, random, re, sys, threading
+import argparse, functools, http.server, itertools, json, pathlib, random, re, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -17,6 +17,8 @@ problems = []
 # The sizes everything is checked at, in CSS pixels (the same as in tests/play.py)
 MAIN = (412, 883)
 SIZES = [(256, 560), (280, 653), (390, 844), MAIN, (740, 360), (768, 1024), (820, 1180), (1024, 768), (1280, 800), (1920, 1080)]
+# The languages that the game has, by their tags
+LANGUAGES = re.findall(r"'?([\w-]+)'?: '", re.search(r'LANGUAGES = \{(.*?)\}', (ROOT / 'js' / 'i18n.js').read_text(encoding='utf8'))[1])
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -444,28 +446,30 @@ def keeping():
 
 
 def statistics():
-    """The statistics: those of the chosen game, with a column for each choice there is for it, at every size."""
+    """The statistics: those of the chosen game, with a column for each choice there is for it, at every size in every language."""
     played = {'played': 1088, 'won': 1000, 'streak': 120, 'bestStreak': 654, 'bestTime': 5999, 'bestMoves': 1088, 'bestScore': 10880}
     kinds = ['1', '3'] + KINDS
     kept = {k.replace(':', '-'): played for k in kinds} | {'daily': {'2026-12-01-1': 5, '2026-12-01-spider-1': 5, '2026-12-02-spider-1': 5}}
-    for size in SIZES:
-        page = open_page(size, saved={'stats': kept})
+    for language, size in itertools.product(LANGUAGES, SIZES):
+        page = open_page(size, {'language': language}, saved={'stats': kept})
+        name = f'{size[0]}x{size[1]}-{language}'
+        choices = {'klondike': [1, 3], 'spider': [1, 2, 4]}
         bad = []
         for game in GAMES:
             pick(page, game)
             page.click('#dlg-games [data-close]')
             page.click('#btn-stats')
             head, *rows = page.evaluate("[...document.querySelectorAll('#stats tr')].map((tr) => [...tr.children].map((el) => el.textContent))")
-            columns = {'klondike': ['Draw 1', 'Draw 3'], 'spider': ['1 suit', '2 suits', '4 suits']}.get(game, [''])
-            if head != [NAMES[game], *columns] or any(len(r) != len(head) for r in rows) or rows[0][1:] != ['1088'] * len(columns):
+            columns = [page.evaluate('(key) => game.tr(key)', f'{game}.option.{n}') for n in choices.get(game, [])] or ['']
+            if head != [page.evaluate('(key) => game.tr(key)', f'{game}.name'), *columns] or any(len(r) != len(head) for r in rows) or rows[0][1:] != ['1088'] * len(columns):
                 bad.append(f'{game}: {head} {rows[0]}')
             if game in ('klondike', 'spider') and rows[-1][1] != {'klondike': '1', 'spider': '2'}[game]:
                 bad.append(f'{game}: {rows[-1]}')
             if page.evaluate("[...document.querySelectorAll('#dlg-stats, #stats :is(th, td)')].some((el) => el.scrollWidth > el.clientWidth + 1)"):
                 bad.append(f'{game}: something is cut off')
-            shoot(page, f'statistics-{game}-{size[0]}x{size[1]}')
+            shoot(page, f'statistics-{game}-{name}')
             page.click('#dlg-stats [data-close]')
-        check(not bad and not page.errors, f'{size[0]}x{size[1]}: the statistics of every game {bad or ""} {page.errors or ""}')
+        check(not bad and not page.errors, f'{name}: the statistics of every game {bad or ""} {page.errors or ""}')
         page.context.close()
 
 
@@ -511,34 +515,36 @@ PICKER_FITS = '''() => { const bad = [], seen = (el) => el.getBoundingClientRect
 
 
 def picker():
-    """The picker at every size, also with a game in progress in each of its rows, and long texts everywhere."""
+    """The picker at every size in every language, also with a game in progress in each of its rows, and long texts everywhere."""
     long = {'started': True, 'won': False, 'daily': '2020-01-01', 'time': 5999, 'moves': 1088, 'score': 1088}
-    for size in SIZES:
-        page = open_page(size)
+    for language, size in itertools.product(LANGUAGES, SIZES):
+        name = f'{size[0]}x{size[1]}-{language}'
+        page = open_page(size, {'language': language})
         # a game of each kind, saved as if it had taken very long
         kept = page.evaluate("""async (more) => { const { GAMES } = await import(new URL('js/games/index.js', location.href));
-          return Object.fromEntries(Object.values(GAMES).map((R) => { const option = R.option ? Number(Object.keys(R.option.values).at(-1)) : null;
+          return Object.fromEntries(Object.values(GAMES).map((R) => { const option = R.option?.values.at(-1) ?? null;
             return [R.id === 'klondike' ? 'game' : `game.${R.id}`, { ...R.newState(R.pack(option), option), ...more }]; })); }""", long)
         page.click('#btn-games')
         bad = page.evaluate(PICKER_FITS)
-        shoot(page, f'picker-{size[0]}x{size[1]}')
+        shoot(page, f'picker-{name}')
         page.context.close()
-        page = open_page(size, saved=kept)
+        page = open_page(size, {'language': language}, saved=kept)
         page.click('#btn-games')
+        busy = page.evaluate("game.tr('games.inProgress', { what: `${game.tr('common.daily')}, 99:59` })")
         for game in GAMES:
             page.click(f'[data-pick={game}]')
             bad += [f'{game}: {b}' for b in page.evaluate(PICKER_FITS)]
-            if page.text_content('#btn-games small') != NAMES[game] or page.inner_text(f'[data-pick={game}] small') != 'In progress: Daily Deal, 99:59':
+            if page.text_content('#btn-games small') != page.evaluate('(key) => game.tr(key)', f'{game}.name') or page.inner_text(f'[data-pick={game}] small') != busy:
                 bad.append(f'{game}: it says something else')
         page.click('[data-row=klondike] [data-value="1"]')
         bad += page.evaluate(PICKER_FITS)
-        shoot(page, f'picker-busy-{size[0]}x{size[1]}')
+        shoot(page, f'picker-busy-{name}')
         page.click('#dlg-games [data-close]')
         for game in GAMES:  # (its place on the menu)
             page.evaluate('(id) => game.Game.choose(id)', game)
             page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
             bad += page.evaluate("[...document.querySelectorAll('#menu nav :is(button, b, small)')].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline').map((el) => `on the menu, ${el.textContent} runs over`)")
-        check(not bad and not page.errors, f'{size[0]}x{size[1]}: the picker fits {bad or ""} {page.errors or ""}')
+        check(not bad and not page.errors, f'{name}: the picker fits {bad or ""} {page.errors or ""}')
         page.context.close()
 
 
@@ -550,10 +556,11 @@ READING = """() => { const body = document.getElementById('help-body'), top = bo
 
 
 def helping():
-    """Help: the overview first, then the basics and every game's rules. It opens at the game that's asked for, at every size."""
+    """Help: the overview first, then the basics and every game's rules. It opens at the game that's asked for, at every size in every language."""
     order = ['overview', 'basics', *ALL, 'deals']
-    for size in SIZES:
-        page = open_page(size)
+    for language, size in itertools.product(LANGUAGES, SIZES):
+        name = f'{size[0]}x{size[1]}-{language}'
+        page = open_page(size, {'language': language})
         bad = []
 
         def at(section, how):
@@ -578,7 +585,7 @@ def helping():
             at(game, f'the "?" on the menu, with {game} chosen')
             page.click('#dlg-help [data-close]')
         page.click('#btn-help')
-        shoot(page, f'help-{GAMES[-1]}-{size[0]}x{size[1]}')
+        shoot(page, f'help-{GAMES[-1]}-{name}')
         sections = page.evaluate("[...document.querySelectorAll('#help-body section')].map((s) => s.id.replace('help-', ''))")
         jumps = page.evaluate("[...document.querySelectorAll('#help-jump button')].map((b) => b.dataset.jump)")
         if not sections == jumps == order:
@@ -597,7 +604,7 @@ def helping():
         if not page.evaluate("(() => { const r = document.querySelector('.help-footer').getBoundingClientRect(), last = document.getElementById('help-deals').getBoundingClientRect(); return r.top >= last.bottom && r.bottom <= innerHeight; })()"):
             bad.append("the note at the end can't be seen there")
         page.click('#help-jump [data-jump=overview]')
-        shoot(page, f'help-{size[0]}x{size[1]}')
+        shoot(page, f'help-{name}')
         for game in GAMES:
             page.click(f'#help-overview [data-jump={game}]')
             at(game, f'{game} in the overview')
@@ -606,7 +613,7 @@ def helping():
         for section in order:
             page.evaluate("(id) => { const s = document.getElementById(`help-${id}`); document.getElementById('help-body').scrollTo(0, s.offsetTop + 60); }", section)
             page.wait_for_function("(id) => document.querySelector('#help-jump [aria-current=true]').dataset.jump === id", arg=section, timeout=3000)
-        check(not bad and not page.errors, f'{size[0]}x{size[1]}: Help opens where it should, and all of it fits {bad or ""} {page.errors or ""}')
+        check(not bad and not page.errors, f'{name}: Help opens where it should, and all of it fits {bad or ""} {page.errors or ""}')
         page.context.close()
 
     page = open_page(settings={'reduceMotion': False, 'game': 'tripeaks'})
@@ -683,7 +690,7 @@ if unknown:
     args.error(f"no part called {', '.join(unknown)}")
 GAMES = options.games.split(',')
 # their names
-NAMES = {id: re.search(r"export const name = '([^']+)'", (FOLDER / f'{id}.js').read_text(encoding='utf8'))[1] for id in ALL}
+NAMES = {id: re.search(rf"'{id}\.name': '([^']+)'", (ROOT / 'js' / 'i18n' / 'en-US.js').read_text(encoding='utf8'))[1] for id in ALL}
 # (Klondike's solver is another one, which tests/play.py tries out)
 KINDS = [k for g in GAMES if g != 'klondike' for k in (['spider:1', 'spider:2', 'spider:4'] if g == 'spider' else [g])]
 if options.pictures:

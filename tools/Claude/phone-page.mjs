@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LANGUAGES } from '../../js/i18n.js';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const [OUT, THEME = 'seaside'] = process.argv.slice(2);
@@ -227,6 +228,8 @@ function take(file) {
 
 for (const [, file] of page.matchAll(/<script type="module" src="(.*?)">/g)) take(file);
 if (existsSync(join(ROOT, `decks/${THEME}.js`))) take(`decks/${THEME}.js`);
+for (const tag of Object.keys(LANGUAGES))
+  for (const folder of ['js/i18n', 'themes/names']) take(`${folder}/${tag}.js`);
 Object.keys(modules).forEach(writeKept);
 const scene =
   page +
@@ -248,7 +251,7 @@ if (taken.has('js/theme-selector.js')) {
 const about = page.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1] ?? '';
 page = page
   .replace(/ *<link rel="(?:modulepreload|preload)"[^>]*>\n/g, '')
-  .replace(/ *<label class="row"\s*>Sound<[\s\S]*?<\/label>\n?/, '')
+  .replace(/ *<label class="row"(?:(?!<\/label>)[\s\S])*?data-setting="sound"[\s\S]*?<\/label>\n?/, '')
   .replace('</title>', `</title>\n    <meta name="claude:search" content="${about}" />`)
   .replace(
     '<link rel="stylesheet"',
