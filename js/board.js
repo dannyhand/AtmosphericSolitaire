@@ -1,6 +1,6 @@
-// The cards on the screen: where they lie and how they move. Brought over from
-// Awesome Solitaire, with its timings: the deal's arc, the two-way card flips
-// and the drawn cards that lie loosely, each a little askew.
+// The cards on the screen: where they lie and how they move, such as the deal's
+// arc, the two-way card flips and the drawn cards that lie loosely, each a little
+// askew.
 //
 // Lengths are in points: a card is 44 x 64, and U is how many px a point is.
 // Upright screens get a board 320 points wide; wide ones 484, with the

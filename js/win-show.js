@@ -1,4 +1,4 @@
-// The win show, from Awesome Solitaire: the cards slide one by one from the
+// The win show: the cards slide one by one from the
 // foundations into a stack in the middle, are flung up off it with a burst of
 // sparkles, and rain back down tumbling until the next game.
 //

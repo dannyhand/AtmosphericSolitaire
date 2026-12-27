@@ -1,8 +1,7 @@
 // Klondike solver: proves a deal winnable (draw 1 or draw 3, unlimited passes
 // through the deck). It has a fixed budget and no randomness, so the same deal
 // gives the same answer on every device, which the Daily Deal relies on. The
-// game runs it in a worker (solver-worker.js). Brought over from Awesome
-// Solitaire.
+// game runs it in a worker (solver-worker.js).
 //
 // Cards are numbers, as in rules.js: suit * 13 + (rank - 1), suits d h s c.
 

@@ -13,11 +13,10 @@ one changes or a new one is added.
 
 - Klondike solitaire in front of living, animated scenes. Plain HTML, CSS and ES
   modules: no framework and no build step. A web browser version only for now.
-- It's Danny's own game, made from two others of his: the engine started in
-  [Awesome Solitaire](https://github.com/dannyhand/AwesomeSolitaire), and the
-  themes come from [Lettersphere](https://github.com/dannyhand/Lettersphere).
-  Lettersphere is still changing, often in another Claude session at the same
-  time: read it from here, but don't change it.
+- It's Danny's own game, with the themes of another one of his,
+  [Lettersphere](https://github.com/dannyhand/Lettersphere). That's still changing,
+  often in another Claude session at the same time: read it from here, but don't
+  change it.
 - **More games will be built from this one** once it's finished, so keep it easy to
   take apart: see [Making another game from it](#making-another-game-from-it).
 - **It will live at dannyhand.us/solitaire** once it's further along. It isn't
@@ -94,12 +93,12 @@ one changes or a new one is added.
 - **Never edit `themes/` by hand**: the next sync replaces it. A change to a scene
   goes in Lettersphere, then gets synced. If the themes start needing another of
   Lettersphere's own files, give it a small one in `tools/theme-stand-ins/`.
-- **Nothing from Wolter Group's Awesome Solitaire** may be added: no art, fonts,
-  help text, slanted menu, scoring or callouts. Danny's own animations and code
-  from his rebuild are fine.
-- **Keep the animations** that came from the rebuild as they are: the deal, the
-  two-way card flips and the drawn cards lying loosely (`js/board.js`), the win
-  show, the menu's swaying card and the turn between the menu and the table.
+- **Nothing from anybody else's game** may be added: no art, fonts, texts, sounds
+  or way of scoring. (Fonts with an open license are fine, with a credit in the
+  README.)
+- **Keep the animations** as they are: the deal, the two-way card flips and the
+  drawn cards lying loosely (`js/board.js`), the win show, the menu's swaying card
+  and the turn between the menu and the table.
 - Every suit must be readable on every theme, with dark and light cards.
   `tests/rules.mjs` checks it.
 - Dark themes have dark cards; "Light cards on dark themes" is an option. Every
