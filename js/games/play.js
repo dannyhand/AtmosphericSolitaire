@@ -1,0 +1,530 @@
+// The game being played, whichever it is: dealing, moves, undo, hints, finishing, winning and
+// the statistics. It's js/game.js with the rules of the chosen game (js/games/index.js) in place of
+// Klondike's, and it offers the page the same things, so it can take js/game.js's place. New here
+// are choosing a game, pairs, and what a move brings about by itself, like a run that's complete.
+import { Store, Settings } from '../storage.js';
+import { winShow, stopShow } from '../win-show.js';
+import { sound, buzz } from '../sound.js';
+import { Motion } from '../../themes/js/motion.js';
+import { GAMES, KINDS, kindOf, optionOf, rulesOf, titleOf } from './index.js';
+import { copyOf, top } from './kit.js';
+import { ask, dailyDeal, prepareDeal, takeDeal, today } from './deals.js';
+import {
+  cardEls,
+  slotEls,
+  clearBoard,
+  dealing,
+  elementAt,
+  flash,
+  glint,
+  isClear,
+  listen,
+  markPair,
+  render,
+  setGame,
+} from './table.js';
+
+export let R = GAMES[Settings.get('game')] ?? GAMES.klondike; // the rules of the game that's chosen
+export let S = null; // the game (see js/games/kit.js), or null when there's none
+let undos = [];
+let plan = null; // the moves that would finish the game by themselves
+let finishing = 0; // the timer of the next of those moves, while they're being made
+let shuffling = 0; // counts the deals asked for; the one being waited for, or 0
+let deals = 0;
+let coming = null; // the kind of game to deal when the player gets to the table
+let thinking = false;
+let picked = null; // in the games with pairs: the first card of one, { src, mates }
+let following = null; // what's still to be shown of the last move: { timer, show }
+let preparing = 0; // the timer for working out a chosen game's deals
+let page = null; // the page around the board: see `page` in js/app.js
+
+// ---------------- statistics ----------------
+/** The statistics before the first game. (streak: wins in a row) */
+const blank = () => ({
+  played: 0,
+  won: 0,
+  streak: 0,
+  bestStreak: 0,
+  bestTime: null,
+  bestMoves: null,
+  bestScore: 0,
+});
+/** Statistics for every kind of game, with anything `saved` doesn't have yet at zero. */
+const statsFrom = (saved) => ({
+  ...Object.fromEntries(KINDS.map(({ kind }) => [kind, { ...blank(), ...saved?.[kind] }])),
+  daily: { ...saved?.daily }, // date and kind -> the best score of that Daily Deal
+});
+export const stats = statsFrom(Store.get('stats', null));
+/** The statistics that a game counts for. */
+export const statsOf = (game) => stats[kindOf(rulesOf(game), game.option ?? game.draw)];
+/** Keep the statistics. */
+const saveStats = () => Store.set('stats', stats);
+/** Start the statistics again from zero. */
+export function resetStats() {
+  Object.assign(stats, statsFrom(null));
+  saveStats();
+  // the games in progress count from their win: they can't be won without being played
+  for (const id in GAMES) {
+    const game = id === R.id ? S : Store.get(keptAs(id), null);
+    if (!game?.started || game.won) continue;
+    game.uncounted = true;
+    Store.set(keptAs(id), game);
+  }
+}
+
+// ---------------- how things are ----------------
+/** What a game is kept under. Each has a place of its own, so changing to another one loses nothing. */
+const keptAs = (id) => (id === 'klondike' ? 'game' : `game.${id}`);
+/** Keep the game, to go on with it another time. */
+const save = () => S && Store.set(keptAs(R.id), S);
+/** What's chosen for a game: Spider's number of suits, for one. */
+export const chosenFor = (rules = R) => optionOf(rules, Settings.get(rules.option?.setting));
+/** Is there a move to take back? */
+export const canUndo = () => undos.length > 0 && !S.won && !finishing;
+/** Would the rest go by itself? */
+export const canFinish = () => !!plan && !finishing && !S.won;
+/** Is the game finishing by itself just now? */
+export const isFinishing = () => !!finishing;
+/** Is there a game that was started and isn't won? (Dealing another one would lose it.) */
+export const inProgress = () => !!S && S.started && !S.won;
+/** Is there a game on the table, started or not? */
+export const waiting = () => !!S && !S.won;
+/** May the cards not be touched just now? */
+const busy = () => !S || S.won || finishing || shuffling || coming || following || dealing();
+
+// ---------------- choosing a game ----------------
+/** Go to another game (its id). The one on the table is kept, to go on with later. */
+export function choose(id) {
+  if (id === R.id) return;
+  leave();
+  Settings.set('game', id);
+  R = GAMES[id];
+  setGame(R);
+  bringBack();
+  // (not for every game that the player only passes by)
+  clearTimeout(preparing);
+  preparing = setTimeout(prepareDeals, 300);
+}
+/** Choose something for this game, like Spider's number of suits. A deal that wasn't started yet is thrown away. */
+export function chooseOption(value) {
+  Settings.set(R.option.setting, value);
+  dealsChanged();
+}
+/** Bring back the game from last time, if there's one. (A won game was over when the player left it.) */
+function bringBack() {
+  const saved = Store.get(keptAs(R.id), null);
+  S = saved?.tab?.length && !saved.won ? saved : null;
+  undos = [];
+  plan = null;
+  if (!S) return clearBoard();
+  // (a game of Klondike from before there were others doesn't say so)
+  if (!S.game) Object.assign(S, { game: R.id, option: S.draw, down: [], cell: [] });
+  render(S, { instant: true });
+}
+
+// ---------------- dealing ----------------
+/** Deal a deck, as a new game. daily: the date, for a Daily Deal. */
+function begin(deck, option, daily) {
+  stopShow();
+  cardEls.forEach((el) => el.classList.remove('rest'));
+  S = R.newState(deck, option, daily);
+  undos = [];
+  plan = null;
+  unpick();
+  save();
+  render(S, { deal: true });
+  page.update();
+}
+
+/**
+ * Deal a new game, once there's a deck for it. kind: 'new', 'again' (the same deal from
+ * the start) or 'daily'.
+ */
+export async function newGame(kind = 'new') {
+  if (finishing) return;
+  const mine = (shuffling = ++deals);
+  const option = kind === 'again' ? S.option : chosenFor();
+  let slow = setTimeout(function tell() {
+    if (shuffling !== mine) return;
+    page.say('Shuffling…');
+    slow = setTimeout(tell, 1700);
+  }, 450);
+  let deck;
+  let daily = null;
+  if (kind === 'again') ({ deck, daily } = S);
+  else if (kind === 'daily') {
+    const d = await dailyDeal(R, option);
+    deck = d.deck ?? (await takeDeal('any', R, option));
+    daily = d.deck ? d.date : null;
+  } else deck = await takeDeal(kindOfDeals(), R, option);
+  if (kind !== 'again') await page.readyToDeal();
+  clearTimeout(slow);
+  if (shuffling !== mine) return; // another was asked for meanwhile, or the player left
+  shuffling = 0;
+  // a game that's left counts as a loss
+  if (inProgress()) {
+    statsOf(S).streak = 0;
+    saveStats();
+  }
+  if (kind !== 'again') page.newDeal();
+  begin(deck, option, daily);
+}
+
+/** The kind of deals that the player wants: 'easy' (Baby Mode), 'winnable' or 'any'. */
+const kindOfDeals = () => (Settings.get('baby') ? 'easy' : Settings.get('winnable') ? 'winnable' : 'any');
+/** Have the slow deals worked out ahead: the next one of the kind that's chosen, and today's. */
+export function prepareDeals() {
+  prepareDeal(kindOfDeals(), R, chosenFor());
+  dailyDeal(R, chosenFor());
+}
+/** After choosing something else for this game, or another kind of deals: a game not started yet is thrown away. */
+export function dealsChanged() {
+  prepareDeals();
+  if (!S || S.started) return;
+  S = null;
+  Store.set(keptAs(R.id), null);
+  clearBoard();
+}
+
+// ---------------- moves ----------------
+/**
+ * Make a move, and everything that follows from one: turn up what's uncovered, score it, keep
+ * it for undo, show it, and see whether the game is won. change() makes the move itself, and
+ * says { sound, src, dst, card, inTurn }: what it sounds like, what went where, and whether the
+ * cards go one after another.
+ */
+function play(change) {
+  unpick();
+  const before = copyOf(S);
+  const how = change();
+  const moved = copyOf(S); // the move by itself, without what follows from it
+  const { turned, gone } = R.settle(S);
+  if (how.dst || turned.length || gone.length)
+    R.scoreMove(S, how.src, how.dst, how.card, turned.length, gone);
+  S.moves++;
+  if (!S.started) {
+    S.started = true;
+    statsOf(S).played++;
+    saveStats();
+  }
+  undos.push(before);
+  if (undos.length > 300) undos.shift();
+  save();
+  sound(how.sound);
+  buzz(how.sound === 'draw' ? 'flip' : 'place');
+  // what comes after the cards are where they belong
+  const then = () => {
+    following = null;
+    turned.forEach((c) => setTimeout(() => glint(c), 150));
+    (R.news?.(S, before) ?? []).forEach(page.say);
+    if (R.isWon(S)) win();
+    else {
+      lookAhead();
+      if (R.ends && !R.moves(S).length) page.say('No moves left');
+    }
+    page.update();
+  };
+  if (!gone.length) {
+    render(S, { inTurn: how.inTurn });
+    then();
+  } else {
+    // cards that leave the table do so when the move has landed, one by one
+    render(moved, { inTurn: how.inTurn });
+    follow(how.inTurn ? 750 : 240, (hurry) => {
+      render(S, hurry ? { instant: true } : { inTurn: [...gone, ...turned], step: 40 });
+      buzz('place');
+      follow(gone.length * 40 + 150, then);
+    });
+  }
+  page.update();
+}
+/** Show the next part of a move after so many ms. When the player leaves before that, it's show(true), at once (see leave). */
+function follow(ms, show) {
+  following = { show, timer: setTimeout(() => show(false), Motion.reduced ? 0 : ms) };
+}
+/** Move the cards at src to dst (see js/games/kit.js), which must be allowed. */
+export const move = (src, dst) =>
+  play(() => {
+    const card = R.cardsAt(S, src)[0];
+    R.moveCards(S, src, dst);
+    return { sound: 'place', src, dst, card };
+  });
+/** Use the deck: draw from it, or deal a row, or whatever it's for in this game. */
+export function drawFromDeck() {
+  if (busy() || !R.drawCards) return;
+  const no = R.whyNotDraw(S);
+  if (no) {
+    buzz('invalid');
+    return page.say(no);
+  }
+  play(() => {
+    const again = !S.stock.length;
+    const row = S.stock.length;
+    R.drawCards(S);
+    // (a whole row of cards goes one after another)
+    return { sound: again ? 'slide' : 'draw', inTurn: row - S.stock.length > 3 };
+  });
+}
+/** Take back the last move. The clock goes on. */
+export function undo() {
+  if (busy() || !undos.length) return;
+  unpick();
+  const { time, uncounted } = S;
+  S = { ...undos.pop(), time, uncounted, started: true };
+  sound('slide', { gain: 0.7 });
+  save();
+  render(S);
+  lookAhead(false);
+  page.update();
+}
+
+/** Where card c lies: { pile, i, j }, or null when it's in the deck. */
+function placeOf(c) {
+  for (const pile of ['tab', 'cell', 'found'])
+    for (let i = 0; i < S[pile].length; i++) {
+      const j = S[pile][i].indexOf(c);
+      if (j >= 0) return { pile, i, j };
+    }
+  const j = S.waste.indexOf(c);
+  return j < 0 ? null : { pile: 'waste', i: 0, j };
+}
+/** What comes along when card c is picked up: { src, cards }, or null when it can't be. */
+function pick(c) {
+  const src = placeOf(c);
+  // (under the top card of any pile but a column, nothing can be picked up)
+  if (!src || (src.pile !== 'tab' && c !== top(src.pile === 'waste' ? S.waste : S[src.pile][src.i])))
+    return null;
+  const cards = R.cardsAt(S, src);
+  return cards.includes(c) ? { src, cards } : null;
+}
+
+// ---------------- tapping ----------------
+/** No card is picked any more, as the first of a pair. */
+function unpick() {
+  if (picked) markPair(null);
+  picked = null;
+}
+/** Take the card that was picked with card c, if they go together. Says whether they do. */
+function pairWith(c) {
+  const place = placeOf(c);
+  const mate = picked?.mates.find((m) => m.pile === place?.pile && (m.i ?? 0) === place.i);
+  if (!mate) return false;
+  move(picked.src, mate);
+  return true;
+}
+/**
+ * A card was tapped that can be picked up: it goes where it can by itself, and glows when it can't go
+ * anywhere. In the games with pairs, it's picked first when it goes with more than one.
+ */
+function tap(src) {
+  const [c] = R.cardsAt(S, src);
+  if (pairWith(c)) return;
+  const again = picked && picked.src.pile === src.pile && picked.src.i === src.i;
+  unpick();
+  if (again) return;
+  const mates = R.choices?.(S, src);
+  if (mates?.length > 1) {
+    picked = { src, mates };
+    sound('tap');
+    return markPair(
+      c,
+      mates.map((m) => top(m.pile === 'waste' ? S.waste : S[m.pile][m.i]))
+    );
+  }
+  const dst = R.autoTarget(S, src);
+  if (dst) return move(src, dst);
+  buzz('invalid');
+  flash(...R.cardsAt(S, src).map((k) => cardEls[k]));
+}
+/** A card was tapped that can't be picked up: the second one of a pair, or it glows, and says why if there's a reason. */
+function stuck(c) {
+  if (pairWith(c)) return;
+  const dst = placeOf(c);
+  if (!dst || dst.pile === 'waste' || !cardEls[c].up) return;
+  // (one that lies under the very card it goes with)
+  const src = R.choices && S.tab.map((_, i) => ({ pile: 'tab', i, j: 0 })).find((p) => R.legal(S, p, dst));
+  if (src) return move(src, dst);
+  const why = R.whyNotPick?.(S, dst);
+  if (why) page.say(why);
+  buzz('invalid');
+  flash(cardEls[c]);
+}
+
+// ---------------- finishing by itself ----------------
+/** See whether the rest would go by itself, and with that option on, let it. */
+function lookAhead(mayStart = true) {
+  plan = S.won ? null : (R.finishPlan?.(S) ?? null);
+  if (plan && mayStart && Settings.get('autoFinish')) finish();
+}
+/** Finish the game by itself, one card after another. */
+export function finish() {
+  if (busy() || !plan) return;
+  undos.push(copyOf(S));
+  const steps = plan;
+  plan = null;
+  // the next step, or the win after the last
+  const next = () => {
+    const step = steps.shift();
+    if (!step) {
+      finishing = 0;
+      win();
+      return page.update();
+    }
+    const before = copyOf(S);
+    let gone = [];
+    if (step.draw) R.drawCards(S);
+    else {
+      const card = R.cardsAt(S, step.src)[0];
+      R.moveCards(S, step.src, step.dst);
+      ({ gone } = R.settle(S));
+      R.scoreMove(S, step.src, step.dst, card, 0, gone);
+    }
+    S.moves++;
+    const pace = step.draw ? 60 : gone.length ? 600 : step.dst.pile === 'found' ? 85 : 260;
+    finishing = setTimeout(next, pace);
+    render(S, { inTurn: gone.length ? gone : false, step: 30 });
+    page.update();
+    (R.news?.(S, before) ?? []).forEach(page.say);
+    sound(step.draw ? 'draw' : 'place', { throttle: 0.05, gain: 0.6 });
+  };
+  finishing = setTimeout(next, 0);
+  page.update();
+}
+
+// ---------------- winning ----------------
+/**
+ * The game as the win show wants it: every card in S.found. It plays with 52 cards at most, as that's enough
+ * to see: the others of a game with two decks fade away (css/games.css).
+ */
+function forShow() {
+  let n = 0;
+  const found = [...S.found, ...S.cell, ...S.tab, S.stock, S.waste].map((p) =>
+    (n += p.length) <= 52 ? p : []
+  );
+  const shown = new Set(found.flat());
+  cardEls.forEach((el, c) => el.classList.toggle('rest', !shown.has(c)));
+  return { ...S, found, stock: [], waste: [], cell: S.cell.map(() => []), tab: S.tab.map(() => []) };
+}
+/** The game is won: count it, then the scene's own win animation, the win show and the pop-up. */
+function win() {
+  S.won = true;
+  // (a point for every move under a game's par: see GAMES.md)
+  S.score += Math.max(0, (R.par ?? 0) - S.moves);
+  const st = statsOf(S);
+  if (S.uncounted) st.played++;
+  st.won++;
+  st.streak++;
+  st.bestStreak = Math.max(st.bestStreak, st.streak);
+  st.bestTime = Math.min(st.bestTime ?? Infinity, S.time);
+  st.bestMoves = Math.min(st.bestMoves ?? Infinity, S.moves);
+  st.bestScore = Math.max(st.bestScore, S.score);
+  if (S.daily) {
+    const key = `${S.daily}-${kindOf(R, S.option)}`;
+    stats.daily[key] = Math.max(stats.daily[key] ?? 0, S.score);
+  }
+  saveStats();
+  save();
+  buzz('win');
+  page.cheer();
+  const game = S;
+  // (the last card lands first)
+  setTimeout(() => {
+    if (S !== game || !page.playing()) return;
+    if (Motion.reduced) return page.won(S);
+    winShow(forShow(), () => {
+      page.cheer();
+      page.won(S);
+    });
+  }, 500);
+}
+
+// ---------------- hints ----------------
+/** Show the next move of a way to win, or a sensible one when none was found in time. */
+export async function hint() {
+  if (busy() || thinking) return;
+  thinking = true;
+  const slow = setTimeout(() => page.say('Thinking…'), 600);
+  const asked = S;
+  const { moves } = S;
+  const found = await ask('hint', R.id, S);
+  clearTimeout(slow);
+  thinking = false;
+  if (busy() || !page.playing() || S !== asked || S.moves !== moves) return; // the player went on, or left, meanwhile
+  // (in some games the solver tries every move there is, and then it's sure)
+  if (found === false && R.sure) {
+    buzz('invalid');
+    flash(...(undos.length ? [document.getElementById('btn-undo')] : []));
+    return page.say(R.moves(S).length ? 'This can’t be won any more' : 'No moves left');
+  }
+  const h = found || R.moves(S)[0];
+  if (!h) {
+    buzz('invalid');
+    return page.say('No moves left');
+  }
+  if (h.draw) return flash(S.stock.length ? cardEls[top(S.stock)] : slotEls.stock);
+  flash(...R.cardsAt(S, h.src).map((c) => cardEls[c]));
+  const goal = elementAt(S, h.dst);
+  setTimeout(() => flash(goal), 250);
+}
+
+// ---------------- starting up ----------------
+/** Start: listen to the board, run the clock, and bring back the game from last time. Called once. */
+export function start(thePage) {
+  page = thePage;
+  listen({
+    busy,
+    pick,
+    tap,
+    stuck,
+    stock: drawFromDeck,
+    // a dragged card goes to the first place that's allowed, or back
+    drop(src, places) {
+      const dst = places.find((d) => R.legal(S, src, d));
+      if (dst) move(src, dst);
+      else render(S);
+    },
+  });
+  setInterval(() => {
+    if (!inProgress() || !page.playing() || document.hidden || document.querySelector('dialog[open]')) return;
+    S.time++;
+    if (S.time % 5 === 0) save();
+    page.update();
+  }, 1000);
+  addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => document.hidden && save());
+  setGame(R);
+  prepareDeals();
+  bringBack();
+}
+
+/** Have a new game of this kind dealt when the player gets to the table. */
+export function dealNext(kind) {
+  coming = kind;
+  clearBoard();
+}
+/** The player has come to the table: carry on, or deal a game. */
+export function arrive() {
+  const kind = coming;
+  coming = null;
+  if (kind || !waiting()) return newGame(kind ?? 'new');
+  if (isClear()) render(S, { instant: true });
+  lookAhead();
+  page.update();
+}
+/** ...and has left it for the menu, at any moment: a deal that was on its way is called off. */
+export function leave() {
+  shuffling = 0;
+  coming = null;
+  // what was still to be shown of a move is there at once
+  while (following) {
+    clearTimeout(following.timer);
+    following.show(true);
+  }
+  clearTimeout(finishing); // (it goes on when the player comes back)
+  finishing = 0;
+  unpick();
+  save();
+  stopShow();
+  if (S?.won) clearBoard();
+}
+export { titleOf, today };
