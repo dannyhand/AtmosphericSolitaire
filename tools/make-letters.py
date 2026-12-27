@@ -52,6 +52,15 @@ SETS = {
     'camp': ('ranchers', 400, 'as on a hand-painted sign'),
     'space': ('gugi', 400, 'smooth, from the future'),
     'fairy': ('galindo', 400, 'round on top, like mushrooms'),
+    'pixels': ('jersey-25', 400, 'made of squares, as in an old adventure game'),
+    'hoard': ('germania-one', 400, 'angular, as if struck into a coin'),
+    'speedy': ('racing-sans-one', 400, 'leaning forward, as on a sports car'),
+    'tubes': ('tilt-neon', 400, 'bent from glass tubes'),
+    'stencil': ('saira-stencil-one', 400, "sprayed through a stencil, as on a band's cases"),
+    'arcade': ('bungee-inline', 400, 'with a line of light in it'),
+    'headline': ('rozha-one', 400, 'as black as a front page'),
+    'clear': ('k2d', 700, 'cut straight and clean'),
+    'festive': ('oleo-script', 700, 'as on a Christmas card'),
 }
 LETTERS = 'A234567890JQK1'
 

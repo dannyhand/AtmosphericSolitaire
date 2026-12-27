@@ -129,6 +129,42 @@ export function ribbon(points, n = 5) {
     }
   return smooth([...one, ...other]);
 }
+/** The outline of a path as points [x, y], `n` on each curve. (For one closed shape with absolute M, L, H, V, C, Q, Z.) */
+export function outline(d, n = 8) {
+  const points = [];
+  for (const [, step, rest] of d.matchAll(/([A-Z])([^A-Z]*)/g)) {
+    const p = (rest.match(/-?(\d*\.\d+|\d+)/g) ?? []).map(Number);
+    const from = points.at(-1);
+    if (step === 'H') points.push([p[0], from[1]]);
+    else if (step === 'V') points.push([from[0], p[0]]);
+    else if (p.length === 2) points.push(p);
+    else if (p.length) {
+      const handles = [from];
+      for (let i = 0; i < p.length; i += 2) handles.push([p[i], p[i + 1]]);
+      for (let k = 1; k <= n; k++) {
+        // halfway (or k/n of the way) between each two handles, and again, until one point is left
+        let left = handles;
+        while (left.length > 1)
+          left = left.slice(1).map((b, i) => b.map((to, j) => left[i][j] + ((to - left[i][j]) * k) / n));
+        points.push(left[0]);
+      }
+    }
+  }
+  return points;
+}
+/** The part of such an outline between two heights, as a path. */
+export function slice(points, top, bottom) {
+  // what's left of a list of points on one side of a height
+  const cut = (list, y, side) =>
+    list.flatMap((p, i) => {
+      const before = list.at(i - 1);
+      const [here, there] = [p, before].map((q) => (q[1] - y) * side >= 0);
+      const edge = () => [before[0] + ((p[0] - before[0]) * (y - before[1])) / (p[1] - before[1]), y];
+      return [...(here !== there ? [edge()] : []), ...(here ? [p] : [])];
+    });
+  const left = cut(cut(points, top, 1), bottom, -1);
+  return left.length ? `M${left.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z` : '';
+}
 /** A star around 0,0 with `n` points, `r` far and `inner` between them: a closed path. */
 export const star = (n, r, inner, turn = 0) =>
   `M${Array.from({ length: n * 2 }, (_, i) => {

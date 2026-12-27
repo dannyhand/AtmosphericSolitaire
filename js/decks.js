@@ -45,6 +45,10 @@ export const HANDMADE = new Set([
   'campfire',
   'cosmos',
   'glowshrooms',
+  'castle',
+  'treasure',
+  'neon',
+  'neon-blue',
 ]);
 
 const PATTERN_FOR = {
