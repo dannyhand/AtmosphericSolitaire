@@ -2,7 +2,7 @@
 // bat, an axolotl and a golem of stone and crystal, and small crystals stand around
 // the aces.
 import letters from './letters/gem.js';
-import { around, back, hat, stamp, twoWay } from './kit.js';
+import { around, back, both, hat, stamp, twoWay } from './kit.js';
 
 /** A crystal as a path, standing on 0,0: `wide` and `tall`, with its tip a little off the middle. */
 const crystal = (wide, tall) => {
@@ -54,14 +54,14 @@ const COURTS = {
   // a bat
   11: (put) =>
     `<path class="k-soft" d="${GROUND}"/>` +
-    `${WING}<g transform="matrix(-1 0 0 1 88 0)">${WING}</g><path d="M38 106L36.5 111M41 107L41 112M47 107L47 112M50 106L51.5 111" class="k-line" style="stroke-width:2"/>` +
+    `${both(WING)}<path d="M38 106L36.5 111M41 107L41 112M47 107L47 112M50 106L51.5 111" class="k-line" style="stroke-width:2"/>` +
     '<path class="k-edge" d="M44 80C52 80 56 87 55.5 95C55 103 50 108.5 44 108.5S33 103 32.5 95C32 87 36 80 44 80Z"/>' +
     '<path d="M33.5 66L29.5 46C34.5 48 40 53 42 58ZM54.5 66L58.5 46C53.5 48 48 53 46 58Z"/><path class="k-cut k-soft" d="M34.5 60.5L32.5 51C35 52.5 37.5 55 38.7 57.3ZM53.5 60.5L55.5 51C53 52.5 50.5 55 49.3 57.3Z"/><path class="k-edge" d="M44 56C53 56 58.5 62.5 58.5 70.5S52 84.5 44 84.5S29.5 78.5 29.5 70.5S35 56 44 56Z"/>' +
     '<g class="k-cut"><circle cx="37.5" cy="69.5" r="3.4"/><circle cx="50.5" cy="69.5" r="3.4"/><path d="M42.7 74H45.3L44 75.5Z"/><path d="M38.5 77H49.5C49 80.5 47 82 44 82S39 80.5 38.5 77Z"/>' +
     `${put(44, 95.5, 14)}</g><path d="M39.7 77L41.2 80L42.7 77ZM45.3 77L46.8 80L48.3 77Z"/><circle cx="38.5" cy="68.4" r="1.2"/><circle cx="51.5" cy="68.4" r="1.2"/>${hat(11, 37.5, 60.5, 0.62, -20)}`,
   // an axolotl
   12: (put) =>
-    `<path d="${GILL}"/><g transform="matrix(-1 0 0 1 88 0)"><path d="${GILL}"/></g>` +
+    `${both(`<path d="${GILL}"/>`)}` +
     '<path class="k-soft" d="M52 104C62 100 70 92 74 82C80.5 92 79 110 64 118H50Z"/><path d="M50 106C60 106 69 99 74.5 86C76.5 100 70 114 56 118H44Z"/><path d="M33 93C27 95.5 22.5 99 20 104M21.5 100.5L16.5 101.5M20 104L16.5 106.5M20 104L21.5 108.5M55 93C60.5 95 64 97.5 66.5 101.5" class="k-line" style="stroke-width:3"/>' +
     '<path class="k-edge" d="M34.5 88C29.5 97 28.5 109 33 118H55C59.5 109 58.5 97 53.5 88Z"/><path class="k-edge" d="M44 58C58 58 67.5 65.5 67.5 76C67.5 87 57 93.5 44 93.5S20.5 87 20.5 76C20.5 65.5 30 58 44 58Z"/>' +
     '<g class="k-cut"><circle cx="30.5" cy="74.5" r="3.2"/><circle cx="57.5" cy="74.5" r="3.2"/><path class="k-line" d="M36 80.5Q44 87.5 52 80.5"/><path class="k-soft" d="M27.5 82.5h.1M60.5 82.5h.1" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path class="k-soft" d="M39 67.5h.1M44 65h.1M49 67.5h.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +

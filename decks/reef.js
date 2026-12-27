@@ -1,11 +1,8 @@
 // Reef: two clownfish going round each other between the corals. The court is a
 // clownfish, a seahorse and a turtle, and bubbles go around the aces.
 import letters from './letters/splash.js';
-import { SOFT, back, hat, shape, twoWay } from './kit.js';
+import { SOFT, back, hat, round, shape, twoWay } from './kit.js';
 
-/** A circle as a path, so many can be one drawing. */
-const round = (x, y, r) =>
-  `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 const BUBBLES = [4.2, 2.2, 3.2, 1.6, 4.6, 2.6, 1.7, 3.6, 2.1, 4.3, 1.6, 3, 2.3, 3.9, 1.8, 2.8]
   .map((r, i) => {
     const a = (i / 16) * Math.PI * 2;

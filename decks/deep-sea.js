@@ -2,11 +2,8 @@
 // The court is an anglerfish, a jellyfish and an octopus, and the aces look out of
 // a porthole.
 import letters from './letters/diver.js';
-import { SOFT, back, hat, ribbon, shape, twoWay } from './kit.js';
+import { SOFT, back, hat, ribbon, round, shape, twoWay } from './kit.js';
 
-/** A circle as a path, so many can be one drawing. */
-const round = (x, y, r) =>
-  `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 /** The same on the other side of the card: points mirrored in its middle. */
 const mirrored = (points) => points.map(([x, y, w]) => [88 - x, y, w]);
 const BOLTS = [0, 1, 2, 3, 4, 5, 6, 7]

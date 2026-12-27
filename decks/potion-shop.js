@@ -2,11 +2,8 @@
 // circle. The court is a bottle, a crystal ball and a cauldron, all wide awake or
 // nearly, and the aces lie in a circle of moons and stars.
 import letters from './letters/witchy.js';
-import { SOFT, around, back, hat, shape, star, twoWay } from './kit.js';
+import { SOFT, around, back, hat, round, shape, star, twoWay } from './kit.js';
 
-/** A circle as a path, so many can be one drawing. */
-const round = (x, y, r) =>
-  `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 const MOON = 'M1.5-3.5A3.7 3.7 0 1 0 1.5 3.5A4.5 4.5 0 0 1 1.5-3.5Z';
 const SIGNS = around(8, (i) =>
   i % 2

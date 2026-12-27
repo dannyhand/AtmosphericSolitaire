@@ -2,11 +2,8 @@
 // a dolphin, a swan and the great bear with the dipper in it, and the aces lie in the
 // map's own ring.
 import letters from './letters/engraved.js';
-import { around, back, hat, star, twoWay } from './kit.js';
+import { around, back, hat, round, star, twoWay } from './kit.js';
 
-/** A circle as a path, so many can be one drawing. */
-const round = (x, y, r) =>
-  `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 /** Marks all around, from `near` to `far` from 0,0: `n` of them. */
 const marks = (n, near, far) =>
   Array.from({ length: n }, (_, i) => {

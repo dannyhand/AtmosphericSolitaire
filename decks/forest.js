@@ -1,7 +1,7 @@
 // Forest: a stag by a pool, and its reflection. The court is a squirrel, a doe
 // and a stag, and pine needles go around the aces.
 import letters from './letters/wood.js';
-import { back, hat, twoWay } from './kit.js';
+import { back, both, hat, twoWay } from './kit.js';
 
 /** A pine as a path, `h` high and `w` wide, standing at x on `base`. */
 function pine(x, base, h, w) {
@@ -46,7 +46,7 @@ const COURTS = {
     `<g class="k-cut"><circle cx="30" cy="69.5" r="2.6"/>${put(47.5, 102, 15)}</g><circle cx="29.5" cy="69" r="1.1"/><circle class="k-cut" cx="19" cy="74" r="1.3"/>${hat(11, 36, 60.5, 0.88, -10)}`,
   // a doe
   12: (put) =>
-    `${EAR}<g transform="matrix(-1 0 0 1 88 0)">${EAR}</g>${DEER}` +
+    `${both(EAR)}${DEER}` +
     '<g class="k-cut"><path class="k-soft" d="M39 67h.1M49 67h.1M44 71.5h.1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path class="k-line" style="stroke-width:1.3" d="M31.5 76L29.8 74.5M56.5 76L58.2 74.5"/>' +
     `${put(44, 112.5, 12)}</g>${hat(12, 44, 60.5, 0.85)}`,
   // a stag
@@ -54,7 +54,7 @@ const COURTS = {
     const antler =
       '<path class="k-line" style="stroke-width:3.4" d="M35 62C31 53 19 56 14.5 41M26 55.3C21 57 14 56.5 9.5 51.5M19.5 51C21.5 47 21 44 24 40.5"/>';
     return (
-      `${antler}<g transform="matrix(-1 0 0 1 88 0)">${antler}</g><g transform="translate(6.5 15) scale(.8)">${EAR}</g><g transform="matrix(-.8 0 0 .8 81.5 15)">${EAR}</g>${DEER}` +
+      `${both(antler)}<g transform="translate(6.5 15) scale(.8)">${EAR}</g><g transform="matrix(-.8 0 0 .8 81.5 15)">${EAR}</g>${DEER}` +
       `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.6" d="M44 70V84"/>${put(44, 112.5, 12)}</g>${hat(13, 44, 61, 0.82)}`
     );
   },

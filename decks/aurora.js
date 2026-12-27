@@ -1,7 +1,7 @@
 // Aurora: snowy mountains by a lake under the northern lights, around a snowflake.
 // The court is a husky, a seal and a polar bear, and frost grows around the aces.
 import letters from './letters/snowy.js';
-import { SOFT, around, back, hat, shape, twoWay } from './kit.js';
+import { SOFT, around, back, both, hat, shape, twoWay } from './kit.js';
 
 /** A line or two of frost at this angle, from `near` to `far` from the middle, with twigs: part of a path. */
 function frost(deg, near, far) {
@@ -30,7 +30,7 @@ const COURTS = {
   // a husky
   11: (put) =>
     '<path d="M21 120C22 106 31 97 44 97S66 106 67 120Z"/><g class="k-gold"><path class="k-edge" d="M24.5 96C35 103 53 103 63.5 96C64 99 63.5 101 62 103L44 120.5L26 103C24.5 101 24 99 24.5 96Z"/></g>' +
-    `<g class="k-cut">${put(44, 108, 13)}</g><g transform="translate(2.64 5.97) scale(.94)">${EAR}<g transform="matrix(-1 0 0 1 88 0)">${EAR}</g>` +
+    `<g class="k-cut">${put(44, 108, 13)}</g><g transform="translate(2.64 5.97) scale(.94)">${both(EAR)}` +
     '<path class="k-edge" d="M44 51C57.5 51 66.5 60 67.5 71.5C68 79 66 85 62 90C57.5 95.5 52 99.5 44 99.5S30.5 95.5 26 90C22 85 20 79 20.5 71.5C21.5 60 30.5 51 44 51Z"/>' +
     '<path class="k-cut" opacity=".55" d="M44 51.5C32.5 51.5 24.5 59 22.5 69C26 65 31.5 64 36 67C40 70 42.5 76 44 82C45.5 76 48 70 52 67C56.5 64 62 65 65.5 69C63.5 59 55.5 51.5 44 51.5Z"/>' +
     '<ellipse cx="34.5" cy="61.5" rx="3" ry="2.1" transform="rotate(-14 34.5 61.5)"/><ellipse cx="53.5" cy="61.5" rx="3" ry="2.1" transform="rotate(14 53.5 61.5)"/>' +
