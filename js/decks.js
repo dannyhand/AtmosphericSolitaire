@@ -29,6 +29,14 @@ export const HANDMADE = new Set([
   'constellations',
   'crystal-cave',
   'circuit',
+  'daylight',
+  'glacier',
+  'sunflower',
+  'porcelain',
+  'notebook',
+  'dunes',
+  'citrus',
+  'fairground',
 ]);
 
 const PATTERN_FOR = {
