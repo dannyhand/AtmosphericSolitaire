@@ -213,11 +213,11 @@ problems are listed again at the end.
 | `animations` | The deal, the flips, the loose drawn cards; undo, hints, the kinds of deal |
 | `menu` | The menu, theme selector, options, Daily Deal and statistics |
 | `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while |
-| `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card, and nobody sees the automatic deck first |
+| `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card or from under the next one, no J or Q hangs too low, and nobody sees the automatic deck first |
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
 | `winning` | Finishing, the win show, the next game |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
-| `sizes` | The menu, sheets, pop-ups and the longest column there can be, at every screen size; and that all is clear of a phone's notch |
+| `sizes` | The menu, sheets, pop-ups and the longest column there can be, with every rank in it readable, at every screen size; and that all is clear of a phone's notch |
 | `play` | Random taps, drags, undos and reloads at every screen size, checked against the rules |
 | `themes` | Every theme shows its scene |
 
@@ -251,5 +251,6 @@ opens the game in a hidden browser: build new ones on that.
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
 | `phones.py out.png menu reef themes` | Screens side by side as on a phone, to show how it's coming along |
+| `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
 | `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |
 | `tidy-decks.py` | After writing drawings in `decks/`: drops needless zeros and formats them |

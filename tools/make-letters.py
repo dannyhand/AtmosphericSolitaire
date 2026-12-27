@@ -19,6 +19,7 @@ from fontTools.ttLib import TTFont
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'decks' / 'letters'
 TALL = 22  # how tall a capital is, on a card of 88 x 128
+LOW = 1.5  # how far a J or a Q may hang below the line
 # name: (font, weight, what its letters are like[, how many times as big its figures are made])
 SETS = {
     'round': ('fredoka', 600, 'round and friendly'),
@@ -55,7 +56,7 @@ class Pen(BasePen):
 
     def _moveTo(self, p):
         """Lift the pen and put it down here."""
-        x, y = round(p[0] * self.size, 1), round(-p[1] * self.size, 1)
+        x, y = round(p[0] * self.size, 1), round(-p[1] * self.size, 1) + 0.0  # (which makes -0 a 0)
         self.d.append(f'M{x} {y}')
         self.at = self.start = (x, y)
 
@@ -110,10 +111,15 @@ def main():
             glyph = glyphs[names_of[ord(letter)]]
             bounds, pen = BoundsPen(glyphs), Pen(glyphs, size)
             glyph.draw(bounds)
+            left, bottom = bounds.bounds[0], bounds.bounds[1] * size
+            # In a tight column the next card hides what's below the line, and without its hook or its tail a J looks
+            # like an I and a Q like an O. So those are squeezed until they stand on it (a Q's sides a little too).
+            tall = (TALL + LOW) / (TALL - bottom) if letter in 'JQ' and bottom < -LOW else 1
+            wide = tall**0.5 if letter == 'Q' else 1
             # (a curl that sticks out on the left would come too near the card's edge)
-            right = max(0, -bounds.bounds[0] - 2.5 / size)
-            glyph.draw(TransformPen(pen, (1, 0, 0, 1, right, 0)))
-            lines.append(f"  {letter}: [{(glyph.width + right) * size:.1f}, {json.dumps(short(''.join(pen.d)))[1:-1]!r}],")
+            right = max(0, -left * wide - 2.5 / size)
+            glyph.draw(TransformPen(pen, (wide, 0, 0, tall, right, TALL / size * (1 - tall))))
+            lines.append(f"  {letter}: [{(glyph.width * wide + right) * size:.1f}, {json.dumps(short(''.join(pen.d)))[1:-1]!r}],")
         about = f'// Ranks for a deck: {like}. Made by tools/make-letters.py from {font} (SIL Open Font License).\n// Each letter: [how far it is to the next, its path]. 22 tall, on a line at 0.\n'
         (OUT / f'{name}.js').write_text(about + 'export default {\n' + '\n'.join(lines) + '\n};\n')
         subprocess.run(['npx', 'prettier@3', '--write', str(OUT / f'{name}.js')], cwd=OUT.parent.parent, check=True, capture_output=True)

@@ -166,15 +166,17 @@ What they have in common, so that they're one family:
   shows of a hidden card in a column.
 - **The court** are characters from that world, one creature or thing for each rank: the jack
   has the feathered cap, the queen the tiara and the king the crown (`hat()`), all in gold.
-  Each has its suit's symbol somewhere on it. **Nobody comes twice**: every deck's first lines
-  say who is in its court (`head -4 decks/*.js`).
+  Each has its suit's symbol somewhere on it. Nothing of it, hat included, reaches into the
+  card's top 36 units, which is what shows of a covered card. **Nobody comes twice**: every
+  deck's first lines say who is in its court (`head -4 decks/*.js`).
 - **An ornament** around the aces, which the ghost cards have too.
 - **Lettering** from `decks/letters/` that suits the theme.
 - **One colour for a card**: the suit's, besides gold and the card's own colour. So it works in
   red and black, and with Light cards on.
 
 Tidy it with `tools/Claude/tidy-decks.py`, and look at it with `tools/deck-sheet.py`: as it is,
-`--close` and `--light`. Then run `tests/rules.mjs` and `tests/play.py decks`.
+`--close` and `--light`. Then run `tests/rules.mjs` and `tests/play.py decks`, and look at it at
+every size with `tools/Claude/deck-sizes.py`: that's how ranks were found that the next card hid.
 
 ## Making another game from it
 

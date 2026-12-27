@@ -17,11 +17,11 @@ const SIGNS = around(8, (i) =>
 const COURTS = {
   // a bottle
   11: (put) =>
-    '<rect class="k-soft" x="37.5" y="50" width="13" height="9" rx="2"/><path fill="currentColor" fill-opacity=".22" d="M38 58V72.5C27.5 76 20.5 85 20.5 95C20.5 108 31 118 44 118S67.5 108 67.5 95C67.5 85 60.5 76 50 72.5V58Z"/>' +
+    '<rect class="k-soft" x="37.5" y="54" width="13" height="9" rx="2"/><path fill="currentColor" fill-opacity=".22" d="M38 62V72.5C27.5 76 20.5 85 20.5 95C20.5 108 31 118 44 118S67.5 108 67.5 95C67.5 85 60.5 76 50 72.5V62Z"/>' +
     '<path d="M21.2 90.5C27 86.5 32.5 94 39 90.5S52 86.5 57 90S64 91.5 66.8 89C69.5 106 58 118 44 118S18.5 106 21.2 90.5Z"/>' +
-    '<path class="k-line" style="stroke-width:2.6" d="M38 58V72.5C27.5 76 20.5 85 20.5 95C20.5 108 31 118 44 118S67.5 108 67.5 95C67.5 85 60.5 76 50 72.5V58"/><path class="k-line" style="stroke-width:3.6" d="M35.5 58H52.5"/>' +
+    '<path class="k-line" style="stroke-width:2.6" d="M38 62V72.5C27.5 76 20.5 85 20.5 95C20.5 108 31 118 44 118S67.5 108 67.5 95C67.5 85 60.5 76 50 72.5V62"/><path class="k-line" style="stroke-width:3.6" d="M35.5 62H52.5"/>' +
     `<path class="k-line" style="stroke-width:1.2" d="${round(31, 84, 1.8)}${round(57.5, 82.5, 2.3)}${round(52.5, 77, 1.3)}"/>` +
-    `<g class="k-cut"><circle cx="35.5" cy="99.5" r="3.2"/><circle cx="52.5" cy="99.5" r="3.2"/><path d="M39.5 104.5H48.5C48.5 108.5 46.5 110.3 44 110.3S39.5 108.5 39.5 104.5Z"/></g><circle cx="36.5" cy="98.5" r="1.1"/><circle cx="53.5" cy="98.5" r="1.1"/>${put(43.5, 80.5, 13)}${hat(11, 44, 52, 0.78, -5)}`,
+    `<g class="k-cut"><circle cx="35.5" cy="99.5" r="3.2"/><circle cx="52.5" cy="99.5" r="3.2"/><path d="M39.5 104.5H48.5C48.5 108.5 46.5 110.3 44 110.3S39.5 108.5 39.5 104.5Z"/></g><circle cx="36.5" cy="98.5" r="1.1"/><circle cx="53.5" cy="98.5" r="1.1"/>${put(43.5, 80.5, 13)}${hat(11, 44, 56, 0.74, -5)}`,
   // a crystal ball
   12: (put) =>
     `<g class="k-soft"><path d="${star(4, 5, 1.3)}" transform="translate(15.5 61)"/><path d="${star(4, 4, 1)}" transform="translate(73.5 56)"/><path d="${star(4, 3, 0.8)}" transform="translate(76 70)"/><path d="${star(4, 3, 0.8)}" transform="translate(13 73)"/></g>` +

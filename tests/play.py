@@ -403,7 +403,12 @@ DECK = '''async (id) => {
   for (const suit of [0, 1, 2, 3]) {
     // (skipping the rank and the suit in the corner, and the panel)
     look(`the ace of ${suit}`, faceSvg(suit * 13, art), 2, 31);
-    for (const rank of [10, 11, 12]) look(`court card ${rank + 1} of ${suit}`, faceSvg(suit * 13 + rank, art), 3, 31);
+    for (const rank of [10, 11, 12]) {
+      // (a card under another in a column shows its top 36: none of the picture may peek out there)
+      look(`court card ${rank + 1} of ${suit}`, faceSvg(suit * 13 + rank, art), 3, 36.4);
+      // (without its hook or its tail, a J looks like an I and a Q like an O)
+      if (rank < 12 && box.firstChild.firstChild.getBoundingClientRect().bottom > 308) bad.push(`its ${'JQ'[rank - 10]} hangs too low: the next card in a column would hide its foot`);
+    }
     look(`the ghost of ${suit}`, ghostSvg(suit, art), 1, 8);
   }
   box.remove();
@@ -630,8 +635,9 @@ def sizes():
           if (b.scrollWidth > b.clientWidth + 1) bad.push('the bar runs over');
           for (const el of b.querySelectorAll('button')) { const r = el.getBoundingClientRect(); if (r.width < 32 || r.height < 30) bad.push(`${el.id} is too small: ${r.width | 0}x${r.height | 0}`);
             if (r.left < n.right - 1 && r.right > n.left + 1) bad.push(`${el.id} is over the numbers`); }
-          const t = game.Game.S.tab[6], p = game.board.positions, U = game.board.U, strip = (p[t[7]].y - p[t[6]].y) * U;
-          if (strip < 8) bad.push(`only ${strip.toFixed(1)} px of a covered card shows`); return bad; }''')
+          // (the ranks stand on a line at 14.25 points)
+          const t = game.Game.S.tab[6], p = game.board.positions, strip = p[t[7]].y - p[t[6]].y;
+          if (strip < 15) bad.push(`the ranks in the longest column are cut off: only ${strip.toFixed(1)} points of a card show`); return bad; }''')
         shoot(page, f'_{name}-longest')
         check(not bad and not page.errors, f'{name}: the menu, sheets, pop-ups and the longest column fit {bad or ""} {page.errors or ""}')
         page.context.close()

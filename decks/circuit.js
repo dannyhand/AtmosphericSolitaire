@@ -126,7 +126,7 @@ const COURTS = {
     `<path class="k-line" style="stroke-width:3.2" d="M36 95V112M52 95V112"/>${pad(36, 113.5, 4)}${pad(52, 113.5, 4)}<path class="k-line k-soft" style="stroke-width:1.7" d="M32 113.5H22L16 107.5M56 113.5H66L72 107.5"/>` +
     '<path d="M26 91V70C26 58.5 34 51.5 44 51.5S62 58.5 62 70V91Z"/><rect class="k-edge" x="21.5" y="89.5" width="45" height="8" rx="2.5"/>' +
     '<g class="k-cut"><circle cx="36" cy="66" r="3.2"/><circle cx="52" cy="66" r="3.2"/><path class="k-line" style="stroke-width:1.2" d="M33.2 64.5L30.8 63.3M34 63L32.3 61M54.8 64.5L57.2 63.3M54 63L55.7 61"/><path class="k-line" style="stroke-width:1.7" d="M41 70.5Q44 73.3 47 70.5"/><path class="k-line k-soft" d="M30 80V73"/>' +
-    `${put(44, 82, 11.5)}</g><circle cx="37" cy="64.9" r="1.2"/><circle cx="53" cy="64.9" r="1.2"/>${hat(12, 44, 54.5, 0.95)}`,
+    `${put(44, 82, 11.5)}</g><circle cx="37" cy="64.9" r="1.2"/><circle cx="53" cy="64.9" r="1.2"/>${hat(12, 44, 55.2, 0.88)}`,
   // a chip
   13: (put) => {
     const pins = [-16, -8, 0, 8, 16];
