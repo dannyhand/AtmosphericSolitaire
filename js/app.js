@@ -6,6 +6,7 @@ import { Motion } from '../themes/js/motion.js';
 import { applyDeck, artOf } from './deck-maker.js';
 import { HANDMADE, deckHere, loadDeck, waitForDeck } from './decks.js';
 import { drawArt, sizeBoard, dealing, isClear } from './games/table.js';
+import { titleOf } from './games/texts.js';
 import * as Game from './games/play.js';
 import { drawMenuCard, drawStats, minutes, onDaily, runMenu, updateMenu } from './menu.js';
 import { openPicker } from './game-picker.js';
@@ -14,6 +15,7 @@ import { makeSelector, markTheme, openSelector } from './theme-selector.js';
 import * as Shuffle from './theme-shuffle.js';
 import { whenIdle } from './idle.js';
 import { sound } from './sound.js';
+import { LANGUAGES, language, pickLanguage, tr, useLanguage } from './i18n.js';
 
 /** The element with this id. */
 const $ = (id) => document.getElementById(id);
@@ -40,6 +42,11 @@ function showDeck(now) {
   drawArt(art);
   drawMenuCard(art);
 }
+/** Keep what index.html needs to know to begin like this the next time: the theme's colour and deck, and the language. */
+function keepLook() {
+  const { id, vars } = theme();
+  Store.set('look', { bg: vars.bg, deck: HANDMADE.has(id) && id, language: language() });
+}
 /**
  * Dress everything in the theme: the page, the scene, the cards and the menu's card. A handmade
  * deck that isn't here yet gets a moment to come (ms), so the automatic one isn't seen first. If
@@ -50,7 +57,7 @@ async function showTheme(patience = 300) {
   applyTheme(now.id);
   markTheme(now.id);
   $('shuffle').checked = Settings.get('themeShuffle');
-  Store.set('look', { bg: now.vars.bg, deck: HANDMADE.has(now.id) && now.id }); // (for index.html, next time)
+  keepLook();
   showScene();
   if (!deckHere(now.id) && patience) await waitForDeck(now.id, patience);
   if (now !== theme()) return; // (it was changed again meanwhile)
@@ -59,7 +66,7 @@ async function showTheme(patience = 300) {
 }
 /** The player chose this theme (its id). */
 function pickTheme(id) {
-  if (Shuffle.choose(id)) say('Theme Shuffle turned off');
+  if (Shuffle.choose(id)) say('say.shuffleOff');
   showTheme();
 }
 let preparing = 0; // the timer
@@ -163,9 +170,9 @@ function toMenu() {
 // ---------------- what the game shows here ----------------
 const messages = [];
 let saying = false;
-/** Short messages that rise over the bar, one after another. */
-function say(text) {
-  messages.push(text);
+/** Short messages that rise over the bar, one after another: a text's key, and what to fill in (see js/i18n.js). */
+function say(key, more) {
+  messages.push(tr(key, more));
   if (!saying) sayNext();
 }
 /** Show the next message that's waiting, if there is one. */
@@ -206,10 +213,9 @@ const page = {
   /** Show the score, time and moves as they are now, and which buttons can be used. */
   update() {
     const S = isClear() ? null : Game.S; // (a table waiting for its cards has nothing to count)
-    const moves = S?.moves ?? 0;
     $('score').textContent = S?.score ?? 0;
     $('time').textContent = minutes(S?.time ?? 0);
-    $('moves').textContent = `${moves} ${moves === 1 ? 'move' : 'moves'}`;
+    $('moves').textContent = tr('bar.moves', { n: S?.moves ?? 0 });
     $('btn-new').disabled = Game.isFinishing();
     $('btn-undo').disabled = !S || !Game.canUndo();
     $('btn-hint').disabled = !S || S.won || Game.isFinishing();
@@ -220,9 +226,11 @@ const page = {
   /** Show the pop-up for a win. */
   won(S) {
     const st = Game.statsOf(S);
-    $('won-note').textContent =
-      `${S.daily ? 'Daily Deal. ' : ''}${S.score} points in ${minutes(S.time)} and ${S.moves} moves. ` +
-      `${Game.titleOf(Game.R, S.option)}: ${st.won} won of ${st.played}.`;
+    $('won-note').textContent = [
+      ...(S.daily ? [tr('won.daily')] : []),
+      tr('won.score', { points: S.score, time: minutes(S.time), n: S.moves }),
+      tr('won.count', { game: titleOf(Game.R, S.option), n: st.won, played: st.played }),
+    ].join(' ');
     const open = document.querySelector('dialog[open]');
     if (!open) $('dlg-won').showModal();
     // (over Help, it waits until that's closed)
@@ -244,9 +252,9 @@ $('btn-new').addEventListener(
   'click',
   settled(() => {
     const { S } = Game;
-    $('new-note').textContent = Game.inProgress() ? 'This game will count as a loss.' : '';
+    $('new-note').textContent = Game.inProgress() ? tr('new.loss') : '';
     document.querySelector('#dlg-new [data-deal="again"]').hidden = !S?.started;
-    document.querySelector('#dlg-new [data-close]').textContent = S?.won ? 'Close' : 'Keep playing';
+    document.querySelector('#dlg-new [data-close]').textContent = tr(S?.won ? 'common.close' : 'new.keep');
     $('dlg-new').showModal();
   })
 );
@@ -350,7 +358,28 @@ for (const el of settings)
     AFTER[key]?.();
   });
 
+// the language: each by its own name
+const languages = $('languages');
+for (const [lang, name] of Object.entries(LANGUAGES))
+  languages.append(Object.assign(new Option(name, lang), { lang }));
+languages.addEventListener('change', async () => {
+  const worked = await useLanguage(languages.value);
+  languages.value = language();
+  if (!worked) return say('say.noLanguage');
+  Settings.set('language', language());
+  keepLook();
+  // what isn't marked as a text in the page is written again: the menu, the bar and the cards' names now, and the
+  // picker and Help when they're opened
+  updateMenu();
+  page.update();
+  sizeBoard();
+  $('game-list').replaceChildren();
+  $('help-body').replaceChildren();
+});
+
 // ---------------- go ----------------
+await useLanguage(pickLanguage(Settings.get('language')));
+languages.value = language();
 makeSelector(pickTheme);
 await showTheme(500);
 Game.start(page);
@@ -368,5 +397,5 @@ prepareNext();
 if (location.hash === '#test') {
   const board = await import('./games/table.js');
   await scenes;
-  window.game = { Game, Settings, Shuffle, THEMES, HANDMADE, pickTheme, dealing, board };
+  window.game = { Game, Settings, Shuffle, THEMES, HANDMADE, pickTheme, dealing, board, tr };
 }

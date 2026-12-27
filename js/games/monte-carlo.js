@@ -3,26 +3,8 @@ import * as K from './kit.js';
 import { rankOf } from './kit.js';
 
 export const id = 'monte-carlo';
-export const name = 'Monte Carlo';
-export const about = 'Find pairs that touch';
-export const intro = 'A calm one for sharp eyes. Find two cards of the same rank that touch.';
-export const how = [
-  ['Goal', 'Take away all the cards, two at a time.'],
-  [
-    'Pairs',
-    'Two cards of the same rank go together when they touch: side by side, one above the other, or corner to corner.',
-  ],
-  [
-    'The deck',
-    'Tap it to close the gaps. The cards move up in order, row by row, and new ones fill the end.',
-  ],
-  [
-    'Choosing',
-    'Tap a card, and it goes with the one that fits. If there’s more than one, tap the one you want next.',
-  ],
-  ['Points', '10 for a pair, 15 for the next, then 20, and so on, until you use the deck.'],
-  ['Tip', 'Before you close the gaps, look at which cards will touch when they move up.'],
-];
+// what Help tells about it, in this order (js/i18n/ has the texts, and its name)
+export const how = ['goal', 'pairs', 'deck', 'choosing', 'points', 'tip'];
 export const ends = true; // when there are no moves left, it says so
 export const sure = true; // `moves` has every move there is, so the solver knows when a game can't be won any more
 /** The cards it's played with. */
@@ -67,8 +49,8 @@ export function moveCards(S, src, dst) {
 /** Why the deck can't be used now, to tell the player, or null when it can. */
 export function whyNotDraw(S) {
   const gap = S.tab.findIndex((t) => !t.length);
-  if (gap < 0) return 'Take a pair first';
-  return S.stock.length || S.tab.some((t, i) => i > gap && t.length) ? null : 'There are no gaps to close';
+  if (gap < 0) return ['say.pairFirst'];
+  return S.stock.length || S.tab.some((t, i) => i > gap && t.length) ? null : ['say.noGaps'];
 }
 /** Close the gaps: the cards move up in order, and the deck fills the places at the end. */
 export function drawCards(S) {

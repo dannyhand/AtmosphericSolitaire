@@ -3,6 +3,8 @@
 import { faceSvg } from './card-art.js';
 import { chosenFor, stats, inProgress, waiting, today, R, S } from './games/play.js';
 import { KINDS, kindOf } from './games/index.js';
+import { choiceOf, nameOf } from './games/texts.js';
+import { language, tr } from './i18n.js';
 import { sound } from './sound.js';
 import { Motion } from '../themes/js/motion.js';
 
@@ -80,46 +82,47 @@ export const onDaily = () => waiting() && S.daily === today();
 /** What a game on the table is, and how long it has taken, as in "Draw 3, 1:05". rules: its rules. */
 export function gameSays(rules, game) {
   // (Klondike has kept its number of cards as `draw` since before there were other games)
-  const what = game.daily ? 'Daily Deal' : rules.option?.values[game.option ?? game.draw];
+  const what = game.daily ? tr('common.daily') : choiceOf(rules, game.option ?? game.draw);
   return [what, game.started && minutes(game.time)].filter(Boolean).join(', ');
 }
 /** What the Play button says now: [Play or Continue, what is played]. */
 export const playSays = () => [
-  inProgress() ? 'Continue' : 'Play',
+  tr(inProgress() ? 'menu.continue' : 'menu.play'),
   gameSays(R, waiting() ? S : { option: chosenFor() }),
 ];
 /** Write on the buttons what they'll do now: what Play plays, which game is chosen, and today's date. */
 export function updateMenu() {
   const [play, more] = $('btn-play').children;
   [play.textContent, more.textContent] = playSays();
-  $('btn-games').children[1].textContent = R.name;
-  const date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  $('btn-games').children[1].textContent = nameOf(R);
+  const date = new Date().toLocaleDateString(language(), { month: 'short', day: 'numeric' });
   const won = stats.daily[`${today()}-${kindOf(R, chosenFor())}`] !== undefined;
-  $('btn-daily').children[1].textContent = won ? `${date}, won` : date;
+  $('btn-daily').children[1].textContent = won ? tr('menu.dailyWon', { date }) : date;
 }
 
 /** The statistics of the chosen game: a column for each choice there is for it, like Draw 1 and Draw 3. */
 export function drawStats() {
   // a best result, or a dash when there's none yet
   const best = (v, show = String) => (v == null ? '–' : show(v));
+  // what each row is about (stats.… in js/i18n/), and what it says of a kind of game
   const ROWS = [
-    ['Games played', (s) => s.played],
-    ['Games won', (s) => s.won],
-    ['Win rate', (s) => (s.played ? `${Math.round((s.won / s.played) * 100)}%` : '–')],
-    ['Wins in a row', (s) => s.streak],
-    ['Most in a row', (s) => s.bestStreak],
-    ['Fastest win', (s) => best(s.bestTime, minutes)],
-    ['Fewest moves', (s) => best(s.bestMoves)],
-    ['Best score', (s) => s.bestScore || '–'],
+    ['played', (s) => s.played],
+    ['won', (s) => s.won],
+    ['rate', (s) => (s.played ? `${Math.round((s.won / s.played) * 100)}%` : '–')],
+    ['streak', (s) => s.streak],
+    ['bestStreak', (s) => s.bestStreak],
+    ['bestTime', (s) => best(s.bestTime, minutes)],
+    ['bestMoves', (s) => best(s.bestMoves)],
+    ['bestScore', (s) => s.bestScore || '–'],
     // (they're kept under the date and the kind, as in 2027-01-31-spider-2)
-    ['Daily Deals won', (s, kind) => Object.keys(stats.daily).filter((k) => k.slice(11) === kind).length],
+    ['daily', (s, kind) => Object.keys(stats.daily).filter((k) => k.slice(11) === kind).length],
   ];
   const kinds = KINDS.filter((k) => k.R === R);
-  const names = kinds.map(({ option }) => `<th scope="col">${R.option?.values[option] ?? ''}</th>`);
+  const names = kinds.map(({ option }) => `<th scope="col">${choiceOf(R, option)}</th>`);
   $('stats').innerHTML =
-    `<tr><th><b>${R.name}</b></th>${names.join('')}</tr>` +
+    `<tr><th><b>${nameOf(R)}</b></th>${names.join('')}</tr>` +
     ROWS.map(
-      ([name, value]) =>
-        `<tr><th scope="row">${name}</th>${kinds.map(({ kind }) => `<td>${value(stats[kind], kind)}</td>`).join('')}</tr>`
+      ([row, value]) =>
+        `<tr><th scope="row">${tr(`stats.${row}`)}</th>${kinds.map(({ kind }) => `<td>${value(stats[kind], kind)}</td>`).join('')}</tr>`
     ).join('');
 }

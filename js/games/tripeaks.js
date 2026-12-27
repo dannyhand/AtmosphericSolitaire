@@ -4,24 +4,8 @@ import { top } from './kit.js';
 
 export { moveCards, clearTable as isWon } from './kit.js';
 export const id = 'tripeaks';
-export const name = 'TriPeaks';
-export const about = 'Clear three peaks, step by step';
-export const intro =
-  'Quick and easygoing. Three peaks to clear in long chains, one step up or down at a time.';
-export const how = [
-  ['Goal', 'Clear the three peaks: all of their cards go to the pile beside the deck.'],
-  [
-    'Moving',
-    'Tap a card that nothing lies on. It goes to the pile if it’s one higher or one lower than the top card there. Suits don’t matter, and aces and kings go on each other.',
-  ],
-  ['Hidden cards', 'They turn up as soon as nothing lies on them.'],
-  ['The deck', 'Nothing fits? Tap the deck for a new card on the pile. It goes through only once.'],
-  [
-    'Points',
-    '10 for a card, 15 for the next, then 20, and so on, until you use the deck. So long chains count the most. A hidden card that turns up earns 5, and the top of a peak 50.',
-  ],
-  ['Tip', 'When two cards fit, take the one that turns up another.'],
-];
+// what Help tells about it, in this order (js/i18n/ has the texts, and its name)
+export const how = ['goal', 'moving', 'hidden', 'deck', 'points', 'tip'];
 // for the table (table.js) and the game (play.js)
 export const late = true; // the cards are dealt face down, and the last row turned over at the end
 export const bare = true; // nothing shows where a card was
@@ -68,7 +52,7 @@ export const legal = (S, src, dst) =>
 export const autoTarget = (S, src) => (legal(S, src, { pile: 'waste' }) ? { pile: 'waste' } : null);
 
 /** Why the deck can't be used now, to tell the player, or null when it can. */
-export const whyNotDraw = (S) => (S.stock.length ? null : 'No cards left in the deck');
+export const whyNotDraw = (S) => (S.stock.length ? null : ['say.deckEmpty']);
 /** Put the next card of the deck on the pile. */
 export function drawCards(S) {
   K.turnNext(S);
@@ -93,7 +77,7 @@ export function scoreMove(S, src, dst, card, turned) {
 export function news(S, before) {
   const peaks = [0, 1, 2].filter((i) => S.tab[i].length).length;
   if (!peaks || !before.tab.some((t, i) => i < 3 && t.length && !S.tab[i].length)) return [];
-  return [peaks === 1 ? 'One peak to go' : 'Two peaks to go'];
+  return [['say.peaks', { n: peaks }]];
 }
 
 // ---------------- for hints, easy deals and the solver ----------------

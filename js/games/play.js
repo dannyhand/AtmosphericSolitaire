@@ -5,7 +5,7 @@ import { Store, Settings } from '../storage.js';
 import { winShow, stopShow } from '../win-show.js';
 import { sound, buzz } from '../sound.js';
 import { Motion } from '../../themes/js/motion.js';
-import { GAMES, KINDS, kindOf, optionOf, rulesOf, titleOf } from './index.js';
+import { GAMES, KINDS, kindOf, optionOf, rulesOf } from './index.js';
 import { copyOf, top } from './kit.js';
 import { ask, dailyDeal, prepareDeal, takeDeal, today } from './deals.js';
 import {
@@ -150,7 +150,7 @@ export async function newGame(kind = 'new') {
   const option = kind === 'again' ? S.option : chosenFor();
   let slow = setTimeout(function tell() {
     if (shuffling !== mine) return;
-    page.say('Shuffling…');
+    page.say('say.shuffling');
     slow = setTimeout(tell, 1700);
   }, 450);
   let deck;
@@ -220,11 +220,11 @@ function play(change) {
   const then = () => {
     following = null;
     turned.forEach((c) => setTimeout(() => glint(c), 150));
-    (R.news?.(S, before) ?? []).forEach(page.say);
+    (R.news?.(S, before) ?? []).forEach((news) => page.say(...news));
     if (R.isWon(S)) win();
     else {
       lookAhead();
-      if (R.ends && !R.moves(S).length) page.say('No moves left');
+      if (R.ends && !R.moves(S).length) page.say('say.noMoves');
     }
     page.update();
   };
@@ -259,7 +259,7 @@ export function drawFromDeck() {
   const no = R.whyNotDraw(S);
   if (no) {
     buzz('invalid');
-    return page.say(no);
+    return page.say(...no);
   }
   play(() => {
     const again = !S.stock.length;
@@ -349,7 +349,7 @@ function stuck(c) {
   const src = R.choices && S.tab.map((_, i) => ({ pile: 'tab', i, j: 0 })).find((p) => R.legal(S, p, dst));
   if (src) return move(src, dst);
   const why = R.whyNotPick?.(S, dst);
-  if (why) page.say(why);
+  if (why) page.say(...why);
   buzz('invalid');
   flash(cardEls[c]);
 }
@@ -388,7 +388,7 @@ export function finish() {
     finishing = setTimeout(next, pace);
     render(S, { inTurn: gone.length ? gone : false, step: 30 });
     page.update();
-    (R.news?.(S, before) ?? []).forEach(page.say);
+    (R.news?.(S, before) ?? []).forEach((news) => page.say(...news));
     sound(step.draw ? 'draw' : 'place', { throttle: 0.05, gain: 0.6 });
   };
   finishing = setTimeout(next, 0);
@@ -447,7 +447,7 @@ function win() {
 export async function hint() {
   if (busy() || thinking) return;
   thinking = true;
-  const slow = setTimeout(() => page.say('Thinking…'), 600);
+  const slow = setTimeout(() => page.say('say.thinking'), 600);
   const asked = S;
   const { moves } = S;
   const found = await ask('hint', R.id, S);
@@ -458,12 +458,12 @@ export async function hint() {
   if (found === false && R.sure) {
     buzz('invalid');
     flash(...(undos.length ? [document.getElementById('btn-undo')] : []));
-    return page.say(R.moves(S).length ? 'This can’t be won any more' : 'No moves left');
+    return page.say(R.moves(S).length ? 'say.lost' : 'say.noMoves');
   }
   const h = found || R.moves(S)[0];
   if (!h) {
     buzz('invalid');
-    return page.say('No moves left');
+    return page.say('say.noMoves');
   }
   if (h.draw) return flash(S.stock.length ? cardEls[top(S.stock)] : slotEls.stock);
   flash(...R.cardsAt(S, h.src).map((c) => cardEls[c]));
@@ -531,4 +531,4 @@ export function leave() {
   stopShow();
   if (S?.won) clearBoard();
 }
-export { titleOf, today };
+export { today };

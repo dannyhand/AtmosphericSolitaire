@@ -7,13 +7,21 @@ import { artOf, deckColours, backDrawing } from './deck-maker.js';
 import { HANDMADE, loadDeck } from './decks.js';
 import { faceSvg } from './card-art.js';
 import { whenIdle } from './idle.js';
+import { tr } from './i18n.js';
 
 /** The element with this id. */
 const $ = (id) => document.getElementById(id);
-const KINDS = { light: 'Light', semi: 'Semi-dark', dark: 'Dark', special: 'Special' };
 const ACE = 26; // of spades
 const tiles = new Map();
 let current = null; // the id of the theme on the screen
+
+/** An element with a text on it (its key), which changes with the language: see js/i18n.js. */
+function named(tag, key) {
+  const el = document.createElement(tag);
+  el.dataset.i18n = key;
+  el.textContent = tr(key);
+  return el;
+}
 
 /** A theme's tile, without its deck yet (see drawDecks). */
 function makeTile(theme, pick) {
@@ -22,7 +30,7 @@ function makeTile(theme, pick) {
   tile.dataset.theme = theme.id;
   tile.style.setProperty('--tile-bg', theme.vars.bg);
   tile.innerHTML = `<span class="view"><img alt="" loading="lazy" decoding="async" width="180" height="240"><i></i><i></i></span>`;
-  tile.append(theme.englishName);
+  tile.append(named('span', `theme.${theme.id}`));
   const img = tile.querySelector('img');
   // (a new theme may not have a picture yet: its colour shows instead)
   img.onerror = () => img.remove();
@@ -34,14 +42,12 @@ function makeTile(theme, pick) {
 
 /** Fill the selector: the kinds of themes and their tiles. pick(id) is called when one is chosen. */
 export function makeSelector(pick) {
-  // a kind we have no name for yet (a new one in Lettersphere) still gets its place
   for (const { id } of MODES) {
-    const name = KINDS[id] ?? id;
     const section = document.createElement('section');
-    section.innerHTML = `<h3>${name}</h3><div class="tiles"></div>`;
+    section.innerHTML = '<div class="tiles"></div>';
     section.lastChild.append(...THEMES.filter((t) => t.mode === id).map((t) => makeTile(t, pick)));
-    const jump = document.createElement('button');
-    jump.textContent = name;
+    section.prepend(named('h3', `themes.mode.${id}`));
+    const jump = named('button', `themes.mode.${id}`);
     jump.addEventListener('click', () => section.scrollIntoView({ block: 'start' }));
     section.jump = jump;
     $('theme-kinds').append(jump);

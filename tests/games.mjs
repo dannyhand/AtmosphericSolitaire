@@ -9,6 +9,7 @@ import * as K from '../js/games/kit.js';
 import { after, isEasy, solve } from '../js/games/solver.js';
 import { doJob } from '../js/games/jobs.js';
 import { arrange, fit, hiddenIn, sidePlaces } from '../js/games/arrange.js';
+import ENGLISH from '../js/i18n/en-US.js';
 
 const asked = process.argv.slice(2);
 const kinds = KINDS.filter(({ R }) => !asked.length || asked.includes(R.id));
@@ -219,7 +220,7 @@ const BY_HAND = {
       'half as many go to an empty column'
     );
     const less = set(R, { tab: [run, pile('10h'), ...full], cell: cells(2) });
-    assert.equal(R.whyNotPick(less, { pile: 'tab', i: 0, j: 0 }), 'Only 3 cards can move together now');
+    assert.deepEqual(R.whyNotPick(less, { pile: 'tab', i: 0, j: 0 }), ['say.canMove', { n: 3 }]);
   },
   /** What comes along, and what turns up. */
   yukon(R) {
@@ -487,7 +488,8 @@ for (const R of Object.values(GAMES))
 console.log('deals: whole, winnable or easy as asked, and the same Daily Deal every time');
 
 // ---------------- the instructions ----------------
-// What they say in numbers must be what the rules do, so that neither changes without the other.
+// What they say in numbers must be what the rules do, so that neither changes without the other. (This goes by the
+// English. tests/texts.mjs sees to it that the other languages have the same numbers.)
 /**
  * The points for a move. from and to: kinds of piles; i: which of those it comes from; turned: how many hidden cards
  * it turns up; gone: the cards that leave the table.
@@ -531,7 +533,7 @@ const FACTS = {
     ['5 for a card of the deck that you place in a column', points(klondike, 'waste', 'tab') === 5],
     ['from a foundation costs 15', points(klondike, 'found', 'tab') === -15],
     ['as often as you like', klondike.again],
-    ['Draw 1 or Draw 3', Object.values(klondike.option.values).join(' or ') === 'Draw 1 or Draw 3'],
+    ['Draw 1 or Draw 3', klondike.option.values.join() === '1,3'],
   ],
   spider: [
     ['eight runs', spider.newState(spider.pack(1), 1).found.length === 8],
@@ -571,19 +573,14 @@ const FACTS = {
   'aces-up': [['twelve times', uses(GAMES['aces-up']) === 12]],
 };
 for (const R of Object.values(GAMES)) {
-  const labels = R.how.map(([label]) => label);
   assert(
-    R.name && R.about.length <= 32 && R.intro,
-    `${R.id}: it says what it is, in a few words and in more`
-  );
-  assert(
-    labels[0] === 'Goal' && labels.at(-1) === 'Tip' && labels.includes('Points'),
+    R.how[0] === 'goal' && R.how.at(-1) === 'tip' && R.how.includes('points'),
     `${R.id}: its instructions go from the goal to a tip, with the points among them`
   );
-  assert.equal(new Set(labels).size, labels.length, `${R.id}: no two of them are about the same`);
-  for (const text of [R.intro, ...R.how.map(([, t]) => t)])
-    assert(/^[A-Z\d].*[.?]$/.test(text) && !/['"]/.test(text), `${R.id}: whole sentences: ${text}`);
-  const told = R.how.map(([label, text]) => `${label}: ${text}`).join(' ');
+  assert.equal(new Set(R.how).size, R.how.length, `${R.id}: no two of them are about the same`);
+  for (const text of ['intro', ...R.how].map((point) => ENGLISH[`${R.id}.${point}`]))
+    assert(/^[A-Z\d].*[.?]$/.test(text), `${R.id}: whole sentences: ${text}`);
+  const told = R.how.map((point) => `${ENGLISH[`how.${point}`]}: ${ENGLISH[`${R.id}.${point}`]}`).join(' ');
   for (const [words, fact] of FACTS[R.id] ?? []) {
     assert(told.includes(words), `${R.id}: its instructions don't say "${words}" any more`);
     assert(fact, `${R.id}: "${words}" isn't true any more`);
