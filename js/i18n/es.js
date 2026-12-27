@@ -217,7 +217,7 @@ export default {
   'spider.suits':
     'Un palo es ideal para empezar. Con dos hay que planear un poco, y con cuatro es difícil. Los eliges en Juegos.',
   'spider.points':
-    '130 por una escalera completa, y 5 por cada carta tapada que se destapa. Al ganar, cada movimiento por debajo de 300 suma uno más.',
+    '130 por una escalera completa, y 5 por cada carta tapada que se destapa. Al ganar, cada movimiento por debajo de 300 suma un punto más.',
   'spider.tip': 'Ordena por palos donde puedas, y usa las columnas vacías para arreglar las demás.',
   'spider.option': 'Palos',
   'spider.option.1': '1 palo',
@@ -233,12 +233,12 @@ export default {
   'freecell.columns': 'Las cartas bajan de una en una, roja sobre negra y negra sobre roja.',
   'freecell.cells': 'Los cuatro sitios sin as. En cada uno cabe una carta, todo el tiempo que quieras.',
   'freecell.together':
-    'Las cartas en orden pueden moverse juntas si hay sitio: cinco mientras todas las celdas están vacías, menos con cada una que se ocupa, y el doble con una columna vacía.',
+    'Las cartas en orden pueden moverse juntas si hay sitio: cinco mientras todas las celdas estén vacías, menos con cada una que se ocupa, y el doble con una columna vacía.',
   'freecell.empty': 'Ahí puede ir cualquier carta.',
   'freecell.noDeck': 'Todas las cartas están en la mesa desde el principio.',
   'freecell.back': 'La carta de arriba de una base puede volver a una columna, si te ayuda allí.',
   'freecell.points':
-    '10 por cada carta en una base. Recuperar una cuesta 15. Al ganar, cada movimiento por debajo de 200 suma uno más.',
+    '10 por cada carta en una base. Recuperar una cuesta 15. Al ganar, cada movimiento por debajo de 200 suma un punto más.',
   'freecell.tip': 'Busca primero los ases y los doses, y mantén libres las celdas todo el tiempo que puedas.',
 
   'yukon.name': 'Yukon',
@@ -256,7 +256,7 @@ export default {
   'yukon.noDeck': 'Todas las cartas están en la mesa desde el principio.',
   'yukon.back': 'La carta de arriba de una base puede volver a una columna, si te ayuda allí.',
   'yukon.points':
-    '10 por cada carta en una base, y 5 por cada carta tapada que se destapa. Recuperar una carta de una base cuesta 15. Al ganar, cada movimiento por debajo de 200 suma uno más.',
+    '10 por cada carta en una base, y 5 por cada carta tapada que se destapa. Recuperar una carta de una base cuesta 15. Al ganar, cada movimiento por debajo de 200 suma un punto más.',
   'yukon.tip': 'Destapa las cartas tapadas cuanto antes. Los ases y los doses pueden estar entre ellas.',
 
   'tripeaks.name': 'TriPeaks',
@@ -268,7 +268,7 @@ export default {
     'Toca una carta que no tenga nada encima. Va al montón si tiene un punto más o uno menos que la de arriba. Los palos no importan, y los ases y los reyes van unos sobre otros.',
   'tripeaks.hidden': 'Se destapan en cuanto no tienen nada encima.',
   'tripeaks.deck':
-    '¿Nada encaja? Toca el mazo para poner otra carta en el montón. Solo se puede recorrer una vez.',
+    '¿No encaja ninguna? Toca el mazo para poner otra carta en el montón. Solo se puede recorrer una vez.',
   'tripeaks.points':
     '10 por una carta, 15 por la siguiente, luego 20, y así hasta que uses el mazo. Por eso las cadenas largas son las que más valen. Una carta tapada que se destapa da 5, y la cima de un pico, 50.',
   'tripeaks.tip': 'Cuando encajen dos cartas, elige la que destape otra.',
@@ -296,7 +296,7 @@ export default {
   'golf.moving':
     'Toca la última carta de una columna. Va al montón si tiene un punto más o uno menos que la de arriba. Los palos no importan, y los ases y los reyes van unos sobre otros.',
   'golf.deck':
-    '¿Nada encaja? Toca el mazo para poner otra carta en el montón. Solo se puede recorrer una vez.',
+    '¿No encaja ninguna? Toca el mazo para poner otra carta en el montón. Solo se puede recorrer una vez.',
   'golf.points':
     '10 por una carta, 15 por la siguiente, luego 20, y así hasta que uses el mazo. Por eso las cadenas largas son las que más valen.',
   'golf.tip':
