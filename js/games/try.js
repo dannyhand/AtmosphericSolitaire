@@ -188,6 +188,7 @@ $('btn-new').addEventListener(
 );
 $('btn-watch').addEventListener('click', watch);
 $('btn-theme').addEventListener('click', nextTheme);
+$('btn-theme').hidden = THEMES.length < 2; // (as in a copy by tools/Claude/phone-page.mjs)
 for (const b of document.querySelectorAll('[data-deal]'))
   b.addEventListener('click', () => {
     b.closest('dialog').close();

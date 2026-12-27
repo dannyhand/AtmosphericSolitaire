@@ -12,17 +12,17 @@ game" has "Watch it being solved", which plays a deal to its end.
 
 | Game | Deals that can be won | Where rules differ, this is what it does |
 |---|---|---|
-| Spider, 1, 2 or 4 suits | 100%, 99%, 93% | The deck has to wait until no column is empty. |
+| Spider, 1, 2 or 4 suits | 100%, over 99%, 94% | The deck has to wait until no column is empty. |
 | FreeCell | 100% | Four cells. Cards in order move together, as many as could go one by one. |
 | Yukon | 84% | |
 | TriPeaks | 98% | Aces and kings go on each other, as they mostly do. |
-| Pyramid | 83% | Relaxed: the deck goes through as often as you like, and a card can go with the one it lies on. |
-| Golf | 94% | Relaxed: aces and kings go on each other. (Without that it's 51%.) |
-| Monte Carlo | 89% | |
-| Aces Up | 19% | |
+| Pyramid | 83% | Relaxed: the deck goes through as often as you like, and a card can go with the one it lies on. (Without the second, 65%.) |
+| Golf | 90% | Relaxed: aces and kings go on each other. (Without that, 41%.) |
+| Monte Carlo | 87% | |
+| Aces Up | 25% | |
 
-That's how many of 200 random deals the solver found a way to win, so it's at least that many.
-Players only get deals that can be won, unless they turn that off.
+That's how many of 1,000 random deals the solver found a way to win when it could take its time, so
+it's at least that many. Players only get deals that can be won, unless they turn that off.
 
 They all have what Klondike has: undo, hints, winnable deals, Baby Mode, Daily Deals, the win show, and
 statistics of their own. Spider, FreeCell and Yukon can finish by themselves too. Each game keeps its place
@@ -48,7 +48,8 @@ under `par` moves earns a point for each one saved.
 | `try.js`, `games.html` | Only for trying them out |
 
 - **The solver plays by a game's own rules** (its `moves`, `moveCards` and `settle`), so it can't
-  win by something that a player couldn't do.
+  win by something that a player couldn't do. It has to know what sets two positions apart, though:
+  in a game where the deck deals onto the columns, their order does (`also`).
 - **A pile is never changed, only replaced.** So a copy of a game can share them, which keeps
   undo and the solver light. A game that changes one breaks undo: `tests/games.mjs` notices.
 
@@ -77,8 +78,9 @@ The rest are switches, with a comment where they're set: `late`, `again`, `bare`
 ## Bringing them in
 
 `python3 tools/Claude/bring-in-games.py --here` does steps 1 to 5. With a folder instead of `--here`, it does
-them in a copy, to try out first. In such a copy all of `tests/play.py` passes for Klondike, the deal, the flips
-and the win show are the same as before, dot by dot, and every other game can be played and won on the real page.
+them in a copy, to try out first. In such a copy all of `tests/play.py` passes for Klondike. Its deal, flips and
+glow are the same as before, dot by dot (`film.py --against main`), and the win show differs no more than it does
+from itself. Every other game can be played and won on the real page.
 
 1. `js/app.js`, `js/menu.js` and `js/win-show.js` import `./games/table.js` instead of `./board.js`, and
    `./games/play.js` instead of `./game.js`. `Game.start()` sets the table, so `makeBoard()` and the
@@ -117,3 +119,4 @@ In `tools/Claude/`:
 | `games-speed.py` | `speed.py` for these games. `--solver` says how long the solver takes on a slow phone. |
 | `bring-in-games.py /tmp/together` | Steps 1 to 5 above, in a copy or (`--here`) for real. It can go when that's done. |
 | `spare-deals.mjs spider-4` | Finds the deals that stand in while the solver is busy, where easy ones are rare (`spares`) |
+| `phone-page.mjs /tmp/phone` | A small copy of `games.html` or `index.html` with one theme, which Claude can publish as a private page to try on a real phone |
