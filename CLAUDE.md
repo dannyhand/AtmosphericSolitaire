@@ -131,7 +131,10 @@ second, and nothing should hold the page up for long. What has mattered so far:
 - **SVG pictures in CSS are slow to make**, as each is a page of its own. The cards share
   one; the theme selector's 71 are drawn in the page instead.
 - What's needed soon is made while nothing is going on (`js/idle.js`): the next deal's
-  scene, and the selector's decks.
+  scene, the selector's decks, and the next winnable deal. (When the solver started on that
+  one right away, it held up the cards of this one, although it's in a worker.)
+- **A deck's shapes are worked out once**, as constants in its file, and not by the functions
+  that draw a card: those run for all 52 when a deal changes the theme.
 
 ## Screen sizes
 

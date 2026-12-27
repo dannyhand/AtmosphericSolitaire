@@ -2,6 +2,7 @@
 // slow ones are worked out ahead in a worker, so New Game doesn't wait.
 import { Store } from './storage.js';
 import { newDeck } from './rules.js';
+import { whenIdle } from './idle.js';
 import { solveJob } from './solver-jobs.js';
 
 /** A solver on a thread of its own. Without workers (an old browser) it runs on the page. */
@@ -53,8 +54,10 @@ export const ask = (job, ...args) => (job === 'hint' ? helper : dealer)(job, arg
 
 const PATIENCE = 400; // ms that a player waits for a deal at most
 const ready = {}; // the next deal of each kind, on its way
+let later = 0; // the timer for starting on the next one
 /** Have the next deal of this kind ('any', 'winnable' or 'easy') worked out ahead. */
 export function prepareDeal(kind, draw) {
+  clearTimeout(later);
   if (kind !== 'any') ready[kind + draw] ??= ask(kind, draw);
 }
 
@@ -62,9 +65,9 @@ export function prepareDeal(kind, draw) {
 const standIn = (draw) => solveJob('easy', [draw]) ?? newDeck();
 
 /**
- * A new deck of this kind, and start on the one after it. Most winnable ones take the solver a few
- * milliseconds, but some take seconds on a slow phone. If it isn't ready in time, an easy one
- * stands in, as those can be won too.
+ * A new deck of this kind. Most winnable ones take the solver a few milliseconds, but some take
+ * seconds on a slow phone. If it isn't ready in time, an easy one stands in, as those can be won
+ * too. The solver starts on the next one when this deal is over: it would slow the cards down.
  */
 export async function takeDeal(kind, draw) {
   if (kind === 'any') return newDeck();
@@ -73,7 +76,7 @@ export async function takeDeal(kind, draw) {
   const deck = await Promise.race([ready[kind + draw], late]);
   if (deck === 'late') return standIn(draw); // (the other one will do for the next deal)
   ready[kind + draw] = null;
-  prepareDeal(kind, draw);
+  later = setTimeout(() => whenIdle(() => prepareDeal(kind, draw)), 3000);
   return deck ?? standIn(draw);
 }
 
