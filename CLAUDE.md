@@ -29,8 +29,8 @@ one changes or a new one is added.
     folder.
   - The domain's other pages share its localStorage. Everything goes through
     `Store` in `js/storage.js`, which starts each key with `atmospheric.`.
-  - The server should compress `.js` and `.css` files. The scenes are 2.1 MB
-    without it and about 0.63 MB with it.
+  - The server should compress `.js` and `.css` files. The scenes are 2.3 MB
+    without it and about 0.7 MB with it.
 - The repo is private until the game is ready to show, then public. Write
   everything in it as if it were public already.
 
