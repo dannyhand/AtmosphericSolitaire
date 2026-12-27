@@ -167,6 +167,27 @@ export function slice(points, from, to, axis = 1) {
   const left = cut(cut(points, from, 1), to, -1);
   return left.length ? `M${left.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z` : '';
 }
+/** The parts of some lines, each a list of points, that lie inside such an outline: a path to draw as a line. */
+export function within(points, lines) {
+  /** Whether a point is inside: a line from there to the left crosses the outline an odd number of times. */
+  const inside = ([x, y]) =>
+    points.reduce((is, [px, py], i) => {
+      const [bx, by] = points.at(i - 1);
+      return py > y !== by > y && x > bx + ((px - bx) * (y - by)) / (py - by) ? !is : is;
+    }, false);
+  return lines
+    .map((line) => {
+      let down = false;
+      return line
+        .map((p) => {
+          const [was, is] = [down, inside(p)];
+          down = is;
+          return is ? `${was ? 'L' : 'M'}${p.map((v) => v.toFixed(1)).join(' ')}` : '';
+        })
+        .join('');
+    })
+    .join('');
+}
 /** A star around 0,0 with `n` points, `r` far and `inner` between them: a closed path. */
 export const star = (n, r, inner, turn = 0) =>
   `M${Array.from({ length: n * 2 }, (_, i) => {

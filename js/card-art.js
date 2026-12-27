@@ -34,6 +34,7 @@ const COURTS = {
 //   recycle()          the arrow in the place of an empty deck, around 44,64
 //   letters            the ranks (decks/letters/), with `bold` for a line around them this wide.
 //                      Each: [how far to the next, its path], and maybe a path that shows faintly behind it
+//                      (`faint` says how much: 0.1 when it doesn't)
 //   paper              what the faces are printed on, over their colour: a CSS image
 // In them, "currentColor" is the suit's colour, and these classes give others: k-cut is
 // the card's own colour, k-gold is gold, k-soft is half see-through (css/game.css).
@@ -50,8 +51,9 @@ function rankText(r, letters) {
   const bold = letters.bold ? `stroke="currentColor" stroke-width="${letters.bold}" ` : '';
   // a letter this far to the right
   const letter = (name, x = 0) =>
-    (letters[name][2] ? `<path opacity=".1" transform="translate(${x} 0)" d="${letters[name][2]}"/>` : '') +
-    `<path transform="translate(${x} 0)" d="${letters[name][1]}"/>`;
+    (letters[name][2]
+      ? `<path opacity="${letters.faint ?? 0.1}" transform="translate(${x} 0)" d="${letters[name][2]}"/>`
+      : '') + `<path transform="translate(${x} 0)" d="${letters[name][1]}"/>`;
   if (r !== 10) return `<g ${bold}transform="translate(6 28.5)">${letter(RANKS[r - 1])}</g>`;
   const one = letters[1][0];
   const squeeze = Math.min(1, 29 / (one + letters[0][0]));
