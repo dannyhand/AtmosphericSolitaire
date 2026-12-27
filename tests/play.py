@@ -749,6 +749,41 @@ def play():
         page.context.close()
 
 
+# The texts of the page that are hard to tell from what's behind them: their colours are less than 3 to 1 apart
+FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  // a CSS colour in numbers: red, green, blue and how solid it is
+  const rgb = (colour) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = colour; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data]; };
+  const light = (c) => { const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  // (what's nearly solid counts as such: only the scene is behind it)
+  const behind = (el) => { for (; el; el = el.parentElement) { const c = rgb(getComputedStyle(el).backgroundColor); if (c[3] > 225) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
+  const bad = [];
+  for (const el of document.querySelectorAll('body :is(h1, h2, h3, h4, b, small, p, button, label, th, td, li, span)')) {
+    if (el.closest('.tile, #theme-list, svg, .face, #say') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const [a, b] = [light(rgb(getComputedStyle(el).color)), light(behind(el))].sort((x, y) => y - x);
+    if ((a + 0.05) / (b + 0.05) < 3) bad.push(`"${el.textContent.trim().slice(0, 16)}" ${((a + 0.05) / (b + 0.05)).toFixed(1)}`);
+  }
+  return [...new Set(bad)].slice(0, 5); }'''
+
+
+def reading():
+    """Every text of the menu, the pop-ups, the picker and Help, in every theme's colours."""
+    page = open_page(settings={'reduceMotion': True})
+    for what in ('games', 'help', 'stats', 'options'):  # (some of them are only filled when they're opened)
+        page.click(f'#btn-{what}')
+        page.click(f'#dlg-{what} [data-close]')
+    page.mouse.move(2, 2)  # (off the buttons, which have another colour under the mouse)
+    # (all of them open at once: Safari's engine doesn't keep up the colours of what isn't shown)
+    page.evaluate("document.querySelectorAll('dialog').forEach((d) => d.showModal())")
+    bad = {}
+    for t in page.evaluate('game.THEMES.map(t => t.id)'):
+        page.evaluate('id => game.pickTheme(id)', t)
+        faint = page.evaluate(FAINT)
+        if faint:
+            bad[t] = faint
+    check(not bad, f"every text can be told from what's behind it, in every theme {bad or ''}")
+    done(page)
+
+
 def themes():
     """Every theme's scene, on the table."""
     page = open_game()
@@ -765,7 +800,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, deals, shuffle, decks, leaving, winning, loading, sizes, play, themes]
+PARTS = [animations, menu, deals, shuffle, decks, leaving, winning, loading, reading, sizes, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

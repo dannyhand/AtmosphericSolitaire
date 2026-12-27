@@ -805,6 +805,19 @@ input[role='switch']:checked::before {
   font-weight: 600;
 }
 
+/* High contrast's second surface is for lines, in the colour of the text. So what's filled with it in the
+   other themes is outlined there. */
+:root[data-theme='contrast'] {
+  --surface-2: #000000 !important; /* (over the theme's own, which js/app.js puts on the page) */
+}
+[data-theme='contrast']
+  :is(.stack button, #btn-reset, #theme-kinds button, .game-help b, .game-options, .help-icon):not(
+    .main,
+    [aria-current='true']
+  ) {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
 /* upright, a sheet takes the lower part of the screen: the title and the card
    move up to stay in view */
 @media (max-width: 899px) and (min-height: 501px), (orientation: portrait) {
