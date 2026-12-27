@@ -166,6 +166,17 @@
 .help-keys {
   padding-top: 10px;
 }
+/* a small note under the last section (its colours are mixed with the text's, to be easy to read in every theme) */
+#help-body .help-footer {
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+.help-footer a {
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
+}
 @media (max-width: 339px) {
   #help-body section {
     padding-inline: 14px;

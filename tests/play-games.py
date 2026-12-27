@@ -544,7 +544,7 @@ def picker():
 
 # Which section is at the top of Help, how far off it is, which button is lit, and whether that can be seen
 READING = """() => { const body = document.getElementById('help-body'), top = body.getBoundingClientRect().top, lit = document.querySelectorAll('#help-jump [aria-current=true]');
-  const first = [...body.children].reduce((a, b) => (Math.abs(b.getBoundingClientRect().top - top) < Math.abs(a.getBoundingClientRect().top - top) ? b : a));
+  const first = [...body.querySelectorAll('section')].reduce((a, b) => (Math.abs(b.getBoundingClientRect().top - top) < Math.abs(a.getBoundingClientRect().top - top) ? b : a));
   const r = lit[0]?.getBoundingClientRect();
   return { at: first.id.replace('help-', ''), off: Math.round(first.getBoundingClientRect().top - top), lit: [...lit].map((b) => b.dataset.jump).join(), seen: !!r && r.left >= -1 && r.right <= innerWidth + 1 }; }"""
 
@@ -579,7 +579,7 @@ def helping():
             page.click('#dlg-help [data-close]')
         page.click('#btn-help')
         shoot(page, f'help-{GAMES[-1]}-{size[0]}x{size[1]}')
-        sections = page.evaluate("[...document.getElementById('help-body').children].map((s) => s.id.replace('help-', ''))")
+        sections = page.evaluate("[...document.querySelectorAll('#help-body section')].map((s) => s.id.replace('help-', ''))")
         jumps = page.evaluate("[...document.querySelectorAll('#help-jump button')].map((b) => b.dataset.jump)")
         if not sections == jumps == order:
             bad.append(f'its sections are {sections}, and its buttons {jumps}')
@@ -593,6 +593,9 @@ def helping():
         page.click('#help-jump [data-jump=deals]')
         if page.evaluate(READING)['lit'] != 'deals':
             bad.append('the last button')
+        page.evaluate("document.getElementById('help-body').scrollTo(0, 1e6)")
+        if not page.evaluate("(() => { const r = document.querySelector('.help-footer').getBoundingClientRect(), last = document.getElementById('help-deals').getBoundingClientRect(); return r.top >= last.bottom && r.bottom <= innerHeight; })()"):
+            bad.append("the note at the end can't be seen there")
         page.click('#help-jump [data-jump=overview]')
         shoot(page, f'help-{size[0]}x{size[1]}')
         for game in GAMES:

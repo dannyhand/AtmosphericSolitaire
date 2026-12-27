@@ -216,7 +216,9 @@ every size with `tools/Claude/deck-sizes.py`: that's how ranks were found that t
 
 ## How changes go in
 
-- Work on a branch from `main` and open a pull request. Danny merges it.
+- Work on a branch from `main` and open a pull request. Danny merges it, and raises the
+  version when a new one goes out (it's in the options' footer, in `index.html`). Don't
+  change it yourself.
 - Commits: author "Claude" <noreply@anthropic.com>, ending with
   `Co-Authored-By: Claude <noreply@anthropic.com>`.
 - PR descriptions: what changed, why, and how it was tested. If it's built on

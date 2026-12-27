@@ -105,13 +105,17 @@ const sections = () => [
 function fill() {
   const all = sections();
   $('help-jump').innerHTML = all.map(({ id, name }) => `<button data-jump="${id}">${name}</button>`).join('');
-  $('help-body').innerHTML = all
-    .map(
-      ({ id, name, html, own }) =>
-        `<section id="help-${id}" aria-labelledby="help-title-${id}">` +
-        `${own ? '' : `<h3 id="help-title-${id}">${name}</h3>`}${html}</section>`
-    )
-    .join('');
+  const cards = all.map(
+    ({ id, name, html, own }) =>
+      `<section id="help-${id}" aria-labelledby="help-title-${id}">` +
+      `${own ? '' : `<h3 id="help-title-${id}">${name}</h3>`}${html}</section>`
+  );
+  // (the same note as at the end of Lettersphere's)
+  const note =
+    '<p class="help-footer">Atmospheric Solitaire is a game by ' +
+    '<a href="https://dannyhand.us" target="_blank" rel="noopener">dannyhand.us</a><br>' +
+    'Danny sincerely hopes you enjoy it.</p>';
+  $('help-body').innerHTML = cards.join('') + note;
 }
 
 // ---------------- using it ----------------
@@ -127,7 +131,7 @@ function mark(id) {
 /** The section that's being read (its id): the last one that has reached the top, or at the very end the last of all. */
 function reading() {
   const body = $('help-body');
-  const all = [...body.children];
+  const all = [...body.querySelectorAll('section')];
   const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
   const now = atEnd ? all.at(-1) : (all.findLast((s) => s.offsetTop <= body.scrollTop + 80) ?? all[0]);
   return now.id.replace('help-', '');

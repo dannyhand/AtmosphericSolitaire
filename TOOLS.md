@@ -229,15 +229,15 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | Part | What it checks |
 |---|---|
 | `animations` | The deal, the flips, the loose drawn cards; undo, hints, the kinds of deal |
-| `menu` | The menu, theme selector, options, Daily Deal and statistics |
+| `menu` | The menu, theme selector, options and their links, Daily Deal and statistics |
 | `deals` | Winnable deals only, Baby Mode, both off, and a solver that doesn't answer |
 | `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while |
 | `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card or from under the next one, no J or Q hangs too low, and nobody sees the automatic deck first |
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
-| `winning` | Finishing, the win show, the next game |
+| `winning` | Finishing, the win show, the next game; a win while Help is open |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
 | `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme |
-| `sizes` | The menu, sheets, pop-ups and the longest column there can be, with every rank in it readable, at every screen size; and that all is clear of a phone's notch |
+| `sizes` | The menu, sheets, the options' footer, pop-ups and the longest column there can be, with every rank in it readable, at every screen size; and that all is clear of a phone's notch |
 | `play` | Random taps, drags, undos and reloads at every screen size, checked against the rules |
 | `themes` | Every theme shows its scene |
 

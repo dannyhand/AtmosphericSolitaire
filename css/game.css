@@ -489,6 +489,10 @@ button:disabled {
   #menu nav :is(button, label):hover {
     background: color-mix(in srgb, var(--accent) 22%, var(--surface)) !important;
   }
+  .footer-links :is(a, button):hover {
+    background: none !important;
+    text-decoration: underline;
+  }
   .pill:hover,
   .stack .main:hover,
   #menu nav .main:hover {
@@ -824,6 +828,45 @@ input[role='switch']:checked::before {
   font-weight: 600;
 }
 
+/* ---------------- the options' footer ---------------- */
+#dlg-options[open] {
+  display: flex;
+  flex-direction: column;
+}
+#dlg-options > * {
+  flex: none;
+}
+#dlg-options .rows {
+  padding-bottom: 0;
+}
+#dlg-options footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap; /* (on a phone, the links go under the version) */
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-top: auto; /* (at the bottom of a sheet that's higher than its options) */
+  padding: 8px 20px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: var(--surface);
+  /* (mixed with the text's colour, so that small text is easy to read in every theme) */
+  color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  font-size: 13px;
+  white-space: nowrap;
+}
+.footer-links {
+  display: flex;
+  gap: 16px;
+}
+.footer-links :is(a, button) {
+  padding: 5px 0;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 /* High contrast's second surface is for lines, in the colour of the text. So what's filled with it in the
    other themes is outlined there. */
 :root[data-theme='contrast'] {
@@ -1000,8 +1043,12 @@ input[role='switch']:checked::before {
     padding-inline: 0;
     font-size: 14px;
   }
-  .rows {
+  .rows,
+  #dlg-options footer {
     padding-inline: 14px;
+  }
+  .footer-links {
+    gap: 12px;
   }
   #stats {
     font-size: 15px;

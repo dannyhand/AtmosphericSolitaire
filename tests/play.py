@@ -228,6 +228,13 @@ def menu():
     page.click('[data-row=klondike] [data-value="1"]')
     page.click('#dlg-games [data-close]')
     check(page.inner_text('#btn-play small') == 'Draw 1' and page.inner_text('#btn-games small') == 'Klondike', 'Draw 1 chosen under Games')
+    page.click('#btn-options')
+    page.click('#dlg-options footer [data-help]')
+    check(page.is_visible('#help-klondike'), '"How to play" in the options opens Help')
+    page.click('#dlg-help [data-close]')
+    links = page.evaluate("[...document.querySelectorAll('a')].map((a) => [a.href, a.target, a.rel])")
+    check(links and all(href.startswith('https://') and target == '_blank' and rel == 'noopener' for href, target, rel in links), f'every link opens a page of its own {len(links)}')
+    page.click('#dlg-options [data-close]')
 
     page.click('#btn-themes')
     tiles = page.evaluate('''async () => { const missing = []; for (const i of document.querySelectorAll('.tile img')) { i.loading = 'eager'; try { await i.decode(); } catch { missing.push(i.src); } }
@@ -673,6 +680,14 @@ SHEET_FITS = '''id => { const d = document.getElementById(id), r = d.getBounding
   for (const el of d.querySelectorAll('#theme-kinds, .row, button, th, td')) if (el.scrollWidth > el.clientWidth + 1) bad.push(`${id}: "${el.textContent.trim().slice(0, 20)}" runs over`);
   return bad; }'''
 
+# The options' footer stays at the end of the sheet, wherever that's scrolled to, and covers nothing at its end
+FOOTER = '''() => { const d = document.getElementById('dlg-options'), f = d.querySelector('footer'), bad = [], at = (el) => el.getBoundingClientRect();
+  for (const to of [9999, 0]) { d.scrollTo(0, to);
+    if (Math.abs(at(f).bottom - at(d).bottom) > 1) bad.push("the options' footer isn't at the end");
+    if (to && [...d.querySelectorAll('.row')].some((r) => at(r).bottom > at(f).top + 1)) bad.push("the options' footer covers an option"); }
+  for (const el of f.querySelectorAll('span, a, button')) if (at(el).right > at(d).right - 10 || at(el).left < at(d).left + 10) bad.push(`"${el.textContent.trim().slice(0, 20)}" runs over`);
+  return bad; }'''
+
 
 def sizes():
     """The menu, the sheets, the pop-ups and the longest game there can be, at every size."""
@@ -685,6 +700,7 @@ def sizes():
             page.click(f'#btn-{what}')
             shoot(page, f'_{name}-{what}')
             bad += page.evaluate(SHEET_FITS, f'dlg-{what}')
+            bad += page.evaluate(FOOTER) if what == 'options' else []
             page.click(f'#dlg-{what} [data-close]')
         for d in ('dlg-new', 'dlg-won', 'dlg-daily', 'dlg-reset'):
             page.evaluate("id => { const p = document.querySelector(`#${id} p`); p.textContent ||= '1085 points in 99:59 and 1088 moves. Draw 3: 120 won of 1000.'; document.getElementById(id).showModal(); }", d)
@@ -768,7 +784,7 @@ FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), {
   // (what's nearly solid counts as such: only the scene is behind it)
   const behind = (el) => { for (; el; el = el.parentElement) { const c = rgb(getComputedStyle(el).backgroundColor); if (c[3] > 225) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
   const bad = [];
-  for (const el of document.querySelectorAll('body :is(h1, h2, h3, h4, b, small, p, button, label, th, td, li, span)')) {
+  for (const el of document.querySelectorAll('body :is(h1, h2, h3, h4, b, small, p, a, button, label, th, td, li, span)')) {
     if (el.closest('.tile, #theme-list, svg, .face, #say') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     const [a, b] = [light(rgb(getComputedStyle(el).color)), light(behind(el))].sort((x, y) => y - x);
     if ((a + 0.05) / (b + 0.05) < 3) bad.push(`"${el.textContent.trim().slice(0, 16)}" ${((a + 0.05) / (b + 0.05)).toFixed(1)}`);
