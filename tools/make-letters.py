@@ -19,7 +19,7 @@ from fontTools.ttLib import TTFont
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'decks' / 'letters'
 TALL = 22  # how tall a capital is, on a card of 88 x 128
-LOW = 1.5  # how far a J or a Q may hang below the line
+LOW = 1.5  # how far a J or a Q may hang below the line (a figure a little more: 2.5)
 # name: (font, weight, what its letters are like[, how many times as big its figures are made])
 SETS = {
     'round': ('fredoka', 600, 'round and friendly'),
@@ -36,6 +36,14 @@ SETS = {
     'diver': ('righteous', 400, 'round and cut off straight, like on an old submarine'),
     'engraved': ('cinzel', 700, 'like the names on an old star map'),
     'gem': ('oxanium', 800, 'with cut corners'),
+    'airy': ('nunito', 900, 'open and round'),
+    'icy': ('kanit', 700, 'cut off clean, like blocks of ice'),
+    'farm': ('alfa-slab-one', 400, 'as sturdy as a barn'),
+    'painted': ('milonga', 400, 'painted with a fine brush'),
+    'scribbled': ('gochi-hand', 400, "in a child's hand"),
+    'desert': ('rakkas', 400, 'cut like Arabic lettering'),
+    'juicy': ('shrikhand', 400, 'fat and slanted, as on a crate of fruit'),
+    'circus': ('ribeye', 400, 'thick and thin, as on a fairground stall'),
 }
 LETTERS = 'A234567890JQK1'
 
@@ -113,8 +121,10 @@ def main():
             glyph.draw(bounds)
             left, bottom = bounds.bounds[0], bounds.bounds[1] * size
             # In a tight column the next card hides what's below the line, and without its hook or its tail a J looks
-            # like an I and a Q like an O. So those are squeezed until they stand on it (a Q's sides a little too).
-            tall = (TALL + LOW) / (TALL - bottom) if letter in 'JQ' and bottom < -LOW else 1
+            # like an I, a Q like an O and a 9 like a 0. So those are squeezed until they stand on it (a Q's sides a
+            # little too).
+            low = LOW if letter in 'JQ' else 2.5 if letter.isdigit() else 99
+            tall = (TALL + LOW) / (TALL - bottom) if bottom < -low else 1
             wide = tall**0.5 if letter == 'Q' else 1
             # (a curl that sticks out on the left would come too near the card's edge)
             right = max(0, -left * wide - 2.5 / size)
