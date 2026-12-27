@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Screens of the game side by side, as they look on a phone: to show how it's coming along.
 
-    python3 tools/Claude/phones.py out.png menu forest reef themes
+    python3 tools/Claude/phones.py out.png menu forest reef:spider help
 
-Each is one of: menu, themes, stats, options, or the id of a theme for the table in it, a few moves into a game.
-A theme before "menu" and the others puts them in it: "reef:menu". --size 1280x800 for another screen, and
---across 3 to begin a new row after every three of them, which is easier to look at on a phone.
+Each is one of: menu, games, help, themes, stats, options, the id of a game for its table, or the id of a theme for
+Klondike's table in it. A theme before one of the others puts it in that: "reef:menu". --size 1280x800 for another
+screen, and --across 3 to begin a new row after every three of them, which is easier to look at on a phone.
 """
 import argparse, pathlib
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
-from game import PHONE, open_game, picture, to_table
+from game import PHONE, ROOT, open_game, picture, to_table
 
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 args.add_argument('out', type=pathlib.Path)
@@ -20,14 +20,20 @@ args.add_argument('--across', type=int, default=99)
 options = args.parse_args()
 W, H = options.size
 GAP = 18
+PAGES = ('menu', 'games', 'help', 'themes', 'stats', 'options')
 
 
 def shoot(browser, screen):
     """A picture of one of them, with round corners like a phone's (and the mask for those)."""
     theme, _, what = screen.rpartition(':')
-    if what not in ('menu', 'themes', 'stats', 'options'):
-        theme, what = what, 'table'
-    page = open_game(browser, size=options.size, settings={'theme': theme or 'seaside'}, device_scale_factor=2)
+    game = 'klondike'
+    if what not in PAGES:
+        if (ROOT / 'js' / 'games' / f'{what}.js').exists():
+            game = what
+        else:
+            theme = what
+        what = 'table'
+    page = open_game(browser, size=options.size, settings={'theme': theme or 'seaside', 'game': game}, device_scale_factor=2)
     page.wait_for_timeout(5000 if theme in ('castle', 'treasure') else 1500)
     if what == 'table':
         to_table(page)

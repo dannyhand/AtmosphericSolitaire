@@ -3,7 +3,7 @@
 (From Lettersphere, with only the languages that this repo uses.)
 
     python3 tools/uncommented.py               the whole repo
-    python3 tools/uncommented.py js/game.js    only these files or folders
+    python3 tools/uncommented.py js/games      only these files or folders
 
 What counts as a comment: one on the lines right above, one at the end of the function's own first
 line, or a Python docstring. Functions without a name, such as the ones in `cards.forEach((c) => ...)`,

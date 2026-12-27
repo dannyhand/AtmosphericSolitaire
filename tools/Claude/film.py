@@ -3,8 +3,8 @@
 without watching it. The page's clock stands still in between, and chance is the same every time, so two
 versions of the game can be compared dot by dot.
 
-    python3 tools/Claude/film.py deal                          one of the films below
-    python3 tools/Claude/film.py draw uncover --against main   is it still the same as in that version?
+    python3 tools/Claude/film.py deal run                      these films (they're listed below)
+    python3 tools/Claude/film.py draw uncover --against main   are they still the same as in that version?
     python3 tools/Claude/film.py win --at 500,3000,9000        at these moments (ms) only
     python3 tools/Claude/film.py turn --theme reef --scene     in this theme, with its scene behind it
 
@@ -13,7 +13,7 @@ With --against there are three rows: that version, this one, and what differs be
 import argparse, pathlib, tempfile
 from PIL import ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
-from game import ROOT, a_game, old_copy, open_game, picture, sheet, to_table
+from game import PHONE, ROOT, a_game, old_copy, open_game, picture, sheet, to_table
 
 # Gives the page's animations the same clock as the rest of it (Playwright's clock leaves them out), and
 # makes chance the same every time. __still() puts them all where they are at this moment.
@@ -22,6 +22,7 @@ STILL = """(() => {
   const { pause, play } = Animation.prototype, { animate } = Element.prototype;
   let seed = 7;
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  Crypto.prototype.getRandomValues = (all) => all.map(() => Math.random() * 2 ** 32);
   Element.prototype.animate = function (...how) { const a = animate.apply(this, how); born.set(a, performance.now()); return a; };
   Animation.prototype.pause = function () { held.add(this); return pause.call(this); };
   Animation.prototype.play = function () { held.delete(this); born.set(this, performance.now() - (this.currentTime ?? 0)); return play.call(this); };
@@ -42,6 +43,8 @@ STILL = """(() => {
   };
 })()"""
 FLIP = [0, 30, 60, 90, 115, 135, 150, 180, 215, 260]
+MOVE = [0, 40, 80, 120, 160, 200, 260, 320, 400, 500]
+DEAL = [60, 200, 400, 600, 800, 1000, 1200, 1400, 1700, 2000, 2400, 2800]
 TOP = {'x': 0, 'y': 0, 'width': 412, 'height': 420}
 # name: (what it shows, where it starts, what starts it, its moments in ms, the part of the page to look at)
 FILMS = {
@@ -54,12 +57,32 @@ FILMS = {
     'win': ('the win show', 'table', "const { winShow } = await import(new URL('js/win-show.js', location.href)); const won = WON; game.board.render(won, { instant: true }); winShow(won, () => {})",
             [400, 1500, 2600, 3300, 3900, 5000, 7000, 9500, 11500, 13000, 16000, 20000], None),
 }
+# Those of the other games. name: (what it shows, the game, how the table is made ready, what starts it, its moments in ms).
+# Making it ready changes S, a new game on the table.
+OTHERS = {
+    **{f'{game}-deal': (f'{game} dealt', game, '', "game.Game.newGame('again')", DEAL)
+       for game in ('spider', 'freecell', 'yukon', 'tripeaks', 'pyramid', 'golf', 'monte-carlo', 'aces-up')},
+    'row': ('a row of cards from the deck, in Spider', 'spider', '', 'game.Game.drawFromDeck()', [0, 60, 120, 200, 280, 360, 450, 550, 700, 900]),
+    'run': ('a complete run leaves the table, in Spider', 'spider',
+            # (a run from king to 2 in the third column, on a hidden card, and its ace at the end of the eighth)
+            '''const of = (r) => S.deck.filter((c) => c % 13 === r - 1), run = Array.from({ length: 13 }, (_, k) => of(13 - k)[0]), rest = S.deck.filter((c) => !run.includes(c));
+               S.tab = S.tab.map((t, i) => (i === 2 ? [rest.pop(), ...run.slice(0, 12)] : i === 7 ? [...rest.splice(0, 3), run[12]] : rest.splice(0, 4))); S.down = S.tab.map((t, i) => (i === 2 ? 1 : t.length - 1)); S.stock = rest.splice(0, 50); S.found = [rest, [], [], [], [], [], [], []]''',
+            "game.Game.move({ pile: 'tab', i: 7, j: 3 }, { pile: 'tab', i: 2 })", [0, 100, 200, 260, 340, 420, 520, 640, 760, 900, 1100]),
+    'over': ('a card on its way goes over the others, in FreeCell', 'freecell', 'S.tab = [S.tab.flat().slice(0, 14), ...S.tab.slice(1).map(() => []), ]; const left = S.deck.filter((c) => !S.tab[0].includes(c)); S.tab = [S.tab[0], ...[1, 2, 3, 4, 5, 6, 7].map((i) => left.splice(0, i === 7 ? 99 : 5))]',
+             "game.Game.move({ pile: 'tab', i: 0, j: 13 }, { pile: 'cell', i: 3 })", MOVE),
+    'pair': ('two cards go together, in Pyramid', 'pyramid', '', 'const { Game } = game; const m = Game.R.moves(Game.S)[0]; m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst)', MOVE),
+    'gaps': ('the gaps close, in Monte Carlo', 'monte-carlo', 'for (const i of [2, 3, 11, 12]) { S.found[0] = [...S.found[0], ...S.tab[i]]; S.tab[i] = []; }', 'game.Game.drawFromDeck()',
+             [0, 100, 200, 300, 450, 600, 800, 1000, 1200, 1400]),
+}
+FILMS |= {name: (what, 'table', start, moments, None) for name, (what, _, _, start, moments) in OTHERS.items()}
 
 
 def film(browser, root, name):
     """The stills of one film, in one version of the game."""
     _, where, start, moments, clip = FILMS[name]
-    page = open_game(browser, root, settings={'theme': options.theme}, game=a_game(), before=lambda p: (p.add_init_script(STILL), p.clock.install()))
+    _, which, ready, *_ = OTHERS.get(name, (None, 'klondike', ''))
+    page = open_game(browser, root, options.size, {'theme': options.theme, 'game': which, 'winnable': False}, None if name in OTHERS else a_game(),
+                     lambda p: (p.add_init_script(STILL), p.clock.install()))
     if not options.scene:
         page.add_style_tag(content='#bg { display: none }')
     page.wait_for_timeout(500)
@@ -67,6 +90,9 @@ def film(browser, root, name):
         to_table(page)
     page.clock.pause_at(page.evaluate('Date.now()') / 1000 + 1)
     page.evaluate('__still()')
+    if ready:
+        page.evaluate('() => { const { S } = game.Game; %s; game.board.render(S, { instant: true }); }' % ready)
+        page.evaluate('__still()')
     page.evaluate('__again()')
     page.evaluate('async () => { %s; }' % start.replace('WON', str(a_game(won=True)).replace('None', 'null').replace('True', 'true').replace('False', 'false')))
     page.evaluate('__still()')
@@ -77,17 +103,18 @@ def film(browser, root, name):
             page.clock.run_for(step)
             page.evaluate('__still()')
             now += step
-        stills.append((f'{moment} ms', picture(page, **({'clip': clip} if clip else {}))))
+        stills.append((f'{moment} ms', picture(page, **({'clip': clip} if clip and options.size == PHONE else {}))))
     page.context.close()
     return stills
 
 
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                               epilog='The films:\n' + '\n'.join(f'  {k:10s}{v[0]}' for k, v in FILMS.items()))
+                               epilog='The films:\n' + '\n'.join(f'  {k:18s}{v[0]}' for k, v in FILMS.items()))
 args.add_argument('films', nargs='+', choices=FILMS, metavar='film')
 args.add_argument('--against', metavar='REF', help='a branch, tag or commit to compare with')
 args.add_argument('--at', type=lambda s: [int(x) for x in s.split(',')], metavar='MS,MS', help='at these moments, instead of its own')
 args.add_argument('--theme', default='seaside')
+args.add_argument('--size', type=lambda s: tuple(map(int, s.split('x'))), default=PHONE, metavar='WxH', help='of the screen, like 1280x800')
 args.add_argument('--scene', action='store_true', help="show the theme's scene too (slower)")
 args.add_argument('--out', type=pathlib.Path, default=pathlib.Path(tempfile.gettempdir()), help='the folder for the pictures')
 options = args.parse_args()
@@ -105,6 +132,6 @@ with sync_playwright() as playwright:
             changed = [f'{label} (by {by:.2f} of 255)' for label, by in off if by > 0.02]
             print(f'{name}: {"different at " + ", ".join(changed) if changed else "the same as in " + options.against + " at every moment"}')
         at = options.out / f'film-{name}.png'
-        sheet(rows, high=300 if FILMS[name][4] else 430).save(at)
+        sheet(rows, high=300 if FILMS[name][4] or options.size[0] > options.size[1] else 430, wide=None if old else 2400).save(at)
         print(at)
     chromium.close()
