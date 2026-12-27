@@ -44,6 +44,14 @@ SETS = {
     'desert': ('rakkas', 400, 'cut like Arabic lettering'),
     'juicy': ('shrikhand', 400, 'fat and slanted, as on a crate of fruit'),
     'circus': ('ribeye', 400, 'thick and thin, as on a fairground stall'),
+    'bayou': ('spicy-rice', 400, 'plump and swaying'),
+    'clock': ('bigshot-one', 400, 'thick and thin, with drops at the ends, like the figures on a clock'),
+    'gothic': ('almendra', 700, 'written with a broad pen, as in an old manuscript', 1.31),
+    'rocky': ('piedra', 400, 'broken out of rock'),
+    'stage': ('limelight', 400, 'half thick, half thin, as over the door of an old theatre'),
+    'camp': ('ranchers', 400, 'as on a hand-painted sign'),
+    'space': ('gugi', 400, 'smooth, from the future'),
+    'fairy': ('galindo', 400, 'round on top, like mushrooms'),
 }
 LETTERS = 'A234567890JQK1'
 
@@ -100,6 +108,14 @@ def font_file(font, weight):
             return t.extractfile(f'package/files/{font}-latin-{weight}-normal.woff2').read()
 
 
+def height_of_capitals(ttf):
+    """What the font says, unless its K is quite another height (as in Piedra)."""
+    glyphs, k = ttf.getGlyphSet(), BoundsPen(ttf.getGlyphSet())
+    glyphs[ttf.getBestCmap()[ord('K')]].draw(k)
+    says, real = ttf['OS/2'].sCapHeight or 700, k.bounds[3]
+    return says if abs(real / says - 1) < 0.1 else real
+
+
 def main():
     """Make the sets that are asked for."""
     names = sys.argv[1:] or list(SETS)
@@ -111,7 +127,7 @@ def main():
         font, weight, like, *bigger = SETS[name]
         ttf = TTFont(io.BytesIO(font_file(font, weight)))
         glyphs, names_of = ttf.getGlyphSet(), ttf.getBestCmap()
-        capitals = TALL / (ttf['OS/2'].sCapHeight or 700)
+        capitals = TALL / height_of_capitals(ttf)
         figures = capitals * (bigger[0] if bigger else 1)
         lines = []
         for letter in LETTERS:
