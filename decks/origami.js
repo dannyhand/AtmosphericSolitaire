@@ -70,7 +70,7 @@ const COURTS = {
   11: (put) =>
     '<path class="k-soft" d="M6 113L15.5 106L25 113L34.5 106L44 113L53.5 106L63 113L72.5 106L82 113V120H6Z"/>' +
     `${folded('M44 57L63 89H25Z', ['M44 57L25 89H44Z', 0.32])}${folded('M4.5 80L30 87H58L83.5 80L67 110H21Z', ['M4.5 80L30 87L21 110Z', 0.32], ['M83.5 80L58 87L67 110Z', 0.16])}` +
-    `<g class="k-cut"><circle cx="35.5" cy="95.5" r="3.2"/><circle cx="52.5" cy="95.5" r="3.2"/><path class="k-line" style="stroke-width:1.8" d="M40 101Q44 104.5 48 101"/>${put(44, 79.5, 13)}</g><circle cx="36.5" cy="94.5" r="1.1"/><circle cx="53.5" cy="94.5" r="1.1"/><path class="k-line k-soft" style="stroke-width:1.8;stroke-linejoin:miter" d="M9 119L18.5 112L28 119M60 119L69.5 112L79 119"/>${hat(11, 44, 64, 0.98, -3)}`,
+    `<g class="k-cut"><circle cx="35.5" cy="95.5" r="3.2"/><circle cx="52.5" cy="95.5" r="3.2"/><path class="k-line" style="stroke-width:1.8" d="M40 101Q44 104.5 48 101"/>${put(44, 77.3, 11.5)}</g><circle cx="36.5" cy="94.5" r="1.1"/><circle cx="53.5" cy="94.5" r="1.1"/><path class="k-line k-soft" style="stroke-width:1.8;stroke-linejoin:miter" d="M9 119L18.5 112L28 119M60 119L69.5 112L79 119"/>${hat(11, 44, 64, 0.98, -3)}`,
   // a pinwheel
   12: (put) =>
     `<path d="M42.2 84H45.8V119.5H42.2Z"/><g transform="translate(44 80)">${around(4, `<path class="k-edge" d="${BEND}"/><path class="k-edge" d="${VANE}"/><g class="k-cut"><path opacity=".36" d="${BEND}"/></g>`, 0, 360)}</g>` +

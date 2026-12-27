@@ -79,7 +79,7 @@ const COURTS = {
     ])}"/><path class="k-edge" d="M44 95C54 95 59 102 59.5 111C59.7 116 58 119.5 55 119.5H33C30 119.5 28.3 116 28.5 111C29 102 34 95 44 95Z"/><path class="k-edge" d="M24.5 119.5C24.5 115.5 28 113.5 32 113.5S39.5 115.5 39.5 119.5ZM48.5 119.5C48.5 115.5 52 113.5 56 113.5S63.5 115.5 63.5 119.5Z"/>` +
     `${both('<circle class="k-edge" cx="22.5" cy="80" r="8.5"/><circle class="k-cut k-soft" cx="22.5" cy="80" r="4.3"/>')}<circle class="k-edge" cx="44" cy="80.5" r="20.5"/>` +
     '<g class="k-cut"><path d="M44 72C46 68 51 66.5 55 68C60.5 70 61.5 77 58.5 82C61 86 60 92 55.5 95C49 99 39 99 32.5 95C28 92 27 86 29.5 82C26.5 77 27.5 70 33 68C37 66.5 42 68 44 72Z"/></g><circle cx="36.5" cy="77" r="3.1"/><circle cx="51.5" cy="77" r="3.1"/><g class="k-cut"><circle cx="37.5" cy="76" r="1.1"/><circle cx="52.5" cy="76" r="1.1"/></g>' +
-    `<path class="k-line" style="stroke-width:1.5" d="M42 83.5h.1M46 83.5h.1"/><path class="k-line" style="stroke-width:1.9" d="M36 88.5Q44 94.5 52 88.5"/><g class="k-cut">${put(44, 108.5, 12.5)}</g>` +
+    `<path class="k-line" style="stroke-width:1.5" d="M42 83.5h.1M46 83.5h.1"/><path class="k-line" style="stroke-width:1.9" d="M36 88.5Q44 94.5 52 88.5"/><g class="k-cut">${put(44, 109.2, 11)}</g>` +
     `<path class="k-edge" d="${ribbon([
       [31, 101, 3],
       [23, 104, 3],

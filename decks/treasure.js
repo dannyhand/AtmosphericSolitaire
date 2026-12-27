@@ -58,7 +58,7 @@ const COURTS = {
     `<g class="k-gold"><path fill="currentColor" d="${LAMP}"/></g><g class="k-cut"><ellipse cx="69.5" cy="110.6" rx="3.2" ry="1.9"/><path class="k-line k-soft" style="stroke-width:1.4" d="M40 111.5C46 113.5 55 113.5 61 111.5"/></g><path class="k-edge" d="${SMOKE}"/>` +
     '<path class="k-edge" d="M31.5 70.5C36 69 39.5 68 40.5 65.5H47.5C48.5 68 52 69 56.5 70.5C61 76 60 86 57 91C53 97 35 97 31 91C28 86 27 76 31.5 70.5Z"/>' +
     '<path class="k-soft" d="M53 47.5C63 43 73 49.5 72.5 59C72 67 65 70 66.5 78C60.5 74.5 59.5 68 62 61.5C63.5 57 61 53 54.5 54Z"/><circle class="k-edge" cx="44" cy="58.5" r="11"/>' +
-    `${both(GENIE_ARM)}<g class="k-cut"><path class="k-line" d="M36.5 59Q39.5 62.5 42.5 59M46 59Q49 62.5 52 59M37 59.7L35 61M51.5 59.7L53.5 61"/><path class="k-line" style="stroke-width:1.7" d="M41.5 64.7Q44.2 67 47 64.7"/>${put(44, 78, 12.5)}</g>${hat(12, 44, 51.8, 0.72)}`,
+    `${both(GENIE_ARM)}<g class="k-cut"><path class="k-line" d="M36.5 59Q39.5 62.5 42.5 59M46 59Q49 62.5 52 59M37 59.7L35 61M51.5 59.7L53.5 61"/><path class="k-line" style="stroke-width:1.7" d="M41.5 64.7Q44.2 67 47 64.7"/>${put(44, 76.8, 11)}</g>${hat(12, 44, 51.8, 0.72)}`,
   // a chest with teeth
   13: (put) =>
     '<path class="k-edge" d="M10.5 76V71C10.5 61.5 17.5 56.5 26 56.5H62C70.5 56.5 77.5 61.5 77.5 71V76C77.5 78.5 76 80 74 80H14C12 80 10.5 78.5 10.5 76Z"/><g class="k-cut"><path d="M12 79.5H76L74.5 95H13.5Z"/></g>' +

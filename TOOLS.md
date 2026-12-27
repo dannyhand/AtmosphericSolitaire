@@ -109,6 +109,7 @@ python3 tools/deck-sheet.py                     # every handmade deck
 python3 tools/deck-sheet.py seaside library     # these, handmade or not
 python3 tools/deck-sheet.py midnight --light    # with Light cards on
 python3 tools/deck-sheet.py midnight --close    # only the back, an ace and the court, very big
+python3 tools/deck-sheet.py midnight --court    # the jack, the queen and the king in all four suits
 python3 tools/deck-sheet.py seaside reef --row  # one picture for all, with a row for each: to show a batch
 ```
 
@@ -304,6 +305,8 @@ opens the game in a hidden browser: build new ones on that.
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `deck-letters.py out.png tavern stone` | The ranks of decks, large and as small as on the narrowest phone: can they all be told apart? |
+| `suits-clear.py` | Does the suit on every jack, queen and king stand clear of the rest of the drawing? It measures them all in two minutes, or only the decks it's given. |
+| `colour-blind.py out.png table.png` | A picture as people with each kind of colour blindness see it: can the red suits still be told from the black ones? |
 | `deck-times.py` | How long putting on each deck takes on a slow phone, and how large its drawings are |
 | `compare-decks.py main` | Do the decks still look as they did on another branch, dot by dot? For changes to `decks/kit.js` or `js/card-art.js` that shouldn't show. |
 | `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |

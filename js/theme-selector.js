@@ -60,9 +60,11 @@ let drawnFor = null; // the Light cards setting they're drawn for
 let drawn = 0; // how far down the themes the automatic ones are drawn
 /** Draw a theme's deck on its tile. */
 function drawDeck(theme) {
-  const [back, ace] = tiles.get(theme.id).querySelectorAll('i');
+  const tile = tiles.get(theme.id);
+  const [back, ace] = tile.querySelectorAll('i');
   const c = deckColours(theme, Settings.get('lightCards'));
   const art = artOf(theme.id);
+  tile.style.setProperty('--card-edge', c.edge);
   back.innerHTML = backDrawing(theme, c);
   ace.style.cssText = `background:${art.paper ?? 'none'} ${c.face};--card-face:${c.face};--card-ink:${c.ink};--card-gold:${c.gold}`;
   ace.innerHTML = faceSvg(ACE, art);

@@ -51,8 +51,8 @@ const COURTS = {
   11: (put) =>
     '<path d="M27 108H36V117C36 118.5 35 119.5 33.5 119.5H29.5C28 119.5 27 118.5 27 117ZM52 108H61V117C61 118.5 60 119.5 58.5 119.5H54.5C53 119.5 52 118.5 52 117Z"/><path class="k-line" style="stroke-width:2.4" d="M68 92C74 95 80 91.5 78 87C76.5 83.5 71.5 85.5 73.5 89.5C75.5 93 82 91 83 87"/>' +
     `<circle class="k-edge" cx="44" cy="90.5" r="25"/>${both('<path class="k-edge" d="M36 69.5C31 62.5 23.5 59 15.5 60.5C14.5 69 18 76.5 25.5 80Z"/><path class="k-cut k-soft" d="M31 69.5C28 66 24 64 19.5 64C20 68.5 22.3 72.5 26 75Z"/>')}` +
-    `<g class="k-cut"><circle cx="33" cy="83.5" r="3.3"/><circle cx="55" cy="83.5" r="3.3"/><ellipse cx="44" cy="94" rx="10" ry="7"/><path class="k-line" style="stroke-width:1.7" d="M39 103.5Q44 107 49 103.5"/><path class="k-line k-soft" style="stroke-width:1.2" d="M23 93.5A4 4 0 0 1 30 94.5M24.5 96A2.5 2.5 0 0 1 28.5 96.5M65 93.5A4 4 0 0 0 58 94.5M63.5 96A2.5 2.5 0 0 0 59.5 96.5"/></g>` +
-    `<circle cx="34" cy="82.5" r="1.2"/><circle cx="56" cy="82.5" r="1.2"/><path d="M39 94A1.7 2.3 0 1 0 42.4 94A1.7 2.3 0 1 0 39 94ZM45.6 94A1.7 2.3 0 1 0 49 94A1.7 2.3 0 1 0 45.6 94Z"/><g class="k-cut">${put(44, 110.5, 9.5)}</g>${hat(11, 44, 68.5, 0.94, -4)}`,
+    `<g transform="translate(0 -2.6)"><g class="k-cut"><circle cx="33" cy="83.5" r="3.3"/><circle cx="55" cy="83.5" r="3.3"/><ellipse cx="44" cy="94" rx="10" ry="7"/><path class="k-line" style="stroke-width:1.7" d="M39 103.5Q44 107 49 103.5"/><path class="k-line k-soft" style="stroke-width:1.2" d="M23 93.5A4 4 0 0 1 30 94.5M24.5 96A2.5 2.5 0 0 1 28.5 96.5M65 93.5A4 4 0 0 0 58 94.5M63.5 96A2.5 2.5 0 0 0 59.5 96.5"/></g>` +
+    `<circle cx="34" cy="82.5" r="1.2"/><circle cx="56" cy="82.5" r="1.2"/><path d="M39 94A1.7 2.3 0 1 0 42.4 94A1.7 2.3 0 1 0 39 94ZM45.6 94A1.7 2.3 0 1 0 49 94A1.7 2.3 0 1 0 45.6 94Z"/></g><g class="k-cut">${put(44, 109.2, 9.2)}</g>${hat(11, 44, 68.5, 0.94, -4)}`,
   // a giraffe
   12: (put) =>
     '<path class="k-edge" d="M35.5 80C35 92 32.5 106 24 119.5H64C55.5 106 53 92 52.5 80Z"/>' +

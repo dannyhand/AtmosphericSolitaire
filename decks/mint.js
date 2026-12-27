@@ -79,9 +79,9 @@ const COURTS = {
   // a caterpillar
   11: (put) =>
     '<path class="k-soft" d="M5 113C14 104.5 34 102.5 52 103.5C66 104.5 77 107.5 84 111C76 117 62 120 46 120C28 120 12 118 5 113Z"/><g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.3" d="M9 113C30 111.5 60 111 79 111.5M20 112.2L27 117.5M34 111.7L42 118M50 111.3L58 117.5M65 111.2L71 115.5M16 112.5L22 107.5M29 111.9L35 105.5"/></g>' +
-    '<circle class="k-edge" cx="75.5" cy="104" r="6.5"/><circle class="k-edge" cx="67.5" cy="98" r="8"/><circle class="k-edge" cx="57.5" cy="100.5" r="9"/><circle class="k-edge" cx="47" cy="103.5" r="9.8"/><circle class="k-edge" cx="36.5" cy="97.5" r="9.8"/>' +
+    '<circle class="k-edge" cx="77" cy="103.5" r="6.2"/><circle class="k-edge" cx="69.5" cy="97.5" r="8"/><circle class="k-edge" cx="60" cy="100" r="9"/><circle class="k-edge" cx="48.7" cy="104.5" r="11"/><circle class="k-edge" cx="36.5" cy="97.5" r="9.8"/>' +
     '<path class="k-line" style="stroke-width:2.2" d="M46.5 67L53 60.5M23.5 67L17 60.5"/><circle cx="53.8" cy="59.7" r="2.2"/><circle cx="16.2" cy="59.7" r="2.2"/><circle class="k-edge" cx="35" cy="79" r="15.5"/>' +
-    `<g class="k-cut">${put(50.9, 104.5, 11)}<circle cx="28.5" cy="78.5" r="3.2"/><circle cx="41.5" cy="78.5" r="3.2"/><path class="k-line" style="stroke-width:1.8" d="M31 85Q35 89 39 85"/><path class="k-soft" d="${round(22.9, 84.5, 2.3)}${round(47.1, 84.5, 2.3)}${round(59.5, 99.5, 2.2)}${round(69, 96.5, 1.9)}${round(76.5, 103, 1.5)}"/></g><circle cx="29.5" cy="77.5" r="1.1"/><circle cx="42.5" cy="77.5" r="1.1"/>${hat(11, 35, 67.5, 0.96, -4)}`,
+    `<g class="k-cut">${put(52, 106.3, 10.5)}<circle cx="28.5" cy="78.5" r="3.2"/><circle cx="41.5" cy="78.5" r="3.2"/><path class="k-line" style="stroke-width:1.8" d="M31 85Q35 89 39 85"/><path class="k-soft" d="${round(22.9, 84.5, 2.3)}${round(47.1, 84.5, 2.3)}${round(64.3, 97.5, 2)}${round(72.5, 95.5, 1.9)}${round(79, 102.5, 1.5)}"/></g><circle cx="29.5" cy="77.5" r="1.1"/><circle cx="42.5" cy="77.5" r="1.1"/>${hat(11, 35, 67.5, 0.96, -4)}`,
   // a ladybird
   12: (put) =>
     `${both('<path class="k-line" style="stroke-width:2.3" d="M23 84L13 77.5M20 95H9.5M23 106L14 113"/><path class="k-line" style="stroke-width:1.8" d="M36.5 62Q32.5 55.5 26.5 56.5"/><circle cx="25.8" cy="56.8" r="2"/>')}` +

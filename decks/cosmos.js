@@ -49,7 +49,7 @@ const COURTS = {
     '<path class="k-line k-soft" style="stroke-width:1.8" d="M11 72V84M15 60V66M77 92V106M73 79V84"/>' +
     `<g transform="rotate(9 44 84)"><g class="k-gold"><path fill="currentColor" d="M37.5 104C33.5 110 37.5 114.5 39.5 113.5C40.5 117.5 43 119.5 44 121C45 119.5 47.5 117.5 48.5 113.5C50.5 114.5 54.5 110 50.5 104Z"/></g><g class="k-cut"><path fill="currentColor" d="M41 104C40 108.5 42 111 44 113.5C46 111 48 108.5 47 104Z"/></g>${both(FIN)}` +
     '<path class="k-edge" d="M44 53.5C53 59 59.5 69 59.5 81C59.5 90 56.5 97.5 52.5 102.5H35.5C31.5 97.5 28.5 90 28.5 81C28.5 69 35 59 44 53.5Z"/><path class="k-edge" d="M37 101H51V106H37Z"/>' +
-    `<g class="k-cut"><circle cx="38" cy="73" r="3.9"/><circle cx="50" cy="73" r="3.9"/><path class="k-line" d="M39 80.5Q44 85 49 80.5"/><path class="k-line k-soft" style="stroke-width:1.7" d="M32.5 87H55.5"/>${put(44, 94, 11.5)}</g><circle cx="38.9" cy="72.2" r="1.5"/><circle cx="50.9" cy="72.2" r="1.5"/>${hat(11, 44, 61.5, 0.86, -4)}</g>`,
+    `<g class="k-cut"><circle cx="38" cy="73" r="3.9"/><circle cx="50" cy="73" r="3.9"/><path class="k-line" d="M39 80.5Q44 85 49 80.5"/><path class="k-line k-soft" style="stroke-width:1.7" d="M32.5 87H55.5"/>${put(44, 93.8, 9.8)}</g><circle cx="38.9" cy="72.2" r="1.5"/><circle cx="50.9" cy="72.2" r="1.5"/>${hat(11, 44, 61.5, 0.86, -4)}</g>`,
   // a visitor
   12: (put) =>
     `<path opacity=".3" d="M33 92L15 119.5H73L55 92Z"/>${put(44, 111, 14)}` +

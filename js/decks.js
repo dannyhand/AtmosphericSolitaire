@@ -1,7 +1,8 @@
 // The decks. Every theme gets one made from its own colours (js/deck-maker.js),
 // new themes included. The themes in HANDMADE have one drawn by hand as well, each
 // in a file of its own, decks/<id>.js, which is fetched when it's needed. Until it's
-// here, the theme wears its automatic deck.
+// here, the theme wears its automatic deck. (All have one now, so that's for new ones,
+// and for when one can't be had.)
 //
 // A deck can have:
 //   pattern   the automatic back's pattern (a name in PATTERNS, js/card-art.js);
@@ -80,6 +81,10 @@ export const HANDMADE = new Set([
   'rainy-window',
   'lighthouse',
   'fireworks',
+  'contrast',
+  'mono',
+  'color-safe',
+  'night-red',
 ]);
 
 const PATTERN_FOR = {
@@ -94,6 +99,8 @@ const PATTERN_FOR = {
   rain: 'rainy-window',
 };
 
+// (What a handmade deck has goes over this, so hollow and fixed are for both, and these
+// colours for the automatic one.)
 export const DECKS = {
   // no hue to go by in these two
   mono: { hollow: true },

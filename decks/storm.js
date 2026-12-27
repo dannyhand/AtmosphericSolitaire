@@ -33,9 +33,9 @@ const WIND = `<path d="${gust(62, 25.5, 33, 1.05)}"/><path opacity=".55" transfo
 const TURNS = [
   [48, 112, 5.5, 7.5],
   [43.5, 106.5, 10, 9],
-  [47.5, 100, 15, 11],
-  [42.5, 91.5, 21.5, 14],
-  [46, 80.5, 28.5, 18],
+  [47.5, 100.5, 15, 11],
+  [42.5, 92.5, 21.5, 14.5],
+  [46, 80.5, 28.5, 19.5],
   [44, 62, 36, 25],
 ].map(([x, y, w, h]) => [
   `M${x - w} ${y}C${x - w} ${y - w * 0.18} ${x + w} ${y - w * 0.18} ${x + w} ${y}C${x + w} ${y + h * 0.55} ${x + w * 0.6} ${y + h} ${x} ${y + h}S${x - w} ${y + h * 0.55} ${x - w} ${y}Z`,
@@ -57,7 +57,7 @@ const COURTS = {
   13: (put) =>
     '<path class="k-line k-soft" style="stroke-width:1.6" d="M22 118.5H36M58 118.5H74M10 115H17M66 114.5H70"/><g class="k-soft"><path transform="rotate(16 72 101)" d="M64 101L72 94.5L80 101H78V109H66V101ZM69.5 103V106.5H74.5V103Z"/><path transform="rotate(-24 14 97)" d="M6 95H22V97.6H6ZM9 92H11.5V101H9ZM16.5 92H19V101H16.5Z"/><path d="M18 108.5C21 106 24 107 25 109.5C22 111.5 19.5 111 18 108.5Z"/></g>' +
     `${TURNS.map(([turn, line]) => `<path class="k-edge" d="${turn}"/><path class="k-cut k-line" opacity=".4" style="stroke-width:1.5" d="${line}"/>`).join('')}` +
-    `<g class="k-cut"><path opacity=".3" d="M44 57.5C62 57.5 77 59.5 77 62S62 66.5 44 66.5S11 64.5 11 62S26 57.5 44 57.5Z"/><circle cx="34" cy="74" r="4.6"/><circle cx="54" cy="74" r="4.6"/><path class="k-line" style="stroke-width:2" d="M27.5 67.8L38.5 70.8M60.5 67.8L49.5 70.8"/><path class="k-line" style="stroke-width:1.9" d="M37.5 82.5Q44 78.8 50.5 82.5"/>${put(46, 92, 10.5)}</g><circle cx="35" cy="75" r="2.3"/><circle cx="53" cy="75" r="2.3"/>${hat(13, 44, 63, 1.12)}`,
+    `<g class="k-cut"><path opacity=".3" d="M44 57.5C62 57.5 77 59.5 77 62S62 66.5 44 66.5S11 64.5 11 62S26 57.5 44 57.5Z"/><circle cx="34" cy="74" r="4.6"/><circle cx="54" cy="74" r="4.6"/><path class="k-line" style="stroke-width:2" d="M27.5 67.8L38.5 70.8M60.5 67.8L49.5 70.8"/><path class="k-line" style="stroke-width:1.9" d="M37.5 82.5Q44 78.8 50.5 82.5"/>${put(46, 94.3, 10)}</g><circle cx="35" cy="75" r="2.3"/><circle cx="53" cy="75" r="2.3"/>${hat(13, 44, 63, 1.12)}`,
 };
 
 // ---------------- the back ----------------

@@ -60,7 +60,7 @@ const COURTS = {
     `<g class="k-gold">${both('<path d="M15 64L7.5 59.5M13.5 74.5L4.5 73.5M16 85L8.5 89.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>')}</g>` +
     `<path d="M41 92H47V112H41Z"/><path d="M33 119.5V116C36.5 116 39.5 113.5 40 110H48C48.5 113.5 51.5 116 55 116V119.5Z"/><path d="M33 97.5H55V100.5H33Z"/>${both('<circle cx="32.5" cy="99" r="2.5"/>')}` +
     '<path class="k-edge" d="M22.5 62H65.5L57.5 94H30.5Z"/><path class="k-edge" d="M17.5 63.5C22 57 32 52.5 44 52.5S66 57 70.5 63.5Z"/>' +
-    `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.5" d="M27 66.5L33.3 91H54.7L61 66.5Z"/>${both('<circle cx="37" cy="74" r="3.1"/>')}<path class="k-line" style="stroke-width:1.8" d="M40 79Q44 82.5 48 79"/>${put(44, 87.3, 10)}</g><circle cx="38" cy="73" r="1.1"/><circle cx="52" cy="73" r="1.1"/>${hat(11, 44, 56.2, 0.78, -3)}`,
+    `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.5" d="M27 66.5L33.3 91H54.7L61 66.5Z"/>${both('<circle cx="37" cy="71.5" r="3.1"/>')}<path class="k-line" style="stroke-width:1.8" d="M40 76Q44 79.5 48 76"/>${put(44, 84.7, 10)}</g><circle cx="38" cy="70.5" r="1.1"/><circle cx="52" cy="70.5" r="1.1"/>${hat(11, 44, 56.2, 0.78, -3)}`,
   // a telescope
   12: (put) =>
     `<g class="k-gold"><path fill="currentColor" d="${SPARK}"/></g><path class="k-soft" opacity=".6" d="M43 90L64 119.5H22Z"/><path class="k-line" style="stroke-width:3.2" d="M43 90L23.5 118M43 90L62.5 118"/>${put(43, 109.5, 14.5)}` +

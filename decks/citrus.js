@@ -28,7 +28,7 @@ const COURTS = {
   11: (put) =>
     '<path class="k-line" style="stroke-width:2.8" d="M36.5 98L34 114.5M52 98L55.5 114.5M17 81C11.5 83.5 9 89 9.5 94.5M71.5 81C77 79 79.5 74.5 79 69.5"/><path d="M27.5 118.5C27.5 114.5 31 113 36.5 113V118.5ZM62 118.5C62 114.5 58.5 113 53 113V118.5Z"/>' +
     '<path d="M11 66.5Q11 64.5 13 64.5H75Q77 64.5 77 66.5C77 85 62.5 100 44 100S11 85 11 66.5Z"/><g class="k-cut"><path class="k-line" style="stroke-width:1.7" d="M16 69.5C17.5 84 29 95 44 95S70.5 84 72 69.5"/><path class="k-line k-soft" style="stroke-width:1.5" d="M23.5 80L19 83.5M64.5 80L69 83.5M33.5 89L31.5 92.5M54.5 89L56.5 92.5"/>' +
-    `<circle cx="35" cy="74" r="3.5"/><circle cx="53" cy="74" r="3.5"/><path class="k-line" d="M39 79.5Q44 84 49 79.5"/>${put(44, 89, 9.5)}</g><circle cx="36" cy="73.1" r="1.4"/><circle cx="54" cy="73.1" r="1.4"/>${hat(11, 42.5, 66, 0.95, -4)}`,
+    `<circle cx="35" cy="74" r="3.5"/><circle cx="53" cy="74" r="3.5"/><path class="k-line" d="M39 79.5Q44 84 49 79.5"/>${put(44, 88.4, 9.2)}</g><circle cx="36" cy="73.1" r="1.4"/><circle cx="54" cy="73.1" r="1.4"/>${hat(11, 42.5, 66, 0.95, -4)}`,
   // a lemon
   12: (put) =>
     `<path d="${stamp(LEAF, 64, 78, 40, 1.15)}"/><path class="k-cut k-line k-soft" style="stroke-width:1.3" d="M69 72L77 62.5"/>` +
