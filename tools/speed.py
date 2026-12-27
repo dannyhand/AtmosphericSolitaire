@@ -307,7 +307,7 @@ def main():
                         found.setdefault(what, {}).setdefault(name, []).append(f)
             for what, by in found.items():
                 for name, runs in by.items():
-                    print(f'  {theme:14s}{what:22s}{name if len(copies) > 1 else "":10s}{told(runs)}', flush=True)
+                    print(f'  {theme:16s}{what:22s}{name if len(copies) > 1 else "":10s}{told(runs)}', flush=True)
 
 
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

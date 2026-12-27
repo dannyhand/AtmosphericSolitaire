@@ -370,6 +370,56 @@ def shuffle():
     done(page)
 
 
+# Deals this many games: which of them can be won, and which are easy?
+KINDS = '''async (n) => {
+  const { solveDeck, blindWin } = await import(new URL('js/solver.js', location.href).href), kinds = [];
+  for (let i = 0; i < n; i++) { if (i) await game.Game.newGame('new'); const { deck, draw } = game.Game.S; kinds.push([solveDeck(deck, draw, 60000), blindWin(deck, draw)]); }
+  return kinds; }'''
+
+
+def deals():
+    """The kinds of deals: winnable ones only, Baby Mode, both off; and a solver that doesn't answer."""
+    # (keeps what the solver is asked for)
+    asked = 'window.asked = []; const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { asked.push(m.job); return post.call(this, m); };'
+    page = open_page(before=lambda p: p.add_init_script(asked))
+    page.click('#btn-options')
+    switches = page.evaluate("['winnable', 'baby'].map((s) => document.querySelector(`[data-setting=${s}]`).checked)")
+    check(switches == [True, False], 'a new player gets winnable deals only, without Baby Mode')
+    page.click('#dlg-options [data-close]')
+    page.click('#btn-play')
+    at_table(page)
+    kinds = page.evaluate(KINDS, 12)
+    # (about 1 in 30 is easy: if most are, they were standing in for the solver's)
+    check(all(can for can, _ in kinds) and sum(easy for _, easy in kinds) < 6, 'all of 12 deals can be won, and they are not just easy ones')
+
+    def switch(name):
+        """Turn an option on or off from the table, and come back to a new deal. Was the old one thrown away?"""
+        page.click('#btn-menu')
+        at_menu(page)
+        page.click('#btn-options')
+        page.click(f'[data-setting={name}]')
+        page.click('#dlg-options [data-close]')
+        gone = state(page) is None
+        page.evaluate('asked.length = 0')
+        page.click('#btn-play')
+        at_table(page)
+        return gone
+
+    gone = switch('baby')
+    check(gone and all(easy for _, easy in page.evaluate(KINDS, 12)), 'Baby Mode: a deal not started yet is thrown away, and all of 12 are easy')
+    switch('baby')
+    switch('winnable')
+    page.evaluate(KINDS, 2)
+    check(page.evaluate("!asked.includes('winnable') && !asked.includes('easy')"), 'with both off, the solver has no say in it')
+    done(page)
+
+    page = open_game(before=lambda p: p.add_init_script('window.Worker = class { postMessage() {} };'))
+    took = page.evaluate("(async () => { const t = performance.now(); await game.Game.newGame('new'); return performance.now() - t; })()")
+    kinds = page.evaluate(KINDS, 1)
+    check(took < 2000 and kinds == [[True, True]], f'when the solver takes too long, an easy deal stands in ({took:.0f} ms)')
+    done(page)
+
+
 # Looks for mistakes in a handmade deck: a back that isn't the same upside down, and drawings that stick
 # out of the card or into the strip at the top, with the rank (they're measured on real cards, in points
 # of 88 x 128)
@@ -403,7 +453,12 @@ DECK = '''async (id) => {
   for (const suit of [0, 1, 2, 3]) {
     // (skipping the rank and the suit in the corner, and the panel)
     look(`the ace of ${suit}`, faceSvg(suit * 13, art), 2, 31);
-    for (const rank of [10, 11, 12]) look(`court card ${rank + 1} of ${suit}`, faceSvg(suit * 13 + rank, art), 3, 31);
+    for (const rank of [10, 11, 12]) {
+      // (a card under another in a column shows its top 36: none of the picture may peek out there)
+      look(`court card ${rank + 1} of ${suit}`, faceSvg(suit * 13 + rank, art), 3, 36.4);
+      // (without its hook or its tail, a J looks like an I and a Q like an O)
+      if (rank < 12 && box.firstChild.firstChild.getBoundingClientRect().bottom > 308) bad.push(`its ${'JQ'[rank - 10]} hangs too low: the next card in a column would hide its foot`);
+    }
     look(`the ghost of ${suit}`, ghostSvg(suit, art), 1, 8);
   }
   box.remove();
@@ -630,8 +685,9 @@ def sizes():
           if (b.scrollWidth > b.clientWidth + 1) bad.push('the bar runs over');
           for (const el of b.querySelectorAll('button')) { const r = el.getBoundingClientRect(); if (r.width < 32 || r.height < 30) bad.push(`${el.id} is too small: ${r.width | 0}x${r.height | 0}`);
             if (r.left < n.right - 1 && r.right > n.left + 1) bad.push(`${el.id} is over the numbers`); }
-          const t = game.Game.S.tab[6], p = game.board.positions, U = game.board.U, strip = (p[t[7]].y - p[t[6]].y) * U;
-          if (strip < 8) bad.push(`only ${strip.toFixed(1)} px of a covered card shows`); return bad; }''')
+          // (the ranks stand on a line at 14.25 points)
+          const t = game.Game.S.tab[6], p = game.board.positions, strip = p[t[7]].y - p[t[6]].y;
+          if (strip < 15) bad.push(`the ranks in the longest column are cut off: only ${strip.toFixed(1)} points of a card show`); return bad; }''')
         shoot(page, f'_{name}-longest')
         check(not bad and not page.errors, f'{name}: the menu, sheets, pop-ups and the longest column fit {bad or ""} {page.errors or ""}')
         page.context.close()
@@ -708,7 +764,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, shuffle, decks, leaving, winning, loading, sizes, play, themes]
+PARTS = [animations, menu, deals, shuffle, decks, leaving, winning, loading, sizes, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

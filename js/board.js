@@ -127,7 +127,7 @@ export function layout() {
       tabX: (i) => side + i * 45, // between the two sides
       found: [0, 1, 2, 3].map((f) => ({ x: fx + (f % 2) * 48, y: y + Math.floor(f / 2) * (CH + 8) })),
       stock: { x: sx, y },
-      waste: (p) => ({ x: sx, y: y + CH + 10 + p * 16 }), // under the deck
+      waste: (p) => ({ x: sx, y: y + CH + 10 + p * 18 }), // under the deck
     };
   }
   const y = Math.max(8 + Math.min(28, Math.max(0, (H - 480) * 0.12)), 4 + above);
@@ -250,14 +250,15 @@ export function render(state, { instant = false, deal = false } = {}) {
     put(c, p.x, p.y, 10 + k, true, { tilt: tossed(c), covered: k < w.length - side - 4 });
   });
   S.tab.forEach((t, i) => {
-    // a long column closes up to stay on the screen
+    // a long column closes up to stay on the screen: first its hidden cards, as nobody has to
+    // read those, and then the others
     let down = 7;
     let up = 18;
     const hidden = t.filter((c) => !S.up[c]).length;
     const shown = Math.max(0, t.length - hidden - 1);
     const room = g.bottom - g.tabY - CH;
-    if (hidden * down + shown * up > room && shown) up = Math.max(9, (room - hidden * down) / shown);
     if (hidden * down + shown * up > room && hidden) down = Math.max(3, (room - shown * up) / hidden);
+    if (hidden * down + shown * up > room && shown) up = Math.max(9, (room - hidden * down) / shown);
     let y = g.tabY;
     t.forEach((c, k) => {
       const faceUp = S.up[c] && !deal; // (dealt face down; the top ones turn over after)
@@ -310,8 +311,8 @@ function dealOut(g) {
     const z = 99 + t.length;
     setTimeout(
       () => {
-        // (unless another game was dealt meanwhile)
-        if (S.seed === game && S.up[c])
+        // (unless this game is gone meanwhile)
+        if (S?.seed === game && S.up[c])
           place(cardEls[c], positions[c].x, positions[c].y, z, true, true, false, 0);
       },
       landed + i * 90

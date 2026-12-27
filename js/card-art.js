@@ -32,7 +32,8 @@ const COURTS = {
 //   court(rank, put, suit)  a jack (11), queen or king, in the panel from 10,38 to 78,120.
 //                      put(x, y, size) gives the card's symbol, to have somewhere in it
 //   recycle()          the arrow in the place of an empty deck, around 44,64
-//   letters            the ranks (decks/letters/), with `bold` for a line around them this wide
+//   letters            the ranks (decks/letters/), with `bold` for a line around them this wide.
+//                      Each: [how far to the next, its path], and maybe a path that shows faintly behind it
 //   paper              what the faces are printed on, over their colour: a CSS image
 // In them, "currentColor" is the suit's colour, and these classes give others: k-cut is
 // the card's own colour, k-gold is gold, k-soft is half see-through (css/game.css).
@@ -47,11 +48,14 @@ function rankText(r, letters) {
   if (!letters)
     return `<text x="${r === 10 ? 4 : 6.5}" y="28.5" class="rank"${r === 10 ? ' textLength="27" lengthAdjust="spacingAndGlyphs"' : ''}>${RANKS[r - 1]}</text>`;
   const bold = letters.bold ? `stroke="currentColor" stroke-width="${letters.bold}" ` : '';
-  if (r !== 10) return `<path ${bold}transform="translate(6 28.5)" d="${letters[RANKS[r - 1]][1]}"/>`;
-  const [one, d1] = letters[1];
-  const [zero, d0] = letters[0];
-  const squeeze = Math.min(1, 29 / (one + zero));
-  return `<g ${bold}transform="translate(4 28.5) scale(${squeeze.toFixed(3)} 1)"><path d="${d1}"/><path transform="translate(${one} 0)" d="${d0}"/></g>`;
+  // a letter this far to the right
+  const letter = (name, x = 0) =>
+    (letters[name][2] ? `<path opacity=".1" transform="translate(${x} 0)" d="${letters[name][2]}"/>` : '') +
+    `<path transform="translate(${x} 0)" d="${letters[name][1]}"/>`;
+  if (r !== 10) return `<g ${bold}transform="translate(6 28.5)">${letter(RANKS[r - 1])}</g>`;
+  const one = letters[1][0];
+  const squeeze = Math.min(1, 29 / (one + letters[0][0]));
+  return `<g ${bold}transform="translate(4 28.5) scale(${squeeze.toFixed(3)} 1)">${letter(1)}${letter(0, one)}</g>`;
 }
 
 /** A card's face. The rank and suit sit in the top strip, all that shows of a covered card. */

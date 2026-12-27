@@ -177,14 +177,33 @@ const SMALL = [
   '...#... ..###.. .#####. ####### ##.#.## ...#... ..###..',
   '..###.. ..###.. ##.#.## ####### ##.#.## ...#... ..###..',
 ].map((rows) => rows.split(' '));
-/** A cat in the panel, with its suit at this place on it. */
-const cat = (rows, suit, x, y) =>
-  `<g transform="translate(16 ${111.4 - 2.05 * rows.trim().split('\n').length}) scale(2.05)">${pixels(rows.trim().split('\n'), { '+': 'class="k-soft"', '#': '', o: 'class="k-cut" fill="currentColor"', g: 'class="k-gold" fill="currentColor"' })}<path class="k-cut" d="${dots(SMALL[suit], 1, x, y)}"/></g>`;
-const COURTS = {
-  11: (suit) => cat(KITTEN, suit, 6, 19),
-  12: (suit) => cat(QUEEN, suit, 12, 21),
-  13: (suit) => cat(TOM, suit, 11, 21.5),
-};
+/** A cat in the panel, as a function that puts a suit at this place on it. */
+function cat(rows, x, y) {
+  const list = rows.trim().split('\n');
+  const paints = {
+    '+': 'class="k-soft"',
+    '#': '',
+    o: 'class="k-cut" fill="currentColor"',
+    g: 'class="k-gold" fill="currentColor"',
+  };
+  const start = `<g transform="translate(16 ${111.4 - 2.05 * list.length}) scale(2.05)">${pixels(list, paints)}`;
+  return (suit) => `${start}<path class="k-cut" d="${dots(SMALL[suit], 1, x, y)}"/></g>`;
+}
+const COURTS = { 11: cat(KITTEN, 6, 19), 12: cat(QUEEN, 12, 21), 13: cat(TOM, 11, 21.5) };
+
+// a square frame with its corners stepped, for around the aces
+const FRAME = dots(
+  Array.from({ length: 29 }, (_, j) =>
+    Array.from({ length: 29 }, (_, i) => {
+      const [x, y] = [i - 14, j - 14];
+      const far = Math.hypot(x, y);
+      return (far > 13.1 && far < 14.4 && (x + y) % 2 === 0) || (far > 11.5 && far < 12.5) ? '#' : '.';
+    }).join('')
+  ),
+  2.2,
+  -31.9,
+  -31.9
+);
 
 // ---------------- the back ----------------
 // half of a cat's head and neck, down to the middle column: the other half is its mirror image
@@ -284,18 +303,7 @@ export default {
     // the suits in pixels
     pip: (suit) => `<path class="pip" d="${SUITS[suit]}"/>`,
     // a square frame with its corners stepped
-    ace: () => {
-      const ring = [];
-      for (let y = -14; y <= 14; y++) {
-        let row = '';
-        for (let x = -14; x <= 14; x++) {
-          const far = Math.hypot(x, y);
-          row += far > 13.1 && far < 14.4 && (x + y) % 2 === 0 ? '#' : far > 11.5 && far < 12.5 ? '#' : '.';
-        }
-        ring.push(row);
-      }
-      return `<path class="k-soft" d="${dots(ring, 2.2, -31.9, -31.9)}"/>`;
-    },
+    ace: () => `<path class="k-soft" d="${FRAME}"/>`,
     // three cats
     court: (rank, put, suit) => COURTS[rank](suit),
     // the arrow in pixels

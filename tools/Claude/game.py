@@ -6,6 +6,8 @@ from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PHONE = (412, 883)  # an Android phone: our main size
+# all those we check
+SIZES = [(256, 560), (280, 653), (390, 844), PHONE, (740, 360), (768, 1024), (820, 1180), (1024, 768), (1280, 800), (1920, 1080)]
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

@@ -205,14 +205,12 @@
           </select>
         </div>
         <p id="draw-note" class="note" hidden></p>
-        <div class="row">
-          <label for="deals">Deals</label>
-          <select id="deals" data-setting="deals">
-            <option value="any">Any</option>
-            <option value="winnable">Always winnable</option>
-            <option value="easy">Easy</option>
-          </select>
-        </div>
+        <label class="row"
+          >Winnable deals only<input type="checkbox" role="switch" data-setting="winnable"
+        /></label>
+        <label class="row"
+          >Baby Mode (Easy Deals)<input type="checkbox" role="switch" data-setting="baby"
+        /></label>
         <label class="row"
           >Light cards on dark themes<input type="checkbox" role="switch" data-setting="lightCards"
         /></label>

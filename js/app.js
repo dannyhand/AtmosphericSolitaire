@@ -332,7 +332,8 @@ function noteDraw() {
 const AFTER = {
   /** Draw 1 or Draw 3. */
   draw: () => (Game.dealsChanged(), noteDraw(), updateMenu()),
-  deals: Game.dealsChanged,
+  winnable: Game.dealsChanged,
+  baby: Game.dealsChanged,
   /** Light cards on dark themes. */
   lightCards: () => showTheme(),
   leftHanded: sizeBoard,

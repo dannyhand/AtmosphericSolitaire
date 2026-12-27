@@ -65,6 +65,9 @@ one changes or a new one is added.
   all of them, and `python3 tests/play.py leaving` tries them.
 - **There may be no game.** Nothing is dealt until the player gets to the table, so
   `Game.S` can be null.
+- **Every deal can be won**, unless the player turns "Winnable deals only" off. The solver
+  works out the next one ahead, in a worker, and if it isn't ready in time an easy one stands
+  in: `takeDeal()` in `js/deals.js`. Baby Mode has only easy ones.
 - **The scenes load last.** They're nearly all of the game's size, so
   `themes/js/backgrounds.js` is imported on its own, and the menu works before it's there
   (and without it). Nothing else may import it.
@@ -128,7 +131,10 @@ second, and nothing should hold the page up for long. What has mattered so far:
 - **SVG pictures in CSS are slow to make**, as each is a page of its own. The cards share
   one; the theme selector's 71 are drawn in the page instead.
 - What's needed soon is made while nothing is going on (`js/idle.js`): the next deal's
-  scene, and the selector's decks.
+  scene, the selector's decks, and the next winnable deal. (When the solver started on that
+  one right away, it held up the cards of this one, although it's in a worker.)
+- **A deck's shapes are worked out once**, as constants in its file, and not by the functions
+  that draw a card: those run for all 52 when a deal changes the theme.
 
 ## Screen sizes
 
@@ -166,14 +172,17 @@ What they have in common, so that they're one family:
   shows of a hidden card in a column.
 - **The court** are characters from that world, one creature or thing for each rank: the jack
   has the feathered cap, the queen the tiara and the king the crown (`hat()`), all in gold.
-  Each has its suit's symbol somewhere on it.
+  Each has its suit's symbol somewhere on it. Nothing of it, hat included, reaches into the
+  card's top 36 units, which is what shows of a covered card. **Nobody comes twice**: every
+  deck's first lines say who is in its court (`head -4 decks/*.js`).
 - **An ornament** around the aces, which the ghost cards have too.
 - **Lettering** from `decks/letters/` that suits the theme.
 - **One colour for a card**: the suit's, besides gold and the card's own colour. So it works in
   red and black, and with Light cards on.
 
-Look at it with `tools/deck-sheet.py`: as it is, `--close` and `--light`. Then run
-`tests/rules.mjs` and `tests/play.py decks`.
+Tidy it with `tools/Claude/tidy-decks.py`, and look at it with `tools/deck-sheet.py`: as it is,
+`--close` and `--light`. Then run `tests/rules.mjs` and `tests/play.py decks`, and look at it at
+every size with `tools/Claude/deck-sizes.py`: that's how ranks were found that the next card hid.
 
 ## Making another game from it
 

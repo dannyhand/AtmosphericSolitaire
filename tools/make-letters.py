@@ -6,17 +6,21 @@ As drawings they look the same in every browser, are quicker to draw than text, 
     python3 tools/make-letters.py round      only these (the names are in SETS below)
 
 To add one, give it a line in SETS: any font on https://fontsource.org with the SIL Open Font License.
-Its figures should all be as tall as its capitals. Then add it to the credits in README.md.
+Its figures should all be as tall as its capitals. (If they're a little shorter, a fourth value says how many
+times as big to make them.) Then add it to the credits in README.md.
 
 Needs: npm (to fetch the fonts), and pip install fonttools brotli
 """
 import io, json, pathlib, subprocess, sys, tarfile, tempfile
 from fontTools.pens.basePen import BasePen
+from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'decks' / 'letters'
 TALL = 22  # how tall a capital is, on a card of 88 x 128
-# name: (font, weight, what its letters are like)
+LOW = 1.5  # how far a J or a Q may hang below the line
+# name: (font, weight, what its letters are like[, how many times as big its figures are made])
 SETS = {
     'round': ('fredoka', 600, 'round and friendly'),
     'soft': ('philosopher', 700, 'soft, a little art nouveau'),
@@ -25,6 +29,13 @@ SETS = {
     'vintage': ('josefin-sans', 700, 'geometric, from the 1920s'),
     'wood': ('bree-serif', 400, 'sturdy, with warm serifs'),
     'drafted': ('architects-daughter', 400, 'lettered by hand on a plan'),
+    'snowy': ('quicksand', 700, 'light, with round ends'),
+    'brushed': ('merienda', 700, 'written with a soft brush', 1.12),
+    'warm': ('sansita', 800, 'full, with strokes that swell'),
+    'witchy': ('mystery-quest', 400, 'with little curls'),
+    'diver': ('righteous', 400, 'round and cut off straight, like on an old submarine'),
+    'engraved': ('cinzel', 700, 'like the names on an old star map'),
+    'gem': ('oxanium', 800, 'with cut corners'),
 }
 LETTERS = 'A234567890JQK1'
 
@@ -45,7 +56,7 @@ class Pen(BasePen):
 
     def _moveTo(self, p):
         """Lift the pen and put it down here."""
-        x, y = round(p[0] * self.size, 1), round(-p[1] * self.size, 1)
+        x, y = round(p[0] * self.size, 1), round(-p[1] * self.size, 1) + 0.0  # (which makes -0 a 0)
         self.d.append(f'M{x} {y}')
         self.at = self.start = (x, y)
 
@@ -89,18 +100,29 @@ def main():
         sys.exit(f"No lettering called {', '.join(unknown)}")
     OUT.mkdir(parents=True, exist_ok=True)
     for name in names:
-        font, weight, like = SETS[name]
+        font, weight, like, *bigger = SETS[name]
         ttf = TTFont(io.BytesIO(font_file(font, weight)))
         glyphs, names_of = ttf.getGlyphSet(), ttf.getBestCmap()
-        size = TALL / (ttf['OS/2'].sCapHeight or 700)
+        capitals = TALL / (ttf['OS/2'].sCapHeight or 700)
+        figures = capitals * (bigger[0] if bigger else 1)
         lines = []
         for letter in LETTERS:
+            size = capitals if letter in 'AJQK' else figures
             glyph = glyphs[names_of[ord(letter)]]
-            pen = Pen(glyphs, size)
-            glyph.draw(pen)
-            lines.append(f"  {letter}: [{glyph.width * size:.1f}, {json.dumps(short(''.join(pen.d)))[1:-1]!r}],")
+            bounds, pen = BoundsPen(glyphs), Pen(glyphs, size)
+            glyph.draw(bounds)
+            left, bottom = bounds.bounds[0], bounds.bounds[1] * size
+            # In a tight column the next card hides what's below the line, and without its hook or its tail a J looks
+            # like an I and a Q like an O. So those are squeezed until they stand on it (a Q's sides a little too).
+            tall = (TALL + LOW) / (TALL - bottom) if letter in 'JQ' and bottom < -LOW else 1
+            wide = tall**0.5 if letter == 'Q' else 1
+            # (a curl that sticks out on the left would come too near the card's edge)
+            right = max(0, -left * wide - 2.5 / size)
+            glyph.draw(TransformPen(pen, (wide, 0, 0, tall, right, TALL / size * (1 - tall))))
+            lines.append(f"  {letter}: [{(glyph.width * wide + right) * size:.1f}, {json.dumps(short(''.join(pen.d)))[1:-1]!r}],")
         about = f'// Ranks for a deck: {like}. Made by tools/make-letters.py from {font} (SIL Open Font License).\n// Each letter: [how far it is to the next, its path]. 22 tall, on a line at 0.\n'
         (OUT / f'{name}.js').write_text(about + 'export default {\n' + '\n'.join(lines) + '\n};\n')
+        subprocess.run(['npx', 'prettier@3', '--write', str(OUT / f'{name}.js')], cwd=OUT.parent.parent, check=True, capture_output=True)
         print(f'{name}: {font} {weight}, {(OUT / f"{name}.js").stat().st_size} bytes')
 
 

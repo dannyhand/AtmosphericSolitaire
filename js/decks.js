@@ -21,6 +21,14 @@ export const HANDMADE = new Set([
   'forest',
   'alleycat',
   'blueprint',
+  'aurora',
+  'lantern',
+  'autumn',
+  'potion-shop',
+  'deep-sea',
+  'constellations',
+  'crystal-cave',
+  'circuit',
 ]);
 
 const PATTERN_FOR = {
