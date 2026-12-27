@@ -370,10 +370,11 @@ def shuffle():
     done(page)
 
 
-# Deals this many games: which of them can be won, and which are easy?
+# Deals this many games: which of them can be won, and which are easy? (An easy one can be won, even if the
+# solver doesn't find out how in time.)
 KINDS = '''async (n) => {
   const { solveDeck, blindWin } = await import(new URL('js/solver.js', location.href).href), kinds = [];
-  for (let i = 0; i < n; i++) { if (i) await game.Game.newGame('new'); const { deck, draw } = game.Game.S; kinds.push([solveDeck(deck, draw, 60000), blindWin(deck, draw)]); }
+  for (let i = 0; i < n; i++) { if (i) await game.Game.newGame('new'); const { deck, draw } = game.Game.S, easy = blindWin(deck, draw); kinds.push([easy || solveDeck(deck, draw, 60000), easy]); }
   return kinds; }'''
 
 
