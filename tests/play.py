@@ -10,6 +10,7 @@ TOOLS.md says more.
 """
 import argparse, functools, http.server, itertools, json, pathlib, random, re, sys, threading
 from playwright.sync_api import sync_playwright
+from fits import TOO_SMALL
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 problems = []
@@ -151,7 +152,7 @@ def longest():
     for c in column:
         up[c] = True
     return dict(stock=rest[6:], waste=[], found=[[], [], [], []], tab=tab, up=up, fan=0, draw=3, daily='2020-01-01',
-                deck=list(range(52)), seed=1, moves=1088, time=5999, score=1085, paid={}, started=True, won=False)
+                deck=list(range(52)), seed=1, moves=1088, time=6000, score=1085, paid={}, started=True, won=False)
 
 
 # what must be true of a game, and of where its cards are on the screen
@@ -810,7 +811,7 @@ FOOTER = '''() => { const d = document.getElementById('dlg-options'), f = d.quer
 # What the pop-ups say when they're opened, as long as it can be
 FILL = '''() => { const { tr } = game, write = (where, text) => (document.querySelector(where).textContent = text);
   write('#new-note', tr('new.loss')); write('#dlg-new [data-close]', tr('new.keep'));
-  write('#won-note', [tr('won.daily'), tr('won.score', { points: 10880, time: '99:59', n: 1088 }), tr('won.count', { game: `${tr('spider.name')}, ${tr('spider.option.4')}`, n: 120, played: 1000 })].join(' ')); }'''
+  write('#won-note', [tr('won.daily'), tr('won.score', { points: 10880, time: '100:00', n: 1088 }), tr('won.count', { game: `${tr('spider.name')}, ${tr('spider.option.4')}`, n: 120, played: 1000 })].join(' ')); }'''
 
 # The short messages, each in its turn, that don't fit over the bar
 MESSAGES = '''async () => { const bad = [], say = document.getElementById('say'), bar = document.getElementById('bar').getBoundingClientRect();
@@ -828,12 +829,12 @@ def sizes():
         page = open_page(size, {'reduceMotion': True, 'language': language}, game=longest())
         # (the names of the themes that are out of view are measured too)
         page.add_style_tag(content='.tile { content-visibility: visible !important; }')
-        bad = page.evaluate(FITS)
+        bad = page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu')
         shoot(page, f'_{name}-menu')
         for what in ('themes', 'stats', 'options'):
             page.click(f'#btn-{what}')
             shoot(page, f'_{name}-{what}')
-            bad += page.evaluate(SHEET_FITS, f'dlg-{what}')
+            bad += page.evaluate(SHEET_FITS, f'dlg-{what}') + page.evaluate(TOO_SMALL, f'#dlg-{what}')
             if what == 'options':
                 bad += page.evaluate(FOOTER)
                 if size == MAIN and page.evaluate("(d => d.scrollHeight > d.clientHeight + 1)(document.getElementById('dlg-options'))"):
@@ -843,7 +844,7 @@ def sizes():
         for d in ('dlg-new', 'dlg-won', 'dlg-daily', 'dlg-reset'):
             page.evaluate("id => document.getElementById(id).showModal()", d)
             shoot(page, f'_{name}-{d[4:]}')
-            bad += page.evaluate(SHEET_FITS, d)
+            bad += page.evaluate(SHEET_FITS, d) + page.evaluate(TOO_SMALL, f'#{d}')
             page.evaluate("id => document.getElementById(id).close()", d)
         page.click('#btn-play')
         at_table(page)

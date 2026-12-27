@@ -389,10 +389,11 @@ body:has(#dlg-games[open]) #menu {
     font-size: 14px;
   }
   #games-play {
+    gap: 6px;
     padding-inline: 14px;
   }
   #games-play b {
-    font-size: 21px;
+    font-size: clamp(18px, 7.2vw, 21px);
   }
   #games-play small {
     font-size: 13px;

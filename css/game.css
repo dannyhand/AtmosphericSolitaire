@@ -766,7 +766,7 @@ input[role='switch']:checked::before {
 .tile {
   display: block;
   padding: 0;
-  border-radius: 14px;
+  border-radius: 14px 14px 4px 4px; /* (rounder ones cut the corners off a long name) */
   background: none !important;
   font-size: 14px;
   font-weight: 600;
@@ -1081,7 +1081,7 @@ input[role='switch']:checked::before {
     padding-inline: 14px;
   }
   #menu nav .main b {
-    font-size: 21px;
+    font-size: clamp(18px, 7.2vw, 21px);
   }
   #menu nav b {
     font-size: 18px;

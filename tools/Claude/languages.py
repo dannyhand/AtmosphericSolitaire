@@ -22,19 +22,19 @@ SCREENS = {
     'help-rules': ('freecell', False, "press('btn-help')"),
     'help-end': ('klondike', False, "press('btn-help'); scroll('help-body', 1e6)"),
     'themes': ('klondike', False, "press('btn-themes')"),
-    'stats': ('spider', False, "for (const kind of [1, 2, 4]) Object.assign(game.Game.stats[`spider-${kind}`], { played: 1088, won: 1000, streak: 120, bestStreak: 654, bestTime: 5999, bestMoves: 1088, bestScore: 10880 }); press('btn-stats')"),
+    'stats': ('spider', False, "for (const kind of [1, 2, 4]) Object.assign(game.Game.stats[`spider-${kind}`], { played: 1088, won: 1000, streak: 120, bestStreak: 654, bestTime: 6000, bestMoves: 1088, bestScore: 10880 }); press('btn-stats')"),
     'options': ('klondike', False, "press('btn-options')"),
     'options-end': ('klondike', False, "press('btn-options'); scroll('dlg-options', 1e6)"),
     'new': ('klondike', True, "press('btn-new')"),
     'daily': ('klondike', True, "press('btn-daily')"),
-    'won': ('spider', True, "document.getElementById('won-note').textContent = `${game.tr('won.daily')} ${game.tr('won.score', { points: 10880, time: '99:59', n: 1088 })} ${game.tr('won.count', { game: `${game.tr('spider.name')}, ${game.tr('spider.option.4')}`, n: 120, played: 1000 })}`; document.getElementById('dlg-won').showModal()"),
+    'won': ('spider', True, "document.getElementById('won-note').textContent = `${game.tr('won.daily')} ${game.tr('won.score', { points: 10880, time: '100:00', n: 1088 })} ${game.tr('won.count', { game: `${game.tr('spider.name')}, ${game.tr('spider.option.4')}`, n: 120, played: 1000 })}`; document.getElementById('dlg-won').showModal()"),
     'reset': ('klondike', False, "document.getElementById('dlg-reset').showModal()"),
     'bar': ('freecell', True, "const say = document.getElementById('say'); say.textContent = game.tr('say.canMove', { n: 12 }); say.style.opacity = 1"),
 }
 AT_TABLE = ('new', 'bar')
 HELPERS = 'const press = (id) => document.getElementById(id).click(), scroll = (id, to) => document.getElementById(id).scrollTo(0, to);'
 # a game of each kind, as it's saved, that has taken very long
-KEPT = """async () => { const { GAMES } = await import(new URL('js/games/index.js', location.href)), long = { started: true, daily: '2020-01-01', time: 5999, moves: 1088, score: 10880 };
+KEPT = """async () => { const { GAMES } = await import(new URL('js/games/index.js', location.href)), long = { started: true, daily: '2020-01-01', time: 6000, moves: 1088, score: 10880 };
   return Object.values(GAMES).map((R) => { const option = R.option?.values.at(-1) ?? null; return [R.id === 'klondike' ? 'game' : `game.${R.id}`, { ...R.newState(R.pack(option), option), ...long }]; }); }"""
 
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

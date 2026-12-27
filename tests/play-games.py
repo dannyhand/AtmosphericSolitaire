@@ -10,6 +10,7 @@ tests/play.py tries the rest of the page, with Klondike. Needs the same: pip ins
 """
 import argparse, functools, http.server, itertools, json, pathlib, random, re, sys, threading
 from playwright.sync_api import sync_playwright
+from fits import TOO_SMALL
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 problems = []
@@ -447,7 +448,7 @@ def keeping():
 
 def statistics():
     """The statistics: those of the chosen game, with a column for each choice there is for it, at every size in every language."""
-    played = {'played': 1088, 'won': 1000, 'streak': 120, 'bestStreak': 654, 'bestTime': 5999, 'bestMoves': 1088, 'bestScore': 10880}
+    played = {'played': 1088, 'won': 1000, 'streak': 120, 'bestStreak': 654, 'bestTime': 6000, 'bestMoves': 1088, 'bestScore': 10880}
     kinds = ['1', '3'] + KINDS
     kept = {k.replace(':', '-'): played for k in kinds} | {'daily': {'2026-12-01-1': 5, '2026-12-01-spider-1': 5, '2026-12-02-spider-1': 5}}
     for language, size in itertools.product(LANGUAGES, SIZES):
@@ -516,7 +517,7 @@ PICKER_FITS = '''() => { const bad = [], seen = (el) => el.getBoundingClientRect
 
 def picker():
     """The picker at every size in every language, also with a game in progress in each of its rows, and long texts everywhere."""
-    long = {'started': True, 'won': False, 'daily': '2020-01-01', 'time': 5999, 'moves': 1088, 'score': 1088}
+    long = {'started': True, 'won': False, 'daily': '2020-01-01', 'time': 6000, 'moves': 1088, 'score': 1088}
     for language, size in itertools.product(LANGUAGES, SIZES):
         name = f'{size[0]}x{size[1]}-{language}'
         page = open_page(size, {'language': language})
@@ -525,15 +526,15 @@ def picker():
           return Object.fromEntries(Object.values(GAMES).map((R) => { const option = R.option?.values.at(-1) ?? null;
             return [R.id === 'klondike' ? 'game' : `game.${R.id}`, { ...R.newState(R.pack(option), option), ...more }]; })); }""", long)
         page.click('#btn-games')
-        bad = page.evaluate(PICKER_FITS)
+        bad = page.evaluate(PICKER_FITS) + page.evaluate(TOO_SMALL, '#dlg-games')
         shoot(page, f'picker-{name}')
         page.context.close()
         page = open_page(size, {'language': language}, saved=kept)
         page.click('#btn-games')
-        busy = page.evaluate("game.tr('games.inProgress', { what: `${game.tr('common.daily')}, 99:59` })")
+        busy = page.evaluate("game.tr('games.inProgress', { what: `${game.tr('common.daily')}, 100:00` })")
         for game in GAMES:
             page.click(f'[data-pick={game}]')
-            bad += [f'{game}: {b}' for b in page.evaluate(PICKER_FITS)]
+            bad += [f'{game}: {b}' for b in page.evaluate(PICKER_FITS) + page.evaluate(TOO_SMALL, '#dlg-games')]
             if page.text_content('#btn-games small') != page.evaluate('(key) => game.tr(key)', f'{game}.name') or page.inner_text(f'[data-pick={game}] small') != busy:
                 bad.append(f'{game}: it says something else')
         page.click('[data-row=klondike] [data-value="1"]')

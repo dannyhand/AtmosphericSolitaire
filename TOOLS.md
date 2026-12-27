@@ -319,6 +319,9 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 | `hints` | Hints, and what's said when a game can't be won any more |
 | `solving`, `winning` | Every game played to its end by the solver's moves; the win show; the next deal |
 
+Both browser tests ask `tests/fits.py` whether every button is big enough for its words. It
+measures the words themselves, as browsers don't agree on when something runs over.
+
 The tests and tools reach into the game through `window.game`, which is only there when
 the page is opened with `#test` at the end of its address.
 
