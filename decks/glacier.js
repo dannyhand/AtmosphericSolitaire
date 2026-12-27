@@ -1,8 +1,8 @@
 // Glacier: an iceberg above still water, and its other half below, around two penguins
-// as on a court card. The court is a penguin, an orca and a humpback whale, and
+// that swim in a ring. The court is a penguin, an orca and a humpback whale, and
 // splinters of ice go around the aces.
 import letters from './letters/icy.js';
-import { around, back, hat, twoWay } from './kit.js';
+import { around, back, hat, ribbon, twoWay } from './kit.js';
 
 const COURTS = {
   // a penguin
@@ -70,9 +70,29 @@ const ICICLES = [
   [73, 7, 11],
   [80, 8, 8],
 ];
-// the head of a penguin that looks up from 0,0
+// a penguin that swims in the upper half of a circle around 0,0, to the right
 const PENGUIN =
-  '<path d="M-10 .1C-10-9-6.5-13.5 0-13.5S10-9 10 .1Z" fill="#12304a"/><path d="M0-7C-1.7-10.5-7.5-10-7.5-5.5C-7.5-3-6-1.3-4.8 .1H4.8C6-1.3 7.5-3 7.5-5.5C7.5-10 1.7-10.5 0-7Z" fill="#fff"/><circle cx="-3.7" cy="-5.7" r="1.3" fill="#12304a"/><circle cx="3.7" cy="-5.7" r="1.3" fill="#12304a"/><path d="M-2.7-4Q0-5.5 2.7-4L0-.5Z" fill="#f7a823"/>';
+  `<path d="M-13.3 1.7L-9.8 .6L-11.2-2.7Z" fill="#f7a823"/><path d="M11.5-3.3L15 1.9L9.6 .3Z" fill="#f7a823"/><path d="${ribbon(
+    [
+      [-12.3, -0.5, 0.9],
+      [-9.5, -5, 2.7],
+      [-3.5, -8.6, 4],
+      [3.5, -8.7, 3.7],
+      [8.3, -5.3, 3.1],
+      [11, -1.3, 2],
+    ]
+  )}" fill="#0c2743"/>` +
+  `<path d="${ribbon([
+    [-9.3, -2.5, 0.5],
+    [-5.5, -6, 1.7],
+    [0, -7.2, 2.2],
+    [5, -5.6, 1.9],
+    [7.6, -2.6, 0.8],
+  ])}" fill="#fff"/><path d="${ribbon([
+    [0.5, -8.5, 1.3],
+    [-3.5, -11.2, 1.5],
+    [-7.5, -12, 0.4],
+  ])}" fill="#0c2743" stroke="#1d5fa8" stroke-width=".5"/><circle cx="9.3" cy="-4.3" r=".95" fill="#fff"/>`;
 
 export default {
   colours: { red: '#d8324a', back: '#2f86d6', line: '#ffffff', emblem: '#ffffff', gold: '#f2a92c' },

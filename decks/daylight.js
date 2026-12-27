@@ -31,7 +31,7 @@ const COURTS = {
 const CLOUD = 'M-13 5C-17.5 5-17.5-1.5-12.5-2C-13-7.5-6-10-3-6.5C-.5-11 7-10 7.5-4.5C12.5-6 16 1.5 12 5Z';
 /** Clouds hanging down from the top edge, each this wide; `y` is where they end. */
 const hanging = (y, wide, from) =>
-  `M0 0V${y}${Array.from({ length: Math.ceil(95 / wide) }, (_, i) => `${i ? '' : `L${from} ${y}`}a${wide / 2} ${wide * 0.42} 0 0 0 ${wide} 0`).join('')}V0Z`;
+  `M0 0V${y}${Array.from({ length: Math.ceil(95 / wide) }, (_, i) => `${i ? '' : `L${from} ${y}`}a${wide / 2} ${wide * 0.32} 0 0 0 ${wide} 0`).join('')}V0Z`;
 
 export default {
   colours: { red: '#d9302f', back: '#4b86f0', line: '#ffffff', emblem: '#ffc93c', gold: '#ffb020' },
@@ -49,7 +49,7 @@ export default {
       back(
         c,
         twoWay(
-          `<path d="${hanging(10, 13, -3)}" fill="#bcd5ff"/><path d="${hanging(7.5, 13, -9.5)}" fill="#fff"/>` +
+          `<path d="${hanging(6.3, 9.5, -2)}" fill="#bcd5ff"/><path d="${hanging(5, 9.5, -6.75)}" fill="#fff"/>` +
             `<path d="${CLOUD}" transform="translate(66 33)" fill="#fff"/><path d="${CLOUD}" transform="translate(68 51) scale(.62)" fill="#dbe8ff"/><path d="${CLOUD}" transform="translate(13 59) scale(.7)" fill="#dbe8ff"/>` +
             '<path d="M33.5 47C36 54 23 52.5 20 58.5S25 68 14.5 74" fill="none" stroke="#fff" stroke-width="1.1"/>' +
             [

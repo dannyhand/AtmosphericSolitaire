@@ -67,7 +67,7 @@ export default {
   art: {
     letters: { ...letters, bold: 1.2 },
     // lined paper (in shares of the card, so it's the same on a card of any size)
-    paper: 'repeating-linear-gradient(transparent 0 calc(8.33% - 1px), rgb(66 120 210 / .16) 0 8.33%)',
+    paper: 'repeating-linear-gradient(transparent 0 calc(11.11% - 1px), rgb(66 120 210 / 0.17) 0 11.11%)',
     // in crayon
     pip: (suit) => `<path class="pip" d="${PIPS[suit]}"/>${MISSED}`,
     // a circle drawn by hand
