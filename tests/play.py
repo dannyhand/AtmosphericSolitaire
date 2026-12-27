@@ -470,6 +470,10 @@ DECK = '''async (id) => {
     look(`the ghost of ${suit}`, ghostSvg(suit, art), 1, 8);
   }
   box.remove();
+  // (what's worked out again for each card holds up the deal: Lighthouse's stripes once took a second on a slow phone)
+  const all = () => { const from = performance.now(); for (let c = 0; c < 52; c++) faceSvg(c, art); return performance.now() - from; };
+  const ms = Math.min(all(), all(), all());
+  if (ms > 20) bad.push(`its cards take ${ms.toFixed(0)} ms to put together`);
   return [...new Set(bad)];
 }'''
 

@@ -235,7 +235,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `menu` | The menu, theme selector, options and their links, Daily Deal and statistics |
 | `deals` | Winnable deals only, Baby Mode, both off, and a solver that doesn't answer |
 | `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while |
-| `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card or from under the next one, no J or Q hangs too low, and nobody sees the automatic deck first |
+| `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card or from under the next one, no J or Q hangs too low, the 52 cards are put together in a moment, and nobody sees the automatic deck first |
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
 | `winning` | Finishing, the win show, the next game; a win while Help is open |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
@@ -303,6 +303,9 @@ opens the game in a hidden browser: build new ones on that.
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row. |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
+| `deck-letters.py out.png tavern stone` | The ranks of decks, large and as small as on the narrowest phone: can they all be told apart? |
+| `deck-times.py` | How long putting on each deck takes on a slow phone, and how large its drawings are |
+| `compare-decks.py main` | Do the decks still look as they did on another branch, dot by dot? For changes to `decks/kit.js` or `js/card-art.js` that shouldn't show. |
 | `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |
 | `tidy-decks.py` | After writing drawings in `decks/`: drops needless zeros and formats them |
 | `dump-decks.mjs before.txt` | Every drawing of every deck as text. Run it before and after tidying up `decks/`, and compare: nothing should look different. |

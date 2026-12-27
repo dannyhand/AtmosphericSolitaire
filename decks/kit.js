@@ -167,7 +167,22 @@ export function slice(points, from, to, axis = 1) {
   const left = cut(cut(points, from, 1), to, -1);
   return left.length ? `M${left.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z` : '';
 }
-/** The parts of some lines, each a list of points, that lie inside such an outline: a path to draw as a line. */
+/** The points of a line that are needed to stay this near to it: its ends, and the farthest one from those in between. */
+function fewer(line, near) {
+  const [[ax, ay], [bx, by]] = [line[0], line.at(-1)];
+  const long = Math.hypot(bx - ax, by - ay);
+  const off = line.map(([x, y]) =>
+    long ? Math.abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / long : Math.hypot(x - ax, y - ay)
+  );
+  const far = off.indexOf(Math.max(...off));
+  return off[far] > near
+    ? [...fewer(line.slice(0, far + 1), near).slice(0, -1), ...fewer(line.slice(far), near)]
+    : [line[0], line.at(-1)];
+}
+/**
+ * The parts of some lines, each a list of points, that lie inside such an outline: a path to draw as a line.
+ * (It has only as many points as it needs, however many the lines have to be cut off neatly.)
+ */
 export function within(points, lines) {
   /** Whether a point is inside: a line from there to the left crosses the outline an odd number of times. */
   const inside = ([x, y]) =>
@@ -176,16 +191,25 @@ export function within(points, lines) {
       return py > y !== by > y && x > bx + ((px - bx) * (y - by)) / (py - by) ? !is : is;
     }, false);
   return lines
-    .map((line) => {
+    .flatMap((line) => {
+      // what's inside, in one or more pieces
+      const pieces = [];
       let down = false;
-      return line
-        .map((p) => {
-          const [was, is] = [down, inside(p)];
-          down = is;
-          return is ? `${was ? 'L' : 'M'}${p.map((v) => v.toFixed(1)).join(' ')}` : '';
-        })
-        .join('');
+      for (const p of line) {
+        const is = inside(p);
+        if (is && !down) pieces.push([]);
+        if (is) pieces.at(-1).push(p);
+        down = is;
+      }
+      return pieces;
     })
+    .map(
+      (piece) =>
+        // (a single point draws nothing, but says that it's inside)
+        `M${(piece.length > 1 ? fewer(piece, 0.04) : piece)
+          .map((p) => p.map((v) => v.toFixed(1)).join(' '))
+          .join('L')}`
+    )
     .join('');
 }
 /** A star around 0,0 with `n` points, `r` far and `inner` between them: a closed path. */
