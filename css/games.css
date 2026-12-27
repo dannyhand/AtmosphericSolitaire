@@ -245,10 +245,11 @@ body:has(#dlg-games[open]) #menu {
   width: fit-content;
   margin: 0 auto 8px;
   padding: 3px 14px;
-  border-radius: 99px;
+  border-radius: 14px;
   background: var(--surface);
   font-size: 15px;
   text-align: center;
+  text-wrap: balance;
 }
 #games-play {
   display: flex;
