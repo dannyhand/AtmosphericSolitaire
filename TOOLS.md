@@ -125,8 +125,10 @@ python3 tools/make-letters.py round    # only these
 
 Makes the files in `decks/letters/`: the ranks A to K in each lettering, taken from free
 fonts and written down as drawings. That way they look the same in every browser, and the
-game needs no font files for them. (Circuit draws its own, as a segment display. From a font made of folded strips, like Origami's, every second strip
-is written down by itself, so that it can be lighter.) It's only needed for a new one: give it a line in `SETS`
+game needs no font files for them. (Circuit draws its own, as a segment display. From a font
+made of folded strips, like Origami's, every second strip is written down by itself, so that
+it can be lighter. And of a rough one, like Stone's, the dents that nobody can see are left out:
+that made its file five times as small.) It's only needed for a new one: give it a line in `SETS`
 in the script (any font on [Fontsource](https://fontsource.org) with the SIL Open Font
 License), and add the font to the credits in `README.md`.
 
