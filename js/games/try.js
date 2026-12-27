@@ -155,14 +155,14 @@ function watch() {
   if (!path) return say(Game.R.jobs ? 'Not for Klondike' : 'The solver found no way');
   stopWatching();
   watching = setInterval(() => {
-    if (screen !== 'table' || !path.length) return stopWatching();
-    // (not while cards are still on their way, as after a complete run)
-    const moves = Game.S.moves;
-    const next = path[0];
-    if (next.draw) Game.drawFromDeck();
-    else if (Game.R.legal(Game.S, next.src, next.dst)) Game.move(next.src, next.dst);
-    else return stopWatching();
-    if (Game.S.moves > moves) path.shift();
+    if (screen !== 'table' || Game.S.won || Game.isFinishing()) return stopWatching();
+    if (Game.busy()) return;
+    const next = path.shift();
+    // (the solver stops where the rest goes by itself)
+    if (!next && Game.canFinish()) Game.finish();
+    else if (next?.draw) Game.drawFromDeck();
+    else if (next && Game.R.legal(Game.S, next.src, next.dst)) Game.move(next.src, next.dst);
+    else stopWatching();
   }, 420);
 }
 

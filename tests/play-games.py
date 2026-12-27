@@ -1,6 +1,6 @@
 """Plays the games in js/games/ in a browser, on the page for trying them (games.html), with real taps and drags.
 
-  python3 tests/play-games.py                    everything (about five minutes)
+  python3 tests/play-games.py                    everything (about ten minutes)
   python3 tests/play-games.py pairs keeping      only these parts (their names are at the end of this file)
   python3 tests/play-games.py --games golf       only these games, in the parts that go through all of them
   python3 tests/play-games.py --browser webkit   in Safari's engine instead of Chrome's (or firefox)
@@ -115,6 +115,18 @@ CHECK = """async () => {
   return [...new Set(bad)].slice(0, 4);
 }"""
 
+
+def wrong(page):
+    """What's wrong on the table, once everything on it has come to rest: nothing, if all is well."""
+    page.wait_for_function('game.Game.S.won || !game.Game.busy()')
+    for _ in range(100):  # (the cards may still be on their way, for longer on a slow machine)
+        bad = page.evaluate(CHECK)
+        if not bad:
+            break
+        page.wait_for_timeout(50)
+    return bad
+
+
 # Where there's something to tap or to drop on: the cards that show, the empty places and the deck
 SPOTS = """() => {
   const { board, positions, U, layout } = game.board, { S, R } = game.Game, r = board.getBoundingClientRect(), g = layout();
@@ -151,7 +163,7 @@ def play():
         for n, game in enumerate(GAMES):
             rnd = random.Random(i * 100 + n)
             deal(page, game, rnd.choice([1, 2, 4]) if game == 'spider' else None)
-            bad = page.evaluate(CHECK)
+            bad = wrong(page)
 
             def drag(a, b):
                 """Carry a card from one point of the screen to another."""
@@ -183,10 +195,9 @@ def play():
                     page.wait_for_function(READY)
                     if cards(page) != was:
                         bad.append('a reload changed the game')
-                page.wait_for_timeout(20)  # (with less motion, what follows from a move is there at once)
+                bad += wrong(page)
                 now = state(page)
                 count += now['moves'] != before['moves']
-                bad += page.evaluate(CHECK)
                 if bad or now['won']:
                     break
             shoot(page, f'{game}-{size[0]}x{size[1]}')
@@ -207,7 +218,14 @@ def solving():
           const { solve } = await import(new URL('js/games/solver.js', location.href)), { Game } = game, wait = (ms) => new Promise((r) => setTimeout(r, ms));
           const path = solve(Game.R, Game.S, 60000);
           if (!path) return 'no way was found';
-          for (const m of path) { const n = Game.S.moves; m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst); if (Game.S.moves !== n + 1) return `${JSON.stringify(m)} wasn't made`; await wait(3); }
+          for (const m of path) {
+            // (a complete run that's leaving the table keeps the game busy for a moment)
+            for (let k = 0; k < 400 && Game.busy(); k++) await wait(5);
+            const n = Game.S.moves;
+            m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst);
+            if (Game.S.moves !== n + 1) return `${JSON.stringify(m)} wasn't made`;
+            await wait(3);
+          }
           await wait(30);
           if (!Game.S.won) { if (!Game.canFinish()) return "it isn't won, and it can't be finished"; document.getElementById('btn-finish').click(); }
           for (let n = 0; n < 200 && !Game.S.won; n++) await wait(50);
@@ -221,7 +239,7 @@ def solving():
         check(stats['played'] == stats['won'] == stats['streak'] == 1 and '1 won of 1' in text, f'{kind}: and counts: {text}')
         page.click('#dlg-won [data-deal=new]')
         page.wait_for_function('!game.Game.S.won && ' + READY, timeout=60000)
-        bad = page.evaluate(CHECK)
+        bad = wrong(page)
         check(not bad, f'{kind}: then the next one is dealt {bad or ""}')
         done(page)
 
@@ -253,8 +271,7 @@ def winning():
         check(shown == 52, f'{game}: its win show, with {shown} cards')
         page.click('#dlg-won [data-deal=new]')
         page.wait_for_function('!game.Game.S.won && ' + READY, timeout=60000)
-        page.wait_for_timeout(400)
-        bad = page.evaluate(CHECK)
+        bad = wrong(page)
         check(not bad and page.evaluate("!document.querySelector('.winning, .rest, .card > :nth-child(2)')"), f'{game}: and the next deal {bad or ""}')
         done(page)
 
@@ -264,10 +281,10 @@ def pairs():
     for game in ('pyramid', 'monte-carlo'):
         page = open_page()
         deal(page, game)
-        # play on until there's a card with a choice
-        c = page.evaluate("""async () => { const { Game } = game; for (let n = 0; n < 200; n++) { const { S, R } = Game;
+        # play on until there's a card with a choice (in another game when this one takes too long, as it may be stuck)
+        c = page.evaluate("""async () => { const { Game } = game; for (let n = 1; n < 4000; n++) { const { S, R } = Game;
             const src = [...S.tab.keys()].map((i) => ({ pile: 'tab', i, j: 0 })).find((s) => R.choices(S, s).length > 1); if (src) return S.tab[src.i][0];
-            const m = R.moves(S)[0]; if (!m) await Game.newGame('new'); else m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst); await new Promise((r) => setTimeout(r, 5)); } }""")
+            const m = R.moves(S)[0]; if (!m || n % 60 === 0) await Game.newGame('new'); else m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst); await new Promise((r) => setTimeout(r, 5)); } }""")
 
         def tap(card):
             """Tap a card."""
@@ -289,7 +306,7 @@ def pairs():
         gone = state(page)['found'][0][-2:]
         check(sorted(gone) == sorted([c, mates[-1]]) and marked() == [[], []], f'{game}: and it goes with the one that is chosen')
         page.keyboard.press('z')
-        check(state(page)['moves'] == moves and not page.evaluate(CHECK), f'{game}: undo brings both back')
+        check(state(page)['moves'] == moves and not wrong(page), f'{game}: undo brings both back')
         done(page)
 
 
@@ -313,20 +330,17 @@ def spider():
     s = state(page)
     check([len(f) for f in s['found']][:2] == [13, 0] and s['score'] == 140, f"a tapped ace completes the run: 13 cards leave, and two hidden ones turn up ({s['score']} points)")
     page.wait_for_function("document.getElementById('say').textContent === '7 runs to go'")
-    page.wait_for_timeout(600)
-    bad = page.evaluate(CHECK)
+    bad = wrong(page)
     check(not bad, f'they are where they belong afterwards {bad or ""}')
     page.keyboard.press('z')
-    page.wait_for_timeout(500)
-    check(len(state(page)['tab'][0]) == 13 and not page.evaluate(CHECK), 'one undo brings the whole run back')
+    check(not wrong(page) and len(state(page)['tab'][0]) == 13, 'one undo brings the whole run back')
 
     ace = nearly()
     page.mouse.click(ace['x'] + 10, ace['y'] + 8)
     page.wait_for_timeout(120)
     page.click('#btn-menu')
     page.click('.game-buttons .main')
-    page.wait_for_timeout(500)
-    bad = page.evaluate(CHECK)
+    bad = wrong(page)
     check(not bad and len(state(page)['found'][0]) == 13, f'leaving while a run is on its way: it is there when the player comes back {bad or ""}')
 
     nearly('S.tab[9] = [...S.tab[9], ...S.tab[1]]; S.tab[1] = []; S.down[1] = 0; S.down[9] = S.tab[9].length - 1;')
@@ -335,9 +349,7 @@ def spider():
     check(cards(page) == was and page.wait_for_function("document.getElementById('say').textContent === 'Fill the empty columns first'"), 'the deck waits until no column is empty, and says so')
     nearly()
     page.keyboard.press('d')
-    page.wait_for_timeout(1200)
-    s = state(page)
-    check(len(s['stock']) == 40 and not page.evaluate(CHECK), 'and gives each of them a card')
+    check(not wrong(page) and len(state(page)['stock']) == 40, 'and gives each of them a card')
     done(page)
 
 
@@ -356,12 +368,12 @@ def keeping():
     check(page.inner_text('.game-buttons .main') == 'Continue', 'and with another one that was left')
     page.click('.game-buttons .main')
     page.wait_for_function(READY)
-    check(cards(page) == golf and not page.evaluate(CHECK), 'which is just as it was')
+    check(cards(page) == golf and not wrong(page), 'which is just as it was')
     page.reload()
     page.wait_for_function('window.game')
     check(page.get_attribute('[data-pick=golf]', 'aria-pressed') == 'true', 'after a reload the same game is chosen')
     deal(page, 'freecell')
-    check(cards(page) == freecell and not page.evaluate(CHECK), 'and the other one is still there too')
+    check(cards(page) == freecell and not wrong(page), 'and the other one is still there too')
     page.click('#btn-menu')
     page.click('[data-pick=spider]')
     page.click('.game-options button:nth-child(3)')
@@ -384,17 +396,14 @@ def keeping():
     page.click('#dlg-new [data-deal=again]')
     page.wait_for_function('!game.Game.S.started && ' + READY)
     check(state(page)['deck'] == daily and state(page)['daily'], 'a Daily Deal, and the same one again')
-    done(page)
-
     # a game of Klondike from before there were others
-    old = open_page()
-    old.evaluate("""async () => { const R = await import(new URL('js/rules.js', location.href)); const S = R.newState(R.newDeck(), 3); R.drawCards(S); S.started = true; S.moves = 1; localStorage.setItem('atmospheric.game', JSON.stringify(S)); }""")
-    before = old.evaluate("JSON.parse(localStorage.getItem('atmospheric.game')).tab")
-    old.reload()
-    old.wait_for_function('window.game')
+    kept = page.evaluate("""async () => { const R = await import(new URL('js/rules.js', location.href));
+        const S = R.newState(R.newDeck(), 3); R.drawCards(S); return { ...S, started: true, moves: 1 }; }""")
+    done(page)
+    old = open_page(saved={'game': kept})
     old.click('.game-buttons .main')
     old.wait_for_function(READY)
-    check(state(old)['tab'] == before and not old.evaluate(CHECK), 'a game of Klondike from before there were others goes on')
+    check(state(old)['tab'] == kept['tab'] and not wrong(old), 'a game of Klondike from before there were others goes on')
     done(old)
 
 

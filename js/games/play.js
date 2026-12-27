@@ -89,8 +89,8 @@ export const isFinishing = () => !!finishing;
 export const inProgress = () => !!S && S.started && !S.won;
 /** Is there a game on the table, started or not? */
 export const waiting = () => !!S && !S.won;
-/** May the cards not be touched just now? */
-const busy = () => !S || S.won || finishing || shuffling || coming || following || dealing();
+/** May the cards not be touched just now? (While they're being dealt, for one, or a complete run is leaving.) */
+export const busy = () => !S || S.won || finishing || shuffling || coming || following || dealing();
 
 // ---------------- choosing a game ----------------
 /** Go to another game (its id). The one on the table is kept, to go on with later. */
