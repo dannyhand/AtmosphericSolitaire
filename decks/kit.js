@@ -8,6 +8,8 @@
  */
 export const twoWay = (half, id = 'half') =>
   `<g id="${id}">${half}</g><use href="#${id}" transform="rotate(180 44 64)"/>`;
+/** A drawing of a card's left side, and its mirror image on the right. */
+export const both = (side) => `${side}<g transform="matrix(-1 0 0 1 88 0)">${side}</g>`;
 /** A whole back: `inside` on a field of c.back (or another fill), in a border of the card's own colour. */
 export const back = (c, inside, { defs = '', field = c.back } = {}) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 128"><defs><clipPath id="in"><rect x="5" y="5" width="78" height="118" rx="4"/></clipPath>${defs}</defs>` +
@@ -53,6 +55,11 @@ const HATS = {
 /** What a jack, queen or king has on its head: `size` times 30 wide, standing on x, y, leaning over by `lean` degrees. */
 export const hat = (rank, x, y, size = 1, lean = 0) =>
   `<g class="k-gold" transform="translate(${x} ${y}) rotate(${lean}) scale(${size})">${HATS[rank]}</g>`;
+
+// ---------------- paths ----------------
+/** A circle as a path, so that many can be one drawing. */
+export const round = (x, y, r) =>
+  `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 /** A ring of `n` little arcs around 0,0, like the edge of a shell: a path to draw as a line. */
 export function scallops(r, n) {
   // where the i-th arc starts

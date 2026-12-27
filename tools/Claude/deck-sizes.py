@@ -47,6 +47,8 @@ with sync_playwright() as playwright:
     for size in options.sizes:
         shots = [(deck, shoot(chromium, deck, size)) for deck in options.decks]
         out = options.out / f'{size[0]}x{size[1]}.png'
-        sheet([shots], high=min(shots[0][1].height, 1000), wide=2200).save(out)
+        # (wide screens two in a row, or the picture gets too tall to look at)
+        high = min(shots[0][1].height, 1000, round(1080 * size[1] / size[0]))
+        sheet([shots], high=high, wide=2200).save(out)
         print(out)
     chromium.close()

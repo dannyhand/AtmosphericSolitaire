@@ -1,7 +1,7 @@
 // Porcelain: a white tile painted in cobalt blue, with a peony and a bird on a branch.
 // The court is a teacup, a teapot and a vase, and the aces lie on a painted plate.
 import letters from './letters/painted.js';
-import { around, back, hat, stamp, twoWay } from './kit.js';
+import { around, back, both, hat, stamp, twoWay } from './kit.js';
 
 /** A little painted flower around 0,0. */
 const flower = (x, y, size = 1) =>
@@ -20,7 +20,7 @@ const COURTS = {
   13: (put) => {
     const side = '<path class="k-line" style="stroke-width:3.6" d="M35 62C22 57.5 15.5 70 23.5 79"/>';
     return (
-      `${side}<g transform="matrix(-1 0 0 1 88 0)">${side}</g><path class="k-edge" d="M34.5 57H53.5C53.5 64.5 55.5 67.5 61 71.5C70.5 78.5 71.5 90.5 66 100C62 106.5 57.5 110 57.5 118.5H30.5C30.5 110 26 106.5 22 100C16.5 90.5 17.5 78.5 27 71.5C32.5 67.5 34.5 64.5 34.5 57Z"/>` +
+      `${both(side)}<path class="k-edge" d="M34.5 57H53.5C53.5 64.5 55.5 67.5 61 71.5C70.5 78.5 71.5 90.5 66 100C62 106.5 57.5 110 57.5 118.5H30.5C30.5 110 26 106.5 22 100C16.5 90.5 17.5 78.5 27 71.5C32.5 67.5 34.5 64.5 34.5 57Z"/>` +
       '<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.5" d="M35.5 66.5H52.5M31.5 113.5H56.5M29 74.5Q44 80 59 74.5"/><circle cx="35.5" cy="85.5" r="3.2"/><circle cx="52.5" cy="85.5" r="3.2"/><path d="M44 91.5C41.5 88.8 36.5 89.3 33 93.8C36.5 96.3 41.5 96 44 93.2C46.5 96 51.5 96.3 55 93.8C51.5 89.3 46.5 88.8 44 91.5Z"/>' +
       `${put(44, 104, 12.5)}</g><circle cx="36.3" cy="84.7" r="1.3"/><circle cx="53.3" cy="84.7" r="1.3"/>${hat(13, 44, 59, 0.96)}`
     );

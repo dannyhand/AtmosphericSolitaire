@@ -27,7 +27,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
   ```
 
 - **git**, for the sync.
-- **npm and two more Python packages**, only for `make-letters.py`:
+- **npm and two more Python packages**, only for `make-letters.py` and `font-sheet.py`:
   `pip install fonttools brotli`.
 
 ---
@@ -254,5 +254,7 @@ opens the game in a hidden browser: build new ones on that.
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
 | `phones.py out.png menu reef themes` | Screens side by side as on a phone, to show how it's coming along |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
+| `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |
 | `tidy-decks.py` | After writing drawings in `decks/`: drops needless zeros and formats them |
+| `dump-decks.mjs before.txt` | Every drawing of every deck as text. Run it before and after tidying up `decks/`, and compare: nothing should look different. |

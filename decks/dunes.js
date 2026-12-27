@@ -1,7 +1,7 @@
 // Dunes: a caravan on the crest of a dune, twice, around a star of tiles. The court is
 // a fennec, a cobra and a camel, and the aces lie in a star with eight points.
 import letters from './letters/desert.js';
-import { SOFT, around, back, hat, ribbon, shape, star, twoWay } from './kit.js';
+import { SOFT, around, back, both, hat, ribbon, shape, star, twoWay } from './kit.js';
 
 // a camel, on the king's card and small in the caravan: its body, and the legs on its other side
 const CAMEL =
@@ -31,7 +31,7 @@ const EAR =
 const COURTS = {
   // a fennec
   11: (put) =>
-    `<path d="${TAIL}"/><path class="k-cut k-soft" d="${TIP}"/><path d="M44 92C55 94 61.5 105 61.5 118.5H26.5C26.5 105 33 94 44 92Z"/>${EAR}<g transform="matrix(-1 0 0 1 88 0)">${EAR}</g>` +
+    `<path d="${TAIL}"/><path class="k-cut k-soft" d="${TIP}"/><path d="M44 92C55 94 61.5 105 61.5 118.5H26.5C26.5 105 33 94 44 92Z"/>${both(EAR)}` +
     '<path class="k-edge" d="M44 62C55 62 62.5 69.5 62.5 78.5C62.5 87 53 94 44 96.5C35 94 25.5 87 25.5 78.5C25.5 69.5 33 62 44 62Z"/><path class="k-cut" opacity=".5" d="M44 95.2C36 92.8 28 86.5 27 80C33 79 39.5 82.5 41.5 88.5H46.5C48.5 82.5 55 79 61 80C60 86.5 52 92.8 44 95.2Z"/>' +
     '<g class="k-cut"><circle cx="35.5" cy="76" r="3.9"/><circle cx="52.5" cy="76" r="3.9"/></g><path d="M41 88.2H47C47 91 45.5 92.3 44 92.3S41 91 41 88.2Z"/>' +
     `<g class="k-cut">${put(44, 107.5, 14.5)}</g><circle cx="36" cy="75.5" r="2.1"/><circle cx="52" cy="75.5" r="2.1"/><path class="k-cut" fill="currentColor" d="M36.8 74a.7 .7 0 1 0 .1 0ZM52.8 74a.7 .7 0 1 0 .1 0Z"/>${hat(11, 41.5, 66, 0.6, -14)}`,
