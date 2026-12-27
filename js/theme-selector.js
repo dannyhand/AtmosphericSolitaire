@@ -67,25 +67,52 @@ function drawDeck(theme) {
   ace.style.cssText = `background:${art.paper ?? 'none'} ${c.face};--card-face:${c.face};--card-ink:${c.ink};--card-gold:${c.gold}`;
   ace.innerHTML = faceSvg(ACE, art);
 }
-// The handmade ones have to be fetched, so they're drawn when their tile comes near the view
-const near = new IntersectionObserver(
-  (entries) => {
-    for (const { isIntersecting, target } of entries) {
-      if (!isIntersecting) continue;
-      near.unobserve(target);
-      const theme = THEMES.find((t) => t.id === target.dataset.theme);
-      loadDeck(theme.id).then(() => drawDeck(theme));
-    }
-  },
-  { root: $('dlg-themes'), rootMargin: '300px 0px' }
-);
+// The handmade ones have to be fetched. So they wait until their tile comes into view, or near it while the
+// page is quiet: opening the selector is work enough without the decks that can't be seen yet.
+const toDraw = new Set(); // the tiles that wait for theirs
+const nearby = []; // those near the view
+let drawingNearby = false;
+/** Fetch a tile's handmade deck and draw it, unless that has been done. */
+function drawHandmade(tile) {
+  if (!toDraw.delete(tile)) return null;
+  seen.unobserve(tile);
+  near.unobserve(tile);
+  const theme = THEMES.find((t) => t.id === tile.dataset.theme);
+  return loadDeck(theme.id).then(() => drawDeck(theme));
+}
+/** Do so for the tiles near the view, one at a time. */
+function drawNearby() {
+  if (drawingNearby || !nearby.length) return;
+  drawingNearby = true;
+  whenIdle(async () => {
+    await drawHandmade(nearby.shift());
+    drawingNearby = false;
+    drawNearby();
+  });
+}
+/** Call found(tiles) with the tiles that come into view, or this far from it. */
+const watch = (found, far) =>
+  new IntersectionObserver((entries) => found(entries.filter((e) => e.isIntersecting).map((e) => e.target)), {
+    root: $('dlg-themes'),
+    rootMargin: far,
+  });
+const seen = watch((shown) => shown.forEach(drawHandmade), '0px');
+const near = watch((close) => {
+  nearby.push(...close);
+  drawNearby();
+}, '300px 0px');
 /** Draw the automatic decks, until they're all there or enough() says to stop. */
 function drawDecks(enough = () => false) {
   const light = Settings.get('lightCards');
   if (drawnFor !== light) {
     drawnFor = light;
     drawn = 0;
-    tiles.forEach((tile, id) => HANDMADE.has(id) && near.observe(tile));
+    for (const [id, tile] of tiles) {
+      if (!HANDMADE.has(id)) continue;
+      toDraw.add(tile);
+      seen.observe(tile);
+      near.observe(tile);
+    }
   }
   while (drawn < THEMES.length && !enough()) {
     const theme = THEMES[drawn++];
