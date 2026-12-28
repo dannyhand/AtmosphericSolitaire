@@ -161,12 +161,12 @@ DEAL = """async ([id, option, number]) => {
   localStorage.setItem(id === 'klondike' ? 'atmospheric.game' : `atmospheric.game.${id}`, JSON.stringify(S));
 }"""
 # Play it so many moves far, by the game's own hints, and as if it took a person a while
-PLAY = """async ([id, count]) => {
-  const { doJob } = await import('./js/games/jobs.js'), { Game } = game;
+PLAY = """async (count) => {
+  const { hintFor } = await import('./js/games/hints.js'), { Game } = game;
   // wait until the game has done what it was asked to
   const quiet = async () => { do await new Promise((go) => setTimeout(go, 20)); while (Game.busy()); };
   for (await quiet(); Game.S.moves < count; await quiet()) {
-    const move = doJob('hint', id, Game.S);
+    const { move } = await hintFor(Game.R, Game.S);
     if (move.draw) Game.drawFromDeck();
     else Game.move(move.src, move.dst);
   }
@@ -189,7 +189,7 @@ def screenshots(browser, address):
             page.reload()
             page.wait_for_function('window.game')
             page.click('#btn-play')
-            page.evaluate(PLAY, [id, moves])
+            page.evaluate(PLAY, moves)
             page.click('#btn-menu')  # (which keeps it)
             page.emulate_media(reduced_motion='no-preference')
             page.reload()
