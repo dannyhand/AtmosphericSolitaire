@@ -19,9 +19,12 @@ import { Native } from './native.js';
 import { tr } from './i18n.js';
 
 // Short builder so each theme fits in a few lines. `name` is the English name:
-// the game shows theme.<id> from js/i18n/en-US.js (the same, or a
-// translation), and the server reads the English one from this file for the
-// moderation page (api/leaderboard.php premiumThemes), so keep it here too.
+// the game shows theme.<id> from js/i18n/en-US.js (the same, or a translation),
+// and the server reads the English one from this file for the moderation page
+// (api/leaderboard.php premiumThemes), so keep it here too. `mode`: its group
+// (MODES, below; 'extra' for EXTRAS). `c`: its colours, by the names listed above
+// (a few follow from others when they're left out), `scheme` where it isn't what
+// the group says, and `premium` if it costs a token.
 function theme(id, name, mode, c) {
   return {
     id,
@@ -312,6 +315,48 @@ export const THEMES = [
     cellEmpty: '#f7ddd6',
     shadow: '90, 40, 40',
   }),
+  // a parcel's brown paper with the post spread out on it: striped envelopes, stamps whose pictures move, a pigeon
+  theme('airmail', 'Airmail', 'light', {
+    premium: true,
+    bg: '#f3e6cd',
+    surface: '#fffaf0',
+    surface2: '#ecdabb',
+    text: '#33271a',
+    muted: '#7d6a50',
+    accent: '#27457c',
+    accentText: '#ffffff',
+    accent2: '#d2383f',
+    cellEmpty: '#dcc398',
+    shadow: '84, 58, 24',
+  }),
+  // a misty valley of ferns: two great long-necks, a nest of eggs, flying reptiles going over
+  theme('prehistoric', 'Prehistoric', 'light', {
+    premium: true,
+    bg: '#f4f6e1',
+    surface: '#fffff8',
+    surface2: '#e2ebc6',
+    text: '#26301a',
+    muted: '#6a7755',
+    accent: '#5b8118',
+    accentText: '#ffffff',
+    accent2: '#df8423',
+    cellEmpty: '#cbdba6',
+    shadow: '44, 62, 24',
+  }),
+  // a grand piano from above, playing by itself: keys, felt hammers, long strings, a mouse asleep on it
+  theme('sonata', 'Sonata', 'light', {
+    premium: true,
+    bg: '#fbf3e3',
+    surface: '#fffdf7',
+    surface2: '#f0e0c4',
+    text: '#381a20',
+    muted: '#86686a',
+    accent: '#8c2038',
+    accentText: '#ffffff',
+    accent2: '#c78f26',
+    cellEmpty: '#dfc39a',
+    shadow: '74, 34, 26',
+  }),
 
   // ---------------- semi-dark: mid-tone tinted backgrounds, light text ----------------
   theme('dusk', 'Dusk', 'semi', {
@@ -573,6 +618,48 @@ export const THEMES = [
     cellEmpty: '#2a4b45',
     shadow: '5, 20, 18',
   }),
+  // a hillside cut open: lamplit rooms among the roots, the animals at home in them, ants in the tunnels
+  theme('burrow', 'Burrow', 'semi', {
+    premium: true,
+    bg: '#4b3714',
+    surface: '#5e471e',
+    surface2: '#77602f',
+    text: '#fdf5e0',
+    muted: '#dcc89c',
+    accent: '#b8de5a',
+    accentText: '#1f2a06',
+    accent2: '#ffa552',
+    cellEmpty: '#806530',
+    shadow: '24, 15, 3',
+  }),
+  // flowers, birds and hares sewn on a mulberry cloth, and a needle always sewing in one more
+  theme('needlework', 'Needlework', 'semi', {
+    premium: true,
+    bg: '#561c4b',
+    surface: '#6b2a5e',
+    surface2: '#833c74',
+    text: '#fff3f6',
+    muted: '#e3b9d6',
+    accent: '#ffc64a',
+    accentText: '#3a0f30',
+    accent2: '#8fe08a',
+    cellEmpty: '#8d457e',
+    shadow: '32, 4, 26',
+  }),
+  // an old radio set: glowing valves, an amber dial, and a lamp that says LETTERSPHERE in Morse code
+  theme('shortwave', 'Shortwave', 'semi', {
+    premium: true,
+    bg: '#3f4128',
+    surface: '#4f5235',
+    surface2: '#646846',
+    text: '#f8f4de',
+    muted: '#cfcba2',
+    accent: '#ffae42',
+    accentText: '#2c1903',
+    accent2: '#8df0a8',
+    cellEmpty: '#6d714c',
+    shadow: '17, 18, 6',
+  }),
 
   // ---------------- dark ----------------
   theme('midnight', 'Midnight', 'dark', {
@@ -798,6 +885,32 @@ export const THEMES = [
     accentText: '#06263a',
     accent2: '#c79bff',
     cellEmpty: '#2c3a78',
+  }),
+  // a museum after closing: a T. rex's skeleton, portraits, a night guard and his flashlight
+  theme('museum', 'Museum', 'dark', {
+    premium: true,
+    bg: '#1c0b0c',
+    surface: '#2c1415',
+    surface2: '#432121',
+    text: '#fbeee2',
+    muted: '#c4a496',
+    accent: '#e9ba5e',
+    accentText: '#2a1603',
+    accent2: '#7fd0b5',
+    cellEmpty: '#4c2627',
+  }),
+  // bright flowers and birds sewn on black cloth, and a needle adding stitches
+  theme('embroidery', 'Embroidery', 'dark', {
+    premium: true,
+    bg: '#131011',
+    surface: '#221c1d',
+    surface2: '#362d2e',
+    text: '#fbf3ea',
+    muted: '#b8a8a1',
+    accent: '#ff5a4d',
+    accentText: '#2b0503',
+    accent2: '#3fd0bf',
+    cellEmpty: '#3a3031',
   }),
 
   // ---------------- special ----------------
@@ -1033,6 +1146,26 @@ export const THEMES = [
   }),
 ];
 
+/**
+ * Themes that aren't in the game: only the Gallery has them, under Extras
+ * (gallery/gallery.js). So nobody can pick one, spend a token on it or get it from
+ * Theme Shuffle. TOOLS.md ("The Gallery") says how to move a theme here.
+ */
+export const EXTRAS = [
+  // a codebreaker's desk at night: a cipher machine, its wheels clicking round, dots and dashes on tape
+  theme('codebreaker', 'Codebreaker', 'extra', {
+    bg: '#13150c',
+    surface: '#1f2315',
+    surface2: '#303623',
+    text: '#f4f3df',
+    muted: '#abaf8f',
+    accent: '#ffe07a',
+    accentText: '#262002',
+    accent2: '#ff8a5c',
+    cellEmpty: '#363d27',
+  }),
+];
+
 /** The themes unlocked with theme tokens (see js/unlocks.js). */
 export const PREMIUM = THEMES.filter((t) => t.premium).map((t) => t.id);
 
@@ -1110,6 +1243,15 @@ const THEME_CODES = {
   tavern: '69',
   theater: '70',
   'potion-shop': '71',
+  burrow: '72',
+  needlework: '73',
+  shortwave: '74',
+  airmail: '75',
+  prehistoric: '76',
+  sonata: '77',
+  museum: '78',
+  codebreaker: '79', // (one of EXTRAS now)
+  embroidery: '80',
 };
 /** The theme with this two-digit code (null if none has it). */
 export function themeByCode(code) {
@@ -1127,9 +1269,13 @@ export function getTheme(id) {
   return THEMES.find((t) => t.id === id) || THEMES.find((t) => t.id === 'midnight');
 }
 
-/** Show a theme: its colours become CSS variables on <html> (--bg, --accent...), which the whole stylesheet uses. */
-export function applyTheme(id) {
-  const theme = getTheme(id);
+/**
+ * Show a theme, given its id (an unknown one: Midnight) or, for one of EXTRAS, the theme itself: its
+ * colours become CSS variables on <html> (--bg, --accent...), which the whole stylesheet uses. The
+ * browser's own controls and, in the apps, the phone's bars are told as well. Returns the theme.
+ */
+export function applyTheme(which) {
+  const theme = which?.vars ? which : getTheme(which);
   const root = document.documentElement;
   for (const [k, v] of Object.entries(theme.vars)) root.style.setProperty('--' + k, v);
   root.style.colorScheme = theme.scheme; // browser widgets (scrollbars, inputs) match
