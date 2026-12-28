@@ -9,7 +9,7 @@
 tests/play.py tries the rest of the page, with Klondike. Needs the same: pip install playwright && playwright install
 """
 import argparse, functools, http.server, itertools, json, math, pathlib, random, re, sys, threading, time
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError, sync_playwright
 from fits import TOO_SMALL
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -495,7 +495,10 @@ def doubling():
 
 
 def holding():
-    """A card that's held while the table changes: a move taken back with another finger, or a phone turned on its side."""
+    """A card that's held while the table changes: a move taken back with another finger, a phone turned on its side, or another game."""
+    # the last card that can be picked up
+    find = """() => { const { S, R } = game.Game, { cardEls } = game.board, i = S.tab.findLastIndex((t, i) => t.length && R.cardsAt(S, { pile: 'tab', i, j: t.length - 1 }).length);
+      const r = cardEls[S.tab[i].at(-1)].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * .6]; }"""
     for game in [g for g in GAMES if g in ('klondike', 'golf', 'freecell', 'aces-up', 'spider')]:
         page = open_page(settings={'reduceMotion': False})
         deal(page, game)
@@ -506,8 +509,7 @@ def holding():
             page.evaluate("(() => { const { Game } = game, m = Game.R.moves(Game.S)[0]; m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst); })()")
             page.wait_for_function('!game.Game.busy()')
             page.wait_for_timeout(300)
-            x, y = page.evaluate("""() => { const { S, R } = game.Game, { cardEls } = game.board, i = S.tab.findLastIndex((t, i) => t.length && R.cardsAt(S, { pile: 'tab', i, j: t.length - 1 }).length);
-              const r = cardEls[S.tab[i].at(-1)].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * .6]; }""")
+            x, y = page.evaluate(find)
             page.mouse.move(x, y)
             page.mouse.down()
             if how == 'dragged':
@@ -530,6 +532,140 @@ def holding():
         page.wait_for_timeout(50)
         bad += [f'turned: {b}' for b in wrong(page)] + ([] if cards(page) == before else ['turned: letting go moved something'])
         check(not bad, f'{game}: a card that is held goes back when a move is taken back meanwhile {bad or ""}')
+        # and while the player gets to the menu with another finger, where that game makes way for a new one
+        x, y = page.evaluate(find)
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x - 40, y + 60, steps=3)
+        page.evaluate('history.back()')
+        page.wait_for_function("!document.getElementById('menu').hidden")
+        page.evaluate("game.Game.dealNext('new')")
+        page.mouse.up()
+        to_menu(page)
+        page.click('#btn-play')
+        at_table(page)
+        bad = wrong(page)
+        check(not bad and cards(page) != before, f'{game}: and one that is held while its game is thrown away leaves the next one alone {bad or ""}')
+        done(page)
+
+
+# look() goes along the way of every card that has just left, 10 ms at a time, however slow the machine is: `over` counts the
+# cards that they pass over, and `under` says which ones they pass under. (Those that left together, as high as each other,
+# may be on one pile.)
+WATCH = """() => {
+  const known = new WeakSet(), { board } = game.board;
+  Object.assign(window, { over: 0, under: [], look: (what) => {
+    const all = game.board.cardEls.filter(Boolean), going = new Map(), passed = new Set();
+    for (const el of all) for (const way of el.getAnimations()) if (way.transitionProperty === 'transform' && !known.has(way)) known.add(way) && going.set(el, way);
+    const others = all.filter((el) => !going.has(el)).map((el) => ({ el, at: el.getBoundingClientRect(), z: +el.style.zIndex }));
+    for (const [el, way] of going) {
+      const { delay, duration } = way.effect.getComputedTiming(), now = way.currentTime;
+      for (let t = 0; t < duration; t += 10) {
+        way.currentTime = delay + t;
+        const at = el.getBoundingClientRect(), z = +el.style.zIndex;
+        for (const o of others) if ((z < 400 || Math.floor(z / 400) !== Math.floor(o.z / 400)) && Math.min(at.right, o.at.right) - Math.max(at.left, o.at.left) > 4 && Math.min(at.bottom, o.at.bottom) - Math.max(at.top, o.at.top) > 4) passed.add(z > o.z ? o.el : `${what}: card ${el.dataset.c} goes under card ${o.el.dataset.c}`);
+      }
+      way.currentTime = now;
+    }
+    for (const it of passed) typeof it === 'string' ? under.push(it) : over++;
+  } });
+  board.addEventListener('pointerdown', (e) => (window.finger = e.pointerId));
+  board.addEventListener('pointerup', () => look('let go'));
+}"""
+# The last card of every column, if it can be picked up, and the spot beside all the piles from where it passes the most
+# others on its way back: a list of { from, to }, from left to right
+FAR = """() => {
+  const { S, R } = game.Game, { board, positions, U, layout } = game.board, r = board.getBoundingClientRect(), g = layout();
+  const spot = (p) => [r.left + (p.x + 22) * U, r.top + (p.y + 40) * U];
+  const meet = (a, b, by) => Math.abs(a.x - b.x) < 44 - by && Math.abs(a.y - b.y) < 64 - by;
+  return S.tab.flatMap((t, i) => {
+    let best = { passes: 0 };
+    if (!t.length || !R.cardsAt(S, { pile: 'tab', i, j: t.length - 1 }).length) return [];
+    const c = t.at(-1), from = positions[c], others = Object.keys(positions).filter((k) => +k !== c).map((k) => positions[k]);
+    const all = [from, ...others, ...g.tab, ...(g.found ?? []), ...(g.cell ?? [])];
+    for (let x = 0; x <= g.width - 44; x += 11)
+      for (let y = g.tab[0].y; y <= g.bottom - 64; y += 16) {
+        if (all.some((p) => meet(p, { x, y }, 0))) continue;
+        const passes = others.filter((p) => [.2, .4, .6, .8].some((k) => meet(p, { x: x + (from.x - x) * k, y: y + (from.y - y) * k }, 8))).length;
+        if (passes > best.passes) best = { passes, from: spot(from), to: spot({ x, y }) };
+      }
+    return best.passes ? [best] : [];
+  }).sort((a, b) => a.from[0] - b.from[0]);
+}"""
+
+
+def flying():
+    """Cards on their way go over all the others: one that's let go where it can't stay, moved, drawn or taken back."""
+    for n, game in enumerate(GAMES):
+        rnd = random.Random(n)
+        page = open_page(settings={'reduceMotion': False})
+        deal(page, game)
+        page.evaluate(WATCH)
+
+        def carry(a, b):
+            """Take a card from one point of the screen to another, and hold it there."""
+            page.mouse.move(*a)
+            page.mouse.down()
+            page.mouse.move(*b, steps=4)
+
+        def seen(back=False):
+            """How many cards were passed over since the last time, and what was wrong with that, once all lie still again.
+            back: has everything gone back to where it was before?"""
+            page.wait_for_timeout(300)
+            bad = wrong(page)
+            try:
+                page.wait_for_function('game.board.cardEls.every((el) => +el.style.zIndex < 400)', timeout=5000)
+            except TimeoutError:
+                bad.append('a card stays too high')
+            over, under = page.evaluate('(() => { const all = [over, under]; over = 0; under = []; return all; })()')
+            bad += under[:3]
+            if back and not over:
+                bad.append('it passed over nothing')
+            if back and cards(page) != before:
+                bad.append("it didn't go back")
+            return over, bad
+
+        # let go beside everything
+        before, bad, times = cards(page), [], []
+        far = page.evaluate(FAR)
+        for one in far if len(far) <= 10 else rnd.sample(far, 7):
+            carry(one['from'], one['to'])
+            page.mouse.up()
+            over, more = seen(back=True)
+            times.append(over)
+            bad += more
+        check(times and not bad, f"{game}: a card that can't stay where it's let go goes back over the others: over {', '.join(map(str, times))} {bad or ''}")
+        # let go nearly where it was, and when something else ends the drag
+        far = far[0]
+        x, y = far['from']
+        carry((x, y), (x + 13, y))
+        page.wait_for_timeout(550)  # (or it would be a tap)
+        page.mouse.up()
+        bad = seen()[1]
+        carry((x, y), far['to'])
+        page.evaluate("board.dispatchEvent(new PointerEvent('pointercancel', { pointerId: finger })); look('cut short')")
+        page.mouse.up()
+        bad += seen(back=True)[1]
+        page.evaluate("(() => { const { Game } = game, m = Game.R.moves(Game.S)[0]; m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst); look('move'); })()")
+        bad += seen()[1]
+        far = page.evaluate(FAR)[0]
+        carry(far['from'], far['to'])
+        page.evaluate("game.Game.undo(); look('undo while another is held')")
+        page.mouse.up()
+        bad += seen(back=True)[1]
+        check(not bad, f"{game}: and so does one that was hardly moved, or that's held when the drag is cut short {bad or ''}")
+        # and whatever there is to do, often before the last one has landed
+        for _ in range(24):
+            page.evaluate("""([n, undo]) => { const { Game } = game, { S, R } = Game, all = R.moves(S), m = all[Math.floor(n * all.length)];
+              if (Game.busy() || (!undo && !m)) return;
+              undo ? Game.undo() : m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst); look(undo ? 'undo' : m.draw ? 'draw' : 'move'); }""", [rnd.random(), rnd.random() < .2])
+            page.wait_for_timeout(rnd.choice([30, 80, 300]))
+        if game == 'klondike':
+            # the deck turned over, and the next cards drawn while that's still going on
+            for _ in range(len(state(page)['stock']) + 2):
+                page.evaluate("game.Game.drawFromDeck(); look('draw')")
+        over, bad = seen()
+        check(over and not bad, f'{game}: and so do cards that are moved, drawn and taken back, one right after the other: over {over} others {bad or ""}')
         done(page)
 
 
@@ -1148,7 +1284,7 @@ def notch():
         done(page)
 
 
-PARTS = [picker, helping, statistics, notch, play, aiming, passing, doubling, holding, pairs, spider, keeping, hints, solving, finishing, winning]
+PARTS = [picker, helping, statistics, notch, play, aiming, passing, doubling, holding, flying, pairs, spider, keeping, hints, solving, finishing, winning]
 # every game in js/games/index.js, by its id
 FOLDER = ROOT / 'js' / 'games'
 ALL = [re.search(r"export const id = '([\w-]+)'", (FOLDER / file).read_text(encoding='utf8'))[1]
