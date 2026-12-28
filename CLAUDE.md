@@ -62,7 +62,7 @@ one changes or a new one is added.
 | `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
 | `themes/` | Lettersphere's scenes, and the themes' names in each language. Made by a tool: see below |
 | `img/themes/` | The theme selector's pictures. Made by a tool too |
-| `icon.svg`, `favicon.svg` | The icon (Seaside's beach, behind a spade cut out of a card), and a simpler one for a browser's tab. `tools/make-images.py` makes `favicon.ico` and the pictures in `img/` from them |
+| `icon.svg`, `favicon.svg` | The icon (Seaside's beach, behind a spade cut out of a card), and a simpler one for a browser's tab. They're written so plainly that every program can draw them, not only browsers: `icon.svg` says how. `tools/make-images.py` makes `favicon.ico` and the pictures in `img/` from them |
 | `sw.js`, `js/offline.js` | The copy of the game on the player's device, to play it without a connection, and how a new version gets there |
 | `manifest.webmanifest` | What phones and computers need to install it as an app: its name there is Solitaire |
 | `.htaccess`, `robots.txt`, `sitemap.xml` | For the web server, and for search engines: see [On the server](#on-the-server) |
