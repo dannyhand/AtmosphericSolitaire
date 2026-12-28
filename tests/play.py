@@ -368,7 +368,7 @@ def languages():
     check(not different, f'nothing is left in the other one {different or ""}')
     # (names, numbers and the cards' letters are the same in both)
     same = {where: sorted({w for w in spanish[where] if w in english[where] and re.search('[a-z]{3}', w)}) for where in spanish}
-    names = {'Atmospheric', 'Solitaire', 'Atmospheric Solitaire v0.1.0', 'GitHub', 'dannyhand.us', 'English', 'Español', 'Klondike', 'Spider', 'FreeCell', 'Yukon', 'TriPeaks', 'Golf', 'Klondike, Draw 3'}
+    names = {'Atmospheric', 'Solitaire', 'Atmospheric Solitaire', 'GitHub', 'dannyhand.us', 'English', 'Español', 'Klondike', 'Spider', 'FreeCell', 'Yukon', 'TriPeaks', 'Golf', 'Klondike, Draw 3'}
     page.click('#btn-options')
     page.select_option('#languages', 'en-US')
     page.wait_for_function("document.documentElement.lang === 'en-US'")

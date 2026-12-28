@@ -24,12 +24,12 @@ def files():
 
 
 def version():
-    """The game's version, from the options' footer in index.html."""
-    return re.search(r'Atmospheric Solitaire v([\d.]+)<', (ROOT / 'index.html').read_text())[1]
+    """The game's version, from the top of index.html: v0.1.0."""
+    return re.search(r'name="version" content="(.*?)"', (ROOT / 'index.html').read_text())[1]
 
 
 if __name__ == '__main__':
-    to = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.') / f'AtmosphericSolitaire-v{version()}-web.zip'
+    to = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.') / f'AtmosphericSolitaire-{version()}-web.zip'
     ours = files()  # (before there is a zip, or it could end up in itself. git leaves out older ones: .gitignore)
     with zipfile.ZipFile(to, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in ours:

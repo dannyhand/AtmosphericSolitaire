@@ -26,8 +26,8 @@ jobs:
       - name: Is the tag the version in index.html?
         if: github.ref_type == 'tag'
         run: |
-          if ! grep -qF "Atmospheric Solitaire $GITHUB_REF_NAME<" index.html; then
-            echo "::error::The tag is $GITHUB_REF_NAME, but index.html has another version. Raise it there first."
+          if ! grep -qF "name=\"version\" content=\"$GITHUB_REF_NAME\"" index.html; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but index.html has another version at its top. Raise it there first."
             exit 1
           fi
 

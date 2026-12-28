@@ -377,8 +377,9 @@ languages.addEventListener('change', async () => {
   $('help-body').replaceChildren();
 });
 
-// the beta says so after its version, as nothing else tells the two apart
-if (BETA) document.querySelector('#dlg-options footer span').append(' beta');
+// the version, from the top of index.html. (The beta says that it is one, as nothing else tells the two apart)
+const { content: version } = document.querySelector('meta[name="version"]');
+document.querySelector('#dlg-options footer span').append(` ${version}${BETA ? ' beta' : ''}`);
 
 // ---------------- go ----------------
 await useLanguage(pickLanguage(Settings.get('language')));

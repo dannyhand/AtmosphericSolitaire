@@ -33,8 +33,7 @@ one changes or a new one is added.
     Everything goes through `Store` in `js/storage.js`, which starts each key with
     `atmospheric.`, or with `atmospheric.beta.` in the beta, and `sw.js` keeps to its own
     folder and its own copies. `BETA` in both says which one it is.
-- The repo is private until the game is ready to show, then public. Write
-  everything in it as if it were public already.
+- The game is live, and the repo is public: write everything in it for anybody to read.
 
 ## How it fits together
 
@@ -280,7 +279,7 @@ that's how ranks were found that the next card hid.
 ## How changes go in
 
 - Work on a branch from `main` and open a pull request. Danny merges it, and raises the
-  version when a new one goes out (it's in the options' footer, in `index.html`, and it's what
+  version when a new one goes out (it's at the top of `index.html`, Options shows it, and it's what
   makes players' devices fetch the new one). Don't change it yourself. He pushes a tag with it,
   which makes the release, and uploads that, the beta first (README.md).
 - Commits: author "Claude" <noreply@anthropic.com>, ending with

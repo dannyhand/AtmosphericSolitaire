@@ -2,6 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- The version: raise it for every release, and give the tag the same one. It's how the game on players' devices
+         notices that there's a new one (sw.js), and Options shows it. -->
+    <meta name="version" content="v0.1.0" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- For search engines, and for whoever shows a preview of a link to the game. The addresses are whole ones,
          as they have to be, and name the place where it lives. (The picture: tools/make-images.py) -->
@@ -356,10 +359,9 @@
         /></label>
         <p id="motion-note" class="note" data-i18n="options.motionNote" hidden></p>
       </div>
-      <!-- it stays in view while the options scroll. (Danny raises the version when a new one goes out. It also tells the
-           game on players' devices that there is one: sw.js) -->
+      <!-- it stays in view while the options scroll. (js/app.js adds the version) -->
       <footer>
-        <span>Atmospheric Solitaire v0.1.0</span>
+        <span>Atmospheric Solitaire</span>
         <span class="footer-links">
           <a href="https://github.com/dannyhand/AtmosphericSolitaire" target="_blank" rel="noopener"
             >GitHub</a
