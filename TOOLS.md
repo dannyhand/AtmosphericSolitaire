@@ -168,6 +168,11 @@ Phones cut their own shape out of the middle three, a circle for example, so tho
 square. That's why only the card reaches into the corners of `icon.svg`, and why all of the spade is
 within 204 of its middle (of 256): keep to that when you change it.
 
+Browsers aren't the only ones that draw these two. File managers and other apps do as well, and many of
+them know much less of SVG: once, some showed an empty card. So they're written in the plainest way
+(`icon.svg` says how, and `tests/rules.mjs` checks it). After a change to the spade, run
+`python3 tools/Claude/icon-holes.py` first, and look at `tools/Claude/icon-sheet.py` after any change.
+
 **The link preview**, `img/link-preview.jpg`, shows five scenes and a card from each one's deck.
 `SLICES` in the script says which. It has to stay under 300 KB, as some apps don't show larger ones.
 
@@ -257,6 +262,7 @@ Takes a few seconds and needs no browser. It checks:
   the handmade decks;
 - that `index.html` lists all the modules the game starts with, and that all it links to is there.
   If this fails after adding a module, add it there;
+- that the icon has nothing in it that only browsers can draw;
 - that `sw.js` finds every file of the game, to save it on the device. If this fails, a file is
   missing that some other one names, or `REST` in `js/offline.js` should name one;
 - that our styles and the scenes' share no names. If this fails after a sync,
@@ -440,7 +446,8 @@ opens the game in a hidden browser: build new ones on that.
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row, `--language es` for another language. |
 | `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
-| `icon-sheet.py out.png` | The icon wherever players see it: as three browser engines draw it, in the shapes phones cut, at its smallest, and in the tab of real windows. For after a change to it. |
+| `icon-sheet.py out.png` | The icon wherever players see it: as three browser engines and five other programs draw it, in the shapes phones cut, at its smallest, and in the tab of real windows. For after a change to it. |
+| `icon-holes.py` | After a change to the spade in the icon: works out the card's larger hole and where its waves stop, and writes that into both drawings |
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `deck-letters.py out.png tavern stone` | The ranks of decks, large and as small as on the narrowest phone: can they all be told apart? |
 | `suits-clear.py` | Does the suit on every jack, queen and king stand clear of the rest of the drawing? It measures them all in two minutes, or only the decks it's given. |

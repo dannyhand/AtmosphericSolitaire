@@ -4,9 +4,14 @@
        of paper, one on the other: the beach, a cream one with the spade cut out, and the card with a larger one
        cut out, so that the cream shows all around.
 
-       After a change, run tools/make-images.py, which makes the pictures for phones from this. Phones cut those to
-       a shape of their own. So there the corners aren't round, and here only the card reaches into them, and all
-       of the spade is within 204 of the middle, which no phone cuts off.
+       It's written in the plainest way there is, as it's not only browsers that draw it. So there's no "use", and
+       no mask, and every colour of a gradient says where it is. Without that, some programs on phones and computers
+       showed an empty card, or nothing. (tests/rules.mjs checks it.)
+
+       After a change to the spade, run tools/Claude/icon-holes.py first: it works out the card's larger hole and
+       where the waves stop. After any change, run tools/make-images.py, which makes the pictures for phones from
+       this. Phones cut those to a shape of their own. So there the corners aren't round, and here only the card
+       reaches into them, and all of the spade is within 204 of the middle, which no phone cuts off.
        favicon.svg is a simpler one, for a browser's tab. -->
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
@@ -16,61 +21,32 @@
       <stop offset="1" stop-color="#fff1c9" />
     </linearGradient>
     <radialGradient id="glow">
-      <stop stop-color="#fff6d0" />
+      <stop offset="0" stop-color="#fff6d0" />
       <stop offset=".35" stop-color="#fff0b8" stop-opacity=".65" />
       <stop offset="1" stop-color="#fff0b8" stop-opacity="0" />
     </radialGradient>
     <linearGradient id="sea" x2="0" y2="1">
-      <stop stop-color="#2bafbe" />
+      <stop offset="0" stop-color="#2bafbe" />
       <stop offset="1" stop-color="#0d7690" />
     </linearGradient>
     <linearGradient id="sand" x2="0" y2="1">
-      <stop stop-color="#fce5b8" />
+      <stop offset="0" stop-color="#fce5b8" />
       <stop offset="1" stop-color="#dfa862" />
     </linearGradient>
     <linearGradient id="orange" x2="0" y2="1">
-      <stop stop-color="#ff9a5c" />
+      <stop offset="0" stop-color="#ff9a5c" />
       <stop offset="1" stop-color="#e8683a" />
     </linearGradient>
     <linearGradient id="pink" x2="0" y2="1">
-      <stop stop-color="#fff1e2" />
+      <stop offset="0" stop-color="#fff1e2" />
       <stop offset="1" stop-color="#f9b99c" />
     </linearGradient>
     <linearGradient id="teal" gradientUnits="userSpaceOnUse" x2="0" y2="512">
-      <stop stop-color="#1b9db3" />
+      <stop offset="0" stop-color="#1b9db3" />
       <stop offset="1" stop-color="#0d6f89" />
     </linearGradient>
-    <filter id="on-beach" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0a3645" flood-opacity=".55" />
-    </filter>
-    <filter id="on-cream" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#5a4526" flood-opacity=".35" />
-    </filter>
-    <path
-      id="gull"
-      d="M-34-8C-23-20-9-17 0-4C9-17 23-20 34-8C22-13 11-7 3 5C1.5 7.5-1.5 7.5-3 5C-11-7-22-13-34-8Z"
-    />
-    <path
-      id="starfish"
-      d="M0-29C2.4-29 3.6-26.9 4.4-24.6C6.8-17.5 4.7-11.6 7.2-9.9C9.6-8.1 14.5-11.9 22-11.8C24.5-11.8 26.8-11.3 27.6-9C28.3-6.7 26.7-4.9 24.8-3.4C18.8 1.1 12.5 .9 11.6 3.8C10.7 6.6 15.8 10.2 18 17.3C18.7 19.6 19 22 17 23.5C15.1 24.9 12.9 23.9 10.9 22.5C4.8 18.2 3 12.2 0 12.2C-3 12.2-4.8 18.2-10.9 22.5C-12.9 23.9-15.1 24.9-17 23.5C-19 22-18.7 19.6-18 17.3C-15.8 10.2-10.7 6.6-11.6 3.8C-12.5 .9-18.8 1.1-24.8-3.4C-26.7-4.9-28.3-6.7-27.6-9C-26.8-11.3-24.5-11.8-22-11.8C-14.5-11.9-9.6-8.1-7.2-9.9C-4.7-11.6-6.8-17.5-4.4-24.6C-3.6-26.9-2.4-29 0-29Z"
-    />
-    <path
-      id="shell"
-      d="M-5.8 0L-32.1-16.3Q-34.1-24.8-25.5-25.5Q-24.8-34.1-16.3-32.1Q-13-40.1-5.6-35.6Q0-42.1 5.6-35.6Q13-40.1 16.3-32.1Q24.8-34.1 25.5-25.5Q34.1-24.8 32.1-16.3L5.8 0Z"
-    />
-    <path
-      id="spade"
-      d="M256 74.4C262.6 74.4 268 79.7 272 86.1C301.2 132.8 405 199.6 405 291.2C405 341.8 367.7 372.4 327.8 372.4C303.9 372.4 283.9 360.4 272 343.1C273.3 380.3 283.9 404.4 309.2 420.2C315.4 424.1 312.4 431 305.2 431H206.8C199.6 431 196.6 424.1 202.8 420.2C228.1 404.4 238.7 380.3 240 343.1C228.1 360.4 208.1 372.4 184.2 372.4C144.3 372.4 107 341.8 107 291.2C107 199.6 210.8 132.8 240 86.1C244 79.7 249.4 74.4 256 74.4Z"
-    />
-    <!-- a whole sheet but for the spade, and a whole one but for a spade that's 18 larger all around -->
-    <mask id="cut-out">
-      <rect width="512" height="512" fill="#fff" />
-      <use href="#spade" />
-    </mask>
-    <mask id="cut-out-larger">
-      <rect width="512" height="512" fill="#fff" />
-      <use href="#spade" stroke="#000" stroke-width="36" stroke-linejoin="round" />
-    </mask>
+    <filter id="soft" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8" /></filter>
+    <filter id="less-soft" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="6" /></filter>
     <clipPath id="corners"><rect width="512" height="512" rx="112" /></clipPath>
   </defs>
 
@@ -84,8 +60,8 @@
       d="M108 256C108 240 128 236 138 242C144 226 170 226 178 240C190 234 204 242 202 256ZM316 256C318 244 332 240 340 246C346 230 372 232 378 246C390 242 402 248 400 256Z"
     />
     <circle cx="256" cy="216" r="43" fill="#fffbe6" />
-    <use href="#gull" transform="translate(236 145) rotate(-6) scale(.8)" fill="#fff" />
-    <use href="#gull" transform="translate(291 171) rotate(8) scale(.56)" fill="#fff" />
+    <path transform="translate(236 145) rotate(-6) scale(.8)" fill="#fff" d="M-34-8C-23-20-9-17 0-4C9-17 23-20 34-8C22-13 11-7 3 5C1.5 7.5-1.5 7.5-3 5C-11-7-22-13-34-8Z" />
+    <path transform="translate(291 171) rotate(8) scale(.56)" fill="#fff" d="M-34-8C-23-20-9-17 0-4C9-17 23-20 34-8C22-13 11-7 3 5C1.5 7.5-1.5 7.5-3 5C-11-7-22-13-34-8Z" />
 
     <!-- the sea, with the sun's light on it, and its edge -->
     <rect x="96" y="254" width="320" height="80" fill="url(#sea)" />
@@ -107,8 +83,16 @@
       d="M142 324h0M223 341h0M297 340h0M302 360h0M382 327h0M257 378h0M249 398h0M264 412h0"
     />
     <g transform="translate(180 336) rotate(-14)">
-      <use href="#starfish" x="2.7" y="6.7" fill="#7a4a2a" opacity=".25" />
-      <use href="#starfish" fill="url(#orange)" />
+      <path
+        transform="translate(2.7 6.7)"
+        fill="#7a4a2a"
+        opacity=".25"
+        d="M0-29C2.4-29 3.6-26.9 4.4-24.6C6.8-17.5 4.7-11.6 7.2-9.9C9.6-8.1 14.5-11.9 22-11.8C24.5-11.8 26.8-11.3 27.6-9C28.3-6.7 26.7-4.9 24.8-3.4C18.8 1.1 12.5 .9 11.6 3.8C10.7 6.6 15.8 10.2 18 17.3C18.7 19.6 19 22 17 23.5C15.1 24.9 12.9 23.9 10.9 22.5C4.8 18.2 3 12.2 0 12.2C-3 12.2-4.8 18.2-10.9 22.5C-12.9 23.9-15.1 24.9-17 23.5C-19 22-18.7 19.6-18 17.3C-15.8 10.2-10.7 6.6-11.6 3.8C-12.5 .9-18.8 1.1-24.8-3.4C-26.7-4.9-28.3-6.7-27.6-9C-26.8-11.3-24.5-11.8-22-11.8C-14.5-11.9-9.6-8.1-7.2-9.9C-4.7-11.6-6.8-17.5-4.4-24.6C-3.6-26.9-2.4-29 0-29Z"
+      />
+      <path
+        fill="url(#orange)"
+        d="M0-29C2.4-29 3.6-26.9 4.4-24.6C6.8-17.5 4.7-11.6 7.2-9.9C9.6-8.1 14.5-11.9 22-11.8C24.5-11.8 26.8-11.3 27.6-9C28.3-6.7 26.7-4.9 24.8-3.4C18.8 1.1 12.5 .9 11.6 3.8C10.7 6.6 15.8 10.2 18 17.3C18.7 19.6 19 22 17 23.5C15.1 24.9 12.9 23.9 10.9 22.5C4.8 18.2 3 12.2 0 12.2C-3 12.2-4.8 18.2-10.9 22.5C-12.9 23.9-15.1 24.9-17 23.5C-19 22-18.7 19.6-18 17.3C-15.8 10.2-10.7 6.6-11.6 3.8C-12.5 .9-18.8 1.1-24.8-3.4C-26.7-4.9-28.3-6.7-27.6-9C-26.8-11.3-24.5-11.8-22-11.8C-14.5-11.9-9.6-8.1-7.2-9.9C-4.7-11.6-6.8-17.5-4.4-24.6C-3.6-26.9-2.4-29 0-29Z"
+      />
       <path
         stroke="#ffd9b8"
         stroke-width="3"
@@ -118,9 +102,17 @@
       />
     </g>
     <g transform="translate(335 358) rotate(12)">
-      <use href="#shell" x="5" y="5" fill="#7a4a2a" opacity=".22" />
-      <path fill="#f0a183" d="M-10.8.7H10.8L7.2-7.9H-7.2Z" />
-      <use href="#shell" fill="url(#pink)" />
+      <path
+        transform="translate(5 5)"
+        fill="#7a4a2a"
+        opacity=".22"
+        d="M-5.8 0L-32.1-16.3Q-34.1-24.8-25.5-25.5Q-24.8-34.1-16.3-32.1Q-13-40.1-5.6-35.6Q0-42.1 5.6-35.6Q13-40.1 16.3-32.1Q24.8-34.1 25.5-25.5Q34.1-24.8 32.1-16.3L5.8 0Z"
+      />
+      <path fill="#f0a183" d="M-10.8 .7H10.8L7.2-7.9H-7.2Z" />
+      <path
+        fill="url(#pink)"
+        d="M-5.8 0L-32.1-16.3Q-34.1-24.8-25.5-25.5Q-24.8-34.1-16.3-32.1Q-13-40.1-5.6-35.6Q0-42.1 5.6-35.6Q13-40.1 16.3-32.1Q24.8-34.1 25.5-25.5Q34.1-24.8 32.1-16.3L5.8 0Z"
+      />
       <path
         stroke="#e58a69"
         stroke-width="2.2"
@@ -129,23 +121,46 @@
       />
     </g>
 
-    <!-- the cream sheet, with its shadow on the beach -->
-    <g filter="url(#on-beach)">
-      <rect x="60" y="30" width="392" height="446" fill="#fff6e2" mask="url(#cut-out)" />
-    </g>
+    <!-- the cream sheet's shadow on the beach, and the sheet: the second half of each path is the hole -->
+    <path
+      id="on-beach"
+      transform="translate(0 8)"
+      filter="url(#soft)"
+      fill="#0a3645"
+      fill-opacity=".55"
+      fill-rule="evenodd"
+      d="M80 48H432V458H80Z M256 74.4C262.6 74.4 268 79.7 272 86.1C301.2 132.8 405 199.6 405 291.2C405 341.8 367.7 372.4 327.8 372.4C303.9 372.4 283.9 360.4 272 343.1C273.3 380.3 283.9 404.4 309.2 420.2C315.4 424.1 312.4 431 305.2 431H206.8C199.6 431 196.6 424.1 202.8 420.2C228.1 404.4 238.7 380.3 240 343.1C228.1 360.4 208.1 372.4 184.2 372.4C144.3 372.4 107 341.8 107 291.2C107 199.6 210.8 132.8 240 86.1C244 79.7 249.4 74.4 256 74.4Z"
+    />
+    <path
+      id="cream"
+      fill="#fff6e2"
+      fill-rule="evenodd"
+      d="M60 30H452V476H60Z M256 74.4C262.6 74.4 268 79.7 272 86.1C301.2 132.8 405 199.6 405 291.2C405 341.8 367.7 372.4 327.8 372.4C303.9 372.4 283.9 360.4 272 343.1C273.3 380.3 283.9 404.4 309.2 420.2C315.4 424.1 312.4 431 305.2 431H206.8C199.6 431 196.6 424.1 202.8 420.2C228.1 404.4 238.7 380.3 240 343.1C228.1 360.4 208.1 372.4 184.2 372.4C144.3 372.4 107 341.8 107 291.2C107 199.6 210.8 132.8 240 86.1C244 79.7 249.4 74.4 256 74.4Z"
+    />
 
-    <!-- the card, with its shadow on the cream sheet, and faint waves -->
-    <g filter="url(#on-cream)">
-      <rect width="512" height="512" fill="url(#teal)" mask="url(#cut-out-larger)" />
-    </g>
-    <g mask="url(#cut-out-larger)">
-      <path
-        fill="none"
-        stroke="#fff"
-        stroke-width="4"
-        opacity=".13"
-        d="M-20 18q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 52q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 86q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 120q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 154q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 188q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 222q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 256q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 290q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 324q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 358q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 392q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 426q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 460q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 494q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0"
-      />
-    </g>
+    <!-- the card's shadow on the cream sheet, the card, and faint waves on it -->
+    <path
+      id="on-cream"
+      transform="translate(0 5)"
+      filter="url(#less-soft)"
+      fill="#5a4526"
+      fill-opacity=".35"
+      fill-rule="evenodd"
+      d="M66 32H446V472H66Z M256 56.4C267.8 56.4 277.3 63 284.2 72.1C285.8 74.2 286.9 76.1 288.4 78.3C289.5 80 290.8 81.8 292.1 83.5C297.6 90.7 304 97.7 310.2 104.3C320.2 114.8 330.5 125.1 340.5 135.5C365.4 161.4 390.5 190.1 406.2 222.7C411.6 233.8 415.8 244.8 418.8 256.8C428 294 423.1 334.1 395.4 362.2C384.1 373.7 370 382.1 354.5 386.6C336.7 391.8 317.5 391.8 299.9 385.8C302.7 390.7 306.2 395 310.4 398.7C312.3 400.5 314.4 402 316.5 403.5C319.1 405.2 320.7 406.1 323 408.2C331.6 416.4 333.2 429.2 326.1 438.8C321.2 445.5 313.4 449 305.2 449H206.8C198.6 449 190.8 445.5 185.9 438.8C178.8 429.2 180.4 416.4 189 408.2C191.3 406.1 192.9 405.2 195.5 403.5C197.6 402 199.7 400.5 201.6 398.7C205.8 395 209.3 390.7 212.1 385.8C194.5 391.8 175.3 391.8 157.5 386.6C142 382.1 127.9 373.7 116.6 362.2C88.9 334.1 84 294 93.2 256.8C96.2 244.8 100.4 233.8 105.8 222.7C121.5 190.1 146.6 161.4 171.5 135.5C181.5 125.1 191.8 114.8 201.8 104.3C208 97.7 214.4 90.7 219.9 83.5C221.2 81.8 222.5 80 223.6 78.3C225.1 76.1 226.2 74.2 227.8 72.1C234.7 63 244.2 56.4 256 56.4Z"
+    />
+    <path
+      id="card"
+      fill="url(#teal)"
+      fill-rule="evenodd"
+      d="M0 0H512V512H0Z M256 56.4C267.8 56.4 277.3 63 284.2 72.1C285.8 74.2 286.9 76.1 288.4 78.3C289.5 80 290.8 81.8 292.1 83.5C297.6 90.7 304 97.7 310.2 104.3C320.2 114.8 330.5 125.1 340.5 135.5C365.4 161.4 390.5 190.1 406.2 222.7C411.6 233.8 415.8 244.8 418.8 256.8C428 294 423.1 334.1 395.4 362.2C384.1 373.7 370 382.1 354.5 386.6C336.7 391.8 317.5 391.8 299.9 385.8C302.7 390.7 306.2 395 310.4 398.7C312.3 400.5 314.4 402 316.5 403.5C319.1 405.2 320.7 406.1 323 408.2C331.6 416.4 333.2 429.2 326.1 438.8C321.2 445.5 313.4 449 305.2 449H206.8C198.6 449 190.8 445.5 185.9 438.8C178.8 429.2 180.4 416.4 189 408.2C191.3 406.1 192.9 405.2 195.5 403.5C197.6 402 199.7 400.5 201.6 398.7C205.8 395 209.3 390.7 212.1 385.8C194.5 391.8 175.3 391.8 157.5 386.6C142 382.1 127.9 373.7 116.6 362.2C88.9 334.1 84 294 93.2 256.8C96.2 244.8 100.4 233.8 105.8 222.7C121.5 190.1 146.6 161.4 171.5 135.5C181.5 125.1 191.8 114.8 201.8 104.3C208 97.7 214.4 90.7 219.9 83.5C221.2 81.8 222.5 80 223.6 78.3C225.1 76.1 226.2 74.2 227.8 72.1C234.7 63 244.2 56.4 256 56.4Z"
+    />
+    <path
+      id="waves"
+      fill="none"
+      stroke="#fff"
+      stroke-width="4"
+      opacity=".13"
+      d="M-20 18Q2 31 24 18Q46 5 68 18Q90 31 112 18Q134 5 156 18Q178 31 200 18Q222 5 244 18Q266 31 288 18Q310 5 332 18Q354 31 376 18Q398 5 420 18Q442 31 464 18Q486 5 508 18Q520 25.08 532 24.45M-20 52Q2 65 24 52Q46 39 68 52Q90 65 112 52Q134 39 156 52Q178 65 200 52Q222 39 244 52Q248.9 54.88 253.7 56.48M267.1 58.48Q277.6 58.17 288 52Q310 39 332 52Q354 65 376 52Q398 39 420 52Q442 65 464 52Q486 39 508 52Q520 59.08 532 58.45M-20 86Q2 99 24 86Q46 73 68 86Q90 99 112 86Q134 73 156 86Q178 99 200 86Q211.4 79.26 222.8 79.51M292.3 83.72Q312.1 74.26 332 86Q354 99 376 86Q398 73 420 86Q442 99 464 86Q486 73 508 86Q520 93.08 532 92.45M-20 120Q2 133 24 120Q46 107 68 120Q90 133 112 120Q134 107 156 120Q168.2 127.2 180.3 126.4M320.5 115Q326.3 116.6 332 120Q354 133 376 120Q398 107 420 120Q442 133 464 120Q486 107 508 120Q520 127.1 532 126.4M-20 154Q2 167 24 154Q46 141 68 154Q90 167 112 154Q133.4 141.3 154.8 153.3M362.6 159.5Q369.3 158 376 154Q398 141 420 154Q442 167 464 154Q486 141 508 154Q520 161.1 532 160.4M-20 188Q2 201 24 188Q46 175 68 188Q90 201 112 188Q121.7 182.3 131.4 181.6M382.9 184.6Q401.4 177 420 188Q442 201 464 188Q486 175 508 188Q520 195.1 532 194.4M-20 222Q2 235 24 222Q46 209 68 222Q86.18 232.7 104.4 225.7M402.7 215.8Q411.4 216.9 420 222Q442 235 464 222Q486 209 508 222Q520 229.1 532 228.4M-20 256Q2 269 24 256Q46 243 68 256Q79.96 263.1 91.92 262.5M418.4 255.1Q419.2 255.5 420 256Q442 269 464 256Q486 243 508 256Q520 263.1 532 262.4M-20 290Q2 303 24 290Q46 277 68 290Q78.55 296.2 89.1 296.5M423 291.7Q443.5 302.1 464 290Q486 277 508 290Q520 297.1 532 296.4M-20 324Q2 337 24 324Q46 311 68 324Q81.97 332.3 95.94 330M418.4 323.1Q419.2 323.5 420 324Q442 337 464 324Q486 311 508 324Q520 331.1 532 330.4M-20 358Q2 371 24 358Q46 345 68 358Q90 371 112 358Q112.2 357.9 112.5 357.7M404.1 352Q412.1 353.3 420 358Q442 371 464 358Q486 345 508 358Q520 365.1 532 364.4M-20 392Q2 405 24 392Q46 379 68 392Q90 405 112 392Q134 379 156 392Q178 405 200 392Q205.7 388.6 211.4 387M300.4 386.7Q301.1 386.6 301.8 386.4M329.1 390.4Q330.6 391.1 332 392Q354 405 376 392Q398 379 420 392Q442 405 464 392Q486 379 508 392Q520 399.1 532 398.4M-20 426Q2 439 24 426Q46 413 68 426Q90 439 112 426Q134 413 156 426Q169.3 433.8 182.5 432.2M330.6 425.2Q331.3 425.6 332 426Q354 439 376 426Q398 413 420 426Q442 439 464 426Q486 413 508 426Q520 433.1 532 432.4M-20 460Q2 473 24 460Q46 447 68 460Q90 473 112 460Q134 447 156 460Q178 473 200 460Q222 447 244 460Q266 473 288 460Q310 447 332 460Q354 473 376 460Q398 447 420 460Q442 473 464 460Q486 447 508 460Q520 467.1 532 466.4M-20 494Q2 507 24 494Q46 481 68 494Q90 507 112 494Q134 481 156 494Q178 507 200 494Q222 481 244 494Q266 507 288 494Q310 481 332 494Q354 507 376 494Q398 481 420 494Q442 507 464 494Q486 481 508 494Q520 501.1 532 500.4"
+    />
   </g>
 </svg>

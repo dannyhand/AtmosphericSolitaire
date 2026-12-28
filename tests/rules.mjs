@@ -129,6 +129,16 @@ for (const file of linked)
   );
 console.log(`page: index.html fetches all ${listed.length} modules at once, and has its icon`);
 
+// Browsers aren't the only ones that draw the icon: file managers, chats and other apps do too, with programs that know
+// less. With what's looked for here, some of them showed an empty card or nothing at all
+for (const file of ['icon.svg', 'favicon.svg']) {
+  const drawing = read(file).replace(/<!--[^]*?-->/g, '');
+  const [risky] =
+    drawing.match(/<(?:use|mask|image|pattern|style|text|feDropShadow)\b|<stop (?!offset)|href=/) ?? [];
+  assert(!risky, `${file} has "${risky}", which not every program can draw`);
+}
+console.log('icon: written so that every program can draw it');
+
 // sw.js saves the game, to play it without a connection: does it find every file, and is all that it finds there?
 const ADDRESS = 'https://x.y/game/';
 const walk = new Function(

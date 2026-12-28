@@ -2,50 +2,54 @@
   <title>Atmospheric Solitaire</title>
   <!-- The icon for a browser's tab: icon.svg with a larger spade, less in it and lighter colours, because at 16 px
        a dark sky or sea cuts the spade in two. (Its widest parts, its foot and the far edge of the sea are at even
-       numbers: whole dots at that size.)
-       After a change, run tools/make-images.py, which makes favicon.ico from this. -->
+       numbers: whole dots at that size.) It's made of the same sheets, in the same plain way: icon.svg says why.
+       After a change to the spade, run tools/Claude/icon-holes.py, and after any change tools/make-images.py, which
+       makes favicon.ico from this. -->
   <defs>
-    <linearGradient id="card" x2="0" y2="1">
-      <stop stop-color="#1b9db3" />
+    <linearGradient id="teal" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b9db3" />
       <stop offset="1" stop-color="#0d6f89" />
     </linearGradient>
     <linearGradient id="sky" x2="0" y2="1">
-      <stop offset=".2" stop-color="#78cdd1" />
+      <stop offset="0" stop-color="#78cdd1" />
       <stop offset="1" stop-color="#fff0c4" />
     </linearGradient>
     <linearGradient id="sea" x2="0" y2="1">
-      <stop stop-color="#5cc6cc" />
+      <stop offset="0" stop-color="#5cc6cc" />
       <stop offset="1" stop-color="#2fa4b6" />
     </linearGradient>
     <linearGradient id="sand" x2="0" y2="1">
-      <stop stop-color="#fbdfae" />
+      <stop offset="0" stop-color="#fbdfae" />
       <stop offset="1" stop-color="#e2ad68" />
     </linearGradient>
-    <path
-      id="spade"
-      d="M16 4C16.4 4 16.8 4.4 17.1 4.8C19 7.9 26 12.4 26 18.6C26 22 23.5 24 20.8 24C19.2 24 17.9 23.2 17.1 22.1C17.2 24.6 17.9 26.2 19.6 27.2C20 27.5 19.8 28 19.3 28H12.7C12.2 28 12 27.5 12.4 27.2C14.1 26.2 14.8 24.6 14.9 22.1C14.1 23.2 12.8 24 11.2 24C8.5 24 6 22 6 18.6C6 12.4 13 7.9 14.9 4.8C15.2 4.4 15.6 4 16 4Z"
-    />
-    <mask id="window"><use href="#spade" fill="#fff" /></mask>
   </defs>
 
-  <!-- the card, and the cream edge around the window -->
-  <rect width="32" height="32" rx="7" fill="url(#card)" />
-  <use href="#spade" fill="#fff6e2" stroke="#fff6e2" stroke-width="4.6" stroke-linejoin="round" />
-
   <!-- the beach: sky, sun, sea, foam, sand and a starfish -->
-  <g mask="url(#window)">
-    <rect width="32" height="16" fill="url(#sky)" />
-    <circle cx="16" cy="12.8" r="3.9" fill="#fffbe0" />
-    <path fill="url(#sea)" d="M0 16V19.1C5 18.4 8 18.6 11 19.7S17 20.7 20 19.7S27 18.6 32 19.3V16Z" />
-    <path fill="#fff" d="M0 18.6C5 17.9 8 18.1 11 19.2S17 20.2 20 19.2S27 18.1 32 18.8V21.6H0Z" />
-    <path fill="url(#sand)" d="M0 19.7C5 19 8 19.2 11 20.3S17 21.3 20 20.3S27 19.2 32 19.9V30H0Z" />
-    <path
-      transform="translate(11.2 21.9) rotate(-14) scale(.78)"
-      fill="#f07a42"
-      stroke="#f07a42"
-      stroke-width=".9"
-      stroke-linejoin="round"
-      d="M0-2.1L.6-.8L2-.65L1 .35L1.25 1.7L0 1.05L-1.25 1.7L-1 .35L-2-.65L-.6-.8Z"
-    />
-  </g>
+  <rect x="4" y="3.2" width="24" height="12.8" fill="url(#sky)" />
+  <circle cx="16" cy="12.8" r="3.9" fill="#fffbe0" />
+  <path fill="url(#sea)" d="M4 18.71C6.79 18.6 8.9 18.93 11 19.7C14 20.8 17 20.7 20 19.7C22.15 18.98 24.82 18.73 28 18.9V16H4Z" />
+  <path fill="#fff" d="M4 18.21C6.79 18.1 8.9 18.43 11 19.2C14 20.3 17 20.2 20 19.2C22.15 18.48 24.82 18.23 28 18.4V21.6H4Z" />
+  <path fill="url(#sand)" d="M4 19.31C6.79 19.2 8.9 19.53 11 20.3C14 21.4 17 21.3 20 20.3C22.15 19.58 24.82 19.33 28 19.5V30H4Z" />
+  <path
+    transform="translate(11.2 21.9) rotate(-14) scale(.78)"
+    fill="#f07a42"
+    stroke="#f07a42"
+    stroke-width=".9"
+    stroke-linejoin="round"
+    d="M0-2.1L.6-.8L2-.65L1 .35L1.25 1.7L0 1.05L-1.25 1.7L-1 .35L-2-.65L-.6-.8Z"
+  />
+
+  <!-- the cream sheet with the spade cut out, and the card with a larger one -->
+  <path
+    id="cream"
+    fill="#fff6e2"
+    fill-rule="evenodd"
+    d="M8 1H24L29 8V25L24 31H8L3 25V8Z M16 4C16.4 4 16.8 4.4 17.1 4.8C19 7.9 26 12.4 26 18.6C26 22 23.5 24 20.8 24C19.2 24 17.9 23.2 17.1 22.1C17.2 24.6 17.9 26.2 19.6 27.2C20 27.5 19.8 28 19.3 28H12.7C12.2 28 12 27.5 12.4 27.2C14.1 26.2 14.8 24.6 14.9 22.1C14.1 23.2 12.8 24 11.2 24C8.5 24 6 22 6 18.6C6 12.4 13 7.9 14.9 4.8C15.2 4.4 15.6 4 16 4Z"
+  />
+  <path
+    id="card"
+    fill="url(#teal)"
+    fill-rule="evenodd"
+    d="M7 0H25A7 7 0 0 1 32 7V25A7 7 0 0 1 25 32H7A7 7 0 0 1 0 25V7A7 7 0 0 1 7 0Z M16 1.7C17.2 1.7 18.14 2.4 18.85 3.3C19.04 3.55 19.18 3.79 19.37 4.05C19.71 4.48 20.11 4.91 20.48 5.31C21.13 6 21.8 6.66 22.45 7.35C24.18 9.15 25.83 11.05 26.97 13.3C28.4 16.14 28.93 19.7 27.29 22.58C26.84 23.37 26.25 24.08 25.53 24.65C24.44 25.53 23.14 26.07 21.76 26.24C22.8 28.09 21.44 30.3 19.3 30.3H12.7C10.56 30.3 9.2 28.09 10.24 26.24C8.86 26.07 7.56 25.53 6.47 24.65C5.75 24.08 5.16 23.37 4.71 22.58C3.07 19.7 3.6 16.14 5.03 13.3C6.17 11.05 7.82 9.15 9.55 7.35C10.2 6.66 10.87 6 11.52 5.31C11.89 4.91 12.29 4.48 12.63 4.05C12.82 3.79 12.96 3.55 13.15 3.3C13.86 2.4 14.8 1.7 16 1.7Z"
+  />
 </svg>
