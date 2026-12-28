@@ -37,10 +37,12 @@ for f in OURS:
 
 
 class Server(http.server.SimpleHTTPRequestHandler):
-    """The site's server. asked: what was asked for. up: is it there? before: what to do before it gives a file, by its path."""
+    """The site's server. asked: what was asked for. up: is it there? before: what to do before it gives a file, by its path.
+    moved: the game's new address, if it has one."""
     asked = []
     up = True
     before = {}
+    moved = None
 
     def log_message(self, *a):
         """Say nothing."""
@@ -49,6 +51,11 @@ class Server(http.server.SimpleHTTPRequestHandler):
         """Give a file, unless there's no connection."""
         if not Server.up:
             return self.connection.close()
+        if Server.moved and self.path.startswith('/solitaire/'):
+            self.send_response(301)
+            self.send_header('Location', Server.moved + self.path.removeprefix('/solitaire/'))
+            self.send_header('Content-Length', '0')
+            return self.end_headers()
         path = self.path.split('?')[0].removeprefix('/solitaire/')
         Server.asked.append(path)
         Server.before.get(path, lambda: None)()
@@ -274,6 +281,18 @@ def main(context):
     other.goto(GAME.replace('solitaire/', ''))
     theirs = other.evaluate("async () => localStorage.theirs + await (await (await caches.open('theirs')).match('/theirs')).text()")
     check(theirs == '1theirs', "what the site's other pages keep is still there")
+    page.close()
+
+    print('\nThe game goes to another address')
+    other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    (site / 'elsewhere').symlink_to(home)
+    Server.moved = GAME.replace('127.0.0.1', 'localhost').replace('solitaire', 'elsewhere')
+    page = open_game(context)
+    check(page.evaluate('location.href').startswith(GAME), 'it starts as it was last time')
+    wait(lambda: page.evaluate('location.href').startswith(Server.moved), 'then goes to the new one')
+    page.wait_for_function("document.getElementById('bg').children.length")
+    check(list(other.evaluate(COPIES)) == ['theirs'], 'and leaves nothing behind at the old one')
+    wait(lambda: '?rest' in [f.removeprefix(Server.moved) for files in page.evaluate(COPIES).values() for f in files], 'it saves itself there')
 
 
 def moments(context):

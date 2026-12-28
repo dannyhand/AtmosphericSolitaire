@@ -11,8 +11,9 @@
 // those that they name. Only some have addresses that the code puts together, like the themes' decks and pictures.
 // js/offline.js says which those are.
 //
-// (Never take this file off the website. If it has to go, put one in its place that deletes the copies, and then calls
-// registration.unregister(). Without that, players would keep the game as they have it for ever.)
+// (Never just take this file off the website, or players keep the game as they have it for ever. If the game goes to
+// another address, have the server send everybody there from this one: look() sees that. And to be without this file, put
+// one in its place that deletes the copies and unregisters, as look() does then.)
 const HOME = new URL('./', location.href).href; // the game's folder, which is also the address of its page
 const COPY = `game ${HOME} `; // what a copy is called, with the time after it. (The site's other pages have theirs too)
 const WHOLE = `${HOME}?whole`; // is in a copy once it's whole: when every file was last asked for
@@ -152,16 +153,27 @@ async function addRest(files) {
   await copy.put(REST, new Response(files.join(' ')));
 }
 
+/** Have the pages load themselves again, when nobody is in the middle of something. */
+async function tell() {
+  for (const page of await clients.matchAll()) page.postMessage('new');
+}
+
 /** The page is up, and js/offline.js names its files: look for a new version, complete the copy, and tell all pages. */
 async function look(files) {
   const last = (await copies()).at(-1);
   const copy = last && (await caches.open(last));
-  const page = await fetch(HOME, { cache: 'no-cache' });
+  const page = await fetch(HOME, { cache: 'no-cache', redirect: 'manual' });
+  // The game has moved, and this address only sends everybody to the new one. With a copy here, players would never see that
+  if (page.type === 'opaqueredirect') {
+    await registration.unregister();
+    for (const name of await caches.keys()) if (name.startsWith(COPY)) await caches.delete(name);
+    return tell();
+  }
   const same = copy && page.ok && (await read(page)) === (await read(await saved(copy, HOME)));
   const asked = copy ? Number(await (await copy.match(WHOLE)).text()) : 0;
   const isNew = (!same || Date.now() - asked > DAY) && (await save());
   await addRest(files);
-  if (isNew) for (const open of await clients.matchAll()) open.postMessage('new');
+  if (isNew) await tell();
 }
 
 // ---------------- what the browser asks for ----------------
@@ -171,15 +183,16 @@ let using = null; // the copy that the page came from: a promise of the name of 
 async function answer(event, file, opening) {
   if (opening || !using) using = copies().then((all) => all.at(opening ? -1 : 0));
   const name = await using;
-  const copy = name && (await caches.open(name));
-  const here = await saved(copy, file);
+  const here = name && (await caches.match(file, { cacheName: name, ignoreVary: true }));
   if (here) return here;
   const fetched = await fetch(event.request);
-  if (copy && !opening && fetched.ok) event.waitUntil(keep(copy, file, fetched.clone()));
+  if (name && !opening && fetched.ok) event.waitUntil(keep(name, file, fetched.clone()));
   return fetched;
 }
 /** A file that nobody knew of is in the copy from now on, if it's from one of the game's folders. */
-async function keep(copy, file, fetched) {
+async function keep(name, file, fetched) {
+  if (!(await caches.has(name))) return;
+  const copy = await caches.open(name);
   const [folder, ...folders] = [file, ...(await copy.keys()).map(({ url }) => url)].map((address) =>
     address.replace(/[^/]*$/, '')
   );

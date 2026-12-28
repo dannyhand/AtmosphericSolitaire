@@ -355,6 +355,7 @@ own copy of the site, so it can switch off the connection and upload new version
 - that nothing changes when an upload goes wrong, and that an upload that's still going on comes
   whole;
 - that nothing makes the game load itself again and again;
+- that players get to the game's new address if it moves;
 - that what the site's other pages save is left alone;
 - that the pictures that the manifest and the link preview name are there, in the sizes they say.
 

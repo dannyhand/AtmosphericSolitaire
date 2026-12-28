@@ -104,6 +104,8 @@ one changes or a new one is added.
     together, as in `../decks/${id}.js`, has to be named in `REST` in `js/offline.js`. And no address
     may name a file that isn't there, not even in a comment: a version like that is never taken.
     `tests/rules.mjs` checks both, and `tests/offline.py` tries out all the rest.
+  - If the game ever goes to another address, as Lettersphere did, let the server redirect everything
+    from the old one. `sw.js` sees that, and lets the players go there.
 - **Lengths on the board are in points**: a card is 44 x 64, and `--u` is the px in
   one. `sizeBoard()` in `js/games/table.js` works them out, clear of the bar and of a
   phone's notch.
@@ -275,8 +277,10 @@ Testing all of the games thoroughly, and putting it on dannyhand.us/solitaire. T
   about 0.7 MB with it. It should speak HTTP/2 as well: a first visit fetches some 75 files, most of
   them small.
 - It should say `application/manifest+json` for `.webmanifest`, and `Cache-Control: no-cache` for
-  `.html`, `.js` and `.css`, so that a browser never mixes old files with new ones. (Lettersphere's
-  `.htaccess` does all of that.)
+  `.html`, `.js` and `.css`, so that a browser never mixes old files with new ones.
+- Lettersphere's `.htaccess` has the lines for compressing, that type and `no-cache`. Take only
+  those: it also sends everybody from dannyhand.us to lettersphere.net, and allows no script inside a
+  page, which our `index.html` has one of.
 - Run `tools/Claude/fresh-copy.py` before, and share the link somewhere after, to see its preview.
 - Search engines find it by a link to it from dannyhand.us, and by a line in the site's `sitemap.xml` if
   it has one.
