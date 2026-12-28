@@ -150,6 +150,15 @@ def wrong(page):
     return bad
 
 
+def get_to(page, want):
+    """Do all the cards get to where they should be after a tap or a drag? (A browser may take a moment to pass it on.)"""
+    for _ in range(40):
+        if cards(page) == want:
+            return True
+        page.wait_for_timeout(25)
+    return False
+
+
 # Where there's something to tap or to drop on: the cards (also the hidden ones, which must stay), the empty places and the deck
 SPOTS = """() => {
   const { board, positions, U, layout } = game.board, { S, R } = game.Game, r = board.getBoundingClientRect(), g = layout();
@@ -202,8 +211,9 @@ def play():
                 wise = page.evaluate(WISE, [rnd.random(), what < .25]) if what < .5 else None
                 if wise:
                     drag(wise['from'], wise['to']) if wise['to'] else page.mouse.click(*wise['from'])
-                    if cards(page) != wise['want']:
-                        bad.append(f"{wise['what']} by a {'drag' if wise['to'] else 'tap'} didn't do what it should")
+                    if not get_to(page, wise['want']):
+                        got = 'nothing' if cards(page) == [before[pile] for pile in ('stock', 'waste', 'found', 'tab', 'cell')] else 'something else'
+                        bad.append(f"{wise['what']} by a {'drag' if wise['to'] else 'tap'} did {got}")
                 elif what < .65 and spots['deck']:
                     page.mouse.click(*spots['deck'])
                 elif what < .75 and spots['cards']:
