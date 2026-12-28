@@ -48,16 +48,16 @@ options = args.parse_args()
 folder = temporary()
 address = subprocess.run(['git', '-C', str(ROOT), 'remote', 'get-url', 'origin'], check=True, capture_output=True, text=True).stdout.strip()
 subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', options.branch, address, str(folder / 'site')], check=True)
-shutil.copytree(folder / 'site', folder / 'beta')
-shutil.move(folder / 'beta', folder / 'site' / 'beta')
+shutil.copytree(folder / 'site', folder / 'solitaire')
+shutil.move(folder / 'solitaire', folder / 'site' / 'beta' / 'solitaire')
 problems = 0
 with sync_playwright() as playwright:
     for engine in ('chromium', 'firefox', 'webkit'):
         browser = getattr(playwright, engine).launch()
-        for place, prefix in (('', 'atmospheric.'), ('beta/', 'atmospheric.beta.')):
+        for place, prefix in (('', 'atmospheric.'), ('beta/solitaire/', 'atmospheric.beta.')):
             wrong, about = play(browser, serve(folder / 'site'), place, prefix)
             problems += len(wrong)
-            print(f"{engine:10s}{place or 'the game':10s}{about}; {'no problems' if not wrong else ''}")
+            print(f"{engine:10s}{place or 'the game':17s}{about}; {'no problems' if not wrong else ''}")
             for w in wrong:
                 print(f'  {w}')
         browser.close()

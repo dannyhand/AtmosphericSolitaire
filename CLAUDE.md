@@ -21,7 +21,7 @@ one changes or a new one is added.
 - **More games will be built from this one** once it's finished, so keep it easy to
   take apart: see [Making another game from it](#making-another-game-from-it).
 - **Its address is atmosolitaire.com.** Danny tries out a version in its beta first,
-  atmosolitaire.com/beta, which is a copy of the game in a folder inside the game's own:
+  atmosolitaire.com/beta/solitaire/, which is a copy of the game inside the game's own folder:
   see [On the server](#on-the-server). So:
   - **Every address in the code is relative** (`js/app.js`, or
     `new URL('../img/...', import.meta.url)`), never `/js/app.js`: the beta isn't
@@ -297,7 +297,9 @@ that's how ranks were found that the next card hid.
 
 It's Danny's own: Debian, with Apache. The game is in `/var/www/html/solitaire/`, which is a site of
 its own there (`/etc/apache2/sites-available/atmosolitaire.com.conf`, with a certificate from certbot),
-and the beta in `beta/` inside that folder. README.md says how a new version gets there.
+and the beta in `beta/solitaire/` inside that folder. (Danny does it all from his phone, where copying a
+whole folder is easiest: the same `solitaire` folder from the zip goes into `beta/`, and then into
+`/var/www/html/`.) README.md says how a new version gets there.
 
 - **What belongs there** is the zip that `tools/website.py` makes: everything but what's only for
   working on the game.

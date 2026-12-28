@@ -308,11 +308,11 @@ def main(context):
 
 
 def beside(context):
-    """The beta is in a folder inside the game's own, so a browser takes the two for one site. Do they leave each other alone?"""
+    """The beta is inside the game's own folder, so a browser takes the two for one site. Do they leave each other alone?"""
     print('\nThe game and its beta')
     Server.moved = None
-    beta = f'{GAME}beta/'
-    upload(home / 'beta')
+    beta = f'{GAME}beta/solitaire/'
+    upload(home / 'beta' / 'solitaire')
 
     def opened(address):
         """Open the game or the beta, and wait for its scene, which comes last. (WebKit complains about a page that's left
@@ -342,7 +342,7 @@ def beside(context):
     check(page.evaluate(kept) == before and page.evaluate("'atmospheric.beta.game' in localStorage"), 'its games, settings and statistics are its own')
     page.close()
 
-    change('beta/css/game.css', '--bar-max: 60px', '--bar-max: 73px')
+    change('beta/solitaire/css/game.css', '--bar-max: 60px', '--bar-max: 73px')
     page = opened(beta)
     check(styles(page) == '73px', f"what's uploaded to it shows at once, without another number ({styles(page)})")
     wait(lambda: len(copies(page, beta)) == 2, 'and is saved, in a new copy')

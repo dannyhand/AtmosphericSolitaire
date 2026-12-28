@@ -8,13 +8,14 @@ know when a browser has a file already? Are all files there?
 
 On the real ones, the files have to be as they are here: go to the version that's up there first (git checkout v0.1.0).
 """
-import argparse, atexit, concurrent.futures, http.client, pathlib, shutil, socket, subprocess, sys, tempfile, time, zlib
+import argparse, atexit, base64, concurrent.futures, hashlib, http.client, pathlib, shutil, socket, subprocess, sys, tempfile, time, zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from website import files
 
 GAME, OLD = 'atmosolitaire.com', 'dannyhand.us'
+BETA = '/beta/solitaire/'
 MODULES = pathlib.Path('/usr/lib/apache2/modules')
 # a server like the real one: the game's folder has a site of its own, and is inside the other one's
 CONFIG = """
@@ -55,10 +56,11 @@ def start():
     """Start an Apache of our own, with the game and its beta on it, and give its port. It stops when the test ends."""
     base = pathlib.Path(tempfile.mkdtemp(prefix='atmospheric-apache-'))
     atexit.register(shutil.rmtree, base, ignore_errors=True)
-    for folder in ('html/solitaire', 'html/solitaire/beta'):
+    for place in ('/', BETA):
         for f in files():
-            (base / folder / f).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / f, base / folder / f)
+            to = base / f'html/solitaire{place}{f}'
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / f, to)
     base.chmod(0o755)
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
@@ -115,7 +117,7 @@ def every_file():
     print('\nThe files')
     small = ('.html', '.js', '.css', '.svg', '.webmanifest')  # (those that are text)
     kinds = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2'}
-    wrong = {what: [] for what in ('there, and as they are here', 'said to be what they are', 'compressed, where that helps', 'asked for each time, so that old and new ones are never mixed', 'not sent again when they are the same')}
+    wrong = {what: [] for what in ('there, and as they are here', 'said to be what they are', 'compressed, where that helps', 'asked for each time, so that old and new ones are never mixed', 'not sent again when they are the same', 'known by what is in them, not by when they were uploaded')}
     ours = [f for f in files() if f != '.htaccess']
     all_sent = sent_again = 0
 
@@ -134,6 +136,7 @@ def every_file():
                 suffix in small and headers['Content-Encoding'] != 'gzip',
                 headers['Cache-Control'] != 'no-cache',
                 then != 304,
+                (headers['ETag'] or '').strip('"').removesuffix('-gzip') != base64.b64encode(hashlib.sha1(content).digest()).decode(),
             ]
             for what, yes in zip(wrong, is_wrong):
                 if yes:
@@ -149,7 +152,7 @@ def searching():
     """Search engines list the game, and leave the beta out."""
     print('\nSearch engines')
     _, headers, page, _ = ask(GAME, folder)
-    check((headers['X-Robots-Tag'] == 'noindex') == (folder == '/beta/'), 'leave the beta out' if folder == '/beta/' else 'may list the game')
+    check((headers['X-Robots-Tag'] == 'noindex') == (folder == BETA), 'leave the beta out' if folder == BETA else 'may list the game')
     check(f'rel="canonical" href="https://{GAME}/"'.encode() in page, "and know the game's address")
 
 
@@ -157,7 +160,7 @@ args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.Raw
 args.add_argument('which', nargs='?', choices=('live', 'beta'))
 options = args.parse_args()
 port = None if options.which else start()  # our own Apache's, or None for the real one
-for folder in {'live': ['/'], 'beta': ['/beta/']}.get(options.which, ['/', '/beta/']):
+for folder in {'live': ['/'], 'beta': [BETA]}.get(options.which, ['/', BETA]):
     print(f'\n======== {GAME}{folder}')
     one_address()
     every_file()

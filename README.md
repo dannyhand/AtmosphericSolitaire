@@ -41,16 +41,11 @@ The first brings the scenes in, and the second makes the theme selector's pictur
 
 1. Raise the version in `index.html` (say `v0.2.0`), commit and push. It's how players' devices notice a new version.
 2. `git tag v0.2.0 && git push origin v0.2.0`. GitHub runs the tests, and puts `AtmosphericSolitaire-v0.2.0-web.zip` on the release.
-3. On the server, unzip that into the beta, and try it at [atmosolitaire.com/beta](https://atmosolitaire.com/beta/). It keeps its own saved games.
+3. Copy the zip's `solitaire` folder into `/var/www/html/solitaire/beta/` on the server, and try it at [atmosolitaire.com/beta/solitaire](https://atmosolitaire.com/beta/solitaire/). It keeps its own saved games.
+4. When it's good, make it the game, on the server:
 
    ```sh
-   sudo unzip -o AtmosphericSolitaire-v0.2.0-web.zip -d /var/www/html/solitaire/beta
-   ```
-
-4. When it's good, copy the beta to the game's folder. (`-c` leaves alone what hasn't changed, so players don't fetch it again.)
-
-   ```sh
-   sudo rsync -rc /var/www/html/solitaire/beta/ /var/www/html/solitaire/
+   cp -r /var/www/html/solitaire/beta/solitaire /var/www/html/
    ```
 
 ## Credits
