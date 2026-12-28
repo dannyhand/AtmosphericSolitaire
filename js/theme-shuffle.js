@@ -17,7 +17,7 @@ const saved = Store.get('shuffle', null);
 let newPlayer = !saved; // nothing has been dealt yet
 let now = saved?.now ?? null; // the theme of the cards on the table (null: the player's own)
 let after = saved?.next ?? null; // the next deal's, picked ahead so its scene can be made in time
-let seen = saved?.seen ?? []; // the themes there have been since they were last all seen
+let seen = Array.isArray(saved?.seen) ? saved.seen : []; // the themes there have been since they were last all seen
 
 /** Keep where we are, for the next visit. */
 const save = () => Store.set('shuffle', { now, next: after, seen });

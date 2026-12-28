@@ -2,7 +2,7 @@
 // Deal. The slow ones are worked out ahead in a worker, so New Game doesn't wait.
 import { Store } from '../storage.js';
 import { whenIdle } from '../idle.js';
-import { anySeed, shuffled } from './kit.js';
+import { anySeed, isDeck, shuffled } from './kit.js';
 import { kindOf } from './index.js';
 import { doJob, spareDeck } from './jobs.js';
 
@@ -112,7 +112,7 @@ async function findDaily(R, option, date, key) {
     const d = Store.get('daily', null);
     return d?.date === date ? d : { date };
   };
-  if (saved()[kind]) return { date, deck: saved()[kind] };
+  if (isDeck(R, option, saved()[kind])) return { date, deck: saved()[kind] };
   // (if the solver fails, it's asked once more now, and then again the next time)
   const find = () => ask('daily', R.id, option, date);
   const deck = (await find()) ?? (await find());

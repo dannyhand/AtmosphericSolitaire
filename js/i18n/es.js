@@ -312,7 +312,7 @@ export default {
   'monte-carlo.pairs':
     'Dos cartas del mismo valor forman pareja si se tocan: una al lado de la otra, una debajo de la otra, o por las esquinas.',
   'monte-carlo.deck':
-    'Tócalo para cerrar los huecos. Las cartas avanzan en orden, fila por fila, y otras nuevas llenan el final.',
+    'Tócalo para cerrar los huecos. Las cartas avanzan en orden, fila por fila, y otras nuevas llenan el final. Cuando el mazo se acabe, toca su sitio.',
   'monte-carlo.choosing':
     'Toca una carta, y se va con la que encaja. Si hay más de una, toca después la que quieras.',
   'monte-carlo.points': '10 por una pareja, 15 por la siguiente, luego 20, y así hasta que uses el mazo.',

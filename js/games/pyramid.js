@@ -83,6 +83,21 @@ export function drawCards(S) {
   else Object.assign(S, { stock: S.waste.slice().reverse(), waste: [] });
   S.streak = 0;
 }
+/**
+ * Is it over: is there nothing left to take, whatever the deck turns up? (`moves` always has the deck in it, as it goes round
+ * for ever.)
+ */
+export function isOver(S) {
+  // each of its cards comes up sooner or later, but no two of them at a time
+  const deck = [...S.stock, ...S.waste];
+  if (deck.some((c) => rankOf(c) === 13)) return false;
+  return S.tab.every((_, i) => {
+    const src = { pile: 'tab', i, j: 0 };
+    return (
+      !choices(S, src).length && cardsAt(S, src).every((a) => !deck.some((c) => rankOf(a) + rankOf(c) === 13))
+    );
+  });
+}
 /** What follows from a move by itself: nothing. */
 export const settle = () => ({ turned: [], gone: [] });
 /** Score a move: see scoreStreak in kit.js. */
