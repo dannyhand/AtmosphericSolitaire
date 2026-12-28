@@ -149,13 +149,13 @@ def wrong(page):
     return bad
 
 
-# Where there's something to tap or to drop on: the cards that show, the empty places and the deck
+# Where there's something to tap or to drop on: the cards (also the hidden ones, which must stay), the empty places and the deck
 SPOTS = """() => {
   const { board, positions, U, layout } = game.board, { S, R } = game.Game, r = board.getBoundingClientRect(), g = layout();
   const spot = (p, dx = 12, dy = 6) => [r.left + (p.x + dx) * U, r.top + (p.y + dy) * U];
   const top = (pile) => pile[pile.length - 1];
-  const show = [...S.tab.flatMap((t, i) => t.slice(R.hidden?.(S, i) ?? S.down[i])), top(S.waste), ...S.found.map(top), ...S.cell.map(top)].filter((c) => c !== undefined);
-  return { cards: show.map((c) => spot(positions[c])),
+  const all = [...S.tab.flat(), top(S.waste), ...S.found.map(top), ...S.cell.map(top)].filter((c) => c !== undefined);
+  return { cards: all.map((c) => spot(positions[c])),
     piles: [...S.tab.map((t, i) => (t.length ? positions[top(t)] : g.tab[i])), ...(g.found ?? []), ...(g.cell ?? []), ...(S.waste.length ? [positions[top(S.waste)]] : [])].map((p) => spot(p)),
     deck: g.stock && spot(positions[top(S.stock)] ?? g.stock, 20, 30) };
 }"""

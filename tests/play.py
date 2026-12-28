@@ -878,6 +878,20 @@ def sizes():
 
 def play():
     """Random taps, drags, undos and reloads at every size, checked against the rules after each one."""
+    # a black ten, and a red nine that would fit on it, but it's hidden under a queen
+    ten, nine, queen = 35, 8, 50
+    page = open_game(game={**nearly_won(), 'tab': [[ten], [nine, queen], [], [], [], [], []], 'up': [c in (ten, queen) for c in range(52)],
+                           'stock': [c for c in range(52) if c not in (ten, nine, queen)]}, settings={'reduceMotion': True})
+    was = cards(page)
+    a, b = (page.evaluate('(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); return [r.x + r.width / 2, r.y + 4]; }', c) for c in (nine, ten))
+    page.mouse.click(*a)
+    page.mouse.move(*a)
+    page.mouse.down()
+    page.mouse.move(b[0], b[1] + 9, steps=3)
+    page.mouse.up()
+    check(cards(page) == was, "a hidden card can't be tapped or dragged, not even where it would fit")
+    done(page)
+
     # (every other size draws one card, or has the deck on the left)
     for i, size in enumerate(SIZES):
         settings = {'draw': 1 if i % 2 else 3, 'leftHanded': i % 4 > 1}
@@ -889,7 +903,7 @@ def play():
             before = state(page)
             spots = page.evaluate("""() => { const { board, positions, U } = game.board, r = board.getBoundingClientRect(), g = game.board.layout(), { S } = game.Game;
               const mid = p => [r.left + (p.x + 22) * U, r.top + (p.y + 4) * U];
-              return { cards: [...S.tab.flat().filter(c => S.up[c]), ...S.waste.slice(-1), ...S.found.map(f => f.at(-1)).filter(c => c != null)].map(c => mid(positions[c])),
+              return { cards: [...S.tab.flat(), ...S.waste.slice(-1), ...S.found.map(f => f.at(-1)).filter(c => c != null)].map(c => mid(positions[c])),
                 piles: [...g.found, ...S.tab.map((t, i) => t.length ? positions[t.at(-1)] : g.tab[i])].map(mid), stock: mid(g.stock) }; }""")
             if what < .3:
                 page.mouse.click(*spots['stock'])

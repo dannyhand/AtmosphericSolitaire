@@ -49,6 +49,11 @@ function checkGame(R, S, kind) {
   S.tab.forEach((t, i) => {
     const hidden = hiddenIn(R, S, i);
     assert(hidden >= 0 && hidden <= t.length, `${kind}: as many hidden cards as there are`);
+    // (Klondike says of each card whether it's hidden)
+    assert(
+      !S.up || t.every((c, j) => S.up[c] === j >= hidden),
+      `${kind}: the hidden cards lie under the others`
+    );
     if (R.id !== 'tripeaks')
       assert(!t.length || hidden < t.length, `${kind}: the last card of a column is face up`);
   });
@@ -369,6 +374,8 @@ for (const { R, kind, seen } of positions)
   for (let n = 0; n < 300; n++) {
     const S = any(seen);
     for (const src of placesOf(S)) {
+      if (src.pile === 'tab' && src.j < hiddenIn(R, S, src.i))
+        assert(!R.cardsAt(S, src).length, `${kind}: a hidden card can't be picked up`);
       const dst = R.autoTarget(S, src);
       if (dst) assert(R.legal(S, src, dst), `${kind}: a tapped card goes only where it may`);
       for (const mate of R.choices?.(S, src) ?? []) assert(R.legal(S, src, mate), `${kind}: a pair is one`);
