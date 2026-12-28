@@ -86,5 +86,5 @@ what there is to choose (`spider.option`, `spider.option.2`). `node tests/texts.
 | `spares` | A few easy deals of its own, for when the solver has none to give: `node tools/Claude/spare-deals.mjs golf` finds them |
 | `size`, `layout` | How big the board is, and where the piles lie, upright and wide |
 
-The rest are switches, with a comment where they're set: `late`, `again`, `bare`, `ghosts`, `lift`,
-`tightest`, `ends`, `sure`, `par`, `budget`.
+The rest are switches, with a comment where they're set: `late`, `again`, `bare`, `ghosts`, `tightest`,
+`ends`, `sure`, `par`, `budget`.

@@ -46,10 +46,23 @@ FLIP = [0, 30, 60, 90, 115, 135, 150, 180, 215, 260]
 MOVE = [0, 40, 80, 120, 160, 200, 260, 320, 400, 500]
 DEAL = [60, 200, 400, 600, 800, 1000, 1200, 1400, 1700, 2000, 2400, 2800]
 TOP = {'x': 0, 'y': 0, 'width': 412, 'height': 420}
-# name: (what it shows, where it starts, what starts it, its moments in ms, the part of the page to look at)
+
+
+def let_go(page):
+    """Drag the last card of the third column to where it can't stay, far to the right, and let go of it there."""
+    x, y = page.evaluate("(() => { const r = game.board.cardEls[game.Game.S.tab[2].at(-1)].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(380, 330, steps=5)
+    page.mouse.up()
+
+
+# name: (what it shows, where it starts, what starts it, its moments in ms, the part of the page to look at). What starts it
+# is for the page, or a function here.
 FILMS = {
     'draw': ('three cards drawn from the deck', 'table', 'game.Game.drawFromDeck()', FLIP, TOP),
     'uncover': ('a card moved off a hidden one, which turns over', 'table', 'const { S } = game.Game; S.tab[0].push(S.tab[6].pop()); S.up[S.tab[6].at(-1)] = true; game.board.render(S)', FLIP, TOP),
+    'back': ("a card let go where it can't stay", 'table', let_go, FLIP[:-1] + [235, 260], TOP),
     'glow': ('a hint: two cards and a place glow', 'table', 'game.board.flash(game.board.cardEls[game.Game.S.tab[3].at(-1)], game.board.cardEls[game.Game.S.tab[5].at(-1)], game.board.slotEls.f1)', [0, 60, 125, 190, 250, 310, 375, 440, 500, 750, 1000], TOP),
     'deal': ('the same cards dealt again', 'table', "game.Game.newGame('again')", [60, 150, 300, 450, 600, 800, 1000, 1200, 1400, 1600, 1900, 2200], None),
     'turn': ('from the menu to the table', 'menu', "document.getElementById('btn-play').click()", [0, 80, 160, 230, 250, 320, 400, 480, 570], None),
@@ -100,7 +113,10 @@ def film(browser, root, name):
         page.evaluate('() => { const { S } = game.Game; %s; game.board.render(S, { instant: true }); }' % ready)
         page.evaluate('__still()')
     page.evaluate('__again()')
-    page.evaluate('async () => { %s; }' % start.replace('WON', str(a_game(won=True)).replace('None', 'null').replace('True', 'true').replace('False', 'false')))
+    if callable(start):
+        start(page)
+    else:
+        page.evaluate('async () => { %s; }' % start.replace('WON', str(a_game(won=True)).replace('None', 'null').replace('True', 'true').replace('False', 'false')))
     page.evaluate('__still()')
     stills, now = [], 0
     for moment in options.at or moments:

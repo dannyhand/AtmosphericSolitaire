@@ -134,6 +134,7 @@ export function sizeBoard() {
 
 /** Take the cards off the table, until the next deal. */
 export function clearBoard() {
+  letGo(); // (a card may still be held, by a player who went to the menu with another finger)
   S = null;
   slotEls.stock?.classList.remove('spent');
   board.classList.add('empty');
@@ -229,20 +230,24 @@ function placeSlots(g) {
   if (g.stock) spot('stock', g.stock);
 }
 
-let lifted = new Set(); // the cards on their way...
+let lifted = new Map(); // the cards on their way, and how much higher they go than they'll lie...
 let landing = 0; // ...the timer for when they're there...
 let landsAt = 0; // ...and when that is
-/** Have cards that are on their way go over the others, for so many ms. */
+/**
+ * Have cards that are on their way go over the others, for so many ms. Those that still are from the move before go on
+ * doing so, but under these: what leaves last goes over everything.
+ */
 function lift(cards, ms) {
-  if (!cards.length) return;
-  cards.forEach((c) => lifted.add(cardEls[c]));
-  lifted.forEach((el) => (el.style.zIndex = 400 + el.z));
+  const higher = Math.max(0, ...lifted.values()) + 400;
+  cards.forEach((c) => lifted.set(cardEls[c], higher));
+  if (!lifted.size) return;
+  lifted.forEach((by, el) => (el.style.zIndex = by + el.z));
   clearTimeout(landing);
   // (those from the move before may take longer)
   const now = performance.now();
-  landsAt = Math.max(landsAt, now + ms);
+  if (cards.length) landsAt = Math.max(landsAt, now + ms);
   landing = setTimeout(() => {
-    lifted.forEach((el) => {
+    lifted.forEach((_, el) => {
       el.style.transitionDelay = '';
       if (!el.classList.contains('dragged')) el.style.zIndex = el.z;
     });
@@ -291,7 +296,7 @@ export function render(state, { instant = false, deal = false, inTurn, step = 45
   else if (instant) {
     void board.offsetWidth;
     cardEls.forEach((el) => el.classList.remove('still'));
-  } else if (R.lift !== false) lift(moved, 230 + wait + waits.size * step);
+  } else lift(moved, 230 + wait + waits.size * step);
 }
 
 /** Cards stream out of the deck in an arc, row by row, then the top ones turn over from left to right. */
@@ -397,11 +402,16 @@ export function markPair(card, mates = []) {
 const DOUBLE = 300; // ms: a second tap in the same spot within this time belongs to the first one
 const SAME = 16; // px: what's nearer than this is the same spot. That's also how far a finger may slip in a tap...
 const TAP = 500; // ...that takes less than this (ms)
-/** The finger is up, or the drag is over some other way: what was held, no longer held. */
+const HELD = 1e6; // how high a card is that's being held: over all the others (see lift)
+/**
+ * The finger is up, or the drag is over some other way: what was held, no longer held. From here it goes over the other
+ * cards, whether to a new place or back to its own.
+ */
 function letGo() {
-  drag?.cards.forEach((c) => cardEls[c]?.classList.remove('dragged'));
   const d = drag;
   drag = null;
+  d?.cards.forEach((c) => cardEls[c].classList.remove('dragged'));
+  if (d?.moved) lift(d.cards, 230);
   return d;
 }
 /**
@@ -468,7 +478,7 @@ export function listen(on) {
     drag.cards.forEach((c, k) => {
       const el = cardEls[c];
       el.classList.add('dragged');
-      el.style.zIndex = 800 + k;
+      el.style.zIndex = HELD + k;
       el.style.transform = at(drag.from[k].x + dx, drag.from[k].y + dy);
     });
   });
@@ -507,7 +517,6 @@ export function listen(on) {
     if (column) over.push(column.dst);
     if (over.some((dst) => dst.pile === 'found')) over.push(...S.found.map((_, i) => ({ pile: 'found', i })));
     on.drop(d.src, over);
-    if (S && R.lift !== false) lift(d.cards, 230);
   });
   board.addEventListener('pointercancel', (e) => {
     if (e.pointerId === drag?.id) render(S); // (which lets go of it)

@@ -102,6 +102,8 @@ one changes or a new one is added.
 - **No tap is lost, and none counts twice.** What the player does next doesn't wait until a complete run has left
   the table (`catchUp` in `js/games/play.js`). A tap means the card that lies there, not one that's passing over it
   on its way, and a double tap means one card (`listen` in `js/games/table.js`).
+- **What's on its way goes over the other cards**, in every game, and what left last over all the rest: `lift()` in
+  `js/games/table.js`. That includes a card that's let go, whether it has a new place or goes back (`letGo()`).
 - **Hints keep to a way**: the solver finds a whole way to win at once, and the next hints go on
   along it for as long as the player does (`js/games/hints.js`). When it was asked anew for every
   hint, they went round in circles, in Spider with four suits nearly always. If it knows no way to

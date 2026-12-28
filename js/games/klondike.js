@@ -16,7 +16,6 @@ export const option = { setting: 'draw', first: 3, values: [1, 3] };
 export const ghosts = 'suits'; // what shows on an empty foundation: its ace's ghost
 export const again = true; // the deck can be gone through again
 export const late = true; // the cards are dealt face down, and the top ones turned over at the end
-export const lift = false; // cards on their way don't go over the others: they never did here
 /** The cards it's played with. */
 export const pack = K.oneDeck;
 
