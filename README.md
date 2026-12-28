@@ -4,7 +4,7 @@
 
 <h1 align="center">Atmospheric Solitaire</h1>
 
-Solitaire in front of living, animated scenes: Klondike, Spider, FreeCell, Yukon, TriPeaks, Pyramid, Golf, Monte Carlo and Aces Up. It's in English and Spanish, and runs in a web browser: plain HTML, CSS and JavaScript, with no build step.
+Solitaire in front of living, animated scenes: Klondike, Spider, FreeCell, Yukon, TriPeaks, Pyramid, Golf, Monte Carlo and Aces Up. It's in English and Spanish, runs in a web browser, can be installed as an app, and plays without a connection. It's plain HTML, CSS and JavaScript, with no build step.
 
 The scenes come from [Lettersphere](https://github.com/dannyhand/Lettersphere).
 

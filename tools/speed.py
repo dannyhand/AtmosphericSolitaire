@@ -282,6 +282,16 @@ def play(root, theme, other):
         yield 'dragging a card', frames(page, 0, drag)
 
 
+def saving(root, theme, other):
+    """Dealing while the game saves itself on the device, as on a first visit (sw.js)."""
+    with game(root, theme) as page:
+        if not (root / 'sw.js').exists():
+            return print("  (this version doesn't)")
+        page.evaluate("void import(new URL('js/offline.js', location.href)).then((m) => m.saveGame(() => false))")
+        for what in ('at the beginning', 'a bit later', 'and later'):
+            yield what, frames(page, 2600, lambda: page.evaluate("void game.Game.newGame('new')"))
+
+
 def win(root, theme, other):
     """The win: the scene's own effect, the cards flung up, and their rain."""
     with game(root, theme) as page:
@@ -295,7 +305,7 @@ def win(root, theme, other):
         yield 'their rain', frames(page, 2500)
 
 
-PARTS = [menu, pages, deal, shuffle, play, win]
+PARTS = [menu, pages, deal, shuffle, play, saving, win]
 
 
 def main():

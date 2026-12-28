@@ -8,6 +8,7 @@ import { THEMES } from '../themes/js/themes.js';
 import { artOf, backDrawing, deckColours, contrast } from '../js/deck-maker.js';
 import { DECKS, HANDMADE, loadDeck } from '../js/decks.js';
 import { faceSvg, ghostSvg, recycleSvg } from '../js/card-art.js';
+import { REST } from '../js/offline.js';
 
 /** What must be true of every game at every moment. */
 export function checkGame(S) {
@@ -118,7 +119,7 @@ follow('decks/kit.js');
 const listed = [...read('index.html').matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(listed.sort(), [...needed].sort(), 'the modulepreload links in index.html are out of date');
 // ...and everything it links to is there, at an address that also works when the game is in a folder of a site
-const linked = [...read('index.html').matchAll(/<(?:link|script)\s[^>]*?(?:href|src)="([^"]+)"/g)].map(
+const linked = [...read('index.html').matchAll(/<(?:link|script)\s[^>]*?(?:href|src)="([^":]+)"/g)].map(
   (m) => m[1]
 );
 for (const file of linked)
@@ -127,6 +128,31 @@ for (const file of linked)
     `index.html links to ${file}, which isn't there`
   );
 console.log(`page: index.html fetches all ${listed.length} modules at once, and has its icon`);
+
+// sw.js saves the game, to play it without a connection: does it find every file, and is all that it finds there?
+const ADDRESS = 'https://x.y/game/';
+const walk = new Function(
+  'location',
+  'addEventListener',
+  `${read('sw.js').replace(/PAUSE = \d+/, 'PAUSE = 0')}\nreturn walk;`
+)({ href: `${ADDRESS}sw.js` }, () => {});
+const found = await walk([ADDRESS, ...REST.map((f) => ADDRESS + f)], async (address) => {
+  const file = address.slice(ADDRESS.length) || 'index.html';
+  assert(
+    fs.existsSync(new URL(`../${file}`, import.meta.url)),
+    `${file} is named somewhere, but isn't there`
+  );
+  return read(file);
+});
+const unsaved = ['css', 'decks', 'fonts', 'img/themes', 'js', 'sounds', 'themes']
+  .flatMap((folder) =>
+    fs
+      .readdirSync(new URL(`../${folder}`, import.meta.url), { recursive: true })
+      .map((f) => `${folder}/${f.replaceAll('\\', '/')}`)
+  )
+  .filter((f) => /\.\w+$/.test(f) && !/\.(txt|json)$/.test(f) && !found.includes(ADDRESS + f));
+assert.deepEqual(unsaved, [], "these aren't saved for playing offline: name them in REST in js/offline.js");
+console.log(`offline: all ${found.length} files are saved`);
 
 // Our page and Lettersphere's scenes share one page, so no name may mean something in both
 /** Everything that a pattern's first group finds in a text. */
