@@ -2,6 +2,7 @@
 // cards go at every screen size.
 //   node tests/games.mjs                 all of them
 //   node tests/games.mjs spider golf     only these
+//   node tests/games.mjs --times 20      with 20 times as many games and deals, which takes as much longer
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GAMES, KINDS, kindOf, optionOf, rulesOf } from '../js/games/index.js';
@@ -13,8 +14,12 @@ import { dailyDeal } from '../js/games/deals.js';
 import { blindWin, solveDeck } from '../js/solver.js';
 import { arrange, fit, hiddenIn, sidePlaces } from '../js/games/arrange.js';
 import ENGLISH from '../js/i18n/en-US.js';
+import { kindOf as kindOfPlace, referee } from './referee.mjs';
 
 const asked = process.argv.slice(2);
+const longer = asked.indexOf('--times');
+const TIMES = longer < 0 ? 1 : Number(asked.splice(longer, 2)[1]);
+assert(TIMES > 0, '--times needs a number');
 const kinds = KINDS.filter(({ R }) => !asked.length || asked.includes(R.id));
 assert(kinds.length, `there's no game called ${asked}`);
 
@@ -40,13 +45,13 @@ const placesOf = (S) => [
   ...S.cell.map((_, i) => ({ pile: 'cell', i })),
   { pile: 'waste', i: 0 },
 ];
+/** Those that cards can go to. (Of a column, any of its cards is the same place.) */
+const goalsOf = (S) =>
+  placesOf(S).filter((dst) => dst.pile !== 'tab' || dst.j === Math.max(0, S.tab[dst.i].length - 1));
 /** Every move that the rules allow, whether it makes sense or not. */
 function allMoves(R, S) {
   const from = placesOf(S).filter((src) => K.pileAt(S, src).length);
-  // (of a column, any of its cards is the same place to go to)
-  const to = placesOf(S).filter(
-    (dst) => dst.pile !== 'tab' || dst.j === Math.max(0, S.tab[dst.i].length - 1)
-  );
+  const to = goalsOf(S);
   return from.flatMap((src) => to.filter((dst) => R.legal(S, src, dst)).map((dst) => ({ src, dst })));
 }
 /** What must be true of any game at any moment. */
@@ -85,80 +90,72 @@ function checkGame(R, S, kind) {
       );
     }
 }
-// What only a glance at the cards can say about a move, in each game: written down again here, from the rules in
-// `how`, so that a mistake in the game's own file doesn't go unnoticed. (a: the first card that moves, b: the one it
-// goes on, if any.)
-/** Is it a red card? */
-const red = (c) => c % 52 < 26;
-/** A card's suit: 0 to 3. */
-const suit = (c) => Math.floor((c % 52) / 13);
-/** A card's rank: 1 to 13. */
-const rank = (c) => (c % 13) + 1;
-/** Is each of these cards one lower than the one before it, and does `alike` say they go together? */
-const inOrder = (cards, alike) =>
-  cards.every((c, k) => !k || (rank(cards[k - 1]) === rank(c) + 1 && alike(cards[k - 1], c)));
-const TRUTH = {
-  /** A run of one suit goes on any card one higher, or to an empty column. */
-  spider(S, src, dst, cards, b) {
-    assert(
-      inOrder(cards, (x, y) => suit(x) === suit(y)),
-      'only a run of one suit moves together'
-    );
-    assert(dst.pile === 'tab' && (b === undefined || rank(b) === rank(cards[0]) + 1));
-  },
-  /** Cards in order, in turns of red and black, as many as there is room for. */
-  freecell(S, src, dst, cards, b) {
-    const free = S.cell.filter((c) => !c.length).length;
-    const empty = S.tab.filter((t, i) => !t.length && !(dst.pile === 'tab' && dst.i === i)).length;
-    assert(cards.length <= (free + 1) * 2 ** empty, 'as many cards as there is room for');
-    assert(
-      inOrder(cards, (x, y) => red(x) !== red(y)),
-      'only cards in order move together'
-    );
-    if (dst.pile === 'tab')
-      assert(b === undefined || (rank(b) === rank(cards[0]) + 1 && red(b) !== red(cards[0])));
-    else
-      assert(
-        cards.length === 1 &&
-          (dst.pile === 'cell' ? b === undefined : rank(cards[0]) === (b === undefined ? 1 : rank(b) + 1))
+/** How many drawn cards lie side by side, as the referee sees it, if there are any. */
+const sideOf = (judge, table) => (table.pile.length ? judge.side(table) : null);
+/** Does the referee (tests/referee.mjs) see the same on its table as there is in the game? */
+function compare(R, S, judge, table, kind) {
+  // (in which order cards left the table makes no difference)
+  const sorted = (piles) => piles.map((pile) => pile.slice().sort((a, b) => a - b));
+  const both = {
+    'the columns': [S.tab, table.columns],
+    'the hidden cards': [S.tab.map((_, i) => hiddenIn(R, S, i)), table.hidden],
+    'the deck': [
+      [S.stock, S.waste],
+      [table.deck, table.pile],
+    ],
+    'the cells': [S.cell, table.cells],
+    'the cards that are done': [sorted(S.found), sorted(table.done)],
+    'the points': [S.score, table.score],
+    'whether it is won': [R.isWon(S), judge.won(table)],
+    'the drawn cards side by side': [
+      R.sideBySide && S.waste.length ? R.sideBySide(S) : null,
+      sideOf(judge, table),
+    ],
+    'whether the deck can be used': [!!R.drawCards && !R.whyNotDraw(S), judge.mayDraw(table)],
+  };
+  for (const [what, [game, its]] of Object.entries(both))
+    assert.deepEqual(game, its, `${kind}: the referee sees it in another way: ${what}`);
+}
+/** The referee's table for a game that's under way. */
+const tableOf = (R, S) => ({
+  columns: S.tab,
+  hidden: S.tab.map((_, i) => hiddenIn(R, S, i)),
+  deck: S.stock,
+  pile: S.waste,
+  cells: S.cell,
+  done: S.found,
+  score: S.score,
+  chain: S.streak,
+  paid: [],
+});
+/** Do both of them say the same about every move there could be? Returns those that are allowed. */
+function compareMoves(R, S, judge, table, kind) {
+  const from = placesOf(S).filter((src) => K.pileAt(S, src).length);
+  const to = goalsOf(S);
+  const moves = [];
+  for (const src of from)
+    for (const dst of to) {
+      const may = !!R.legal(S, src, dst);
+      assert.equal(
+        may,
+        judge.may(table, src, dst),
+        `${kind}: may ${JSON.stringify([src, dst])}? One says ${may}`
       );
-  },
-  /** Any cards that lie together, but only a king goes to an empty column. */
-  yukon(S, src, dst, cards, b) {
-    if (dst.pile === 'found')
-      assert(cards.length === 1 && rank(cards[0]) === (b === undefined ? 1 : rank(b) + 1));
-    else
-      assert(
-        b === undefined ? rank(cards[0]) === 13 : rank(b) === rank(cards[0]) + 1 && red(b) !== red(cards[0])
-      );
-  },
-  /** One step up or down, from a card that shows. */
-  tripeaks(S, src, dst, [a], b) {
-    assert(dst.pile === 'waste' && [1, 12].includes(Math.abs(rank(a) - rank(b))) && !S.down[src.i]);
-  },
-  /** One step up or down, from the end of a column. */
-  golf(S, src, dst, cards, b) {
-    assert(
-      cards.length === 1 && dst.pile === 'waste' && [1, 12].includes(Math.abs(rank(cards[0]) - rank(b)))
-    );
-  },
-  /** Two that make 13, or a king. */
-  pyramid(S, src, dst, [a], b) {
-    assert(dst.pile === 'found' ? rank(a) === 13 : rank(a) + rank(b) === 13);
-  },
-  /** Two of the same rank that touch. */
-  'monte-carlo'(S, src, dst, [a], b) {
-    const far = [(src.i % 5) - (dst.i % 5), Math.floor(src.i / 5) - Math.floor(dst.i / 5)].map(Math.abs);
-    assert(rank(a) === rank(b) && Math.max(...far) === 1);
-  },
-  /** Away when there is a higher one of its suit, or to an empty column. */
-  'aces-up'(S, src, dst, [a]) {
-    // the ace is the highest
-    const height = (c) => (rank(c) === 1 ? 14 : rank(c));
-    const higher = S.tab.some((t) => t.length && suit(t.at(-1)) === suit(a) && height(t.at(-1)) > height(a));
-    assert(dst.pile === 'found' ? higher : !S.tab[dst.i].length);
-  },
-};
+      if (may) moves.push({ src, dst });
+    }
+  return moves;
+}
+/** The game after a move and all that follows from it, with its points: what `play` in js/games/play.js does. */
+function step(R, S, move) {
+  const T = K.copyOf(S);
+  const { turned, gone } = K.make(R, T, move);
+  for (const c of [...turned, ...gone]) assert(S.deck.includes(c));
+  assert.equal(T.moves, S.moves + 1);
+  return T;
+}
+/** The referee's table after the same move. */
+const judged = (judge, table, move) =>
+  move.draw ? judge.draw(table) : judge.move(table, move.src, move.dst);
 
 // ---------------- positions made by hand ----------------
 /** The card of a rank (1 to 13) in a suit: d, h, s or c, as in card('9h'). In another copy, for two decks. */
@@ -183,7 +180,63 @@ const set = (R, piles, option) => {
   const tab = S.tab.map((_, i) => piles.tab?.[i] ?? []);
   return Object.assign(S, empty, { ...piles, tab });
 };
+/** A tap on a foundation takes its card back to a column that it fits on, but not a king to an empty one. */
+function backFromFoundation(R) {
+  const spades = pile('1s 2s 3s 4s 5s 6s 7s 8s 9s 10s 11s 12s 13s');
+  // the foundation as far as this card, and a red king in the first column
+  const at = (rank) =>
+    set(R, { tab: [pile('13h')], found: [[], [], spades.slice(0, rank), []], up: Array(52).fill(true) });
+  assert.deepEqual(R.autoTarget(at(12), { pile: 'found', i: 2 }), { pile: 'tab', i: 0 });
+  assert.equal(
+    R.autoTarget(at(13), { pile: 'found', i: 2 }),
+    null,
+    `${R.id}: a king that's done stays there`
+  );
+}
+/** The rest goes by itself from this position (or not, when `can` is false), by moves that are allowed, and wins. */
+function finishes(R, S, can = true) {
+  const plan = R.finishPlan(S);
+  assert.equal(!!plan, can, `${R.id}: does the rest go by itself?`);
+  for (const move of plan ?? []) {
+    assert(move.draw ? !R.whyNotDraw(S) : R.legal(S, move.src, move.dst), `${R.id}: only as it's allowed`);
+    S = step(R, S, move);
+  }
+  assert.equal(R.isWon(S), can);
+}
+/** When the rest goes by itself, in the games with foundations: with four columns in order, say, and nothing hidden. */
+function finishInOrder(R) {
+  // from the kings down to the aces, red and black in turns
+  const columns = [
+    [0, 2],
+    [1, 3],
+    [2, 0],
+    [3, 1],
+  ].map((suits) => K.places(13, (k) => suits[k % 2] * 13 + 12 - k));
+  // the same with other columns, and something else changed
+  const but = (tab, more) => set(R, { tab, up: Array(52).fill(true), ...more }, R.option?.first);
+  finishes(R, but(columns));
+  const [first, ...others] = columns;
+  finishes(R, but([first.slice(0, 5).concat(first[12], first.slice(5, 12)), ...others]), false); // (the ace is under a 2)
+  if (R.id === 'freecell')
+    finishes(R, but([first.slice(0, -1), ...others], { cell: [[first[12]], [], [], []] }));
+  if (R.id === 'yukon') finishes(R, but(columns, { down: [1, 0, 0, 0, 0, 0, 0] }), false);
+  if (R.id !== 'klondike') return;
+  const up = Array(52).fill(true);
+  up[first[0]] = false;
+  finishes(R, but(columns, { up }), false);
+  // the first column's 3, 2 and ace are in the deck: the ace has to come up first (three are turned over at a time)
+  const low = first.slice(10);
+  const left = [first.slice(0, 10), ...others];
+  finishes(R, but(left, { stock: low.slice().reverse() }));
+  finishes(R, but(left, { waste: low }));
+  finishes(R, but(left, { stock: low }), false);
+}
 const BY_HAND = {
+  /** What a tap does on a foundation, and finishing. */
+  klondike(R) {
+    backFromFoundation(R);
+    finishInOrder(R);
+  },
   /** Runs that the deck completes, a deck that can always be used in the end, and what moves together. */
   spider(R) {
     const run = pile('13s 12s 11s 10s 9s 8s 7s 6s 5s 4s 3s 2s');
@@ -204,21 +257,38 @@ const BY_HAND = {
       null,
       'with too few cards to fill the columns, the deck can be used'
     );
+    // (ten cards, but one column is empty)
+    const ten = set(R, { tab: [pile('5s 5s'), ...K.places(8, () => pile('9s'))], stock: pile('6s') }, 1);
+    assert.deepEqual(R.whyNotDraw(ten), ['say.fillColumns'], 'and with just as many, it waits');
     const mixed = set(R, { tab: [pile('9s 8s 7h 6h'), pile('8d')] }, 4);
     assert.deepEqual(
       [0, 1, 2, 3].map((j) => R.cardsAt(mixed, { pile: 'tab', i: 0, j }).length),
       [0, 0, 2, 1],
       'only the end in one suit moves'
     );
-    const two = set(R, { tab: [pile('5s'), pile('6h'), pile('7s 6s')] }, 4);
-    assert.equal(
-      R.autoTarget(two, { pile: 'tab', i: 0, j: 0 }).i,
-      2,
-      'a tapped card goes where it makes the longest run'
-    );
+    // where a tap sends the last card of column i
+    const goes = (i, ...tab) => R.autoTarget(set(R, { tab }, 4), { pile: 'tab', i, j: tab[i].length - 1 })?.i;
+    const full = K.places(7, () => pile('13d'));
+    assert.equal(goes(0, pile('5s'), pile('6h'), pile('7s 6s')), 2, 'a tap makes the longest run');
+    assert.equal(goes(0, pile('5s'), pile('1d 2d 3d 6s'), pile('7s 6s')), 2, 'not the longest column');
+    assert.equal(goes(0, pile('5s'), pile('6h'), pile('6s')), 2, 'or at least one of the same suit');
+    assert.equal(goes(0, pile('5s'), pile('6h'), pile('6d')), 1, 'or else it goes to the next column along');
+    assert.equal(goes(0, pile('9d 5s'), pile('8h'), [], ...full), 2, 'then to an empty column');
+    assert.equal(goes(1, [], pile('9d 5s'), pile('8h'), ...full), 0, 'also the first one');
+    assert.equal(goes(0, pile('5s'), pile('8h'), [], ...full), undefined, 'unless it has one to itself');
+    // the last two runs, in two parts each
+    const runs = K.places(8, (n) => K.places(13, (k) => card(`${13 - k}s`, n)));
+    const parts = [runs[6].slice(0, 6), runs[6].slice(6), runs[7].slice(0, 5), runs[7].slice(5)];
+    const found = K.places(8, (n) => (n < 6 ? runs[n].slice().reverse() : []));
+    finishes(R, set(R, { tab: parts, found }, 1));
+    finishes(R, set(R, { tab: parts, found, stock: pile('1s') }, 1), false);
+    finishes(R, set(R, { tab: parts, found, down: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, 1), false);
+    finishes(R, set(R, { tab: [[...parts[0], ...parts[2]], parts[1], [], parts[3]], found }, 1), false);
   },
   /** How many cards there is room for. */
   freecell(R) {
+    backFromFoundation(R);
+    finishInOrder(R);
     const run = pile('9s 8h 7s 6h 5s 4h');
     // so many cells with a card
     const cells = (n) => K.places(4, (i) => (i < n ? [card('13d') + i * 13] : []));
@@ -235,11 +305,24 @@ const BY_HAND = {
       R.legal(S, { pile: 'tab', i: 0, j: 3 }, { pile: 'tab', i: 7 }),
       'half as many go to an empty column'
     );
+    // (no empty cells, but two empty columns: 2 x 2 cards)
+    const two = set(R, { tab: [run, pile('8d'), ...full.slice(2)], cell: cells(4) });
+    assert(
+      R.room(two, false) === 4 && R.legal(two, { pile: 'tab', i: 0, j: 2 }, { pile: 'tab', i: 1 }),
+      'twice as many for each empty column'
+    );
     const less = set(R, { tab: [run, pile('10h'), ...full], cell: cells(2) });
     assert.deepEqual(R.whyNotPick(less, { pile: 'tab', i: 0, j: 0 }), ['say.canMove', { n: 3 }]);
+    const mixed = set(R, { tab: [pile('2d 9s 8h 7s'), ...full.slice(1)], cell: cells(4) });
+    assert(
+      R.whyNotPick(mixed, { pile: 'tab', i: 0, j: 1 }) && !R.whyNotPick(mixed, { pile: 'tab', i: 0, j: 0 }),
+      'it says how many can move only of cards that lie in order'
+    );
   },
   /** What comes along, and what turns up. */
   yukon(R) {
+    backFromFoundation(R);
+    finishInOrder(R);
     const S = set(R, { tab: [pile('2c 13h 4s 9d'), pile('5d'), []], down: [1, 0, 0, 0, 0, 0, 0] });
     assert(
       R.legal(S, { pile: 'tab', i: 0, j: 1 }, { pile: 'tab', i: 2 }),
@@ -335,60 +418,78 @@ const BY_HAND = {
 for (const R of new Set(kinds.map((k) => k.R))) BY_HAND[R.id]?.(R);
 console.log('positions made by hand: as the rules say');
 
-for (const { R } of kinds)
-  assert(R.jobs || TRUTH[R.id], `${R.id} is new: write its rules down in TRUTH here, for a second opinion`);
-
 let made = 0;
-/** Play a game with moves made by chance, and check it after each. Returns the positions there were. */
+/**
+ * Play a game with moves made by chance, and check it after each. The referee plays along, and is asked about every move
+ * there could be now and then, as that takes long. Returns the positions there were.
+ */
 function randomGame({ R, option, kind }, most = 220) {
   let S = R.newState(K.shuffled(R.pack(option), 1 + Math.floor(random() * 1e9)), option);
-  checkGame(R, S, kind);
+  const judge = referee(R.id, option);
+  let table = judge.deal(S.deck);
+  const often = 6 * (R.option?.values.length ?? 1); // (in how many of them, one is)
   const seen = [S];
-  for (let n = 0; n < most && !R.isWon(S); n++) {
-    const moves = allMoves(R, S);
+  const notes = [];
+  // the end: from the notes of its moves alone, as they're kept on the device, every position is found again, for undo
+  const over = () => {
+    const past = K.pastOf(R, JSON.parse(JSON.stringify(S)), JSON.parse(JSON.stringify(notes)));
+    assert.deepEqual(past, seen.slice(0, -1), `${kind}: undo knows every position again`);
+    const damaged = [null, 5, {}, [5], [[9, 9, 9, 9, 9]], [[0, 99, 0, 1, 0]]];
+    for (const other of notes.length ? [notes.slice(1), ...damaged] : [])
+      assert.deepEqual(K.pastOf(R, S, other), [], `${kind}: but only when they lead here`);
+    return seen;
+  };
+  for (let n = 0; ; n++) {
+    checkGame(R, S, kind);
+    compare(R, S, judge, table, kind);
+    if (n === most || R.isWon(S)) return over();
+    const moves = n % often ? allMoves(R, S) : compareMoves(R, S, judge, table, kind);
     const deck = R.drawCards && !R.whyNotDraw(S);
-    if (!moves.length && !deck) break;
+    if (!moves.length && !deck) return over();
+    // (a move that the solver would think of too, more often than any other)
+    const wise = R.moves(S).filter((m) => m.src);
+    const move =
+      deck && (!moves.length || random() < 0.2)
+        ? { draw: true }
+        : any(wise.length && random() < 0.6 ? wise : moves);
     const was = JSON.stringify(S);
-    const T = K.copyOf(S);
-    if (deck && (!moves.length || random() < 0.2)) R.drawCards(T);
-    else {
-      // a move that the solver would think of too, more often than any other
-      const wise = R.moves(S).filter((m) => m.src);
-      const { src, dst } = wise.length && random() < 0.6 ? any(wise) : any(moves);
-      assert(R.legal(S, src, dst), `${kind}: ${JSON.stringify({ src, dst })} is allowed`);
-      const cards = R.cardsAt(S, src);
-      if (!R.jobs) TRUTH[R.id](S, src, dst, cards, K.pileAt(S, dst).at(-1));
-      const card = cards[0];
-      R.moveCards(T, src, dst);
-      const { turned, gone } = R.settle(T);
-      R.scoreMove(T, src, dst, card, turned.length, gone);
-      for (const c of [...turned, ...gone]) assert(S.deck.includes(c));
-    }
-    R.settle(T);
+    const T = step(R, S, move);
     assert.equal(
       JSON.stringify(S),
       was,
       `${kind}: a move leaves the game it was made from as it was, for undo`
     );
-    checkGame(R, T, kind);
+    const before = table;
+    table = judged(judge, table, move);
+    assert.deepEqual(R.news?.(T, S) ?? [], judge.news(before, table), `${kind}: what's said about a move`);
     S = T;
     seen.push(S);
+    notes.push(K.noteOf(move));
     made++;
   }
-  return seen;
 }
 const positions = kinds.map((k) => ({ ...k, seen: Array.from({ length: 60 }, () => randomGame(k)).flat() }));
-console.log(`rules: ${made} moves made by chance, in ${kinds.length * 60} games of ${kinds.length} kinds`);
+for (const k of kinds) for (let n = 1; n < TIMES; n++) for (let g = 0; g < 60; g++) randomGame(k); // (only to be checked)
+console.log(
+  `rules: ${made} moves made by chance, in ${kinds.length * 60 * TIMES} games of ${kinds.length} kinds. The referee agrees with them all`
+);
 
-// a tap goes where it's allowed, or nowhere; and what can be picked up is what the rules say
-for (const { R, kind, seen } of positions)
+// a tap goes where it's allowed and where it makes sense, or nowhere; and what can be picked up is what the rules say
+for (const { R, option, kind, seen } of positions) {
+  const judge = referee(R.id, option);
   for (let n = 0; n < 300; n++) {
     const S = any(seen);
+    const table = tableOf(R, S);
     for (const src of placesOf(S)) {
       if (src.pile === 'tab' && src.j < hiddenIn(R, S, src.i))
         assert(!R.cardsAt(S, src).length, `${kind}: a hidden card can't be picked up`);
       const dst = R.autoTarget(S, src);
       if (dst) assert(R.legal(S, src, dst), `${kind}: a tapped card goes only where it may`);
+      assert.equal(
+        dst && kindOfPlace(table, dst),
+        judge.tap(table, src),
+        `${kind}: a tapped card goes to the best place: ${JSON.stringify(src)}`
+      );
       for (const mate of R.choices?.(S, src) ?? []) assert(R.legal(S, src, mate), `${kind}: a pair is one`);
     }
     for (const m of R.moves(S)) if (m.src) assert(R.legal(S, m.src, m.dst), `${kind}: a hint is allowed`);
@@ -411,6 +512,28 @@ for (const { R, kind, seen } of positions)
         `${kind}: the solver knows of every move`
       );
   }
+}
+// where the deck goes round for ever, it's over when nothing can be taken however often it's used
+for (const { R, option, kind, seen } of positions) {
+  if (!R.isOver) continue;
+  const judge = referee(R.id, option);
+  const ends = [0, 0]; // how many were over, or not
+  for (let n = 0; n < 400; n++) {
+    const S = any(seen);
+    let table = tableOf(R, S);
+    const been = new Set();
+    let over = true;
+    while (over && !been.has(String(table.deck))) {
+      been.add(String(table.deck));
+      const from = placesOf(S).filter((src) => (src.pile === 'waste' ? table.pile : K.pileAt(S, src)).length);
+      over = !from.some((src) => goalsOf(S).some((dst) => judge.may(table, src, dst)));
+      if (judge.mayDraw(table)) table = judge.draw(table);
+    }
+    assert.equal(R.isOver(S), over, `${kind}: it knows when nothing can be taken any more`);
+    ends[+over]++;
+  }
+  assert(Math.min(...ends) > 9, `${kind}: there were games that were over, and others: ${ends}`);
+}
 // none of the moves worth trying goes back to an earlier stage of the game: hints rely on that
 for (const { R, kind, seen } of positions) {
   if (R.jobs) continue;
@@ -423,29 +546,69 @@ for (const { R, kind, seen } of positions) {
 }
 console.log('taps, pairs and hints: only what the rules allow');
 
+// ---------------- what's kept on the device ----------------
+/** Everything that could be wrong with a saved game: one thing gone or something else, or a card lost or doubled. */
+function* damaged(S) {
+  // a copy that something is done to
+  const but = (change) => {
+    const T = JSON.parse(JSON.stringify(S));
+    change(T);
+    return T;
+  };
+  yield* [null, 5, 'x', [], {}];
+  for (const k of Object.keys(S)) {
+    if (S[k] === null) continue; // (as the date is, when it isn't a Daily Deal)
+    for (const other of [undefined, null, 5, 'x', {}, [5]]) {
+      if (typeof other === typeof S[k] && other !== null && Array.isArray(other) === Array.isArray(S[k]))
+        continue;
+      yield but((T) => (T[k] = other));
+    }
+  }
+  for (const k of ['deck', 'stock', 'waste']) if (S[k].length) yield but((T) => T[k].pop());
+  for (const k of ['tab', 'cell', 'found']) {
+    const i = S[k].findIndex((pile) => pile.length);
+    if (S[k].length) yield but((T) => T[k].pop());
+    if (i < 0) continue;
+    yield but((T) => T[k][i].pop());
+    yield but((T) => T[k][i].push(T[k][i][0]));
+    yield but((T) => (T[k][i] = T[k][i][0]));
+  }
+}
+let refused = 0;
+for (const { R, kind, seen } of positions) {
+  for (let n = 0; n < 40; n++)
+    assert(K.isWhole(R, JSON.parse(JSON.stringify(any(seen)))), `${kind}: any game can be gone on with`);
+  for (const S of [seen[0], any(seen)])
+    for (const T of damaged(S)) {
+      const what = Object.keys(T ?? {}).find((k) => JSON.stringify(T[k]) !== JSON.stringify(S[k]));
+      assert(!K.isWhole(R, T), `${kind}: a saved game that isn't whole is thrown away (${what})`);
+      refused++;
+    }
+}
+console.log(`saved games: they can be gone on with, and ${refused} that are damaged can't`);
+
 // ---------------- the solver ----------------
 for (const { R, option, kind } of kinds) {
   if (R.jobs) continue; // (Klondike's own is tested in tests/rules.mjs)
   let won = 0;
-  for (let n = 0; n < 12; n++) {
+  for (let n = 0; n < 12 * TIMES; n++) {
     let S = R.newState(K.shuffled(R.pack(option), 9000 + n), option);
     const path = solve(R, S, 6000);
     if (!path) continue;
     won++;
-    for (const m of path) {
-      if (m.draw)
-        assert.equal(R.whyNotDraw(S), null, `${kind}: the solver uses the deck when that's allowed`);
-      else {
-        assert(R.legal(S, m.src, m.dst), `${kind}: the solver plays by the rules`);
-        TRUTH[R.id](S, m.src, m.dst, R.cardsAt(S, m.src), K.pileAt(S, m.dst).at(-1));
-      }
-      S = after(R, S, m);
+    const judge = referee(R.id, option);
+    let table = judge.deal(S.deck);
+    // make a move that the referee allows
+    const make = (move, who) => {
+      const may = move.draw ? judge.mayDraw(table) : judge.may(table, move.src, move.dst);
+      assert(may, `${kind}: ${who} by the rules: ${JSON.stringify(move)}`);
+      S = step(R, S, move);
+      table = judged(judge, table, move);
       checkGame(R, S, kind);
-    }
-    for (const m of R.finishPlan?.(S) ?? []) {
-      assert(R.legal(S, m.src, m.dst), `${kind}: finishing by itself is by the rules`);
-      S = after(R, S, m);
-    }
+      compare(R, S, judge, table, kind);
+    };
+    for (const move of path) make(move, 'the solver plays');
+    for (const move of R.finishPlan?.(S) ?? []) make(move, 'finishing by itself is');
     assert(R.isWon(S), `${kind}: and it wins`);
   }
   assert(won, `${kind}: the solver finds a way to win one deal in 12`);
@@ -574,20 +737,22 @@ const HARD = 26; // the seed of an easy deal of Klondike, Draw 1, in which its s
 let followed = 0;
 for (const { R, option, kind } of kinds) {
   // from the first move of a deal that was made to be won, they win
-  const decks = [1, 2, 3].flatMap((n) => [
-    doJob('winnable', R.id, option),
-    doJob('easy', R.id, option),
-    doJob('daily', R.id, option, `2027-03-1${n}`),
-  ]);
+  const decks = K.places(3 * TIMES, (n) => {
+    const date = new Date(Date.UTC(2027, 2, 11 + n)).toISOString().slice(0, 10);
+    return [
+      [doJob('winnable', R.id, option)],
+      [doJob('easy', R.id, option)],
+      // (the solver looks for longer when it's a Daily Deal)
+      [doJob('daily', R.id, option, date), date],
+    ];
+  }).flat();
   if (kind === '1') {
-    decks.push(K.shuffled(R.pack(option), HARD));
-    assert(
-      blindWin(decks.at(-1), 1) && !solveDeck(decks.at(-1), 1, 100000),
-      `deal ${HARD} isn't like that any more`
-    );
+    const deck = K.shuffled(R.pack(option), HARD);
+    decks.push([deck]);
+    assert(blindWin(deck, 1) && !solveDeck(deck, 1, 100000), `deal ${HARD} isn't like that any more`);
   }
-  for (const deck of decks) {
-    const { won, unsure, moves } = await follow(R, R.newState(deck, option), kind);
+  for (const [deck, date] of decks) {
+    const { won, unsure, moves } = await follow(R, R.newState(deck, option, date), kind);
     assert(won && !unsure, `${kind}: hints win a deal that can be won`);
     followed += moves;
   }
@@ -625,7 +790,9 @@ for (const { R, option, kind } of kinds) {
   }
   assert(helped, `${kind}: there are hints when no win is known`);
 }
-assert(!tried || won > tried / 4, `many deals can be won like that too, but only ${won} of ${tried} were`);
+// (in all of the games together: in some of them it's far fewer than in others)
+if (!asked.length)
+  assert(won > tried / 4, `many deals can be won like that too, but only ${won} of ${tried} were`);
 // (deals of Klondike in which its solver finds no way to win at first: draw, seed, and whether hints win them after all)
 const UNKNOWN = [
   [1, 41, true],

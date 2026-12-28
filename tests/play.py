@@ -940,6 +940,7 @@ def play():
     was = cards(page)
     a, b = (page.evaluate('(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); return [r.x + r.width / 2, r.y + 4]; }', c) for c in (nine, ten))
     page.mouse.click(*a)
+    page.wait_for_timeout(500)  # (any sooner, it would be a double tap, which means nothing more)
     page.mouse.move(*a)
     page.mouse.down()
     page.mouse.move(b[0], b[1] + 9, steps=3)
