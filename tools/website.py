@@ -29,7 +29,8 @@ def version():
 
 if __name__ == '__main__':
     to = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.') / f'AtmosphericSolitaire-v{version()}-web.zip'
+    ours = files()  # (before there is a zip, or it could end up in itself. git leaves out older ones: .gitignore)
     with zipfile.ZipFile(to, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for f in files():
+        for f in ours:
             z.write(ROOT / f, f)
-    print(f'{to}: {len(files())} files, {to.stat().st_size / 1e6:.1f} MB')
+    print(f'{to}: {len(ours)} files, {to.stat().st_size / 1e6:.1f} MB')
