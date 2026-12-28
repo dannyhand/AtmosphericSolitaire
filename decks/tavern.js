@@ -2,7 +2,7 @@
 // mugs. The court is a foaming mug, a lute and a barrel, the suits are carved out of wood,
 // and the aces lie on the end of a barrel.
 import letters from './letters/alehouse.js';
-import { SOFT, around, back, both, hat, outline, shape, smooth, star, twoWay, within } from './kit.js';
+import { SOFT, around, back, hat, outline, shape, smooth, star, twoWay, within } from './kit.js';
 
 // small, the lettering's K looks like an H, and its J like a 1: so these two have shapes of their own
 const OWN = {

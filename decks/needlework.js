@@ -1,7 +1,7 @@
 // Needlework: two hares sewn on mulberry cloth, between flowers. The court is a pair of scissors,
 // a reel of thread and a sewing machine, the ranks and the suits are cross-stitched, and the aces
 // are still in their hoop.
-import { SOFT, around, back, both, hat, ribbon, round, shape, stamp, twoWay } from './kit.js';
+import { around, back, both, hat, round, stamp, twoWay } from './kit.js';
 
 // ---------------- cross-stitch ----------------
 /**

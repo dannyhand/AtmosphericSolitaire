@@ -2,7 +2,7 @@
 // flags. The court is a buoy, the lighthouse and a ship that's coming home, the suits are
 // striped like the tower, and the light turns around the aces.
 import letters from './letters/harbour.js';
-import { SOFT, back, both, hat, outline, shape, twoWay, within } from './kit.js';
+import { SOFT, back, hat, outline, shape, twoWay, within } from './kit.js';
 
 // ---------------- the suits and the aces ----------------
 // the stripes run around the tower, so they hang a little in the middle

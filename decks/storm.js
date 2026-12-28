@@ -1,7 +1,7 @@
 // Storm: lightning over the farm, with dark clouds above the wheat. The court is an umbrella,
 // a farm windmill and a tornado, the suits stand in the rain, and gusts of wind go around the aces.
 import letters from './letters/warning.js';
-import { SOFT, around, back, both, hat, outline, ribbon, shape, twoWay, within } from './kit.js';
+import { SOFT, around, back, hat, outline, ribbon, shape, twoWay, within } from './kit.js';
 
 // ---------------- the suits and the aces ----------------
 /** Some of the drops of a shower, as slanting lines: `n` in a row, in rows `step` apart, over x and y from -15 to 15. */

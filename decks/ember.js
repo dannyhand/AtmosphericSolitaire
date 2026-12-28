@@ -1,7 +1,7 @@
 // Ember: a fire on two logs, in a bed of glowing coals. The court is a box of matches, a
 // flame and a stove, a fire burns in the suits, and coals lie around the aces.
 import letters from './letters/hewn.js';
-import { SOFT, back, both, hat, round, shape, stamp, twoWay } from './kit.js';
+import { SOFT, back, hat, round, shape, stamp, twoWay } from './kit.js';
 
 // ---------------- the suits and the aces ----------------
 const FIRE =
