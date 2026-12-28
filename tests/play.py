@@ -160,7 +160,10 @@ CHECK = """() => {
   const { S } = game.Game, { positions, U } = game.board, bad = [];
   const seen = [S.stock, S.waste, ...S.found, ...S.tab].flat();
   if (new Set(seen).size !== 52 || seen.length !== 52) bad.push('cards lost or doubled');
-  const red = c => c < 26, rank = c => c % 13;
+  // is it a heart or a diamond?
+  const red = c => c < 26;
+  // from 0 for an ace to 12 for a king
+  const rank = c => c % 13;
   S.found.forEach((f, i) => f.forEach((c, k) => c !== i * 13 + k && bad.push('foundation out of order')));
   for (const t of S.tab) t.forEach((c, k) => {
     if (k === t.length - 1 && !S.up[c]) bad.push('last card hidden');
@@ -243,7 +246,9 @@ def menu():
     tiles = page.evaluate('''async () => { const missing = []; for (const i of document.querySelectorAll('.tile img')) { i.loading = 'eager'; try { await i.decode(); } catch { missing.push(i.src); } }
       return { tiles: document.querySelectorAll('.tile').length, pictures: document.querySelectorAll('.tile img').length, themes: game.THEMES.length, missing }; }''')
     check(tiles['tiles'] == tiles['pictures'] == tiles['themes'] and not tiles['missing'], f'every theme has a tile and a picture {tiles}')
-    bare = page.evaluate('''async () => { const all = [...document.querySelectorAll('.tile')], two = (t) => t.querySelectorAll('i > svg').length === 2;
+    bare = page.evaluate('''async () => { const all = [...document.querySelectorAll('.tile')];
+      // are both its cards drawn, the back and the ace?
+      const two = (t) => t.querySelectorAll('i > svg').length === 2;
       for (const t of all) { t.scrollIntoView(); for (let i = 0; i < 60 && !two(t); i++) await new Promise((r) => setTimeout(r, 50)); }
       return all.filter((t) => !two(t)).map((t) => t.dataset.theme); }''')
     check(not bare, f'and wears its deck {bare or ""}')
@@ -388,6 +393,7 @@ def languages():
         file = route.request.url.split('/es.js')[0].split(f'{server.server_port}/')[1]
         code = (ROOT / file / 'en-US.js').read_text(encoding='utf8')
         route.fulfill(content_type='text/javascript', body=code.replace('export default', 'const texts =') + '''
+          // a text between brackets, or all the texts in a group of them
           const mark = (text) => (typeof text === 'object' ? Object.fromEntries(Object.entries(text).map(([k, v]) => [k, mark(v)])) : `‹${text}›`);
           export default Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, mark(v)]));''')
 
@@ -569,7 +575,12 @@ def deals():
     done(page)
 
     # (it answers, but never finds anything)
-    failing = lambda p: p.add_init_script('window.Worker = class { postMessage({ id }) { setTimeout(() => this.onmessage({ data: { id, result: null } }), 5); } terminate() {} };')
+    failing = lambda p: p.add_init_script('''window.Worker = class {
+      // every job has the same answer: nothing
+      postMessage({ id }) { setTimeout(() => this.onmessage({ data: { id, result: null } }), 5); }
+      // (there's no thread to end)
+      terminate() {}
+    };''')
     sorry = "document.getElementById('say').textContent === 'The Daily Deal can’t be made right now'"
     page = open_game(before=failing)
     check(all(easy for _, easy in page.evaluate(KINDS, 6)), 'when it fails, the game has easy deals of its own')
@@ -603,7 +614,9 @@ def deals():
 # out of the card or into the strip at the top, with the rank (they're measured on real cards, in points
 # of 88 x 128)
 DECK = '''async (id) => {
-  const at = (f) => new URL(f, location.href).href, bad = [];
+  const bad = [];
+  // the address of one of the game's files
+  const at = (f) => new URL(f, location.href).href;
   const { deckHere, waitForDeck } = await import(at('js/decks.js')), { artOf, deckBack, deckColours } = await import(at('js/deck-maker.js')), { faceSvg, ghostSvg } = await import(at('js/card-art.js'));
   await waitForDeck(id, 5000);
   if (!deckHere(id)) return ["it can't be loaded"];
@@ -611,6 +624,7 @@ DECK = '''async (id) => {
   const back = new Image();
   back.src = deckBack(theme, deckColours(theme)).slice(5, -2);
   try { await back.decode(); } catch { return ["its back can't be drawn"]; }
+  // the back's dots, when it's turned this far
   const pixels = (deg) => { const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = 176; c.height = 256;
     g.translate(88, 128); g.rotate(deg * Math.PI / 180); g.drawImage(back, -88, -128, 176, 256); return g.getImageData(0, 0, 176, 256).data; };
   const a = pixels(0), b = pixels(180);
@@ -620,6 +634,7 @@ DECK = '''async (id) => {
   const box = document.createElement('div');
   box.style.cssText = 'position: fixed; left: 0; top: 0; width: 880px; height: 1280px';
   document.body.append(box);
+  // measure a drawing, all but its first few parts: nothing of it may be higher up than `top`, or near the card's edge
   const look = (what, svg, skip, top) => {
     box.innerHTML = svg;
     const drawing = box.firstChild;
@@ -856,7 +871,9 @@ SHEET_FITS = '''id => { const d = document.getElementById(id), r = d.getBounding
   return bad; }'''
 
 # The options' footer stays at the end of the sheet, wherever that's scrolled to, and covers nothing at its end
-FOOTER = '''() => { const d = document.getElementById('dlg-options'), f = d.querySelector('footer'), bad = [], at = (el) => el.getBoundingClientRect();
+FOOTER = '''() => { const d = document.getElementById('dlg-options'), f = d.querySelector('footer'), bad = [];
+  // where something is on the screen
+  const at = (el) => el.getBoundingClientRect();
   for (const to of [9999, 0]) { d.scrollTo(0, to);
     if (Math.abs(at(f).bottom - at(d).bottom) > 1) bad.push("the options' footer isn't at the end");
     if (to && [...d.querySelectorAll('.row')].some((r) => at(r).bottom > at(f).top + 1)) bad.push("the options' footer covers an option"); }
@@ -864,7 +881,9 @@ FOOTER = '''() => { const d = document.getElementById('dlg-options'), f = d.quer
   return bad; }'''
 
 # What the pop-ups say when they're opened, as long as it can be
-FILL = '''() => { const { tr } = game, write = (where, text) => (document.querySelector(where).textContent = text);
+FILL = '''() => { const { tr } = game;
+  // put a text somewhere
+  const write = (where, text) => (document.querySelector(where).textContent = text);
   write('#new-note', tr('new.loss')); write('#dlg-new [data-close]', tr('new.keep'));
   write('#won-note', [tr('won.daily'), tr('won.score', { points: 10880, time: '100:00', n: 1088 }), tr('won.count', { game: `${tr('spider.name')}, ${tr('spider.option.4')}`, n: 120, played: 1000 })].join(' ')); }'''
 
@@ -958,6 +977,7 @@ def play():
             what = rnd.random()
             before = state(page)
             spots = page.evaluate("""() => { const { board, positions, U } = game.board, r = board.getBoundingClientRect(), g = game.board.layout(), { S } = game.Game;
+              // the middle of the upper edge of what lies here, which always shows
               const mid = p => [r.left + (p.x + 22) * U, r.top + (p.y + 4) * U];
               return { cards: [...S.tab.flat(), ...S.waste.slice(-1), ...S.found.map(f => f.at(-1)).filter(c => c != null)].map(c => mid(positions[c])),
                 piles: [...g.found, ...S.tab.map((t, i) => t.length ? positions[t.at(-1)] : g.tab[i])].map(mid), stock: mid(g.stock) }; }""")
@@ -991,8 +1011,9 @@ def play():
 FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   // a CSS colour in numbers: red, green, blue and how solid it is
   const rgb = (colour) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = colour; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data]; };
+  // how light a colour is, from 0 to 1, as WCAG has it
   const light = (c) => { const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  // (what's nearly solid counts as such: only the scene is behind it)
+  // the colour behind something (what's nearly solid counts as such: only the scene is behind it)
   const behind = (el) => { for (; el; el = el.parentElement) { const c = rgb(getComputedStyle(el).backgroundColor); if (c[3] > 225) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
   const bad = [];
   for (const el of document.querySelectorAll('body :is(h1, h2, h3, h4, b, small, p, a, button, select, label, th, td, li, span)')) {

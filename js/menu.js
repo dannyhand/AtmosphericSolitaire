@@ -67,6 +67,7 @@ export function runMenu(on) {
   clearInterval(timer);
   if (on) timer = setInterval(() => !Motion.reduced && !document.hidden && turnCard(), EVERY);
 }
+// a tap turns it at once
 card.addEventListener('click', () => {
   sound('flip');
   turnCard();

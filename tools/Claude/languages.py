@@ -32,7 +32,12 @@ SCREENS = {
     'bar': ('freecell', True, "const say = document.getElementById('say'); say.textContent = game.tr('say.canMove', { n: 12 }); say.style.opacity = 1"),
 }
 AT_TABLE = ('new', 'bar')
-HELPERS = 'const press = (id) => document.getElementById(id).click(), scroll = (id, to) => document.getElementById(id).scrollTo(0, to);'
+HELPERS = '''
+// press a button
+const press = (id) => document.getElementById(id).click();
+// scroll something down to here
+const scroll = (id, to) => document.getElementById(id).scrollTo(0, to);
+'''
 # a game of each kind, as it's saved, that has taken very long
 KEPT = """async () => { const { GAMES } = await import(new URL('js/games/index.js', location.href)), long = { started: true, daily: '2020-01-01', time: 6000, moves: 1088, score: 10880 };
   return Object.values(GAMES).map((R) => { const option = R.option?.values.at(-1) ?? null; return [R.id === 'klondike' ? 'game' : `game.${R.id}`, { ...R.newState(R.pack(option), option), ...long }]; }); }"""

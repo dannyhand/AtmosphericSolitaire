@@ -43,6 +43,7 @@ const FROND = 'M0 0C6-8 15-10 22-3C17-5.5 13-5.4 10-4.2C13-2.8 15-.6 16 2C11.5-1
 /** A tree fern: the foot of its trunk is at x, y, and it's this tall. */
 const treeFern = (x, y, tall) =>
   `<path d="M${x - 1.7} ${y}L${x - 1.1} ${y - tall}H${x + 1.1}L${x + 1.7} ${y}Z"/><path d="${[-150, -112, -68, -30, 8, 172].map((deg) => stamp(FROND, x, y - tall, deg, 0.66)).join('')}"/>`;
+// the knobs on the edge of the triceratops' frill
 const NUBS = [-104, -83, -62, -41, 41, 62, 83, 104]
   .map((deg) => {
     const a = (deg * Math.PI) / 180;

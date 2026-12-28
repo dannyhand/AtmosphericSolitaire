@@ -13,6 +13,7 @@ const FIRES = [
   [0, 0, 1],
   [0, 1.5, 0.86],
 ];
+// the suits, with a fire burning in them
 const SUITS = SOFT.map((d, suit) => {
   const [x, y, size] = FIRES[suit];
   return `<path class="pip" d="${d}"/><path class="k-cut" opacity=".5" d="${stamp(FIRE, x, y, 0, size)}"/><path d="${stamp(FIRE, x, y + 3.7 * size, 0, size * 0.54)}"/>`;

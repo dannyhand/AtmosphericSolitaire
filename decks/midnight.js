@@ -15,6 +15,7 @@ function phase(i, x, y, r) {
     i % 4 === 2 ? `L${at}` : `A${r * 0.55} ${r} 0 0 ${(i % 4 === 1) === i < 4 ? 1 - side : side} ${at}`;
   return `M${at}A${r} ${r} 0 0 ${side} ${down}${half}Z`;
 }
+// where the moon's phases are around an ace, each [which one, x, y]
 const PHASES = Array.from({ length: 8 }, (_, i) => {
   const a = (i / 8) * Math.PI * 2;
   return [i, Math.sin(a) * 29.5, -Math.cos(a) * 29.5];

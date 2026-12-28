@@ -64,6 +64,7 @@ const barbed = (fill, dark) =>
   `<path d="M-7.3-4V9C-7.3 16-3.5 19.5 0 20.5C3.5 19.5 7.3 16 7.3 9V-4Z" fill="${fill}" stroke="${dark}" stroke-width="1"/><path d="M0-4V17M0 3L-6 .5M0 3L6 .5M0 7L-6 4.5M0 7L6 4.5M0 11L-5.7 8.5M0 11L5.7 8.5M0 14.8L-4.7 12.7M0 14.8L4.7 12.7" stroke="${dark}" stroke-width=".8" stroke-linecap="round" fill="none" opacity=".75"/>`;
 /** One of the coat's, from x, y. */
 const plume = (x, y, i) => `<g transform="translate(${x} ${y})">${barbed(GOLDS[i % 4], '#6b4008')}</g>`;
+// rows of feathers, the lower ones first, as those above lie over them
 const COAT = [4, 3, 2, 1, 0]
   .map((row) =>
     Array.from({ length: 7 + (row % 2) }, (_, i) =>

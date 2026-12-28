@@ -177,6 +177,7 @@ export async function newGame(kind = 'new') {
   if (finishing) return;
   const mine = (shuffling = ++deals);
   const option = kind === 'again' ? S.option : chosenFor();
+  // say so when it takes a while, and again every now and then
   let slow = setTimeout(function tell() {
     if (shuffling !== mine) return;
     page.say('say.shuffling');
@@ -530,6 +531,7 @@ export function start(thePage) {
       else render(S);
     },
   });
+  // the clock, which only runs while the game is being played
   setInterval(() => {
     if (!inProgress() || !page.playing() || document.hidden || document.querySelector('dialog[open]')) return;
     S.time++;

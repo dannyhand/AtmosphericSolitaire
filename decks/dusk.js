@@ -14,6 +14,7 @@ const crescent = (x, y, r) => {
     });
   return `M${[...arc(x, y, r, 0, -270), ...arc(x + r * 0.42, y - r * 0.42, r * 0.71, 125, 325)].join('L')}Z`;
 };
+// the suits, with the moon and a star cut out of them
 const SUITS = SOFT.map((d, suit) => {
   const [x, y, r] = [
     [-0.7, 1, 5.2],

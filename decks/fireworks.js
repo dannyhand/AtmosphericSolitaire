@@ -18,6 +18,7 @@ const streak = (x, y, deg, from, to) =>
     const r = from + ((to - from) * i) / 11;
     return [x + Math.sin((deg * Math.PI) / 180) * r, y - Math.cos((deg * Math.PI) / 180) * r];
   });
+// the suits, with a firework going off in each
 const SUITS = SOFT.map((d, suit) => {
   const [x, y] = HEARTS[suit];
   const points = outline(d);
@@ -84,6 +85,7 @@ const HOUSES = [
   [70, 6, 12.5],
   [76, 9, 17.5],
 ];
+// the houses, with a light on in most of their windows
 const CITY = HOUSES.map(([x, w, h], i) => {
   const lights = [];
   for (let y = 6.5; y < h - 0.5; y += 3.3)

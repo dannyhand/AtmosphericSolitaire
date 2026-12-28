@@ -241,9 +241,10 @@ python3 tools/uncommented.py               # the whole repo
 python3 tools/uncommented.py js/games      # only these files or folders
 ```
 
-Lists the functions that have no comment saying what they're for. It should end with
-"0 without a comment". Functions without a name don't need one, and `themes/` is
-left out.
+Lists the functions that have no comment saying what they're for, also those in the scripts that
+the Python files have in quotes. It should end with "0 without a comment". Functions without a name
+don't need one, unless the browser or a timer calls them and they take more than three lines. And
+`themes/` is left out, as it comes from Lettersphere.
 
 ---
 

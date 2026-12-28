@@ -24,6 +24,7 @@ const KNOTS = [
   [3.5, 1.5],
   [0.5, 1.5],
 ];
+// the suits, carved out of wood, with its grain and a knot
 const SUITS = SOFT.map((d, suit) => {
   const [kx, ky] = KNOTS[suit];
   const points = outline(d);

@@ -4,6 +4,7 @@
 import letters from './letters/brushed.js';
 import { SOFT, around, back, hat, ribbon, shape, stamp, twoWay } from './kit.js';
 
+// the lotus around an ace: twelve petals, and a smaller one between each two
 const PETALS = Array.from({ length: 12 }, (_, i) =>
   [
     stamp('M0 -25.5C3.8 -28 4.2 -32 0 -35.5C-4.2 -32 -3.8 -28 0 -25.5Z', 0, 0, i * 30),

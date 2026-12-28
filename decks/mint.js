@@ -20,6 +20,7 @@ const LEAF = (() => {
     }).join('');
   return `M0 0${teeth(1)}${teeth(-1)}Z`;
 })();
+// the veins of a leaf: one down the middle, and four to each side
 const VEINS = `M0 0L0-17.5${[0.16, 0.32, 0.48, 0.64]
   .map((t) =>
     [1, -1]

@@ -17,7 +17,9 @@ from game import SIZES, open_game
 
 # What's wrong with the game, now that it has had time to come to rest: a list, empty if all is well
 ORDER = """async () => {
-  const bad = [], { Game, Settings } = game, { S, R } = Game, { positions, U, cardEls, board, layout } = game.board, at = (el) => el.getBoundingClientRect();
+  const bad = [], { Game, Settings } = game, { S, R } = Game, { positions, U, cardEls, board, layout } = game.board;
+  // where something is on the screen
+  const at = (el) => el.getBoundingClientRect();
   const [menu, table] = ['menu', 'table'].map((id) => !document.getElementById(id).hidden);
   if (menu === table) bad.push('the menu and the table are ' + (menu ? 'both there' : 'both gone'));
   if (document.body.classList.contains('turning')) bad.push('it goes on turning');

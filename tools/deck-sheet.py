@@ -47,6 +47,7 @@ LAY_OUT = """async ([how, cards]) => {
   const sheet = document.createElement('div');
   sheet.id = 'sheet';
   sheet.style.cssText = 'position: fixed; inset: 0; z-index: 50';
+  // a card or an empty place at x, y, with u px to a point
   const put = (x, y, u, cls, inner) => {
     const el = document.createElement('div');
     el.className = cls === 'slot' ? 'slot' : 'card';
@@ -54,7 +55,10 @@ LAY_OUT = """async ([how, cards]) => {
     el.innerHTML = cls === 'slot' ? inner : `<div class="${cls}">${inner}</div>`;
     sheet.append(el);
   };
-  const face = (x, y, u, c) => put(x, y, u, 'face', art.faceSvg(c, mine)), back = (x, y, u) => put(x, y, u, 'face back', '');
+  // a card's face
+  const face = (x, y, u, c) => put(x, y, u, 'face', art.faceSvg(c, mine));
+  // ...and a back
+  const back = (x, y, u) => put(x, y, u, 'face back', '');
   document.body.append(sheet);
   if (how === 'row') {
     // the same five in a row, with the theme's name

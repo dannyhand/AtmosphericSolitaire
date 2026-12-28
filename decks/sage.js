@@ -35,6 +35,7 @@ const WALLS = comb(3.7, 4, 3).map(([x, y]) => {
 const SUITS = SOFT.map((d) => within(outline(stamp(d, 0, 0, 0, 0.93)), WALLS));
 // and the cells around the aces, some of them fuller than others
 const RING = comb(5.3, 5, 5).filter(([x, y]) => Math.hypot(x, y) > 26 && Math.hypot(x, y) < 35.5);
+// the cells of a honeycomb around an ace, some fuller than others
 const CELLS = [0.65, 0.4, 0.22]
   .map(
     (opacity, n) =>
@@ -94,6 +95,7 @@ const BACK = comb(6.2, 6, 4).map(([x, y]) => {
   const n = Math.abs(Math.round(x * 3 + y * 7)) % 5;
   return [x + 44, y + 64, deep > 0 ? (n < 2 ? 'honey' : n < 4 ? 'capped' : 'empty') : ''];
 });
+// a spike of sage, with flowers on both sides that get smaller towards its tip
 const SPIKE = Array.from({ length: 8 }, (_, i) => {
   const [y, w] = [-14 - i * 4, 5.2 - i * 0.48];
   return `<path d="M0 ${y}C-2 ${y - 1}-${w} ${y - 0.5}-${w} ${y - 3.6}C-${w * 0.6} ${y - 4.2}-1 ${y - 3} 0 ${y}C2 ${y - 1} ${w} ${y - 0.5} ${w} ${y - 3.6}C${w * 0.6} ${y - 4.2} 1 ${y - 3} 0 ${y}Z" fill="${i % 2 ? '#a08cf0' : '#c0b0ff'}" stroke="#5a48a8" stroke-width=".5"/>`;

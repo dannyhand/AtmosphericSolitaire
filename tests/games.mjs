@@ -780,6 +780,7 @@ let tried = 0;
 let won = 0;
 for (const { R, option, kind } of kinds) {
   if (R.jobs) continue; // (its solver always looks as long as it wants)
+  // (with a solver that may look at a hundred positions, and no more)
   const Q = fake('hasty', R, { budget: () => 100 });
   let helped = 0;
   for (let n = 0; n < 10; n++) {

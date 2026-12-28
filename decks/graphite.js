@@ -15,6 +15,8 @@ const STROKES = Array.from({ length: 24 }, (_, i) => -27 + i * 2.7 - i * i * 0.0
     return [from + (17 - y) * 0.78 + 0.2 * Math.sin(k * 0.2 + i * 2), y];
   })
 );
+// the suits, drawn with a pencil: the shading, and an outline that goes round twice, as nobody hits a line
+// exactly
 const SUITS = SOFT.map((d) => {
   const points = outline(d, 5);
   return [
@@ -68,6 +70,7 @@ const MARKS = Array.from(
 /** A circle that's only a line. */
 const line = (cx, cy, r, colour, width, much = 1) =>
   `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="none" stroke="${colour}" stroke-width="${width}" opacity="${much}"/>`;
+// eight points around the middle of the back, each the centre of a small circle
 const EIGHTHS = Array.from({ length: 8 }, (_, i) => [
   44 + Math.sin((i * Math.PI) / 4) * 19,
   64 - Math.cos((i * Math.PI) / 4) * 19,

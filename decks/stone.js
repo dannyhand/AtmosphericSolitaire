@@ -19,6 +19,7 @@ const OWN = {
 // ---------------- the suits and the aces ----------------
 // how deep the blocks are: the front is drawn up to the left, and the sides from there to the lower right
 const DEEP = 1.5;
+// the suits, as blocks of stone: the front, and those of their sides that can be seen from there
 const SUITS = SOFT.map((d) => {
   const points = outline(d, 4);
   // each side that can be seen: from the edge of the front to that of the back
@@ -40,6 +41,7 @@ const SIGNS = [
   'M-3.5-1.6Q-1.75-3.5 0-1.6T3.5-1.6M-3.5 1.8Q-1.75-.1 0 1.8T3.5 1.8',
   'M-3.9 0L0-3L3.9 0L0 3ZM0 0h.1',
 ];
+// the signs around an ace
 const RING = Array.from({ length: 12 }, (_, i) => {
   const a = (i * Math.PI) / 6;
   return `<path transform="translate(${(Math.sin(a) * 31).toFixed(1)} ${(-Math.cos(a) * 31).toFixed(1)}) scale(1.05)" d="${SIGNS[(i * 5) % 6]}"/>`;
@@ -107,6 +109,7 @@ const SPECIAL = {
   '4,2': 2,
   '4,5': 'grass',
 };
+// the wall: rows of blocks, a few of them with a sign
 const WALL = Array.from({ length: 5 }, (_, row) =>
   Array.from({ length: 6 }, (_, i) =>
     block(0.5 + i * W * 2 + (row % 2) * W, 9 + row * (H + E), SPECIAL[`${row},${i}`])

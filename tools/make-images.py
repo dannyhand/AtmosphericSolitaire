@@ -163,6 +163,7 @@ DEAL = """async ([id, option, number]) => {
 # Play it so many moves far, by the game's own hints, and as if it took a person a while
 PLAY = """async ([id, count]) => {
   const { doJob } = await import('./js/games/jobs.js'), { Game } = game;
+  // wait until the game has done what it was asked to
   const quiet = async () => { do await new Promise((go) => setTimeout(go, 20)); while (Game.busy()); };
   for (await quiet(); Game.S.moves < count; await quiet()) {
     const move = doJob('hint', id, Game.S);

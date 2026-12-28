@@ -5,6 +5,7 @@ import letters from './letters/witchy.js';
 import { SOFT, around, back, hat, round, shape, star, twoWay } from './kit.js';
 
 const MOON = 'M1.5-3.5A3.7 3.7 0 1 0 1.5 3.5A4.5 4.5 0 0 1 1.5-3.5Z';
+// moons and stars in turn around an ace
 const SIGNS = around(8, (i) =>
   i % 2
     ? `<path d="${MOON}" transform="translate(0 -29.8) rotate(${i * -45 + 20})"/>`

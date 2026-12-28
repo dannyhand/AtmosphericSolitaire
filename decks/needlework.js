@@ -52,6 +52,8 @@ const GLYPHS = {
 };
 // the ranks, nine squares tall: 22 in all. (What's behind the stitches keeps them easy to read where they're small)
 const CELL = 22 / 9;
+// the ranks as js/card-art.js wants them: how far it is to the next one, the stitches, and what's behind
+// those
 const letters = Object.fromEntries(
   Object.entries(GLYPHS).map(([name, drawing]) => {
     const pattern = rows(drawing);
@@ -68,6 +70,7 @@ const PATTERNS = [
   '.....xxx...../....xxxxx..../...xxxxxxx.../...xxxxxxx.../....xxxxx..../.xxx.xxx.xxx./xxxxxxxxxxxxx/xxxxxxxxxxxxx/xxxxxxxxxxxxx/.xxx..x..xxx./.....xxx...../....xxxxx....',
 ].map(rows);
 const SQUARE = 2.12;
+// the suits: with stitches for the middle of a card, and without them where they're small
 const SUITS = PATTERNS.map((pattern) => {
   const [x, y] = [(-13 * SQUARE) / 2, (-pattern.length * SQUARE) / 2];
   return {

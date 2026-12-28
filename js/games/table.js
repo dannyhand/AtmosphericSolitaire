@@ -196,6 +196,7 @@ function flip(face, up, turned, wait = 0) {
     () => setTimeout(change, wait + HALF),
     () => {} // (it was called off before it began)
   );
+  // it's over, or was called off
   turn.onfinish = turn.oncancel = () => {
     change();
     face.flipping = null;
@@ -246,6 +247,7 @@ function lift(cards, ms) {
   // (those from the move before may take longer)
   const now = performance.now();
   if (cards.length) landsAt = Math.max(landsAt, now + ms);
+  // when the last one has landed, they all go back between the others
   landing = setTimeout(() => {
     lifted.forEach((_, el) => {
       el.style.transitionDelay = '';
@@ -334,6 +336,7 @@ function dealOut(g) {
   });
   setTimeout(() => cardEls.forEach((el) => el.classList.remove('still')), 50);
   const game = S.seed;
+  // the top ones turn over when all have landed, from left to right
   late.forEach((c, i) =>
     setTimeout(
       () => {
@@ -455,6 +458,7 @@ export function listen(on) {
     last = double ? null : { time, x, y };
     return double;
   };
+  // a finger (or the mouse) goes down: on the deck, or on cards that can be picked up
   board.addEventListener('pointerdown', (e) => {
     if (drag || e.button || on.busy()) return;
     const r = board.getBoundingClientRect();
@@ -469,6 +473,7 @@ export function listen(on) {
     drag.from = held.cards.map((c) => ({ ...positions[c] }));
     board.setPointerCapture(e.pointerId);
   });
+  // it moves, and the cards with it, once it's far enough to be no tap
   board.addEventListener('pointermove', (e) => {
     if (e.pointerId !== drag?.id) return;
     const dx = (e.clientX - drag.x) / U;
@@ -482,6 +487,7 @@ export function listen(on) {
       el.style.transform = at(drag.from[k].x + dx, drag.from[k].y + dy);
     });
   });
+  // it's lifted: that was a tap, or the cards are let go over something
   board.addEventListener('pointerup', (e) => {
     if (e.pointerId !== drag?.id) return;
     const d = letGo();
@@ -518,6 +524,7 @@ export function listen(on) {
     if (over.some((dst) => dst.pile === 'found')) over.push(...S.found.map((_, i) => ({ pile: 'found', i })));
     on.drop(d.src, over);
   });
+  // the browser or the device has taken over: the cards go back
   board.addEventListener('pointercancel', (e) => {
     if (e.pointerId === drag?.id) render(S); // (which lets go of it)
   });

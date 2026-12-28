@@ -12,6 +12,7 @@ const STRIPS = [
   [10.7, 12.5, -0.9, 0.84],
   [13.3, 15.6, 0.6, 0.76],
 ];
+// the suits, whose feet are in the water: strips of them, moved to the side and fainter further down
 const SUITS = SOFT.map((d) => {
   const points = outline(d);
   return STRIPS.map(

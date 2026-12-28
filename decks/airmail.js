@@ -62,6 +62,7 @@ const arc = (r, from, to) => {
 };
 // what's written around a postmark: only blocks, wide and narrow ones, up the left side and down the right one
 const WRITTEN = [5, 3, 6, 5, 3, 5, 0, 6, 3, 5, 5, 3, 6, 5, 0, 3, 6, 5, 3];
+// the writing on the postmark, above the ace and below it: a piece of a ring for each letter
 const POSTMARK = [0, 180]
   .map((turn) => {
     let deg = turn + 14;

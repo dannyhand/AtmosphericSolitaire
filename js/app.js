@@ -85,6 +85,7 @@ function prepareNext() {
   preparing = setTimeout(() => whenIdle(prepare), 3000);
   loadDeck(Shuffle.next());
 }
+// the switch for Theme Shuffle on the menu
 $('shuffle').addEventListener('change', (e) => {
   Shuffle.turn(e.target.checked);
   showTheme();
@@ -144,11 +145,13 @@ function goTo(next) {
   }
   // turned this far
   const at = (deg) => ({ transform: `perspective(1100px) rotateY(${deg}deg)` });
+  // halfway, when it's seen from its edge, the other screen takes its place and turns the rest of the way
   from.animate([at(0), at(88)], { duration: 240, easing: 'ease-in' }).onfinish = () => {
     change();
     to.animate([at(-88), at(0)], { duration: 320, easing: 'ease-out' }).onfinish = arrived;
   };
 }
+// Back or Forward: close what's open, and go to the screen that belongs there
 addEventListener('popstate', () => {
   leaving = false;
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
@@ -248,6 +251,7 @@ $('btn-menu').addEventListener('click', toMenu);
 $('btn-undo').addEventListener('click', settled(Game.undo));
 $('btn-hint').addEventListener('click', settled(Game.hint));
 $('btn-finish').addEventListener('click', settled(Game.finish));
+// New: what the pop-up says, and offers, depends on the game that's on the table
 $('btn-new').addEventListener(
   'click',
   settled(() => {
@@ -258,6 +262,8 @@ $('btn-new').addEventListener(
     $('dlg-new').showModal();
   })
 );
+// the keys: ? for Help, and at the table Z (also with Ctrl), H, D and N to take a move back, for a hint, to draw and
+// for a new game
 addEventListener('keydown', (e) => {
   if (turning || document.querySelector('dialog[open]') || e.altKey) return;
   const key = e.key.toLowerCase();
@@ -276,6 +282,7 @@ addEventListener('keydown', (e) => {
 // ---------------- the menu's buttons ----------------
 $('btn-play').addEventListener('click', toTable);
 $('btn-games').addEventListener('click', openPicker);
+// Play in the picker: at the game that was chosen there
 $('games-play').addEventListener('click', () => {
   $('dlg-games').close();
   toTable();
@@ -292,17 +299,20 @@ function startDaily() {
   Game.dealNext('daily');
   toTable();
 }
+// the Daily Deal: go on with it if it's on the table, and ask first if another game would be lost
 $('btn-daily').addEventListener('click', () => {
   if (onDaily()) toTable();
   else if (Game.inProgress()) $('dlg-daily').showModal();
   else startDaily();
 });
 $('btn-themes').addEventListener('click', openSelector);
+// the statistics, as they are now
 $('btn-stats').addEventListener('click', () => {
   drawStats();
   $('dlg-stats').showModal();
 });
 $('btn-reset').addEventListener('click', () => $('dlg-reset').showModal());
+// yes, start them again from nothing
 $('btn-reset-yes').addEventListener('click', () => {
   Game.resetStats();
   drawStats();
@@ -313,6 +323,7 @@ $('btn-reset-yes').addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => !document.hidden && screen === 'menu' && updateMenu());
 
 // ---------------- pop-ups ----------------
+// the buttons that deal: data-deal says which kind of game
 for (const b of document.querySelectorAll('[data-deal]'))
   b.addEventListener('click', () => {
     b.closest('dialog').close();
@@ -333,6 +344,7 @@ document.addEventListener('click', (e) => e.target.closest('button:not(#menu-car
 
 // ---------------- options ----------------
 const settings = [...document.querySelectorAll('[data-setting]')];
+// the options, with every switch as it's set
 $('btn-options').addEventListener('click', () => {
   for (const el of settings) el.checked = Settings.get(el.dataset.setting);
   // when the device asks for less motion, that's how it is
@@ -351,6 +363,7 @@ const AFTER = {
   leftHanded: sizeBoard,
   reduceMotion: motionChanged,
 };
+// a switch was turned: keep that, and do what comes with it
 for (const el of settings)
   el.addEventListener('change', () => {
     const key = el.dataset.setting;
@@ -362,6 +375,7 @@ for (const el of settings)
 const languages = $('languages');
 for (const [lang, name] of Object.entries(LANGUAGES))
   languages.append(Object.assign(new Option(name, lang), { lang }));
+// another one was chosen
 languages.addEventListener('change', async () => {
   const worked = await useLanguage(languages.value);
   languages.value = language();

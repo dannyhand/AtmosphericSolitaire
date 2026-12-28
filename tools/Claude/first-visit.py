@@ -14,6 +14,7 @@ from game import PHONE, ROOT, Quiet, old_copy
 LINES = {'fast 4G, a mid-range phone': (9000, 60, 4), 'slow 4G, a slow phone': (1600, 150, 6)}
 # notes when the menu and the scene are there
 WATCH = """window.__when = {};
+  // see what's there, in every frame until both are
   const look = () => {
     const menu = document.getElementById('menu'), bg = document.getElementById('bg');
     if (menu && !menu.hidden) __when.menu ??= performance.now();

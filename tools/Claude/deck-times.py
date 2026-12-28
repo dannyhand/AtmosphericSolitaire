@@ -18,11 +18,13 @@ options = args.parse_args()
 
 # the best of three for each step
 TIMES = """async (ids) => {
+  // the address of one of the game's files
   const at = (f) => new URL(f, location.href).href;
   const { waitForDeck } = await import(at('js/decks.js')), M = await import(at('js/deck-maker.js')), A = await import(at('js/card-art.js'));
   const box = document.createElement('div'), rows = [];
   box.hidden = true;
   document.body.append(box);
+  // how long it takes, at its quickest
   const best = (fn) => Math.min(...[0, 1, 2].map(() => { const from = performance.now(); fn(); return performance.now() - from; }));
   for (const id of ids.length ? ids : game.HANDMADE) {
     await waitForDeck(id, 5000);

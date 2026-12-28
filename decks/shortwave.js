@@ -18,6 +18,7 @@ const HEIGHTS = [
   [2.6, 5.2],
   [2.4, 5],
 ];
+// the suits, with a signal going through them
 const SUITS = SOFT.map((d, suit) => {
   const [y, high] = HEIGHTS[suit];
   const wave = signal(15.5, 4, high, 160).map(([px, py]) => [px, py + y]);

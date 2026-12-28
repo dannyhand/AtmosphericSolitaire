@@ -47,6 +47,7 @@ const SIGNS = [
   'M0-3.3L.95-1.1L3.3-.9L1.5 .6L2.05 2.9L0 1.7L-2.05 2.9L-1.5 .6L-3.3-.9L-.95-1.1Z',
   'M-1.2 2V-2.9L2.2-2.2V1.3M-1.3 2.1h-.7M2.1 1.4h-.7',
 ];
+// the row of small signs above the city
 const ROW = SIGNS.map((d, i) => {
   const x = 14 + i * 12;
   return `<rect x="${x - 5}" y="5.9" width="10" height="8.4" rx="1.7" fill="#062043" stroke="${i % 2 ? MINT : CYAN}" stroke-width=".8"/><path transform="translate(${x} 10.1)" d="${d}" fill="none" stroke="${i % 2 ? MINT : CYAN}" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`;

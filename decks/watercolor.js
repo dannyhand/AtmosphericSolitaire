@@ -37,6 +37,7 @@ const POOLS = [
   [blot(6, 3.6, 4.2, 3), blot(-4.2, -0.5, 3.4, 1)],
   [blot(7.2, 3, 3.6, 2), blot(-1.6, -9, 2.9, 6)],
 ];
+// one stroke around an ace, that begins wide and ends as a tip
 const STROKE = ribbon(
   Array.from({ length: 23 }, (_, i) => {
     const a = ((24 + i * 14.4) * Math.PI) / 180;

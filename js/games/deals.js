@@ -26,10 +26,12 @@ function makeSolver() {
   const start = () => {
     try {
       worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+      // the answer to a job
       worker.onmessage = ({ data }) => {
         waiting.get(data.id)?.done(data.result);
         waiting.delete(data.id);
       };
+      // it can't be loaded, or broke down: the page does what's waiting, and all that comes
       worker.onerror = () => {
         worker = false;
         waiting.forEach(runHere);
@@ -39,6 +41,7 @@ function makeSolver() {
       worker = false;
     }
   };
+  // what does the jobs (see js/games/jobs.js): it gives a promise of the answer
   return (...job) =>
     new Promise((done) => {
       if (worker === null) start();

@@ -62,6 +62,7 @@ def wins(page):
 
 # Go to each game in turn, deal, make some moves (with hints, which ask the solver) and take a few back
 ROUND = """async () => { const { GAMES } = await import(new URL('js/games/index.js', location.href)), { hintFor } = await import(new URL('js/games/hints.js', location.href)), { Game } = game;
+  // go on after so many ms
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const id in GAMES) { Game.choose(id); await Game.newGame('new'); await wait(300);
     for (let n = 0; n < 25; n++) { while (game.dealing() || (Game.busy() && !Game.S.won)) await wait(20); if (Game.S.won) break;

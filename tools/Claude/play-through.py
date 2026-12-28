@@ -22,6 +22,7 @@ KINDS = ['klondike-1', 'klondike-3', 'spider-1', 'spider-2', 'spider-4', 'freece
 NEXT = """async () => {
   const { hintFor } = await import(new URL('js/games/hints.js', location.href)), { after } = await import(new URL('js/games/solver.js', location.href));
   const { S, R } = game.Game, { board, positions, U, layout } = game.board, r = board.getBoundingClientRect(), g = layout();
+  // the card on top of a pile
   const top = (pile) => pile[pile.length - 1];
   const { move, wins } = await hintFor(R, S);
   if (!move) return { stuck: true };

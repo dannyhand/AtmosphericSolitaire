@@ -34,6 +34,7 @@ const arm = (from, round, r, far, wide) =>
 // around an ace: two arms, two bright stars, and small ones halfway between the arms
 const ARMS = arm(0, 330, 24.5, 35, 1.5) + arm(180, 330, 24.5, 35, 1.5);
 const BRIGHT_ONES = stamp(TWINKLE, -25.5, -25.5, 0, 0.5) + stamp(TWINKLE, 25.5, 25.5, 0, 0.5);
+// the stars in the arms of the galaxy around an ace, which get farther out as they go round
 const STARS = Array.from({ length: 12 }, (_, i) => {
   const deg = 95 + i * 29;
   const a = ((deg % 360) * Math.PI) / 180;

@@ -3,6 +3,7 @@
 import letters from './letters/splash.js';
 import { SOFT, back, hat, round, shape, twoWay } from './kit.js';
 
+// large and small bubbles around an ace
 const BUBBLES = [4.2, 2.2, 3.2, 1.6, 4.6, 2.6, 1.7, 3.6, 2.1, 4.3, 1.6, 3, 2.3, 3.9, 1.8, 2.8]
   .map((r, i) => {
     const a = (i / 16) * Math.PI * 2;

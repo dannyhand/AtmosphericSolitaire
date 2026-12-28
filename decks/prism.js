@@ -34,6 +34,7 @@ const FACETS = [
   [0.76, [0, 5]],
   [0.64, [6, 7]],
 ];
+// the suits, cut like gems: each facet is as bright as the light makes it
 const SUITS = SOFT.map((d) => {
   const points = outline(d, 10);
   return FACETS.map(([bright, which]) => {
@@ -44,6 +45,7 @@ const SUITS = SOFT.map((d) => {
 
 // a splinter of light
 const SPLINTER = 'M0-5.5Q1.7 0 0 5.5Q-1.7 0 0-5.5Z';
+// splinters of light around an ace, a bright one and a faint one in turn
 const SPLINTERS = [
   [0.55, (i) => i % 2],
   [0.3, (i) => !(i % 2)],
@@ -141,6 +143,7 @@ const [OUTER, INNER] = [
     [34.5, 53.5],
   ],
 ];
+// the crystal in the middle of the back: six sides in three colours, so that it's the same upside down
 const CRYSTAL = ['#ffffff', '#d9d3ff', '#efeaff']
   .map((colour, i) =>
     [i, i + 3]

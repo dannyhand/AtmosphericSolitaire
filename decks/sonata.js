@@ -42,6 +42,7 @@ const TUNE = [
   [1, 1],
   [0, 0],
 ];
+// the tune around an ace, note by note
 const NOTES = TUNE.map(([line, tied], i) => {
   const far = 25.2 + line * 2.1;
   const deg = (360 / TUNE.length) * i;

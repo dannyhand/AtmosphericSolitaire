@@ -16,6 +16,7 @@ LIMIT = 36.4  # in points from the card's upper edge, as in the test
 
 # Draws the backs in a row, three times as large as their drawing. It gives how much of each differs, in %
 BACKS = """async (ids) => {
+  // the address of one of the game's files
   const at = (f) => new URL(f, location.href).href;
   const { deckBack, deckColours } = await import(at('js/deck-maker.js')), { waitForDeck } = await import(at('js/decks.js'));
   const row = document.createElement('div');
@@ -27,6 +28,7 @@ BACKS = """async (ids) => {
     const theme = game.THEMES.find((t) => t.id === id), back = new Image();
     back.src = deckBack(theme, deckColours(theme)).slice(5, -2);
     await back.decode();
+    // its dots, when it's turned this far
     const drawn = (deg) => {
       const canvas = document.createElement('canvas'), g = canvas.getContext('2d', { willReadFrequently: true });
       canvas.width = 264;
@@ -55,6 +57,7 @@ BACKS = """async (ids) => {
 
 # Measures the court of a deck: for each rank, how far from the card's upper left its drawing goes
 COURT = """async (id) => {
+  // the address of one of the game's files
   const at = (f) => new URL(f, location.href).href;
   const { faceSvg } = await import(at('js/card-art.js')), { artOf } = await import(at('js/deck-maker.js'));
   const box = document.createElement('div');
@@ -65,6 +68,7 @@ COURT = """async (id) => {
       box.innerHTML = faceSvg(suit * 13 + rank, artOf(id));
       return [...box.firstChild.children].slice(3).flatMap((part) => [...part.querySelectorAll('path, circle, ellipse, rect')].map((el) => el.getBoundingClientRect()));
     });
+    // how far it goes on one side, in points
     const most = (side, how) => how(...edges.map((r) => r[side])) / 10;
     return [most('top', Math.min), most('left', Math.min), most('right', Math.max), most('bottom', Math.max)];
   });

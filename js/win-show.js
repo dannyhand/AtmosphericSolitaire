@@ -124,6 +124,7 @@ function rain(c, wait) {
     seconds: (innerHeight / U + CH * 1.4) / vy,
     wait,
   });
+  // when it has fallen past the lower edge, it soon comes down again
   path.onfinish = () => showing() && rain(c, between(8, 34));
 }
 

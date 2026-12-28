@@ -28,6 +28,7 @@ const COURTS = {
 };
 // the rim of the aces' plate: flowers with leaves between them
 const LEAF = 'M0 0C-2.2 -2.5 -2.2 -5.5 0 -8C2.2 -5.5 2.2 -2.5 0 0Z';
+// the painted rim of the plate that an ace lies on
 const RIM =
   `<g opacity=".55"><circle class="k-line" style="stroke-width:1.2" r="25"/><circle class="k-line" style="stroke-width:1.6" r="35.3"/>${around(8, `<g transform="translate(0 -30.2)">${around(5, '<circle cy="-2.1" r="1.55"/>')}</g>`)}` +
   `<path d="${Array.from({ length: 8 }, (_, i) => {

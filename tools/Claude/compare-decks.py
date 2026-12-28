@@ -20,6 +20,7 @@ SEEN = 60  # how far off (of 255) a dot has to be to count: the edge of a shape 
 
 # all of a deck's cards, its ghosts and its back, on a plain page
 LAY_OUT = """async (id) => {
+  // the address of one of the game's files
   const at = (f) => new URL(f, location.href).href;
   const { waitForDeck } = await import(at('js/decks.js')), M = await import(at('js/deck-maker.js')), A = await import(at('js/card-art.js'));
   await waitForDeck(id, 5000);
@@ -28,6 +29,7 @@ LAY_OUT = """async (id) => {
   const all = document.createElement('div'), art = M.artOf(id);
   all.id = 'all';
   all.style.cssText = 'position: fixed; inset: 0; z-index: 99; background: #555';
+  // the i-th thing: a card's face or back, or an empty place
   const put = (i, kind, inner) => {
     const el = document.createElement('div');
     el.className = kind === 'slot' ? 'slot' : 'card';
