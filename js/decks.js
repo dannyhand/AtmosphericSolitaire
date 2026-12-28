@@ -85,6 +85,14 @@ export const HANDMADE = new Set([
   'mono',
   'color-safe',
   'night-red',
+  'airmail',
+  'prehistoric',
+  'sonata',
+  'burrow',
+  'needlework',
+  'shortwave',
+  'museum',
+  'embroidery',
 ]);
 
 const PATTERN_FOR = {

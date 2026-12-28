@@ -95,6 +95,13 @@ SETS = {
     'geometric': ('spartan', 800, 'drawn with a ruler and compasses'),
     'highway': ('overpass', 800, 'as on road signs'),
     'nightlight': ('comfortaa', 700, 'thin and round, with little light in them'),
+    'addressed': ('sriracha', 400, 'written on an envelope by hand'),
+    'mighty': ('rammetto-one', 400, 'as heavy as a dinosaur'),
+    'concert': ('marko-one', 400, "with a flourish, as on a concert's programme"),
+    'cosy': ('chelsea-market', 400, 'cut by hand, as for the sign over a little door', {'rough': 0.12}),
+    'dial': ('dosis', 800, 'with round ends, as on the dial of a radio', {'instead': {'0': 'O'}}),
+    'exhibit': ('old-standard-tt', 700, 'as on the label of something old behind glass'),
+    'folk': ('gorditas', 700, 'plump, with soft feet, as if stitched on a blouse'),
 }
 LETTERS = 'A234567890JQK1'
 
