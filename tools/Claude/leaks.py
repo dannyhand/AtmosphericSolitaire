@@ -6,7 +6,7 @@
 
 Each line is what's left in memory after a round. In one theme, after win shows and from game to game it should stay
 the same. With changing themes it grows in the first rounds, as each theme's scene leaves something behind,
-and then more and more slowly: from 4 to 13 MB in three rounds, and 15 after ten (December 2026).
+and then more and more slowly: from 6 to 22 MB in three rounds, and 27 after ten (79 themes, December 2026).
 """
 import argparse
 from playwright.sync_api import sync_playwright
