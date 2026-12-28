@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """What belongs on the website, as a zip to upload: AtmosphericSolitaire-v0.1.0-web.zip, with the version from index.html.
+There's one folder in it, solitaire/, which can be copied to the server as it is.
 
-    python3 tools/website.py               in the folder you're in
+    python3 tools/website.py               makes it in the folder you're in
     python3 tools/website.py some/folder
 
 GitHub makes the same one for every release (.github/workflows/release.yml). README.md says what to do with it.
@@ -32,5 +33,5 @@ if __name__ == '__main__':
     ours = files()  # (before there is a zip, or it could end up in itself. git leaves out older ones: .gitignore)
     with zipfile.ZipFile(to, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in ours:
-            z.write(ROOT / f, f)
+            z.write(ROOT / f, f'solitaire/{f}')
     print(f'{to}: {len(ours)} files, {to.stat().st_size / 1e6:.1f} MB')

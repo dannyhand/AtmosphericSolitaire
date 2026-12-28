@@ -224,7 +224,8 @@ python3 tools/website.py                # in the folder you're in
 python3 tools/website.py some/folder    # in that one
 ```
 
-Puts all that belongs on the website into `AtmosphericSolitaire-v0.1.0-web.zip`: everything but
+Puts all that belongs on the website into `AtmosphericSolitaire-v0.1.0-web.zip`, in a folder
+`solitaire/` that can be copied to the server as it is: everything but
 `tools/`, `tests/`, the `.md` files, `package.json` and the files that start with a dot, apart from
 `.htaccess`. What isn't committed yet is in it too. GitHub makes the same zip for every release
 (`.github/workflows/release.yml`), and `README.md` says how to upload it.
@@ -392,7 +393,7 @@ own copy of the site, so it can switch off the connection and upload new version
 - that nothing makes the game load itself again and again;
 - that players get to the game's new address if it moves;
 - that what the site's other pages save is left alone;
-- that the game and its beta, in a folder inside its own, leave each other alone, and that what's
+- that the game and its beta, inside the game's own folder, leave each other alone, and that what's
   uploaded to the beta shows at once;
 - that the pictures that the manifest and the link preview name are there, in the sizes they say.
 
@@ -403,7 +404,7 @@ that it always comes up. (Once it didn't: in Chrome, the page waited for ever.)
 
 ```sh
 python3 tests/server.py          # on an Apache of its own, which it starts
-python3 tests/server.py beta     # the real beta: atmosolitaire.com/beta
+python3 tests/server.py beta     # the real beta: atmosolitaire.com/beta/solitaire
 python3 tests/server.py live     # the real game: atmosolitaire.com
 ```
 
@@ -414,6 +415,8 @@ What `.htaccess` has the web server do, for the game and its beta. It takes a fe
 - that each comes compressed where that helps, and isn't sent again to a browser that has it. (Apache
   gets that wrong by itself: without a line in `.htaccess`, every player would fetch 1.3 MB a day for
   nothing);
+- that a file is known by what's in it, and not by when it was uploaded, so that after an upload,
+  players only fetch what's new;
 - that dannyhand.us/solitaire, www and http lead to the same page at https://atmosolitaire.com;
 - that search engines leave the beta out.
 

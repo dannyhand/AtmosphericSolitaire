@@ -1,5 +1,5 @@
-# Settings for the web server, Apache, that the game is on: atmosolitaire.com. The beta, in the folder beta/, has the
-# same file, so all of it has to work in both. tests/server.py tries it out.
+# Settings for the web server, Apache, that the game is on: atmosolitaire.com. The beta, in beta/solitaire/, has the same
+# file, so all of it has to work in both. tests/server.py tries it out.
 
 # The game has one address. A browser keeps the saved games of each address apart, so if it opened at two, players would
 # seem to lose theirs. But its folder is inside the one of dannyhand.us, as solitaire/, and www leads here too. Both are
@@ -17,6 +17,10 @@
 
 # (needed to install it as an app)
 AddType application/manifest+json .webmanifest
+
+# Browsers ask whether a file is still the same by its tag. That goes by what's in the file here, and not by when it was
+# uploaded: so after an upload, players' devices only fetch what's really new
+FileETag Digest
 
 # The scripts, styles and drawings are nearly all of the game, and get to a third of their size or less
 <IfModule mod_deflate.c>

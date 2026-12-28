@@ -1,10 +1,10 @@
 // Everything the game remembers, in localStorage under "atmospheric.".
 
 /**
- * Is this the beta? It's in a folder of that name, inside the game's own. Both have one localStorage, so it keeps what
+ * Is this the beta? It's in beta/solitaire/, inside the game's own folder. Both have one localStorage, so it keeps what
  * it remembers apart: nothing that goes wrong there can harm the saved games and statistics of the real one.
  */
-export const BETA = import.meta.url.endsWith('/beta/js/storage.js');
+export const BETA = import.meta.url.includes('/beta/');
 const PREFIX = BETA ? 'atmospheric.beta.' : 'atmospheric.';
 
 export const Store = {

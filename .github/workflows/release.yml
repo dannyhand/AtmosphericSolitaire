@@ -1,6 +1,6 @@
 # Makes a release when a tag with the game's version is pushed (README.md says how): it runs the tests that need no
-# browser, and puts AtmosphericSolitaire-v0.1.0-web.zip on the release. That's all that belongs on the website
-# (tools/website.py), to unzip into its folder.
+# browser, and puts AtmosphericSolitaire-v0.1.0-web.zip on the release. In that is a folder with all that belongs on the
+# website (tools/website.py).
 #
 # When it's started by hand (Actions > Release > Run workflow) there's no release: the zip is on that run's own page.
 name: Release
