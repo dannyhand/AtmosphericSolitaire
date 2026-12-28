@@ -168,7 +168,9 @@ WISE = """async ([n, tap]) => {
   const spot = (p) => [r.left + (p.x + 12) * U, r.top + (p.y + 6) * U], top = (pile) => pile[pile.length - 1];
   const place = ({ pile, i }) => (pile === 'waste' ? positions[top(S.waste)] : S[pile][i].length ? positions[top(S[pile][i])] : g[pile][i]);
   let all = R.moves(S).filter((m) => !m.draw);
-  // (a tap makes the move that the game chooses, and none when it asks which)
+  // (a tap makes the move that the game chooses, and none when it asks which. If it has just asked, the pair would
+  // lie on the pile the other way around: pairs() looks at that)
+  if (tap && board.querySelector('.picked')) return null;
   if (tap) all = all.filter(({ src }) => !(R.choices?.(S, src).length > 1)).map(({ src }) => ({ src, dst: R.autoTarget(S, src) }));
   if (!all.length) return null;
   const m = all[Math.floor(n * all.length)], T = after(R, S, m), card = R.cardsAt(S, m.src)[0];
