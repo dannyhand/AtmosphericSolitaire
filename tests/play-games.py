@@ -42,13 +42,14 @@ def check(ok, what):
 
 
 # ---------------- opening the page ----------------
-def open_page(size=MAIN, settings=None, saved=None, **context):
-    """The game, on its menu. saved: more to have in localStorage, like {'game.golf': ...}."""
+def open_page(size=MAIN, settings=None, saved=None, before='', **context):
+    """The game, on its menu. saved: more to have in localStorage, like {'game.golf': ...}. before: a script to run first."""
     ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, **context)
     kept = {'settings': {'sound': False, 'theme': 'seaside', 'reduceMotion': True, **(settings or {})}, **(saved or {})}
     ctx.add_init_script(
         'if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const [k, v] of Object.entries(%s)) localStorage.setItem(`atmospheric.${k}`, JSON.stringify(v)); }'
         % json.dumps(kept))
+    ctx.add_init_script(before)
     page = ctx.new_page()
     page.errors = []
     page.on('pageerror', lambda e: page.errors.append(str(e)))
@@ -231,25 +232,23 @@ def play():
 
 
 def solving():
-    """Every game played to its end by the solver's moves, made on the table: they win, are counted, and the next is dealt."""
-    for kind in KINDS:
+    """Every game played to its end by hints, made on the table: they win, are counted, and the next is dealt."""
+    for kind in [k for k in ('klondike:1', 'klondike:3') if 'klondike' in GAMES] + KINDS:
         game, _, option = kind.partition(':')
-        page = open_page(settings={'suits': int(option or 1)})
+        page = open_page(settings={'draw' if game == 'klondike' else 'suits': int(option or 1)})
         deal(page, game)
         won = page.evaluate('''async () => {
-          const { solve } = await import(new URL('js/games/solver.js', location.href)), { Game } = game, wait = (ms) => new Promise((r) => setTimeout(r, ms));
-          const path = solve(Game.R, Game.S, 60000);
-          if (!path) return 'no way was found';
-          for (const m of path) {
+          const { hintFor } = await import(new URL('js/games/hints.js', location.href)), { Game } = game, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          while (!Game.S.won && !Game.canFinish()) {
+            const { move, wins } = await hintFor(Game.R, Game.S), n = Game.S.moves;
+            if (!wins) return `after ${n} moves, no way to win is known any more`;
+            move.draw ? Game.drawFromDeck() : Game.move(move.src, move.dst);
+            if (Game.S.moves !== n + 1) return `${JSON.stringify(move)} wasn't made`;
             // (a complete run that's leaving the table keeps the game busy for a moment)
-            for (let k = 0; k < 400 && Game.busy(); k++) await wait(5);
-            const n = Game.S.moves;
-            m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst);
-            if (Game.S.moves !== n + 1) return `${JSON.stringify(m)} wasn't made`;
+            for (let k = 0; k < 400 && Game.busy() && !Game.S.won; k++) await wait(5);
             await wait(3);
           }
-          await wait(30);
-          if (!Game.S.won) { if (!Game.canFinish()) return "it isn't won, and it can't be finished"; document.getElementById('btn-finish').click(); }
+          if (!Game.S.won) document.getElementById('btn-finish').click();
           for (let n = 0; n < 200 && !Game.S.won; n++) await wait(50);
           return Game.S.won; }''')
         check(won is True, f'{kind}: the deal can be won {won if won is not True else ""}')
@@ -446,6 +445,22 @@ def keeping():
     old.click('#btn-games')
     check(old.inner_text('[data-pick=klondike] small') == 'In progress: Draw 3, 0:00', 'and the picker knows it while another one is chosen')
     done(old)
+    # the options change while deals of two games are waiting, and only one of them was started
+    page = open_page(settings={'winnable': False})
+    deal(page, 'yukon')
+    deal(page, 'golf')
+    page.keyboard.press('d')
+    golf = cards(page)
+    to_menu(page)
+    page.click('#btn-options')
+    page.click('[data-setting=winnable]')
+    page.click('#dlg-options [data-close]')
+    page.click('#btn-play')
+    at_table(page)
+    same = cards(page) == golf
+    deal(page, 'yukon')
+    check(same and state(page)['dealt'] == 'winnable', 'with Winnable deals only turned on, a deal of another game that was not started yet is swapped too, but not a game')
+    done(page)
 
 
 def statistics():
@@ -476,26 +491,144 @@ def statistics():
         page.context.close()
 
 
+# The next hint: what glows for it, whether it's from a way to win, what to do with a finger (a tap on `from`, when there's
+# no `to`), and where every card should be then
+HINT = """async () => {
+  const { hintFor } = await import(new URL('js/games/hints.js', location.href)), { after } = await import(new URL('js/games/solver.js', location.href));
+  const { S, R } = game.Game, { board, positions, U, layout, cardEls } = game.board, r = board.getBoundingClientRect(), g = layout();
+  const spot = (p, dx = 12, dy = 6) => [r.left + (p.x + dx) * U, r.top + (p.y + dy) * U], top = (pile) => pile[pile.length - 1];
+  const place = ({ pile, i }) => (pile === 'waste' ? positions[top(S.waste)] : S[pile][i].length ? positions[top(S[pile][i])] : g[pile][i]);
+  const { move, wins } = await hintFor(R, S);
+  if (!move) return { wins };
+  const T = after(R, S, move), glow = move.draw ? [top(S.stock)] : R.cardsAt(S, move.src), lit = [...document.querySelectorAll('.card.flash')].map((el) => +el.dataset.c);
+  return { wins, glows: glow.every((c) => (c === undefined ? document.querySelector('.slot.flash') : lit.includes(c))), what: JSON.stringify(move),
+    from: move.draw ? spot(positions[top(S.stock)] ?? g.stock, 20, 30) : spot(positions[glow[0]]), to: move.draw ? null : spot(place(move.dst)), want: [T.stock, T.waste, T.found, T.tab, T.cell] };
+}"""
+# Counts how often the solver is asked for a hint
+ASKED = "window.asked = 0; { const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { asked += m.job[0] === 'hint'; return post.call(this, m); }; }"
+STUCK = 41  # the seed of a deal of Yukon in which hints come to an end
+# Puts a deck on the table, by its seed, as if it had just been dealt
+PUT = """async (seed) => { const { shuffled } = await import(new URL('js/games/kit.js', location.href)), { Game, board } = game, { R, S } = Game;
+  Object.assign(S, R.newState(shuffled(R.pack(S.option), seed), S.option)); board.render(S, { instant: true }); }"""
+
+
+def ask_hint(page):
+    """Ask for a hint, and wait until it's there."""
+    page.evaluate("document.querySelectorAll('.flash').forEach((el) => el.classList.remove('flash')); game.Game.hint()")
+
+
+def follow(page, hint):
+    """Do what a hint says (from HINT), with a finger: drag the cards there, or tap the deck."""
+    page.mouse.move(*hint['from'])
+    page.mouse.down()
+    if hint['to']:
+        page.mouse.move(*hint['to'], steps=3)
+    page.mouse.up()
+    page.wait_for_function('!game.Game.busy()')
+
+
 def hints():
-    """Hints: a move that can be made, and a word when there's no way to win any more."""
+    """Hints: the next move of a way to win glows, and it's looked for only once. A word when no win is sure, and when nothing helps."""
     for game in GAMES:
-        page = open_page()
+        page = open_page(before=ASKED)
         deal(page, game)
-        page.click('#btn-hint')
-        page.wait_for_selector('.flash', timeout=20000)
-        check(True, f'{game}: a hint glows')
+        bad = []
+        for n in range(9):
+            page.click('#btn-hint')
+            page.wait_for_selector('.flash', timeout=20000)
+            hint = page.evaluate(HINT)
+            if not hint['glows'] or not hint['wins']:
+                bad.append(f'hint {n + 1}: {hint}')
+            follow(page, hint)
+            if cards(page) != hint['want']:
+                bad.append(f"{hint['what']} didn't do what it should")
+        check(not bad and page.evaluate('asked') == 1, f'{game}: nine hints glow one after another, on the way to a win that was looked for once {bad or ""}')
         done(page)
+
+    def listen(page):
+        """Keep all that the game says from now on."""
+        page.evaluate("window.heard = []; const say = document.getElementById('say'); new MutationObserver(() => heard.push(say.textContent)).observe(say, { childList: true })")
+
+    def heard(page):
+        """What it has said since the last time, once it has no more to say."""
+        page.wait_for_function("!document.getElementById('say').getAnimations().length")
+        return page.evaluate('heard.splice(0)')
+
+    def lit():
+        """The buttons that glow."""
+        return page.evaluate("[...document.querySelectorAll('#bar .flash')].map((el) => el.id)")
+
+    # a deal of Klondike that can't be won, as far as anyone knows
+    page = open_page(settings={'draw': 1})
+    deal(page, 'klondike')
+    page.evaluate(PUT, 28)
+    listen(page)
+    ask_hint(page)
+    notes = [heard(page)]
+    for _ in range(3):
+        follow(page, page.evaluate(HINT))
+        ask_hint(page)
+    notes.append(heard(page))
+    page.keyboard.press('z')
+    ask_hint(page)
+    notes.append(heard(page))
+    check(notes == [['No sure win from here'], [], ['No sure win from here']], f'without a sure win, the first hint says so, and the first after an undo {notes}')
+    done(page)
+
+    # a deal of Yukon that ends without a useful move
+    page = open_page()
+    deal(page, 'yukon')
+    page.evaluate(PUT, STUCK)
+    page.evaluate("""async () => { const { hintFor } = await import(new URL('js/games/hints.js', location.href)), { Game } = game;
+      for (let n = 0; n < 500; n++) { const { move } = await hintFor(Game.R, Game.S); if (!move) return; Game.move(move.src, move.dst); await new Promise((r) => setTimeout(r)); } }""")
+    listen(page)
+    ask_hint(page)
+    check(lit() == ['btn-undo'] and heard(page) == ['No useful moves left'], 'when nothing helps any more, it says so, and points at Undo')
+    page.reload()
+    at_table(page)
+    listen(page)
+    ask_hint(page)
+    check(lit() == ['btn-new'] and heard(page) == ['No useful moves left'], 'or at New game, when there is nothing to take back')
+    done(page)
+
     page = open_page()
     deal(page, 'golf')
     # two cards left that nothing in the deck can reach
     page.evaluate("""() => { const { S } = game.Game, all = S.deck.slice().sort((a, b) => a - b), take = (c) => all.splice(all.indexOf(c), 1)[0];
       S.tab = [[take(0)], [take(13)], [], [], [], [], []]; S.stock = [take(5), take(18)]; S.waste = all; S.started = true; game.board.render(S, { instant: true }); game.Game.drawFromDeck(); }""")
-    page.click('#btn-hint')
-    page.wait_for_function("document.getElementById('say').textContent === 'This can’t be won any more'")
-    check(page.locator('#btn-undo.flash').count() == 1, "a game that can't be won any more: the hint says so, and points at Undo")
+    listen(page)
+    ask_hint(page)
+    check(lit() == ['btn-undo'] and heard(page) == ['This can’t be won any more'], "a game that can't be won any more: the hint says so, and points at Undo")
     page.keyboard.press('d')
     page.wait_for_function("document.getElementById('say').textContent === 'No moves left'")
     check(True, 'and with no moves left, it says that by itself')
+    done(page)
+
+    # a solver that takes a second, and a pop-up that's opened meanwhile
+    slow = "{ const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { setTimeout(() => post.call(this, m), m.job[0] === 'hint' ? 1000 : 0); }; }"
+    page = open_page(before=slow)
+    deal(page, 'spider')
+    listen(page)
+    page.click('#btn-hint')
+    page.wait_for_selector('.flash')
+    check(heard(page) == ['Thinking…'], 'when a hint takes long, it says that it is thinking')
+    page.keyboard.press('d')
+    page.wait_for_timeout(300)
+    listen(page)
+    page.click('#btn-hint')
+    page.click('#btn-new')
+    page.wait_for_timeout(1800)
+    late = [page.locator('.flash').count(), heard(page)]
+    page.click('#dlg-new [data-close]')
+    page.click('#btn-hint')
+    page.wait_for_selector('.flash', timeout=600)
+    check(late == [0, []], f'a hint that comes when a pop-up is open waits until it is asked for again {late}')
+    page.keyboard.press('d')
+    page.wait_for_timeout(300)
+    page.click('#btn-hint')
+    page.keyboard.press('z')
+    page.wait_for_timeout(1500)
+    check(page.locator('.flash').count() == 0 and not heard(page), 'and one that comes when the player has gone on is not shown')
     done(page)
 
 

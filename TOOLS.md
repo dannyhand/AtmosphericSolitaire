@@ -245,7 +245,7 @@ For another language it needs to know the numbers as words: add them to `WORDS` 
 ### tests/games.mjs
 
 ```sh
-node tests/games.mjs                 # all of them, about half a minute
+node tests/games.mjs                 # all of them, about a minute
 node tests/games.mjs spider golf     # only these games
 ```
 
@@ -254,7 +254,9 @@ What `rules.mjs` is for Klondike, for every game, also without a browser. It che
 - positions made by hand, and 100,000 random moves against rules that are written down a
   second time;
 - that the solver's wins can be played, and it wins whatever a simple player does;
-- the deals: whole, winnable or easy as asked, and the same Daily Deal every time;
+- the deals: whole, winnable or easy as asked, the same Daily Deal every time, and what there is when the
+  solver finds none or fails;
+- that hints win every deal that was made to be won, from its first move, and never go round in circles;
 - that every game has instructions, and that the numbers in them (in English) are what the rules do;
 - where every card goes at every screen size, clear of the bar and the other piles.
 
@@ -275,7 +277,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `animations` | The deal, the flips, the loose drawn cards; undo, hints, the kinds of deal |
 | `menu` | The menu, theme selector, options and their links, Daily Deal and statistics |
 | `languages` | The device's language or the chosen one; changing it changes every word at once; and no word is written anywhere but in `js/i18n/` |
-| `deals` | Winnable deals only, Baby Mode, both off, and a solver that doesn't answer |
+| `deals` | Winnable deals only, Baby Mode, both off; which deals stay when that changes; and a solver that doesn't answer, or fails |
 | `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while |
 | `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card or from under the next one, no J or Q hangs too low, the 52 cards are put together in a moment, and nobody sees the automatic deck first |
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
@@ -316,8 +318,8 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 | `play` | Taps, drags, undos and reloads in every game at every size, checked against the rules |
 | `pairs`, `spider` | What's special about the games with pairs, and about Spider |
 | `keeping` | Each game keeps its place, its choices and its statistics while others are played |
-| `hints` | Hints, and what's said when a game can't be won any more |
-| `solving`, `winning` | Every game played to its end by the solver's moves; the win show; the next deal |
+| `hints` | What glows for a hint, and what's said when no win is sure, when nothing helps, and when a game can't be won any more |
+| `solving`, `winning` | Every game played to its end by hints; the win show; the next deal |
 
 Both browser tests ask `tests/fits.py` whether every button is big enough for its words. It
 measures the words themselves, as browsers don't agree on when something runs over.
@@ -337,7 +339,7 @@ opens the game in a hidden browser: build new ones on that.
 |---|---|
 | `film.py deal run` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. `--help` lists the films there are, for every game. |
 | `games-speed.py spider` | `speed.py` for the other games. `--solver` says how long the solver takes on a slow phone. |
-| `spare-deals.mjs spider-4` | Finds the deals that stand in while the solver is busy, for a game where easy ones are rare (`spares` in its file) |
+| `spare-deals.mjs golf` | Finds a game's own easy deals (`spares` in its file), which it has for when the solver has none to give |
 | `phone-page.mjs /tmp/phone` | A small copy of the game with one theme, which Claude can publish as a private page to try on a real phone |
 | `scenes-match.py ../Lettersphere` | After a sync: does every scene look here as it does there? |
 | `wins.py out.png meadow glacier` | After a sync: wins as they really go, with the scenes' own effects behind the cards |

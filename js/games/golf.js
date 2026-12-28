@@ -70,6 +70,9 @@ export const rate = (S) => S.tab.reduce((n, t) => n + t.length, 0);
 export const stage = (S) => S.stock.length;
 /** What else makes a difference to a position: the rank on the pile. */
 export const also = (S) => [K.rankOf(top(S.waste))];
+// Its own deals, for when the solver has none to give (js/games/jobs.js): easy ones, as seeds for the shuffle, from
+// tools/Claude/spare-deals.mjs.
+export const spares = [2, 11, 12, 29, 36, 39, 40, 49, 53, 54, 55, 68];
 
 // ---------------- where the piles lie ----------------
 /** How big the board is at least: [wide, high], in points. */

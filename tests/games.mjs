@@ -6,8 +6,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GAMES, KINDS, kindOf, optionOf, rulesOf } from '../js/games/index.js';
 import * as K from '../js/games/kit.js';
-import { after, isEasy, solve } from '../js/games/solver.js';
-import { doJob } from '../js/games/jobs.js';
+import { after, isEasy, search, solve } from '../js/games/solver.js';
+import { doJob, spareDeck } from '../js/games/jobs.js';
+import { hintFor } from '../js/games/hints.js';
+import { dailyDeal } from '../js/games/deals.js';
+import { blindWin, solveDeck } from '../js/solver.js';
 import { arrange, fit, hiddenIn, sidePlaces } from '../js/games/arrange.js';
 import ENGLISH from '../js/i18n/en-US.js';
 
@@ -20,6 +23,14 @@ let seed = 1;
 const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 /** One of a list, by chance. */
 const any = (list) => list[Math.floor(random() * list.length)];
+
+/** A game that's like R but for `more`, under an id that isn't among the real ones. */
+function fake(id, R, more) {
+  const game = { ...R, id, ...more };
+  // (only for whoever looks for it by that id)
+  Object.defineProperty(GAMES, id, { value: game, enumerable: false, configurable: true });
+  return game;
+}
 
 // ---------------- the rules ----------------
 /** Every place that cards can come from or go to. */
@@ -400,6 +411,16 @@ for (const { R, kind, seen } of positions)
         `${kind}: the solver knows of every move`
       );
   }
+// none of the moves worth trying goes back to an earlier stage of the game: hints rely on that
+for (const { R, kind, seen } of positions) {
+  if (R.jobs) continue;
+  const ways = new Set();
+  for (let n = 0; n < 200; n++) {
+    const S = any(seen);
+    for (const move of R.moves(S)) ways.add(Math.sign(R.stage(after(R, S, move)) - R.stage(S)));
+  }
+  assert(!(ways.has(1) && ways.has(-1)), `${kind}: its stages only go one way`);
+}
 console.log('taps, pairs and hints: only what the rules allow');
 
 // ---------------- the solver ----------------
@@ -468,18 +489,48 @@ for (const { R, option, kind } of kinds) {
     doJob('daily', R.id, option, '2027-01-02'),
     `${kind}: and another one the next day`
   );
-  for (const spare of R.spares?.[option] ?? [])
+  // its own deals, for when the solver has none to give
+  const spares = R.option ? R.spares[option] : R.spares;
+  assert(new Set(spares).size === spares.length && spares.length > 9, `${kind}: it has spare deals enough`);
+  for (const [n, seed] of spares.entries()) {
+    const deck = spareDeck(R, option, n);
+    const S = R.newState(deck, option);
+    // (where no simple player wins, an easy deal is one that the solver doesn't have to look for)
+    const most = R.budget?.('easy', option);
+    const easy = R.jobs ? blindWin(deck, option) : most ? solve(R, S, most) : isEasy(R, S);
     assert(
-      solve(R, R.newState(K.shuffled(R.pack(option), spare), option), 15000),
-      `${kind}: the spare deal ${spare} can be won`
+      easy && doJob('hint', R.id, S).wins,
+      `${kind}: the spare deal ${seed} isn't easy. Find them again: tools/Claude/spare-deals.mjs`
     );
-  // a hint is a move that can be made
-  const S = R.newState(daily, option);
-  const hint = doJob('hint', R.id, S);
-  assert(hint && (hint.draw || R.legal(S, hint.src, hint.dst)), `${kind}: a hint can be followed`);
+  }
   // a saved game goes on as it was
+  const S = R.newState(daily, option);
   assert.deepEqual(JSON.parse(JSON.stringify(S)), S, `${kind}: a game can be saved`);
   assert.equal(rulesOf(S), R);
+}
+{
+  // a solver that finds no deck: it's one of the game's own, and for a Daily Deal everyone gets the same one
+  const nothing = Object.fromEntries(['winnable', 'easy', 'daily'].map((job) => [job, () => null]));
+  const R = fake('unlucky', GAMES.golf, { jobs: nothing });
+  const own = R.spares.map((_, n) => String(spareDeck(R, null, n)));
+  assert(
+    own.includes(String(doJob('winnable', 'unlucky', null))) &&
+      own.includes(String(doJob('easy', 'unlucky', null)))
+  );
+  const days = Array.from({ length: 28 }, (_, d) =>
+    String(doJob('daily', 'unlucky', null, `2027-02-${d + 1}`))
+  );
+  assert(days.every((deck) => own.includes(deck)) && new Set(days).size > 5, 'another one from day to day');
+  assert.equal(days[4], String(doJob('daily', 'unlucky', null, '2027-02-5')), 'but the same one all day');
+  // and one that fails: then there's no Daily Deal, instead of one that nobody else has
+  const fail = () => {
+    throw new Error('the solver broke');
+  };
+  const broken = fake('broken', R, { jobs: { daily: fail, hint: fail } });
+  assert.equal((await dailyDeal(broken, null)).deck, null);
+  // without its help, a hint is the most promising move
+  const S = R.newState(K.shuffled(R.pack(), 2));
+  assert.deepEqual(await hintFor(broken, S), { move: R.moves(S)[0], wins: false, lost: false });
 }
 assert.equal(
   new Set(KINDS.map(({ kind }) => kind)).size,
@@ -493,6 +544,133 @@ for (const R of Object.values(GAMES))
     `${R.id}: a choice that isn't there is the first one`
   );
 console.log('deals: whole, winnable or easy as asked, and the same Daily Deal every time');
+
+// ---------------- hints ----------------
+/** A board as text, to know it again. */
+const textOf = (S) => JSON.stringify([S.tab, S.up ?? S.down, S.stock, S.waste, S.cell, S.found]);
+/**
+ * Follow the hints from S for as long as there are any. Returns { won, unsure, moves }: how many of the moves weren't from a
+ * way to win.
+ */
+async function follow(R, S, kind) {
+  const boards = new Set([textOf(S)]);
+  let unsure = 0;
+  for (let moves = 0; ; moves++) {
+    if (R.isWon(S)) return { won: true, unsure, moves };
+    assert(moves < 1500, `${kind}: hints go on forever`);
+    const { move, wins } = await hintFor(R, S);
+    if (!move) return { won: false, unsure, moves };
+    assert(
+      move.draw ? !R.whyNotDraw(S) : R.legal(S, move.src, move.dst),
+      `${kind}: a hint can be followed: ${JSON.stringify(move)}`
+    );
+    if (!wins) unsure++;
+    S = after(R, S, move);
+    assert(unsure || !boards.has(textOf(S)), `${kind}: on a way to win, no board comes back`);
+    boards.add(textOf(S));
+  }
+}
+const HARD = 26; // the seed of an easy deal of Klondike, Draw 1, in which its solver finds no way to win
+let followed = 0;
+for (const { R, option, kind } of kinds) {
+  // from the first move of a deal that was made to be won, they win
+  const decks = [1, 2, 3].flatMap((n) => [
+    doJob('winnable', R.id, option),
+    doJob('easy', R.id, option),
+    doJob('daily', R.id, option, `2027-03-1${n}`),
+  ]);
+  if (kind === '1') {
+    decks.push(K.shuffled(R.pack(option), HARD));
+    assert(
+      blindWin(decks.at(-1), 1) && !solveDeck(decks.at(-1), 1, 100000),
+      `deal ${HARD} isn't like that any more`
+    );
+  }
+  for (const deck of decks) {
+    const { won, unsure, moves } = await follow(R, R.newState(deck, option), kind);
+    assert(won && !unsure, `${kind}: hints win a deal that can be won`);
+    followed += moves;
+  }
+  // the player may go on alone for a while: the hints still know the way, without looking for it again
+  let looked = 0;
+  // the game's moves, and count how often the solver asks for them
+  const moves = (S) => (looked++, R.moves(S));
+  const Q = fake('counted', R, { moves });
+  if (!R.jobs) {
+    const S = R.newState(spareDeck(R, option, 0), option);
+    const way = solve(R, S, 15000);
+    await hintFor(Q, S);
+    looked = 0;
+    for (const n of [0, 1, 2, 5, 6].filter((n) => n < way.length)) {
+      let T = S;
+      for (const move of way.slice(0, n)) T = after(R, T, move);
+      assert.deepEqual((await hintFor(Q, T)).move, way[n], `${kind}: the next move of the same way`);
+    }
+    assert.equal(looked, 0, `${kind}: it doesn't have to look for it again`);
+  }
+}
+// where no win is known (as the solver may hardly look, there are many of those), they still get the player further, and
+// come to an end
+let tried = 0;
+let won = 0;
+for (const { R, option, kind } of kinds) {
+  if (R.jobs) continue; // (its solver always looks as long as it wants)
+  const Q = fake('hasty', R, { budget: () => 100 });
+  let helped = 0;
+  for (let n = 0; n < 10; n++) {
+    const end = await follow(Q, R.newState(K.shuffled(R.pack(option), 70 + n), option), kind);
+    tried++;
+    won += end.won;
+    helped += end.unsure > 0;
+  }
+  assert(helped, `${kind}: there are hints when no win is known`);
+}
+assert(!tried || won > tried / 4, `many deals can be won like that too, but only ${won} of ${tried} were`);
+// (deals of Klondike in which its solver finds no way to win at first: draw, seed, and whether hints win them after all)
+const UNKNOWN = [
+  [1, 41, true],
+  [1, 28, false],
+  [3, 20, true],
+  [3, 6, false],
+];
+for (const { R, option, kind } of kinds)
+  for (const [draw, seed, can] of UNKNOWN) {
+    if (!R.jobs || draw !== option) continue;
+    const { won, unsure } = await follow(R, R.newState(K.shuffled(R.pack(), seed), option), kind);
+    assert(
+      unsure && won === can,
+      `${kind}: deal ${seed} ended in another way, after ${unsure} hints that weren't sure`
+    );
+  }
+{
+  // a card that's done is a step forward, even when that makes the rest look worse (the 2 is under five others)
+  const { yukon, golf } = GAMES;
+  const S = set(yukon, { tab: [pile('13c'), pile('2c 9d 4h 11s 8d 6s 1c')] });
+  const { move } = await hintFor(yukon, S);
+  assert.deepEqual(move?.dst, { pile: 'found', i: 3 }, 'an ace goes to its foundation');
+  // and what can be done without the deck comes first (the 3 goes on the 4, and only then a 9 from the deck helps)
+  const T = set(golf, {
+    tab: ['3h', '10d', '8d', '13h'].map(pile),
+    waste: pile('4s'),
+    stock: pile('13s 9c'),
+  });
+  assert.deepEqual(search(golf, T, 1000).best, [{ src: K.endOf(T, 0), dst: { pile: 'waste' } }]);
+  // the player may go on while the solver is still looking: the answer is for the board as it was
+  const [draw, seed] = UNKNOWN[1];
+  const { klondike } = GAMES;
+  const U = klondike.newState(K.shuffled(klondike.pack(), seed), draw);
+  const was = K.copyOf(U);
+  const answer = hintFor(klondike, U);
+  Object.assign(U, { stock: [], waste: [], tab: K.empties(7) });
+  const late = await answer;
+  assert(klondike.legal(was, late.move.src, late.move.dst), 'a late answer is for the board as it was');
+  assert.deepEqual(await hintFor(klondike, was), late, 'and it still holds there');
+  const then = await hintFor(klondike, after(klondike, was, late.move));
+  assert(then.move, 'and so does the one after it');
+}
+console.log(
+  `hints: they win every deal that was made to be won (${followed} moves), and never go round in circles`
+);
 
 // ---------------- the instructions ----------------
 // What they say in numbers must be what the rules do, so that neither changes without the other. (This goes by the

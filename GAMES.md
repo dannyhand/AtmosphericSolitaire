@@ -38,6 +38,7 @@ In Spider, FreeCell and Yukon a win under `par` moves earns a point for each one
 | `index.js` | The list of games, in the two groups that Help tells about |
 | `klondike.js` | Klondike was here first, and has its rules in `js/rules.js` and a solver of its own in `js/solver.js`. This puts them in the same form as the others |
 | `solver.js`, `jobs.js` | Finds a way to win any of them; winnable, easy and daily deals, and hints |
+| `hints.js` | Keeps to the way that the solver found, from one hint to the next |
 | `arrange.js` | Where every card goes on a screen, without touching the page |
 | `table.js` | The cards on the page: how they move, taps and drags. `setGame()` lays out the places for a game |
 | `play.js` | The game being played. `choose()` goes to another one. `R` is the chosen game's rules, and `S` the game on the table |
@@ -51,6 +52,8 @@ games' own files and their texts.
 - **The solver plays by a game's own rules** (its `moves`, `moveCards` and `settle`), so it can't
   win by something that a player couldn't do. It has to know what sets two positions apart, though:
   in a game where the deck deals onto the columns, their order does (`also`).
+- **A stage of the game (`stage`) is never gone back to** by any of its `moves`, like when the deck
+  has been used. Hints rely on that: another stage is always a step forward.
 - **A pile is never changed, only replaced.** So a copy of a game can share them, which keeps
   undo and the solver light. A game that changes one breaks undo: `tests/games.mjs` notices.
 
@@ -76,7 +79,8 @@ what there is to choose (`spider.option`, `spider.option.2`). `node tests/texts.
 | `settle` | What follows from a move by itself: `{ turned, gone }` |
 | `scoreMove`, `isWon`, `finishPlan`, `news` | Points; whether it's won; the moves that finish it; short messages (as in `whyNotDraw`: a text's key, and what to fill in) |
 | `moves`, `rate`, `stage`, `also` | For hints and the solver: moves worth trying, how far from a win, which part of the game, and what else sets positions apart |
+| `spares` | A few easy deals of its own, for when the solver has none to give: `node tools/Claude/spare-deals.mjs golf` finds them |
 | `size`, `layout` | How big the board is, and where the piles lie, upright and wide |
 
 The rest are switches, with a comment where they're set: `late`, `again`, `bare`, `ghosts`, `lift`,
-`tightest`, `ends`, `sure`, `par`, `budget`, `spares`.
+`tightest`, `ends`, `sure`, `par`, `budget`.

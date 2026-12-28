@@ -7,7 +7,8 @@ import { sound, buzz } from '../sound.js';
 import { Motion } from '../../themes/js/motion.js';
 import { GAMES, KINDS, kindOf, optionOf, rulesOf } from './index.js';
 import { copyOf, top } from './kit.js';
-import { ask, dailyDeal, prepareDeal, takeDeal, today } from './deals.js';
+import { dailyDeal, prepareDeal, takeDeal, today } from './deals.js';
+import { hintFor } from './hints.js';
 import {
   cardEls,
   slotEls,
@@ -31,7 +32,8 @@ let finishing = 0; // the timer of the next of those moves, while they're being 
 let shuffling = 0; // counts the deals asked for; the one being waited for, or 0
 let deals = 0;
 let coming = null; // the kind of game to deal when the player gets to the table
-let thinking = false;
+let thinking = false; // about a hint
+let doubted = false; // was the player told that there's no sure way to win?
 let picked = null; // in the games with pairs: the first card of one, { src, mates }
 let following = null; // what's still to be shown of the last move: { timer, show }
 let preparing = 0; // the timer for working out a chosen game's deals
@@ -109,31 +111,36 @@ export function choose(id) {
   clearTimeout(preparing);
   preparing = setTimeout(prepareDeals, 300);
 }
-/** Choose something for this game, like Spider's number of suits. A deal that wasn't started yet is thrown away. */
+/** Choose something for this game, like Spider's number of suits. A deal of another kind that wasn't started yet is thrown away. */
 export function chooseOption(value) {
   Settings.set(R.option.setting, value);
   dealsChanged();
 }
-/** Bring back the game from last time, if there's one. (A won game was over when the player left it.) */
+/**
+ * Bring back the game from last time, if there's one: started, or a deal that still suits the options. (A won game
+ * was over when the player left it.)
+ */
 function bringBack() {
-  const saved = Store.get(keptAs(R.id), null);
-  S = saved?.tab?.length && !saved.won ? saved : null;
+  S = Store.get(keptAs(R.id), null);
+  // (a game of Klondike from before there were others doesn't say so)
+  if (S && !S.game) Object.assign(S, { game: R.id, option: S.draw, down: [], cell: [] });
+  if (!S?.tab?.length || S.won || !(S.started || suits(S))) S = null;
   undos = [];
   plan = null;
-  if (!S) return clearBoard();
-  // (a game of Klondike from before there were others doesn't say so)
-  if (!S.game) Object.assign(S, { game: R.id, option: S.draw, down: [], cell: [] });
-  render(S, { instant: true });
+  doubted = false;
+  if (S) render(S, { instant: true });
+  else clearBoard();
 }
 
 // ---------------- dealing ----------------
-/** Deal a deck, as a new game. daily: the date, for a Daily Deal. */
-function begin(deck, option, daily) {
+/** Deal a deck, as a new game. daily: the date, for a Daily Deal. dealt: how the deck was chosen (see suits). */
+function begin(deck, option, daily, dealt) {
   stopShow();
   cardEls.forEach((el) => el.classList.remove('rest'));
-  S = R.newState(deck, option, daily);
+  S = { ...R.newState(deck, option, daily), dealt };
   undos = [];
   plan = null;
+  doubted = false;
   unpick();
   save();
   render(S, { deal: true });
@@ -142,7 +149,7 @@ function begin(deck, option, daily) {
 
 /**
  * Deal a new game, once there's a deck for it. kind: 'new', 'again' (the same deal from
- * the start) or 'daily'.
+ * the start) or 'daily'. When there can't be a Daily Deal, the player keeps the game that was there.
  */
 export async function newGame(kind = 'new') {
   if (finishing) return;
@@ -153,25 +160,28 @@ export async function newGame(kind = 'new') {
     page.say('say.shuffling');
     slow = setTimeout(tell, 1700);
   }, 450);
+  const dealt = kind === 'new' ? kindOfDeals() : kind;
   let deck;
   let daily = null;
   if (kind === 'again') ({ deck, daily } = S);
-  else if (kind === 'daily') {
-    const d = await dailyDeal(R, option);
-    deck = d.deck ?? (await takeDeal('any', R, option));
-    daily = d.deck ? d.date : null;
-  } else deck = await takeDeal(kindOfDeals(), R, option);
-  if (kind !== 'again') await page.readyToDeal();
+  else if (kind === 'daily') ({ deck, date: daily } = await dailyDeal(R, option));
+  else deck = await takeDeal(dealt, R, option);
+  if (deck && kind !== 'again') await page.readyToDeal();
   clearTimeout(slow);
   if (shuffling !== mine) return; // another was asked for meanwhile, or the player left
   shuffling = 0;
+  if (!deck) {
+    // (the solver failed. Any other deal wouldn't be the one that everybody gets that day)
+    page.say('say.noDaily');
+    return arrive();
+  }
   // a game that's left counts as a loss
   if (inProgress()) {
     statsOf(S).streak = 0;
     saveStats();
   }
   if (kind !== 'again') page.newDeal();
-  begin(deck, option, daily);
+  begin(deck, option, daily, dealt);
 }
 
 /** The kind of deals that the player wants: 'easy' (Baby Mode), 'winnable' or 'any'. */
@@ -181,10 +191,19 @@ export function prepareDeals() {
   prepareDeal(kindOfDeals(), R, chosenFor());
   dailyDeal(R, chosenFor());
 }
-/** After choosing something else for this game, or another kind of deals: a game not started yet is thrown away. */
+/**
+ * Does a deal that wasn't started yet suit what's chosen now? dealt: how its deck was chosen, as one of the kinds of
+ * deals or because the player asked for it: 'daily', or 'again'. Those suit any kind.
+ */
+function suits({ option, dealt }) {
+  if (option !== chosenFor()) return false;
+  const kind = kindOfDeals();
+  return kind === 'any' || [kind, 'easy', 'daily', 'again'].includes(dealt);
+}
+/** After choosing something else for this game, or another kind of deals: a deal that doesn't suit it any more is thrown away. */
 export function dealsChanged() {
   prepareDeals();
-  if (!S || S.started) return;
+  if (!S || S.started || suits(S)) return;
   S = null;
   Store.set(keptAs(R.id), null);
   clearBoard();
@@ -275,6 +294,7 @@ export function undo() {
   unpick();
   const { time, uncounted } = S;
   S = { ...undos.pop(), time, uncounted, started: true };
+  doubted = false;
   sound('slide', { gain: 0.7 });
   save();
   render(S);
@@ -443,31 +463,34 @@ function win() {
 }
 
 // ---------------- hints ----------------
-/** Show the next move of a way to win, or a sensible one when none was found in time. */
+/** Show the next move of a way to win, or of one that helps when none is known (see js/games/hints.js). */
 export async function hint() {
   if (busy() || thinking) return;
   thinking = true;
-  const slow = setTimeout(() => page.say('say.thinking'), 600);
   const asked = S;
   const { moves } = S;
-  const found = await ask('hint', R.id, S);
-  clearTimeout(slow);
-  thinking = false;
-  if (busy() || !page.playing() || S !== asked || S.moves !== moves) return; // the player went on, or left, meanwhile
-  // (in some games the solver tries every move there is, and then it's sure)
-  if (found === false && R.sure) {
+  // does the player still wait for it? Not after going on, leaving, or opening a pop-up
+  // (messages go in there, and a hint would be no use behind it)
+  const wanted = () =>
+    S === asked && S.moves === moves && !busy() && page.playing() && !document.querySelector('dialog[open]');
+  const slow = setTimeout(() => wanted() && page.say('say.thinking'), 600);
+  const { move, wins, lost } = await hintFor(R, S).finally(() => {
+    clearTimeout(slow);
+    thinking = false;
+  });
+  if (!wanted()) return;
+  if (!move) {
+    // point at what helps: taking a move back, or else another deal
     buzz('invalid');
-    flash(...(undos.length ? [document.getElementById('btn-undo')] : []));
-    return page.say(R.moves(S).length ? 'say.lost' : 'say.noMoves');
+    flash(document.getElementById(undos.length ? 'btn-undo' : 'btn-new'));
+    return page.say(!R.moves(S).length ? 'say.noMoves' : lost ? 'say.lost' : 'say.noHelp');
   }
-  const h = found || R.moves(S)[0];
-  if (!h) {
-    buzz('invalid');
-    return page.say('say.noMoves');
-  }
-  if (h.draw) return flash(S.stock.length ? cardEls[top(S.stock)] : slotEls.stock);
-  flash(...R.cardsAt(S, h.src).map((c) => cardEls[c]));
-  const goal = elementAt(S, h.dst);
+  // (it's said once, until there's a sure way again, or a move was taken back)
+  if (!wins && !doubted) page.say('say.notSure');
+  doubted = !wins;
+  if (move.draw) return flash(S.stock.length ? cardEls[top(S.stock)] : slotEls.stock);
+  flash(...R.cardsAt(S, move.src).map((c) => cardEls[c]));
+  const goal = elementAt(S, move.dst);
   setTimeout(() => flash(goal), 250);
 }
 

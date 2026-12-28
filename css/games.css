@@ -40,7 +40,7 @@
     0 0 0 max(2px, calc(1.6 * var(--u))) var(--accent-2),
     0 calc(1.5 * var(--u)) calc(7 * var(--u)) var(--accent-2);
 }
-/* a hint that says to take a move back */
+/* a hint that says to take a move back, or to begin another game */
 #bar .flash {
   position: relative;
 }

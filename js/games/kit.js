@@ -10,6 +10,7 @@
 //   cell           FreeCell's cells, with a card or none
 //   found          where cards go when they're done with
 //   streak         how many moves there were in a row, in the games where that counts
+//   dealt          how its deck was chosen, once it's on the table (see `suits` in play.js)
 // and deck, seed, moves, time, score, paid, daily, started and won, which are what they are in Klondike.
 //
 // A pile is never changed, only replaced by another. So a copy of a game can share them (see

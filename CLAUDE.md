@@ -52,6 +52,7 @@ one changes or a new one is added.
 | `js/games/play.js` | The game being played, whichever it is: choosing one, moves, undo, hints, finishing, winning, statistics |
 | `js/games/table.js` | How the cards move, taps and drags |
 | `js/games/deals.js` | Where decks come from, through a solver in workers |
+| `js/games/hints.js` | What a hint shows, and keeping to a way to win |
 | `js/rules.js`, `js/solver.js`, `js/solver-jobs.js` | Klondike's own rules and scoring, and its own solver |
 | `js/win-show.js`, `js/sparks.js` | The win show; sparkles |
 | `js/deck-maker.js` | Works out each theme's card colours from the theme's own |
@@ -85,7 +86,15 @@ one changes or a new one is added.
   mark with `data-i18n`, has to be written again then: see `languages` in `js/app.js`.
 - **Every deal can be won**, unless the player turns "Winnable deals only" off. The solver
   works out the next one ahead, in a worker, and if it isn't ready in time an easy one stands
-  in: `takeDeal()` in `js/games/deals.js`. Baby Mode has only easy ones.
+  in: `takeDeal()` in `js/games/deals.js`. If it finds none, the game has some of its own
+  (`spares` in its file): it's never just any deal. Baby Mode has only easy ones.
+- **A deal that wasn't started yet is swapped** when it doesn't suit the options any more: one that
+  may not be winnable, say, when "Winnable deals only" is turned on. But a Daily Deal and the same
+  deal again stay, as the player asked for those: `suits()` in `js/games/play.js`.
+- **Hints keep to a way**: the solver finds a whole way to win at once, and the next hints go on
+  along it for as long as the player does (`js/games/hints.js`). When it was asked anew for every
+  hint, they went round in circles, in Spider with four suits nearly always. If it knows no way to
+  win, the hint says so, and shows a step forward that nothing takes back.
 - **The scenes load last.** They're nearly all of the game's size, so
   `themes/js/backgrounds.js` is imported on its own, and the menu works before it's there
   (and without it). Nothing else may import it.

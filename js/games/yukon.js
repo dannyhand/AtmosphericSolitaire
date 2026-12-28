@@ -80,6 +80,9 @@ export function moves(S) {
 export const rate = K.disorder;
 /** Which part of the game this is: how many cards are done. The solver works on all of them in turn. */
 export const stage = (S) => S.found.reduce((n, f) => n + f.length, 0);
+// Its own deals, for when the solver has none to give (js/games/jobs.js): easy ones, as seeds for the shuffle, from
+// tools/Claude/spare-deals.mjs.
+export const spares = [4, 8, 13, 14, 15, 16, 17, 21, 23, 26, 33, 34];
 
 // ---------------- where the piles lie ----------------
 /** How big the board is at least: [wide, high], in points. */

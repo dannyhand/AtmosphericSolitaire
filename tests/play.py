@@ -502,7 +502,7 @@ KINDS = '''async (n) => {
 
 
 def deals():
-    """The kinds of deals: winnable ones only, Baby Mode, both off; and a solver that doesn't answer."""
+    """The kinds of deals: winnable ones only, Baby Mode, both off; which ones stay when that changes; and a solver that doesn't answer, or fails."""
     # (keeps what the solver is asked for)
     asked = 'window.asked = []; const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { asked.push(m.job); return post.call(this, m); };'
     page = open_page(before=lambda p: p.add_init_script(asked))
@@ -535,12 +535,67 @@ def deals():
     switch('winnable')
     page.evaluate(KINDS, 2)
     check(page.evaluate("!asked.includes('winnable') && !asked.includes('easy')"), 'with both off, the solver has no say in it')
+    any = state(page)['deck']
+    gone = switch('winnable')
+    check(gone and state(page)['deck'] != any and page.evaluate(KINDS, 1)[0][0], 'turned on again, it swaps a deal that was not started yet for one that can be won')
+    deck = state(page)['deck']
+    check(not switch('winnable') and state(page)['deck'] == deck, 'turned off, it leaves that one alone')
+
+    def choose(kind):
+        """Choose something under New game."""
+        page.click('#btn-new')
+        page.click(f'#dlg-new [data-deal={kind}]')
+        page.wait_for_function(f"game.Game.S.dealt === '{kind}'")
+        at_table(page)
+        return state(page)['deck']
+
+    deck = choose('daily')
+    check(not switch('winnable') and not switch('baby') and state(page)['deck'] == deck, 'a Daily Deal that was not started yet stays, whatever is turned on')
+    switch('winnable')
+    switch('baby')
+    page.click('#btn-new')
+    page.click('#dlg-new [data-deal=new]')
+    page.wait_for_function("game.Game.S.dealt === 'any'")
+    at_table(page)
+    page.keyboard.press('d')
+    deck = choose('again')
+    check(not switch('winnable') and state(page)['deck'] == deck, 'and so does the same deal again')
     done(page)
 
     page = open_game(before=lambda p: p.add_init_script('window.Worker = class { postMessage() {} };'))
     took = page.evaluate("(async () => { const t = performance.now(); await game.Game.newGame('new'); return performance.now() - t; })()")
     kinds = page.evaluate(KINDS, 1)
     check(took < 2000 and kinds == [[True, True]], f'when the solver takes too long, an easy deal stands in ({took:.0f} ms)')
+    done(page)
+
+    # (it answers, but never finds anything)
+    failing = lambda p: p.add_init_script('window.Worker = class { postMessage({ id }) { setTimeout(() => this.onmessage({ data: { id, result: null } }), 5); } terminate() {} };')
+    sorry = "document.getElementById('say').textContent === 'The Daily Deal can’t be made right now'"
+    page = open_game(before=failing)
+    check(all(easy for _, easy in page.evaluate(KINDS, 6)), 'when it fails, the game has easy deals of its own')
+    at_table(page)
+    was = cards(page)
+    page.click('#btn-new')
+    page.click('#dlg-new [data-deal=daily]')
+    page.wait_for_function(sorry)
+    at_table(page)
+    check(cards(page) == was and not page.evaluate(CHECK), 'but no Daily Deal: it says so, and the game on the table stays')
+    page.keyboard.press('d')
+    was = cards(page)
+    page.click('#btn-menu')
+    at_menu(page)
+    page.evaluate("document.getElementById('say').textContent = ''")
+    page.click('#btn-daily')
+    page.click('#dlg-daily [data-deal=daily]')
+    page.wait_for_function(sorry)
+    at_table(page)
+    check(cards(page) == was and state(page)['moves'] == 1 and not page.evaluate(CHECK), 'also when it was asked for on the menu')
+    done(page)
+    page = open_page(before=failing)
+    page.click('#btn-daily')
+    page.wait_for_function(sorry)
+    at_table(page)
+    check(not state(page)['daily'] and page.evaluate(KINDS, 1)[0][0], 'and with no game to go on with, another deal comes instead')
     done(page)
 
 

@@ -185,9 +185,13 @@ export const stage = (S) => S.stock.length / 10;
  */
 export const budget = (job, suits) =>
   suits === 4 ? { winnable: 15000, daily: 30000, hint: 30000, easy: 3000 }[job] : undefined;
-// The deals that stand in when the solver isn't ready in time (js/games/deals.js), as with four suits it takes too long
-// to find one on the spot. They're seeds for the shuffle, from tools/Claude/spare-deals.mjs.
+// Its own deals, for when the solver has none to give (js/games/jobs.js): easy ones, as seeds for the shuffle, from
+// tools/Claude/spare-deals.mjs.
+// (More of them with four suits: those also stand in when it isn't ready in time, as easy ones are too rare there to
+// find one on the spot.)
 export const spares = {
+  1: [7, 8, 9, 10, 11, 16, 18, 22, 23, 24, 27, 29],
+  2: [8, 13, 25, 29, 30, 32, 36, 42, 44, 51, 55, 56],
   4: [
     19, 26, 75, 87, 135, 148, 158, 179, 183, 186, 198, 219, 236, 241, 261, 279, 299, 324, 336, 353, 365, 404,
     409, 410, 496, 519, 526, 527, 532, 561, 595, 615, 620, 650, 674, 678, 686, 693, 749, 751,
