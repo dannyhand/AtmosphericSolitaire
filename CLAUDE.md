@@ -25,14 +25,11 @@ one changes or a new one is added.
   - **Every address in the code is relative** (`js/app.js`, or
     `new URL('../img/...', import.meta.url)`), never `/js/app.js`: the game isn't
     at the top of the site.
-  - Canonical links, link previews and the web app manifest (when they're made)
-    name `https://dannyhand.us/solitaire/`, and a service worker must keep to that
-    folder.
-  - The domain's other pages share its localStorage. Everything goes through
-    `Store` in `js/storage.js`, which starts each key with `atmospheric.`.
-  - The server should compress `.js` and `.css` files. The scenes are 2.3 MB
-    without it and about 0.7 MB with it. It should speak HTTP/2 as well: a first
-    visit fetches some 75 files, most of them small.
+  - Only what's for search engines and link previews, at the top of `index.html`,
+    names `https://dannyhand.us/solitaire/`: whole addresses are needed there.
+  - The domain's other pages share its localStorage and its caches. Everything
+    goes through `Store` in `js/storage.js`, which starts each key with
+    `atmospheric.`, and `sw.js` keeps to the game's folder and its own copies.
 - The repo is private until the game is ready to show, then public. Write
   everything in it as if it were public already.
 
@@ -62,6 +59,9 @@ one changes or a new one is added.
 | `themes/` | Lettersphere's scenes, and the themes' names in each language. Made by a tool: see below |
 | `img/themes/` | The theme selector's pictures. Made by a tool too |
 | `icon.svg`, `favicon.svg` | The icon (Seaside's beach, behind a spade cut out of a card), and a simpler one for a browser's tab. `tools/make-images.py` makes `favicon.ico` and the pictures in `img/` from them |
+| `sw.js`, `js/offline.js` | The copy of the game on the player's device, to play it without a connection, and how a new version gets there |
+| `manifest.webmanifest` | What phones and computers need to install it as an app: its name there is Solitaire |
+| `img/link-preview.jpg`, `img/screenshots/` | The picture that goes with a shared link, and those that show the game before it's installed. `tools/make-images.py` makes them too |
 
 - **Two screens, one scene.** `#menu` and `#table` take turns over the scene
   (`#bg`), which stays put. `goTo()` in `js/app.js` turns one over to the other.
@@ -95,6 +95,15 @@ one changes or a new one is added.
   but each of these waits a moment first, so that it's hardly ever seen.
 - **`index.html` lists every module the game starts with**, to have them all fetched at once.
   `tests/rules.mjs` fails when one is missing from the list.
+- **The game saves itself on the player's device** (`sw.js`), and starts from there the next time:
+  twice as fast as on a good phone line, six times as fast as on a slow one, and also without any.
+  Only on the website: to try it here, open the page with `#saved` at the end of its address.
+  - **What tells the players' devices that there's a new version is the version in `index.html`.**
+    Without another number there, it takes them a day to notice.
+  - `sw.js` finds the files by itself, by following the addresses in them. One that the code puts
+    together, as in `../decks/${id}.js`, has to be named in `REST` in `js/offline.js`. And no address
+    may name a file that isn't there, not even in a comment: a version like that is never taken.
+    `tests/rules.mjs` checks both, and `tests/offline.py` tries out all the rest.
 - **Lengths on the board are in points**: a card is 44 x 64, and `--u` is the px in
   one. `sizeBoard()` in `js/games/table.js` works them out, clear of the bar and of a
   phone's notch.
@@ -132,7 +141,7 @@ one changes or a new one is added.
   Lettersphere has a Spanish word for something (`js/i18n/es.js` there), use the same one.
 - Comments say why, and stay true.
 - Format with Prettier (the settings are Lettersphere's):
-  `npx prettier@3 --write js css tests tools decks index.html`.
+  `npx prettier@3 --write js css tests tools decks index.html sw.js manifest.webmanifest`.
 
 ## Speed
 
@@ -235,26 +244,39 @@ that's how ranks were found that the next card hid.
 - **For any other card game**, nearly as they are: the page and its styles, `app.js`, `menu.js`,
   `game-picker.js`, `help.js`, `theme-selector.js`, `theme-shuffle.js`, `deck-maker.js`,
   `card-art.js`, `decks.js`, `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`,
-  `i18n.js` with `i18n/`, `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `arrange.js` and
+  `offline.js` with `sw.js`, `i18n.js` with `i18n/`, `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `arrange.js` and
   `miniature.js` know nothing about solitaire but its piles.
 - Give a game with a page of its own another `PREFIX` in `js/storage.js`: games on
   dannyhand.us share one localStorage. And an icon of its own: draw another `icon.svg` and
-  `favicon.svg`, and run `tools/make-images.py`.
+  `favicon.svg`, and run `tools/make-images.py`. Its name and address are at the top of
+  `index.html` and in `manifest.webmanifest`.
 
 ## How changes go in
 
 - Work on a branch from `main` and open a pull request. Danny merges it, and raises the
-  version when a new one goes out (it's in the options' footer, in `index.html`). Don't
-  change it yourself.
+  version when a new one goes out (it's in the options' footer, in `index.html`, and it's what
+  makes players' devices fetch the new one). Don't change it yourself.
 - Commits: author "Claude" <noreply@anthropic.com>, ending with
   `Co-Authored-By: Claude <noreply@anthropic.com>`.
 - PR descriptions: what changed, why, and how it was tested. If it's built on
   another PR that isn't merged yet, say so at the top.
 - Before opening one, run the tests, `tools/uncommented.py`, `tools/speed.py` when it
-  might be slower, and the two browser tests in Safari's and Firefox's engines too when
+  might be slower, and the browser tests in Safari's and Firefox's engines too when
   the page or its styles changed.
 
 ## Still to come
 
-The images for link previews; the PWA (its icons are in `img/` already: the ones called `icon-` are for the
-manifest); and putting it on dannyhand.us/solitaire.
+Testing all of the games thoroughly, and putting it on dannyhand.us/solitaire. There:
+
+- It needs everything in this repo but `tools/`, `tests/`, the `.md` files, `package.json` and the
+  files that start with a dot.
+- It has to be HTTPS, or the game can't save itself on the device.
+- The server should compress `.js`, `.css` and `.html` files. The scenes are 2.3 MB without it and
+  about 0.7 MB with it. It should speak HTTP/2 as well: a first visit fetches some 75 files, most of
+  them small.
+- It should say `application/manifest+json` for `.webmanifest`, and `Cache-Control: no-cache` for
+  `.html`, `.js` and `.css`, so that a browser never mixes old files with new ones. (Lettersphere's
+  `.htaccess` does all of that.)
+- Run `tools/Claude/fresh-copy.py` before, and share the link somewhere after, to see its preview.
+- Search engines find it by a link to it from dannyhand.us, and by a line in the site's `sitemap.xml` if
+  it has one.

@@ -393,6 +393,20 @@ if (screen === 'table') Game.arrive();
 else runMenu(true);
 prepareNext();
 
+/** Is the menu showing, and nothing going on there? */
+const quiet = () => screen === 'menu' && !turning && !document.querySelector('dialog[open]');
+// The game is saved on the device (js/offline.js), once everything is here and it has been up for a moment. Only on the
+// website, as a change has to show at once where it's being worked on: to try it there, open the page with #saved.
+if (location.protocol === 'https:' || location.hash === '#saved') {
+  /** Begin with that. (If it can't be had just now, then the next time.) */
+  const save = () =>
+    import('./offline.js').then(
+      ({ saveGame }) => saveGame(quiet),
+      () => {}
+    );
+  scenes.catch(() => {}).then(() => setTimeout(() => whenIdle(save), 2000));
+}
+
 // for tests/ and tools/, only when the page is opened with #test
 if (location.hash === '#test') {
   const board = await import('./games/table.js');

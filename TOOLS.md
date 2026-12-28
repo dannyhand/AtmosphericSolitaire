@@ -11,8 +11,10 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | Which themes have no handmade deck yet? | `node tools/sync-themes.mjs --list` |
 | See the decks | `python3 tools/deck-sheet.py` |
 | A deck needs another lettering | `python3 tools/make-letters.py` |
-| The icon was changed (`icon.svg` or `favicon.svg`) | `python3 tools/make-images.py` |
+| The icon was changed (`icon.svg` or `favicon.svg`) | `python3 tools/make-images.py icon` |
+| The game doesn't look like its link preview and screenshots any more | `python3 tools/make-images.py preview screenshots` |
 | Something in the game changed | `npm test`, or only the tests for what changed: `node tests/rules.mjs` and `python3 tests/play.py` for the page, themes and decks, `node tests/games.mjs` and `python3 tests/play-games.py` for the games, the picker and Help |
+| How the game is saved and updated changed (`sw.js`, `js/offline.js`) | `python3 tests/offline.py` |
 | A text changed, or a language was added | `node tests/texts.mjs`, then `python3 tools/Claude/languages.py out.png` to see how it looks |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
@@ -136,15 +138,19 @@ that made its file five times as small.) It's only needed for a new one: give it
 in the script (any font on [Fontsource](https://fontsource.org) with the SIL Open Font
 License), and add the font to the credits in `README.md`.
 
-## make-images.py: the icon in every size
+## make-images.py: the icon, the link preview and the screenshots
 
 ```sh
-python3 tools/make-images.py
+python3 tools/make-images.py                # all of them, in a minute
+python3 tools/make-images.py icon           # only the icon, in every size
+python3 tools/make-images.py preview        # only the picture that goes with a shared link
+python3 tools/make-images.py screenshots    # only those that show the game before it's installed
 ```
 
-The icon is two drawings: `icon.svg`, and `favicon.svg`, a simpler one with a larger spade that's
-clear in a browser's tab. Change those, and never the pictures, which this makes from them in a
-second:
+Never change the pictures themselves: they're all made by this.
+
+**The icon** is two drawings: `icon.svg`, and `favicon.svg`, a simpler one with a larger spade that's
+clear in a browser's tab. After a change to one of them:
 
 | File | From | What it's for |
 |---|---|---|
@@ -156,6 +162,13 @@ second:
 Phones cut their own shape out of the middle three, a circle for example, so those fill the whole
 square. That's why only the card reaches into the corners of `icon.svg`, and why all of the spade is
 within 204 of its middle (of 256): keep to that when you change it.
+
+**The link preview**, `img/link-preview.jpg`, shows five scenes and a card from each one's deck.
+`SLICES` in the script says which. It has to stay under 300 KB, as some apps don't show larger ones.
+
+**The screenshots** in `img/screenshots/` are of real games, always the same ones, played by the
+game's own hints. `SCREENSHOTS` in the script says which, and `manifest.webmanifest` lists them too,
+with their sizes and what's on them.
 
 ## speed.py: how smoothly it runs on a slow phone
 
@@ -185,7 +198,8 @@ reef   their rain   now   screen 60 fps, 0% late   page 48 fps, 26% late   [61, 
 
 The parts: `menu` (at rest, its card, the theme selector, turning to the table and back),
 `pages` (choosing a game, and Help), `deal`, `shuffle` (a deal that changes the theme), `play`
-(drawing and dragging) and `win`. It plays Klondike: `games-speed.py` ([below](#toolsclaude))
+(drawing and dragging), `saving` (dealing while the game saves itself, as on a first visit) and
+`win`. It plays Klondike: `games-speed.py` ([below](#toolsclaude))
 does the same for the other games.
 
 Two runs of the same thing differ by a few frames per second. So run nothing else at the
@@ -223,6 +237,8 @@ Takes a few seconds and needs no browser. It checks:
   the handmade decks;
 - that `index.html` lists all the modules the game starts with, and that all it links to is there.
   If this fails after adding a module, add it there;
+- that `sw.js` finds every file of the game, to save it on the device. If this fails, a file is
+  missing that some other one names, or `REST` in `js/offline.js` should name one;
 - that our styles and the scenes' share no names. If this fails after a sync,
   rename ours, in `css/`.
 
@@ -322,6 +338,29 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 Both browser tests ask `tests/fits.py` whether every button is big enough for its words. It
 measures the words themselves, as browsers don't agree on when something runs over.
 
+### tests/offline.py
+
+```sh
+python3 tests/offline.py                     # about a minute and a half
+python3 tests/offline.py --browser webkit    # in Safari's engine (or firefox)
+python3 tests/offline.py --moments           # when sw.js changed, and not only a text in it: 4 minutes
+```
+
+Plays the game from the copy that it saves on the device (`sw.js` and `js/offline.js`). It runs its
+own copy of the site, so it can switch off the connection and upload new versions. It checks:
+
+- that all of the game is saved, and can be played without a connection, with any theme and in any
+  language;
+- that a new version comes by itself, all of it at once, but never in the middle of a game;
+- that nothing changes when an upload goes wrong, and that an upload that's still going on comes
+  whole;
+- that nothing makes the game load itself again and again;
+- that what the site's other pages save is left alone;
+- that the pictures that the manifest and the link preview name are there, in the sizes they say.
+
+`--moments` loads the game at every kind of moment after `sw.js` changed, up to 8 seconds, and checks
+that it always comes up. (Once it didn't: in Chrome, the page waited for ever.)
+
 The tests and tools reach into the game through `window.game`, which is only there when
 the page is opened with `#test` at the end of its address.
 
@@ -343,7 +382,7 @@ opens the game in a hidden browser: build new ones on that.
 | `wins.py out.png meadow glacier` | After a sync: wins as they really go, with the scenes' own effects behind the cards |
 | `leaks.py` | Does the game use more and more memory the longer it's played? |
 | `stress.py` | Does the game make a browser crash? Repeats one action in many short runs, also in another version or without some styles, to find what does it. |
-| `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched |
+| `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched. And how long it takes the next time, when the game comes from the copy that it saved. |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row, `--language es` for another language. |
 | `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? |

@@ -216,6 +216,8 @@ function take(file) {
   // the copy starts in its one theme, without the sound that isn't there
   if (file === 'js/storage.js')
     text = text.replace(/(DEFAULT_THEME = )'[\w-]+'/, `$1'${THEME}'`).replace('sound: true', 'sound: false');
+  // and doesn't save itself on the device
+  if (file === 'js/app.js') text = text.replace(/if \(location\.protocol[\s\S]*?\n\}\n/, '');
   for (const [, names, how] of text.matchAll(
     /(?:import (?:\* as \w+|(?:\w+, )?\{([^}]*)\}|\w+) from |import |import\(|new URL\()'(\.[^']*\.js)'/g
   )) {
@@ -257,7 +259,7 @@ page = page
     '<link rel="stylesheet"',
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap" />\n    $&'
   );
-page = page.replace(/ *<link rel="(?:icon|apple-touch-icon)"[^>]*>\n/g, ''); // (they aren't in the copy)
+page = page.replace(/ *<link rel="(?:icon|apple-touch-icon|manifest|canonical)"[^>]*>\n/g, ''); // (they aren't in the copy)
 write('index.html', page);
 
 for (const [file, size] of Object.entries(sizes).sort()) console.log(String(size).padStart(7), file);

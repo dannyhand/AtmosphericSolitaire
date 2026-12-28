@@ -1,0 +1,72 @@
+{
+  "name": "Atmospheric Solitaire",
+  "short_name": "Solitaire",
+  "description": "Klondike, Spider, FreeCell and more solitaire games in front of living, animated scenes.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#fbf2e2",
+  "theme_color": "#fbf2e2",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [
+    {
+      "src": "img/screenshots/phone-1.webp",
+      "sizes": "824x1766",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "The menu, on the beach"
+    },
+    {
+      "src": "img/screenshots/phone-2.webp",
+      "sizes": "824x1766",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Klondike in the forest"
+    },
+    {
+      "src": "img/screenshots/phone-3.webp",
+      "sizes": "824x1766",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Spider on the reef"
+    },
+    {
+      "src": "img/screenshots/phone-4.webp",
+      "sizes": "824x1766",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Choosing a game"
+    },
+    {
+      "src": "img/screenshots/phone-5.webp",
+      "sizes": "824x1766",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Choosing a theme"
+    },
+    {
+      "src": "img/screenshots/computer-1.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Klondike by lantern light"
+    },
+    {
+      "src": "img/screenshots/computer-2.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "The menu, on the beach"
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+#!/usr/bin/env python3
+"""Plays the game from the copy that's saved on the device (sw.js and js/offline.js): without a connection, and when a new
+version comes, in every way that could go wrong.
+
+    python3 tests/offline.py
+    python3 tests/offline.py --browser webkit    (or firefox)
+    python3 tests/offline.py --moments           when sw.js starts, takes over or answers in another way: 3 minutes
+
+It runs its own copy of the site, in a folder as on the real one, and changes that.
+Needs: pip install playwright pillow && playwright install
+"""
+import argparse, functools, http.server, json, os, pathlib, shutil, subprocess, sys, tempfile, threading, time
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+args.add_argument('--browser', default='chromium', choices=('chromium', 'firefox', 'webkit'))
+args.add_argument('--moments', action='store_true', help='only load the game at every kind of moment while sw.js changes')
+options = args.parse_args()
+problems = []
+
+# ---------------- the site ----------------
+site = pathlib.Path(tempfile.mkdtemp(prefix='atmospheric-site-'))
+home = site / 'solitaire'
+# everything that belongs on it, as git knows it (with what isn't committed yet)
+files = subprocess.run(['git', '-C', str(ROOT), 'ls-files', '-co', '--exclude-standard'], capture_output=True, text=True, check=True).stdout.split('\n')
+OURS = [f for f in files if f and (ROOT / f).is_file() and not f.startswith(('tools/', 'tests/', '.')) and not f.endswith('.md') and f != 'package.json']
+for f in OURS:
+    (home / f).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / f, home / f)
+# (on the real one it takes its time, not to get in the way of the game)
+(home / 'sw.js').write_text((ROOT / 'sw.js').read_text().replace('PAUSE = 20', 'PAUSE = 2'))
+(home / 'about').mkdir()
+(home / 'about' / 'index.html').write_text('<title>Another page</title>')
+(site / 'index.html').write_text('<title>The home page</title>')
+
+
+class Server(http.server.SimpleHTTPRequestHandler):
+    """The site's server. asked: what was asked for. up: is it there? before: what to do before it gives a file, by its path."""
+    asked = []
+    up = True
+    before = {}
+
+    def log_message(self, *a):
+        """Say nothing."""
+
+    def do_GET(self):
+        """Give a file, unless there's no connection."""
+        if not Server.up:
+            return self.connection.close()
+        path = self.path.split('?')[0].removeprefix('/solitaire/')
+        Server.asked.append(path)
+        Server.before.get(path, lambda: None)()
+        super().do_GET()
+
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Server, directory=str(site)))
+server.handle_error = lambda *a: None  # (a page that goes away in the middle of a file is no problem)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+GAME = f'http://127.0.0.1:{server.server_port}/solitaire/'
+
+
+def change(file, old, new):
+    """Upload a changed file. (A server only knows whole seconds of the time of a change, so it gets a later one.)"""
+    at = home / file
+    text = at.read_text()
+    assert old in text, f'{old} is not in {file}'
+    at.write_text(text.replace(old, new))
+    change.time = getattr(change, 'time', time.time()) + 2
+    os.utime(at, (change.time, change.time))
+
+
+def new_version(n):
+    """Danny raises the version."""
+    now = (home / 'index.html').read_text().split('Atmospheric Solitaire v')[1].split('<')[0]
+    change('index.html', f'Solitaire v{now}<', f'Solitaire v{n}<')
+
+
+# ---------------- the game ----------------
+def check(ok, what):
+    """Note whether something is as it should be."""
+    print('ok  ' if ok else 'FAIL', what, flush=True)
+    if not ok:
+        problems.append(what)
+
+
+def open_game(context, address=GAME):
+    """The game, saving itself as it does on the website."""
+    page = context.new_page()
+    page.on('pageerror', lambda e: problems.append(f'an error on the page: {e}'))
+    page.goto(f'{address}#saved')
+    page.wait_for_selector('#btn-play')
+    return page
+
+
+VERSION = "document.querySelector('#dlg-options footer span').textContent.split(' v')[1]"
+# What's saved: { the name of a copy: the files in it }
+COPIES = """async () => Object.fromEntries(await Promise.all((await caches.keys()).map(async (name) =>
+  [name, (await (await caches.open(name)).keys()).map((r) => r.url)])))"""
+
+
+def copies(page):
+    """The game's own copies that are whole: a list of the files in each, the oldest first."""
+    found = page.evaluate(COPIES)
+    return [[f.removeprefix(GAME) for f in files] for name, files in sorted(found.items()) if name.startswith(f'game {GAME} ') and f'{GAME}?whole' in files]
+
+
+def styles(page):
+    """Something from the styles, to see which version of them is there."""
+    return page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bar-max')").strip()
+
+
+def wait(until, what, seconds=30):
+    """Wait for something, and note whether it came."""
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if until():
+                return check(True, what)
+        except Exception:
+            pass  # (the page is just being loaded again)
+        time.sleep(.1)
+    check(False, what)
+
+
+def play_a_little(page, how):
+    """The scene, a deal, a hint (which asks the solver, on a thread of its own), another theme and its picture."""
+    page.wait_for_function("document.getElementById('bg').children.length")
+    page.click('#btn-play')
+    page.wait_for_selector('#board:not(.empty)')
+    page.wait_for_timeout(2500)
+    page.click('#btn-hint')
+    page.wait_for_selector('.flash', timeout=20000)
+    page.click('#btn-menu')
+    page.wait_for_function("!document.getElementById('menu').hidden && !document.body.classList.contains('turning')")
+    page.click('#btn-themes')
+    page.locator('#theme-list button', has_text='Lighthouse').click()
+    page.wait_for_function("document.documentElement.dataset.theme === 'lighthouse'")
+    page.wait_for_timeout(700)
+    seen = page.evaluate("""() => ({ picture: [...document.querySelectorAll('#theme-list img')].filter((i) => i.complete && !i.naturalWidth).length,
+      deck: getComputedStyle(document.documentElement).getPropertyValue('--card-back').length })""")
+    page.click('#dlg-themes [data-close]')
+    check(not seen['picture'] and seen['deck'] > 6000, f'{how}, it can be played: the scene, a deal, a hint, another theme with its deck and pictures')
+
+
+def main(context):
+    """All of it, one thing after another."""
+    # the site's other pages keep things too
+    other = context.new_page()
+    other.goto(GAME.replace('solitaire/', ''))
+    other.evaluate("async () => { localStorage.theirs = 1; await (await caches.open('theirs')).put('/theirs', new Response('theirs')); }")
+
+    print('\nThe first visit')
+    page = open_game(context)
+    wait(lambda: len(copies(page)) == 1 and '?rest' in copies(page)[0], 'the game saves itself')
+    [copy] = copies(page)
+    # (what's only for the outside of the game isn't needed to play it)
+    outside = [f for f in OURS if f.startswith(('img/icon-', 'img/screenshots/', 'img/link-')) or f in ('icon.svg', 'LICENSE', 'fonts/outfit-LICENSE.txt', 'themes/source.json')]
+    missing = {f for f in OURS if f not in outside} - {f or 'index.html' for f in copy} - {'index.html'}
+    check(not missing, f'all of it is there: {len(copy)} files' if not missing else f"these aren't in the copy: {sorted(missing)}")
+
+    print('\nWithout a connection')
+    Server.up = False
+    page.reload()
+    page.wait_for_selector('#btn-play')
+    play_a_little(page, 'without a connection')
+    page.click('#btn-options')
+    page.select_option('#languages', 'es')
+    page.wait_for_timeout(500)
+    check(page.evaluate('document.documentElement.lang') == 'es' and page.inner_text('#btn-play') != 'Play', 'also in a language that was never chosen before')
+    page.select_option('#languages', 'en-US')
+    page.wait_for_timeout(300)
+    page.goto(f'{GAME}index.html?from=somewhere')
+    check(page.title().startswith('Atmospheric Solitaire'), 'index.html works, and so does something after the address')
+    Server.up = True
+    page.goto(f'{GAME}about/')
+    check(page.title() == 'Another page', "another page in the game's folder is itself")
+    page.close()
+
+    print('\nA new version')
+    new_version('9.1')
+    change('css/game.css', '--bar-max: 60px', '--bar-max: 61px')
+    (home / 'js' / 'extra.js').write_text('export const extra = 1;')
+    change('js/idle.js', '/**', "import './extra.js';\n/**")
+    Server.asked.clear()
+    page = open_game(context)
+    check(page.evaluate(VERSION) != '9.1', "it starts at once, as it was last time")
+    check('js/app.js' not in Server.asked, 'without asking the server for anything')
+    wait(lambda: page.evaluate(VERSION) == '9.1', 'then the new version comes by itself')
+    wait(lambda: styles(page) == '61px', 'all of it', 5)
+    wait(lambda: len(copies(page)) == 1 and 'js/extra.js' in copies(page)[0], 'and the old copy goes')
+    check(any(f.startswith('decks/letters/') for f in copies(page)[0]), 'with the decks and pictures')
+
+    print('\nIn the middle of a game')
+    page.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    page.goto('about:blank')
+    new_version('9.2')
+    page = open_game(context)
+    page.click('#btn-play')
+    wait(lambda: len(copies(page)) == 2, 'a new version is saved while somebody is playing')
+    page.wait_for_timeout(3000)
+    check(page.evaluate(VERSION) == '9.1' and page.is_visible('#board'), 'and waits')
+    page.click('#btn-menu')
+    wait(lambda: page.evaluate(VERSION) == '9.2', 'until they are back at the menu')
+    page.close()
+
+    print('\nWhen an upload goes wrong')
+    other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    kept = (home / 'js' / 'extra.js').read_text()
+    (home / 'js' / 'extra.js').unlink()
+    new_version('9.3')
+    page = open_game(context)
+    Server.asked.clear()
+    wait(lambda: 'js/extra.js' in Server.asked, 'a new version without one of its files is looked at')
+    page.wait_for_timeout(3000)
+    check(page.evaluate(VERSION) == '9.2' and len(copies(page)) == 1, "but isn't taken")
+    page.close()
+    (home / 'js' / 'extra.js').write_text(kept)
+    # half of it is there when the game looks: the styles come only after they were asked for the first time
+    slow = lambda: (Server.before.clear(), change('css/game.css', '--bar-max: 61px', '--bar-max: 62px'))
+    Server.before['js/win-show.js'] = slow
+    page = open_game(context)
+    wait(lambda: page.evaluate(VERSION) == '9.3', 'it is once the file is there')
+    wait(lambda: styles(page) == '62px', "and one that's just being uploaded comes whole", 5)
+    page.close()
+
+    print('\nWithout a new number')
+    other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    change('js/idle.js', '// Work that', '// Work which')
+    page = open_game(context)
+    Server.asked.clear()
+    wait(lambda: '' in Server.asked, 'the game asks for the page')
+    page.wait_for_timeout(1500)
+    check(set(Server.asked) <= {'', 'sw.js'} and len(copies(page)) == 1, f'and for nothing else, but for sw.js {Server.asked}')
+    page.evaluate("""async () => { for (const name of await caches.keys()) { const copy = await caches.open(name); const mark = [...await copy.keys()].find((r) => r.url.endsWith('?whole'));
+      if (mark) await copy.put(mark, new Response(Date.now() - 25 * 60 * 60 * 1000)); } }""")
+    page.close()
+    page = open_game(context)
+    page.wait_for_timeout(1000)
+    there = "async () => (await (await caches.open((await caches.keys()).filter((n) => n.startsWith('game ')).sort().at(-1))).match(new URL('js/idle.js', location.href))).text()"
+    wait(lambda: page.evaluate(there).startswith('// Work which') and len(copies(page)) == 1, 'but once a day at every file')
+    page.close()
+
+    print('\nA server that says something else each time')
+    other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    Server.before[''] = lambda: new_version(time.time())
+    page = open_game(context)
+    loads = []
+    page.on('load', lambda: loads.append(1))
+    page.wait_for_timeout(25000)
+    Server.before.clear()
+    check(len(loads) == 1, f"the game isn't loaded again and again ({len(loads)} times)")
+    page.close()
+
+    print('\nA new sw.js')
+    other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    change('sw.js', '// Keeps a', '// Keeps one')
+    new_version('9.5')
+    page = open_game(context)
+    workers = "navigator.serviceWorker.getRegistration().then((r) => ['installing', 'waiting', 'active'].filter((which) => r[which]).join())"
+    wait(lambda: page.evaluate(workers) == 'waiting,active', 'waits while the game is open')
+    wait(lambda: page.evaluate(VERSION) == '9.5', "which doesn't keep a new version from coming")
+    page.close()
+    other.goto('about:blank')  # (it's within reach of the old one)
+    page = open_game(context)
+    wait(lambda: page.evaluate(workers) == 'active', 'takes over when the game is opened again')
+    page.wait_for_timeout(1500)
+    Server.up = False
+    page.reload()
+    page.wait_for_selector('#btn-play')
+    play_a_little(page, 'and without a connection')
+    Server.up = True
+    other.goto(GAME.replace('solitaire/', ''))
+    theirs = other.evaluate("async () => localStorage.theirs + await (await (await caches.open('theirs')).match('/theirs')).text()")
+    check(theirs == '1theirs', "what the site's other pages keep is still there")
+
+
+def moments(context):
+    """Load the game at every kind of moment after sw.js changed. Does it always come up? (When a new one took over at
+    once, with skipWaiting(), Chrome waited for ever if the page was loaded 5.5 seconds later or more.)"""
+    print('\nLoading the game while sw.js changes')
+    page = open_game(context)
+    wait(lambda: '?rest' in copies(page)[-1], 'the game saves itself')
+    there = "document.getElementById('bg').children.length"  # (the scene, which comes last)
+    n = 0
+    for new in ('a new sw.js', 'a new sw.js and a new version'):
+        for how in ('loaded again', 'closed and opened again'):
+            never = []
+            longest = 0
+            for tenths in range(0, 80, 7):
+                n += 1
+                page.wait_for_function(there)
+                said = len(problems)
+                change('sw.js', (home / 'sw.js').read_text().split('\n')[0], f'// Number {n}')
+                if 'version' in new:
+                    new_version(f'8.{n}')
+                page.reload()
+                page.wait_for_timeout(tenths * 100)
+                start = time.time()
+                try:
+                    if how == 'loaded again':
+                        page.reload(timeout=8000)
+                    else:
+                        page.close()
+                        page = open_game(context)
+                    page.wait_for_function(there, timeout=8000)
+                    del problems[said:]  # (WebKit complains about a page that's left while it's still being loaded)
+                except Exception:
+                    never.append(tenths / 10)
+                    page.close()
+                    page = open_game(context)
+                longest = max(longest, time.time() - start)
+            check(not never and longest < 3, f'{new}, and the game is {how}: it takes {longest:.1f} seconds at most' + (f', and it never comes after {never} seconds' if never else ''))
+
+
+def pictures():
+    """The pictures that the manifest and the link preview name: are they there, and as large as they say?"""
+    print('\nFor installing and sharing')
+    manifest = json.loads((ROOT / 'manifest.webmanifest').read_text())
+    wrong = []
+    for p in manifest['icons'] + manifest['screenshots']:
+        if p['sizes'] != 'any' and 'x'.join(map(str, Image.open(ROOT / p['src']).size)) != p['sizes'] or not (ROOT / p['src']).exists():
+            wrong.append(p['src'])
+    check(not wrong, f'the pictures in the manifest are there, in the sizes that it says {wrong or ""}')
+    for shape in ('narrow', 'wide'):
+        check(len({p['sizes'] for p in manifest['screenshots'] if p['form_factor'] == shape}) == 1, f'and the {shape} screenshots have one size')
+    page = (ROOT / 'index.html').read_text()
+    address = page.split('property="og:image" content="')[1].split('"')[0]
+    preview = ROOT / address.removeprefix('https://dannyhand.us/solitaire/')
+    size = [int(page.split(f'og:image:{side}" content="')[1].split('"')[0]) for side in ('width', 'height')]
+    check(preview.exists() and list(Image.open(preview).size) == size and preview.stat().st_size < 300_000, 'the link preview too, and small enough for everybody (300 KB)')
+
+
+if not options.moments:
+    pictures()
+# (With a folder to keep things in, as players' browsers have. Without one, as in a private window, WebKit forgets what's
+# saved when the worker that saved it goes. Then the game comes from the server, and saves itself again.)
+profile = tempfile.mkdtemp(prefix='atmospheric-browser-')
+with sync_playwright() as playwright:
+    chosen = getattr(playwright, options.browser).launch_persistent_context(profile, viewport={'width': 412, 'height': 883})
+    (moments if options.moments else main)(chosen)
+    chosen.close()
+for folder in (site, profile):
+    shutil.rmtree(folder, ignore_errors=True)
+print('\nAll good.' if not problems else '\nProblems:\n  ' + '\n  '.join(problems))
+sys.exit(bool(problems))

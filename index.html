@@ -3,11 +3,51 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Atmospheric Solitaire</title>
+    <!-- For search engines, and for whoever shows a preview of a link to the game. The addresses are whole ones,
+         as they have to be, and name the place where it lives. (The picture: tools/make-images.py) -->
+    <title>Atmospheric Solitaire: Free Online Klondike, Spider &amp; More</title>
     <meta
       name="description"
-      content="Klondike, Spider, FreeCell and more solitaire games, in front of living, animated scenes."
+      content="Play Klondike, Spider, FreeCell and more in front of living, animated scenes. Free in your browser, with a new Daily Deal every day and no sign-up."
     />
+    <link rel="canonical" href="https://dannyhand.us/solitaire/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Atmospheric Solitaire" />
+    <meta property="og:title" content="Atmospheric Solitaire" />
+    <meta
+      property="og:description"
+      content="Klondike, Spider, FreeCell and more in front of living, animated scenes. Free in your browser, with a new Daily Deal every day and no sign-up."
+    />
+    <meta property="og:url" content="https://dannyhand.us/solitaire/" />
+    <meta property="og:image" content="https://dannyhand.us/solitaire/img/link-preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Five playing cards, each in front of its own scene: a beach, a forest, the night sky, lanterns over a lake, and autumn woods"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": ["VideoGame", "WebApplication"],
+        "name": "Atmospheric Solitaire",
+        "url": "https://dannyhand.us/solitaire/",
+        "description": "Klondike, Spider, FreeCell and more solitaire games in front of living, animated scenes, with a new Daily Deal every day.",
+        "image": "https://dannyhand.us/solitaire/img/link-preview.jpg",
+        "screenshot": "https://dannyhand.us/solitaire/img/screenshots/phone-2.webp",
+        "genre": ["Card game", "Solitaire"],
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any web browser",
+        "gamePlatform": "Web browser",
+        "playMode": "SinglePlayer",
+        "inLanguage": ["en", "es"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Person", "name": "Danny Hand", "url": "https://dannyhand.us/" }
+      }
+    </script>
     <meta name="theme-color" content="#fbf2e2" />
     <script>
       // How it was last time (js/app.js keeps this): the theme's colour, so the page doesn't open in another
@@ -31,6 +71,11 @@
     <link rel="icon" href="favicon.ico" sizes="32x32" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+    <!-- for installing it as an app. (iPhones ask here for the name under the icon) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Solitaire" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="themes/themes.css" />
     <link rel="stylesheet" href="css/game.css" />
@@ -308,7 +353,8 @@
         /></label>
         <p id="motion-note" class="note" data-i18n="options.motionNote" hidden></p>
       </div>
-      <!-- it stays in view while the options scroll. (Danny raises the version when a new one goes out.) -->
+      <!-- it stays in view while the options scroll. (Danny raises the version when a new one goes out. It also tells the
+           game on players' devices that there is one: sw.js) -->
       <footer>
         <span>Atmospheric Solitaire v0.1.0</span>
         <span class="footer-links">
