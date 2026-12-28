@@ -1,9 +1,12 @@
 // Help: one page for the whole game. It begins with the games there are, then comes what's the same in all of them,
 // the rules of each, and what there is to know about the deals. Each is a section, with a button in the row at the
-// top that jumps to it. (It works like the Help of Lettersphere.) A game's own rules are in its file, as `how`.
+// top that jumps to it. (It works like the Help of Lettersphere.) The texts are in js/i18n/, and which of them there are
+// for a game is in its own file, as `how`.
 import { GAMES, GROUPS } from './games/index.js';
 import { miniature } from './games/miniature.js';
+import { aboutOf, howOf, introOf, nameOf } from './games/texts.js';
 import { R } from './games/play.js';
+import { language, tr } from './i18n.js';
 import { Motion } from '../themes/js/motion.js';
 
 /** The element with this id. */
@@ -12,30 +15,26 @@ const $ = (id) => document.getElementById(id);
 // ---------------- what it says ----------------
 /** The names of the games for which `test` is true, as in "Klondike, Spider and Golf". */
 const namesOf = (test) =>
-  new Intl.ListFormat('en-US').format(
-    Object.values(GAMES)
-      .filter(test)
-      .map((game) => game.name)
-  );
+  new Intl.ListFormat(language()).format(Object.values(GAMES).filter(test).map(nameOf));
 /** The icon of one of the page's buttons (its id). */
 const iconOf = (button) => $(button).querySelector('svg').outerHTML;
 /** A list of points: [what it's about, what there is to say]. */
 const list = (points) =>
   `<ul>${points.map(([name, text]) => `<li><b>${name}:</b> ${text}</li>`).join('')}</ul>`;
-/** The same as a line with a picture in front of it. */
-const line = (picture, name, text) =>
-  `<div class="help-line"><span class="help-icon">${picture}</span><p><b>${name}:</b> ${text}</p></div>`;
+/** The same as a line with the icon of a button (its id) in front of it. */
+const line = (button, name, text) =>
+  `<div class="help-line"><span class="help-icon">${iconOf(button)}</span><p><b>${name}:</b> ${text}</p></div>`;
 
 /** The first section: the games there are. Each line goes to that game's rules. */
 const overview = () =>
-  '<p>All of these are for one player, and they come in two kinds. Tap a game to go to its rules.</p>' +
+  `<p>${tr('help.overview.text')}</p>` +
   GROUPS.map(
-    ({ name, about, games }) =>
-      `<h4>${name}</h4><p>${about}</p>` +
+    ({ id, games }) =>
+      `<h4>${tr(`group.${id}`)}</h4><p>${tr(`group.${id}.about`)}</p>` +
       games
         .map(
           (game) =>
-            `<button class="help-game" data-jump="${game.id}">${miniature(game)}<span><b>${game.name}</b>${game.intro}</span></button>`
+            `<button class="help-game" data-jump="${game.id}">${miniature(game)}<span><b>${nameOf(game)}</b>${introOf(game)}</span></button>`
         )
         .join('')
   ).join('');
@@ -43,62 +42,42 @@ const overview = () =>
 /** What's the same in all of them. */
 const basics = () =>
   list([
-    ['Moving a card', 'Tap it, and it goes where it fits. Or drag it there yourself.'],
-    ['The deck', 'Tap it for more cards. How it works is different from game to game.'],
-    [
-      'Finish',
-      `This button comes up in ${namesOf((game) => game.finishPlan)} when only easy moves are left. Tap it, and the cards make them by themselves.`,
-    ],
+    [tr('help.moving'), tr('help.moving.text')],
+    [tr('how.deck'), tr('help.deck.text')],
+    [tr('bar.finish'), tr('help.finish.text', { games: namesOf((game) => game.finishPlan) })],
   ]) +
-  line(iconOf('btn-undo'), 'Undo', 'Takes back your last move, then the one before it, and so on.') +
-  line(
-    iconOf('btn-hint'),
-    'Hint',
-    `Shows you a good move. In ${namesOf((game) => game.sure)} it also tells you when a game can’t be won any more.`
-  ) +
-  line(
-    iconOf('btn-new'),
-    'New game',
-    'Deals other cards, or the same ones again. The game you were playing then counts as a loss.'
-  ) +
-  line(
-    iconOf('btn-menu'),
-    'Menu',
-    'Here you can go to another game. Each of them waits for you just as you left it.'
-  ) +
-  line(
-    iconOf('btn-rules'),
-    'Help',
-    'Opens this page at the rules of the game you’re playing. The clock waits meanwhile.'
-  ) +
-  '<p class="help-keys"><b>On a keyboard:</b> Z takes back a move, H gives a hint, D uses the deck, N is for a new game, and ? opens this page.</p>';
+  line('btn-undo', tr('bar.undo'), tr('help.undo.text')) +
+  line('btn-hint', tr('bar.hint'), tr('help.hint.text', { games: namesOf((game) => game.sure) })) +
+  line('btn-new', tr('bar.new'), tr('help.new.text')) +
+  line('btn-menu', tr('bar.menu'), tr('help.menu.text')) +
+  line('btn-rules', tr('common.help'), tr('help.help.text')) +
+  `<p class="help-keys"><b>${tr('help.keys')}:</b> ${tr('help.keys.text')}</p>`;
 
 /** The rules of a game. */
 const rulesOf = (game) =>
-  `<header>${miniature(game)}<div><h3 id="help-title-${game.id}">${game.name}</h3><p>${game.about}</p></div></header>` +
-  list(game.how);
+  `<header>${miniature(game)}<div><h3 id="help-title-${game.id}">${nameOf(game)}</h3><p>${aboutOf(game)}</p></div></header>` +
+  list(howOf(game));
 
 /** What there is to know about the deals. */
 const deals = () =>
   list([
-    [
-      'Winnable deals only',
-      'As long as this is on in the Options, every deal can be won. Without it, you take your chances.',
-    ],
-    ['Baby Mode', 'This is in the Options too. It gives you only easy deals.'],
-    ['Daily Deal', 'Each game has a new one every day, the same for everybody. It can always be won.'],
-    [
-      'Statistics',
-      'Each game has its own. Draw 1 and Draw 3 are counted apart, and so are one, two and four suits.',
-    ],
+    [tr('options.winnable'), tr('help.winnable.text')],
+    [tr('help.baby'), tr('help.baby.text')],
+    [tr('common.daily'), tr('help.daily.text')],
+    [tr('menu.stats'), tr('help.stats.text')],
   ]);
 
 /** Every section, in order: { id, name, html, own }. own: it has a title of its own. */
 const sections = () => [
-  { id: 'overview', name: 'The games', html: overview() },
-  { id: 'basics', name: 'Basics', html: basics() },
-  ...Object.values(GAMES).map((game) => ({ id: game.id, name: game.name, html: rulesOf(game), own: true })),
-  { id: 'deals', name: 'Deals', html: deals() },
+  { id: 'overview', name: tr('help.overview'), html: overview() },
+  { id: 'basics', name: tr('help.basics'), html: basics() },
+  ...Object.values(GAMES).map((game) => ({
+    id: game.id,
+    name: nameOf(game),
+    html: rulesOf(game),
+    own: true,
+  })),
+  { id: 'deals', name: tr('help.deals'), html: deals() },
 ];
 
 /** Write it all, with the buttons that jump to the sections. */
@@ -111,10 +90,8 @@ function fill() {
       `${own ? '' : `<h3 id="help-title-${id}">${name}</h3>`}${html}</section>`
   );
   // (the same note as at the end of Lettersphere's)
-  const note =
-    '<p class="help-footer">Atmospheric Solitaire is a game by ' +
-    '<a href="https://dannyhand.us" target="_blank" rel="noopener">dannyhand.us</a><br>' +
-    'Danny sincerely hopes you enjoy it.</p>';
+  const site = '<a href="https://dannyhand.us" target="_blank" rel="noopener">dannyhand.us</a>';
+  const note = `<p class="help-footer">${tr('help.by', { site })}<br>${tr('help.enjoy')}</p>`;
   $('help-body').innerHTML = cards.join('') + note;
 }
 

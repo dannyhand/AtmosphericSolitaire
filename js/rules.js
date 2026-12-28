@@ -4,9 +4,8 @@
 //
 // A card is a number: suit * 13 + (rank - 1). Suits: 0 diamonds, 1 hearts,
 // 2 spades, 3 clubs, which is also the order of the foundations.
-export const SUITS = ['Diamonds', 'Hearts', 'Spades', 'Clubs'];
 export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-/** A card's suit: 0 to 3, its place in SUITS. */
+/** A card's suit: 0 to 3, as said above. */
 export const suitOf = (c) => Math.floor(c / 13);
 /** A card's rank: 1 (ace) to 13 (king). */
 export const rankOf = (c) => (c % 13) + 1;

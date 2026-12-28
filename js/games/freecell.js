@@ -4,29 +4,8 @@ import { top, suitOf, rankOf, canFound, fits } from './kit.js';
 
 export { moveCards, scoreMove, finishPlan, allFound as isWon, suitsDone as news } from './kit.js';
 export const id = 'freecell';
-export const name = 'FreeCell';
-export const about = 'Nothing is hidden: plan ahead';
-export const intro = 'Every card lies face up from the start. So it’s all planning, with hardly any luck.';
-export const how = [
-  [
-    'Goal',
-    'Build the four foundations up from ace to king, each in its own suit. They’re the places with a faint ace.',
-  ],
-  ['Columns', 'Cards go down one by one, red on black and black on red.'],
-  ['Cells', 'The four places without an ace. Each holds one card, for as long as you like.'],
-  [
-    'Moving together',
-    'Cards that lie in order can move together if there’s room: five while all the cells are empty, fewer with each one that’s taken, and twice as many with an empty column.',
-  ],
-  ['Empty columns', 'Any card can go there.'],
-  ['No deck', 'All the cards are on the table from the start.'],
-  ['Taking back', 'The top card of a foundation can go back to a column, if it helps you there.'],
-  [
-    'Points',
-    '10 for each card on a foundation. Taking one back costs 15. When you win, each move under 200 earns one more.',
-  ],
-  ['Tip', 'Look for the aces and twos first, and keep the cells free for as long as you can.'],
-];
+// what Help tells about it, in this order (js/i18n/ has the texts, and its name)
+export const how = ['goal', 'columns', 'cells', 'together', 'empty', 'noDeck', 'back', 'points', 'tip'];
 export const par = 200; // a win in fewer moves than this earns a point for each one saved
 export const ghosts = 'suits'; // what shows on an empty foundation: its ace's ghost
 /** The cards it's played with. */
@@ -67,9 +46,7 @@ export function cardsAt(S, src) {
 }
 /** Why the cards from place j of a column on can't be picked up, to tell the player, if it isn't plain to see. */
 export function whyNotPick(S, { pile, i, j }) {
-  if (pile !== 'tab' || j < runStart(S, i)) return null;
-  const most = room(S, false);
-  return most === 1 ? 'Only one card can move now' : `Only ${most} cards can move together now`;
+  return pile === 'tab' && j >= runStart(S, i) ? ['say.canMove', { n: room(S, false) }] : null;
 }
 /** May the cards at src go to dst? */
 export function legal(S, src, dst) {

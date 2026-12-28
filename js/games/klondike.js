@@ -7,42 +7,10 @@ import { solveJob } from '../solver-jobs.js';
 export { cardsAt, legal, autoTarget, isWon, finishPlan, scoreMove } from '../rules.js';
 export { suitsDone as news } from './kit.js';
 export const id = 'klondike';
-export const name = 'Klondike';
-export const about = 'The classic';
-export const intro =
-  'The classic that most people just call Solitaire. A bit of luck, and a bit of planning.';
-export const how = [
-  [
-    'Goal',
-    'Build the four foundations up from ace to king, each in its own suit. They’re the places with a faint ace.',
-  ],
-  [
-    'Columns',
-    'Cards go down one by one, red on black and black on red. Cards that lie in order can move together.',
-  ],
-  ['Empty columns', 'Only a king can go there, alone or with the cards on it.'],
-  ['Hidden cards', 'They turn up as soon as nothing lies on them.'],
-  [
-    'The deck',
-    'Tap it to turn over the next cards. You can use the top one. When the deck is empty, tap its place to go through it again, as often as you like.',
-  ],
-  [
-    'Draw 1 or Draw 3',
-    'That’s how many cards the deck turns over at a time. Draw 1 is easier. You choose it under Games.',
-  ],
-  ['Taking back', 'The top card of a foundation can go back to a column, if it helps you there.'],
-  [
-    'Points',
-    '10 for each card on a foundation, 5 for each hidden card that turns up, and 5 for a card of the deck that you place in a column. Taking a card back from a foundation costs 15.',
-  ],
-  ['Tip', 'Turn up hidden cards first. And don’t empty a column until you have a king for it.'],
-];
-export const option = {
-  setting: 'draw',
-  name: 'Cards to draw',
-  first: 3,
-  values: { 1: 'Draw 1', 3: 'Draw 3' },
-};
+// what Help tells about it, in this order (js/i18n/ has the texts, and its name)
+export const how = ['goal', 'columns', 'empty', 'hidden', 'deck', 'draw', 'back', 'points', 'tip'];
+// what there is to choose for it (js/i18n/ has the names of these too)
+export const option = { setting: 'draw', first: 3, values: [1, 3] };
 // for the table (table.js)
 export const ghosts = 'suits'; // what shows on an empty foundation: its ace's ghost
 export const again = true; // the deck can be gone through again
@@ -78,7 +46,7 @@ export function drawCards(S) {
   Rules.drawCards(S);
 }
 /** Why the deck can't be used now, to tell the player, or null when it can. */
-export const whyNotDraw = (S) => (S.stock.length || S.waste.length ? null : 'No cards left in the deck');
+export const whyNotDraw = (S) => (S.stock.length || S.waste.length ? null : ['say.deckEmpty']);
 /** What follows from a move by itself: hidden cards that lie on top now are turned up. */
 export const settle = (S) => ({ turned: Rules.turnUp(S), gone: [] });
 

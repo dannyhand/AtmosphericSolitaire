@@ -17,7 +17,6 @@
 //
 // A card is a number, as in js/rules.js: suit * 13 + (rank - 1), with 52 more for every further
 // copy of the same card. So Spider's eight kings of spades are eight different numbers.
-import { SUITS } from '../rules.js';
 
 /** The card's picture, whichever copy it is: 0 to 51. */
 export const faceOf = (c) => c % 52;
@@ -234,9 +233,12 @@ export function scoreStreak(S, turned = 0) {
 }
 
 // ---------------- short messages ----------------
+// The rules know no language. What they have to say is the key of a text in js/i18n/, with what to fill in there:
+// ['say.runs', { n: 3 }].
+
 /** What to say about the suits that a move has just completed. before: the game as it was before it. */
 export const suitsDone = (S, before) =>
-  S.found.flatMap((f, i) => (f.length === 13 && before.found[i].length < 13 ? [`${SUITS[i]} complete`] : []));
+  S.found.flatMap((f, i) => (f.length === 13 && before.found[i].length < 13 ? [[`say.suit.${i}`]] : []));
 
 // ---------------- where the piles lie ----------------
 // In points, as in table.js: a card is 44 x 64. A game's layout(space) says where its piles are.

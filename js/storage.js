@@ -28,6 +28,7 @@ export const DEFAULT_THEME = 'seaside';
 const values = {
   theme: DEFAULT_THEME, // the player's own choice (js/theme-shuffle.js has the theme on the screen)
   themeShuffle: true, // a different theme with every deal
+  language: null, // its tag (js/i18n.js), or null for the device's
   game: 'klondike', // the chosen game: its id, from js/games/index.js
   draw: 3, // Klondike: cards turned over at a time, 1 or 3
   suits: 1, // Spider: how many suits there are, 1, 2 or 4

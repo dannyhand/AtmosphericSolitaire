@@ -3,9 +3,9 @@
 //
 // Lengths are in points: a card is 44 x 64, and U is how many px a point is.
 import { Settings } from '../storage.js';
-import { SUITS } from '../rules.js';
 import { faceSvg, ghostSvg, recycleSvg, cardName } from '../card-art.js';
 import { sound } from '../sound.js';
+import { tr } from '../i18n.js';
 import { spark, sizeSparks } from '../sparks.js';
 import { Motion } from '../../themes/js/motion.js';
 import { arrange, fit, hiddenIn, sidePlaces, tossed } from './arrange.js';
@@ -43,18 +43,21 @@ export function setGame(rules) {
     slotEls[name].remove();
     delete slotEls[name];
   });
-  // a place for a pile. label: what it's called, for screen readers
+  // a place for a pile. label: what it's called, for screen readers (a text's key)
   const slot = (name, label) => {
     const el = document.createElement('div');
     el.className = `slot ${name.replace(/\d/g, '')}-slot`;
-    if (label) el.setAttribute('aria-label', label);
+    if (label) {
+      el.dataset.i18nAttr = `aria-label:${label}`;
+      el.setAttribute('aria-label', tr(label));
+    }
     board.append(el);
     slotEls[name] = el;
   };
   const g = layout();
-  g.found?.forEach((_, f) => slot(`f${f}`, R.ghosts === 'suits' ? `${SUITS[f]} foundation` : 'Done'));
-  g.cell?.forEach((_, c) => slot(`c${c}`, 'Cell'));
-  if (g.stock) slot('stock', 'Deck');
+  g.found?.forEach((_, f) => slot(`f${f}`, R.ghosts === 'suits' ? `table.foundation.${f}` : 'table.done'));
+  g.cell?.forEach((_, c) => slot(`c${c}`, 'table.cell'));
+  if (g.stock) slot('stock', 'table.deck');
   if (!R.bare) g.tab.forEach((_, t) => slot(`t${t}`));
   drawGhosts();
   placeSlots(g);
@@ -212,7 +215,7 @@ function place(el, x, y, z, up, animate, turned, tilt, wait = 0) {
   if (animate && was !== undefined && was !== up && !Motion.reduced) flip(face, up, turned, wait);
   else if (face.flipping) face.next = [up, turned];
   else dress(face, up, turned);
-  el.setAttribute('aria-label', up ? cardName(faceOf(+el.dataset.c)) : 'Hidden card');
+  el.setAttribute('aria-label', up ? cardName(faceOf(+el.dataset.c)) : tr('card.hidden'));
 }
 
 /** Put the empty places (under the cards) where they go. */

@@ -11,7 +11,8 @@
 // change to a scene goes in Lettersphere. It works out by itself which files
 // the themes need (following their imports), so new scene files there are
 // picked up without a change here. Three of Lettersphere's own files are
-// swapped for the small ones in tools/theme-stand-ins/.
+// swapped for the small ones in tools/theme-stand-ins/. The themes' names come
+// along in every language that Lettersphere has.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -186,9 +187,12 @@ const made = temp('atmospheric-themes-');
 fs.mkdirSync(path.join(made, 'themes', 'js'), { recursive: true });
 fs.writeFileSync(path.join(made, 'package.json'), '{"type":"module"}');
 for (const [f, text] of scripts) fs.writeFileSync(path.join(made, 'themes', 'js', f), text);
+fs.mkdirSync(path.join(made, 'js'));
+fs.writeFileSync(path.join(made, 'js', 'i18n.js'), 'export const tr = (key) => key;');
 let THEMES;
+let MODES;
 try {
-  ({ THEMES } = await import(pathToFileURL(path.join(made, 'themes', 'js', 'themes.js')).href));
+  ({ THEMES, MODES } = await import(pathToFileURL(path.join(made, 'themes', 'js', 'themes.js')).href));
 } catch (e) {
   fail(
     `Lettersphere's js/themes.js wouldn't load on its own (${e.message}). It may import something new that needs a stand-in.`
@@ -199,6 +203,22 @@ for (const t of THEMES)
   for (const v of NEEDED) if (!t.vars[v]) fail(`the theme ${t.id} has no colour called ${v}`);
 
 const files = new Map([...scripts].map(([f, t]) => [`js/${f}`, t]));
+// their names, and those of the groups they're in, for js/i18n.js
+const NAMED = [...MODES.map(({ id }) => `themes.mode.${id}`), ...THEMES.map(({ id }) => `theme.${id}`)];
+for (const f of fs.readdirSync(path.join(src, 'js', 'i18n')).filter((f) => f.endsWith('.js'))) {
+  const copy = path.join(made, 'js', f);
+  fs.writeFileSync(copy, read(`js/i18n/${f}`));
+  const texts = (await import(pathToFileURL(copy).href)).default;
+  const nameless = NAMED.filter((key) => !texts[key]);
+  if (nameless.length) console.log(`! No name in js/i18n/${f} for: ${nameless.join(', ')}`);
+  const lines = NAMED.filter((key) => texts[key]).map(
+    (key) => `  '${key}': ${JSON.stringify(texts[key])},\n`
+  );
+  files.set(
+    `names/${f}`,
+    `// Made by tools/sync-themes.mjs from Lettersphere's js/i18n/${f}. Don't edit.\nexport default {\n${lines.join('')}};\n`
+  );
+}
 files.set(
   'themes.css',
   `/* Made by tools/sync-themes.mjs from Lettersphere's stylesheets. Don't edit. */\n${css.replace(/\n{2,}/g, '\n')}`

@@ -5,41 +5,10 @@ import { top, suitOf, rankOf } from './kit.js';
 
 export { moveCards, inOrder as also } from './kit.js';
 export const id = 'spider';
-export const name = 'Spider';
-export const about = 'Build long runs in one suit';
-export const intro =
-  'Long runs of cards, and two decks to make them with. It takes its time: gentle with one suit, hard with four.';
-export const how = [
-  [
-    'Goal',
-    'Build eight runs from king down to ace, each in one suit. A complete run leaves the table by itself.',
-  ],
-  [
-    'Columns',
-    'Any card can go on one that’s one higher, whatever the suits. But only cards of the same suit move together.',
-  ],
-  ['Empty columns', 'Any card or run can go there.'],
-  ['Hidden cards', 'They turn up as soon as nothing lies on them.'],
-  [
-    'The deck',
-    'Tap it to give every column one more card. You can do that five times, but not while a column is empty.',
-  ],
-  [
-    'Suits',
-    'One suit is a gentle start. Two take some planning, and four are hard. You choose them under Games.',
-  ],
-  [
-    'Points',
-    '130 for a complete run, and 5 for each hidden card that turns up. When you win, each move under 300 earns one more.',
-  ],
-  ['Tip', 'Build in one suit where you can, and use empty columns to sort out the others.'],
-];
-export const option = {
-  setting: 'suits',
-  name: 'Suits',
-  first: 1,
-  values: { 1: '1 suit', 2: '2 suits', 4: '4 suits' },
-};
+// what Help tells about it, in this order (js/i18n/ has the texts, and its name)
+export const how = ['goal', 'columns', 'empty', 'hidden', 'deck', 'suits', 'points', 'tip'];
+// what there is to choose for it (js/i18n/ has the names of these too)
+export const option = { setting: 'suits', first: 1, values: [1, 2, 4] };
 
 // for the table (table.js) and the game (play.js)
 export const par = 300; // a win in fewer moves than this earns a point for each one saved
@@ -99,10 +68,10 @@ export function autoTarget(S, src) {
 
 /** Why the deck can't be used now, to tell the player, or null when it can. */
 export function whyNotDraw(S) {
-  if (!S.stock.length) return 'No cards left in the deck';
+  if (!S.stock.length) return ['say.deckEmpty'];
   // (with fewer cards on the table than columns, they can't all be filled)
   const enough = S.tab.flat().length >= S.tab.length;
-  return enough && K.emptyColumn(S) >= 0 ? 'Fill the empty columns first' : null;
+  return enough && K.emptyColumn(S) >= 0 ? ['say.fillColumns'] : null;
 }
 /** Give every column a card from the deck. */
 export function drawCards(S) {
@@ -135,7 +104,7 @@ export function news(S, before) {
   // how many runs are still to come
   const left = (game) => game.found.filter((f) => !f.length).length;
   if (!left(S) || left(S) === left(before)) return [];
-  return [left(S) === 1 ? 'One run to go' : `${left(S)} runs to go`];
+  return [['say.runs', { n: left(S) }]];
 }
 
 /**

@@ -5,22 +5,8 @@ import { top } from './kit.js';
 
 export { moveCards, clearTable as isWon } from './kit.js';
 export const id = 'golf';
-export const name = 'Golf';
-export const about = 'Seven short columns, one pile';
-export const intro = 'Easy to learn: like TriPeaks, but with seven short columns, and every card in view.';
-export const how = [
-  ['Goal', 'Clear the seven columns: all of their cards go to the pile beside the deck.'],
-  [
-    'Moving',
-    'Tap the last card of a column. It goes to the pile if it’s one higher or one lower than the top card there. Suits don’t matter, and aces and kings go on each other.',
-  ],
-  ['The deck', 'Nothing fits? Tap the deck for a new card on the pile. It goes through only once.'],
-  [
-    'Points',
-    '10 for a card, 15 for the next, then 20, and so on, until you use the deck. So long chains count the most.',
-  ],
-  ['Tip', 'You can see all the cards, so look ahead. A chain can go up, down and up again.'],
-];
+// what Help tells about it, in this order (js/i18n/ has the texts, and its name)
+export const how = ['goal', 'moving', 'deck', 'points', 'tip'];
 export const bare = true; // nothing shows where a column was
 export const ends = true; // when there are no moves left, it says so
 export const sure = true; // `moves` has every move there is, so the solver knows when a game can't be won any more
@@ -46,7 +32,7 @@ export const legal = (S, src, dst) =>
 export const autoTarget = (S, src) => (legal(S, src, { pile: 'waste' }) ? { pile: 'waste' } : null);
 
 /** Why the deck can't be used now, to tell the player, or null when it can. */
-export const whyNotDraw = (S) => (S.stock.length ? null : 'No cards left in the deck');
+export const whyNotDraw = (S) => (S.stock.length ? null : ['say.deckEmpty']);
 /** Put the next card of the deck on the pile. */
 export function drawCards(S) {
   K.turnNext(S);
@@ -60,7 +46,7 @@ export const scoreMove = (S) => K.scoreStreak(S);
 export function news(S, before) {
   const left = S.tab.filter((t) => t.length).length;
   const was = before.tab.filter((t) => t.length).length;
-  return left && left < was && left < 4 ? [left === 1 ? 'One column to go' : `${left} columns to go`] : [];
+  return left && left < was && left < 4 ? [['say.columns', { n: left }]] : [];
 }
 
 // ---------------- for hints, easy deals and the solver ----------------

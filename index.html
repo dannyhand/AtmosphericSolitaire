@@ -10,8 +10,8 @@
     />
     <meta name="theme-color" content="#fbf2e2" />
     <script>
-      // The theme from last time (js/app.js keeps this): its colour, so the page doesn't open in another
-      // one, and its deck, to have it here as soon as the rest
+      // How it was last time (js/app.js keeps this): the theme's colour, so the page doesn't open in another
+      // one, and its deck and the language, to have them here as soon as the rest
       {
         let look = { deck: 'seaside' };
         try {
@@ -21,7 +21,9 @@
           document.documentElement.style.setProperty('--bg', look.bg);
           document.querySelector('meta[name="theme-color"]').content = look.bg;
         }
-        if (look.deck) import(`./decks/${look.deck}.js`).catch(() => {});
+        const files = look.deck ? [`decks/${look.deck}`] : [];
+        if (look.language) files.push(`js/i18n/${look.language}`, `themes/names/${look.language}`);
+        for (const file of files) import(`./${file}.js`).catch(() => {});
       }
     </script>
     <!-- the icon, which tools/make-images.py makes in every size. (The .ico has three of them, but with all three
@@ -58,9 +60,12 @@
     <link rel="modulepreload" href="js/games/solver.js" />
     <link rel="modulepreload" href="js/games/spider.js" />
     <link rel="modulepreload" href="js/games/table.js" />
+    <link rel="modulepreload" href="js/games/texts.js" />
     <link rel="modulepreload" href="js/games/tripeaks.js" />
     <link rel="modulepreload" href="js/games/yukon.js" />
     <link rel="modulepreload" href="js/help.js" />
+    <link rel="modulepreload" href="js/i18n.js" />
+    <link rel="modulepreload" href="js/i18n/en-US.js" />
     <link rel="modulepreload" href="js/idle.js" />
     <link rel="modulepreload" href="js/menu.js" />
     <link rel="modulepreload" href="js/rules.js" />
@@ -77,26 +82,30 @@
     <link rel="modulepreload" href="themes/js/native.js" />
     <link rel="modulepreload" href="themes/js/storage.js" />
     <link rel="modulepreload" href="themes/js/themes.js" />
+    <link rel="modulepreload" href="themes/names/en-US.js" />
   </head>
   <body>
+    <!-- data-i18n and data-i18n-attr: which of the texts in js/i18n/ goes there (js/i18n.js) -->
     <!-- the theme's scene, drawn by themes/js/backgrounds.js -->
     <div id="bg" aria-hidden="true"></div>
     <main id="menu" class="screen" hidden>
       <h1><span>Atmospheric</span> Solitaire</h1>
-      <button id="menu-card" aria-label="Turn the card over">
+      <button id="menu-card" data-i18n-attr="aria-label:menu.card">
         <span class="sway"
           ><span class="turner"><span class="face back"></span></span
         ></span>
       </button>
       <nav>
-        <button id="btn-play" class="main"><b>Play</b><small></small></button>
+        <button id="btn-play" class="main"><b></b><small></small></button>
         <div class="games-line">
-          <button id="btn-games"><b>Games</b><small></small></button>
+          <button id="btn-games"><b data-i18n="menu.games"></b><small></small></button>
           <!-- (Help opens at the chosen game, or at the one that a button names: js/app.js) -->
-          <button id="btn-help" data-help="" aria-label="Help" title="Help"><b>?</b></button>
+          <button id="btn-help" data-help="" data-i18n-attr="aria-label:common.help;title:common.help">
+            <b>?</b>
+          </button>
         </div>
-        <button id="btn-daily"><b>Daily Deal</b><small></small></button>
-        <label><b>Theme Shuffle</b><input id="shuffle" type="checkbox" role="switch" /></label>
+        <button id="btn-daily"><b data-i18n="common.daily"></b><small></small></button>
+        <label><b data-i18n="menu.shuffle"></b><input id="shuffle" type="checkbox" role="switch" /></label>
         <div class="trio">
           <button id="btn-themes">
             <svg viewBox="0 0 24 24">
@@ -104,49 +113,50 @@
                 d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2.2-.6-1.8.6-3 2.4-3h2A3 3 0 0 0 21 12.5C21 7 17 3 12 3Z"
               />
               <path d="M7.5 12h.01M9.8 7.7h.01M14.5 7.5h.01" /></svg
-            >Themes
+            ><span data-i18n="menu.themes"></span>
           </button>
           <button id="btn-stats">
-            <svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20V9" /></svg>Statistics
+            <svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20V9" /></svg
+            ><span data-i18n="menu.stats"></span>
           </button>
           <button id="btn-options">
             <svg viewBox="0 0 24 24">
               <path d="M4 7h8m5 0h3M4 17h3m5 0h8" />
               <circle cx="14.5" cy="7" r="2.5" />
               <circle cx="9.5" cy="17" r="2.5" /></svg
-            >Options
+            ><span data-i18n="menu.options"></span>
           </button>
         </div>
       </nav>
     </main>
 
     <main id="table" class="screen" hidden>
-      <div id="board" class="empty" role="group" aria-label="Solitaire board"></div>
+      <div id="board" class="empty" role="group" data-i18n-attr="aria-label:table.board"></div>
       <canvas id="sparks" aria-hidden="true" hidden></canvas>
-      <button id="btn-finish" class="pill" hidden>Finish</button>
+      <button id="btn-finish" class="pill" data-i18n="bar.finish" hidden></button>
       <div id="bar">
-        <button id="btn-menu" aria-label="Menu" title="Menu">
+        <button id="btn-menu" data-i18n-attr="aria-label:bar.menu;title:bar.menu">
           <svg viewBox="0 0 24 24">
             <path d="m4 11 8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19ZM9.5 20.5V14h5v6.5" />
           </svg>
         </button>
-        <button id="btn-new" aria-label="New game" title="New game">
+        <button id="btn-new" data-i18n-attr="aria-label:bar.new;title:bar.new">
           <svg viewBox="0 0 24 24">
             <rect x="3.5" y="6" width="11" height="15" rx="2" />
             <path d="M9 3h8.5a2 2 0 0 1 2 2v11.5M9 10.5v6M6 13.5h6" />
           </svg>
         </button>
-        <button id="btn-rules" data-help="" aria-label="Help" title="Help">
+        <button id="btn-rules" data-help="" data-i18n-attr="aria-label:common.help;title:common.help">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9" />
             <path d="M9.4 9.6a2.6 2.6 0 1 1 3.8 2.4c-.8.4-1.2.9-1.2 1.7v.1M12 16.9h.01" />
           </svg>
         </button>
-        <div id="numbers"><b id="score">0</b><span id="time">0:00</span><span id="moves">0 moves</span></div>
-        <button id="btn-undo" aria-label="Undo" title="Undo">
+        <div id="numbers"><b id="score">0</b><span id="time">0:00</span><span id="moves"></span></div>
+        <button id="btn-undo" data-i18n-attr="aria-label:bar.undo;title:bar.undo">
           <svg viewBox="0 0 24 24"><path d="M8 5 3.5 9.5 8 14M4 9.5h10a5.5 5.5 0 0 1 0 11H9" /></svg>
         </button>
-        <button id="btn-hint" aria-label="Hint" title="Hint">
+        <button id="btn-hint" data-i18n-attr="aria-label:bar.hint;title:bar.hint">
           <svg viewBox="0 0 24 24">
             <path d="M9 17.5c0-2.5-3-3.8-3-7.5a6 6 0 0 1 12 0c0 3.7-3 5-3 7.5ZM9.5 21h5" />
           </svg>
@@ -158,39 +168,39 @@
     <p id="say" role="status"></p>
 
     <dialog id="dlg-new" aria-labelledby="new-title">
-      <h2 id="new-title" tabindex="-1" autofocus>New game</h2>
+      <h2 id="new-title" tabindex="-1" autofocus data-i18n="new.title"></h2>
       <p id="new-note"></p>
       <div class="stack">
-        <button class="main" data-deal="new">New deal</button>
-        <button data-deal="daily">Daily Deal</button>
-        <button data-deal="again">Start this deal again</button>
-        <button data-close>Keep playing</button>
+        <button class="main" data-deal="new" data-i18n="new.deal"></button>
+        <button data-deal="daily" data-i18n="common.daily"></button>
+        <button data-deal="again" data-i18n="new.again"></button>
+        <button data-close></button>
       </div>
     </dialog>
 
     <dialog id="dlg-won" aria-labelledby="won-title">
-      <h2 id="won-title" tabindex="-1" autofocus>You won!</h2>
+      <h2 id="won-title" tabindex="-1" autofocus data-i18n="won.title"></h2>
       <p id="won-note"></p>
       <div class="stack">
-        <button class="main" data-deal="new">New deal</button>
-        <button data-close>Watch the cards</button>
+        <button class="main" data-deal="new" data-i18n="new.deal"></button>
+        <button data-close data-i18n="won.watch"></button>
       </div>
     </dialog>
 
     <dialog id="dlg-daily" aria-labelledby="daily-title">
-      <h2 id="daily-title" tabindex="-1" autofocus>Start the Daily Deal?</h2>
-      <p>Your game in progress will count as a loss.</p>
+      <h2 id="daily-title" tabindex="-1" autofocus data-i18n="daily.title"></h2>
+      <p data-i18n="daily.loss"></p>
       <div class="stack">
-        <button class="main" data-deal="daily">Start the Daily Deal</button>
-        <button data-close>Keep my game</button>
+        <button class="main" data-deal="daily" data-i18n="daily.start"></button>
+        <button data-close data-i18n="daily.keep"></button>
       </div>
     </dialog>
 
     <!-- choosing a game: a page over the scene, in place of the menu (js/game-picker.js) -->
     <dialog id="dlg-games" aria-labelledby="games-title">
       <header>
-        <h2 id="games-title" tabindex="-1" autofocus>Games</h2>
-        <button data-close aria-label="Close" title="Close">
+        <h2 id="games-title" tabindex="-1" autofocus data-i18n="menu.games"></h2>
+        <button data-close data-i18n-attr="aria-label:common.close;title:common.close">
           <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </header>
@@ -204,12 +214,12 @@
     <!-- Help, for all of the games (js/help.js) -->
     <dialog id="dlg-help" aria-labelledby="help-title">
       <header>
-        <h2 id="help-title">Help</h2>
-        <button data-close aria-label="Close" title="Close">
+        <h2 id="help-title" data-i18n="common.help"></h2>
+        <button data-close data-i18n-attr="aria-label:common.close;title:common.close">
           <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </header>
-      <nav id="help-jump" aria-label="Sections"></nav>
+      <nav id="help-jump" data-i18n-attr="aria-label:help.sections"></nav>
       <!-- (focused, so that the arrow keys scroll it) -->
       <div id="help-body" tabindex="0" autofocus></div>
     </dialog>
@@ -217,15 +227,15 @@
     <!-- the scene and the menu's card stay in view beside it, wearing the theme -->
     <dialog id="dlg-themes" class="sheet" aria-labelledby="themes-title">
       <header>
-        <h2 id="themes-title" tabindex="-1" autofocus>Themes</h2>
-        <button id="theme-any" aria-label="Pick one for me" title="Pick one for me">
+        <h2 id="themes-title" tabindex="-1" autofocus data-i18n="menu.themes"></h2>
+        <button id="theme-any" data-i18n-attr="aria-label:themes.any;title:themes.any">
           <svg viewBox="0 0 24 24">
             <path
               d="M3 7h3.5c5.5 0 5.5 10 11 10H21M3 17h3.5c1.7 0 2.9-1 3.8-2.3M13.7 9.3C14.6 8 15.8 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"
             />
           </svg>
         </button>
-        <button data-close aria-label="Close" title="Close">
+        <button data-close data-i18n-attr="aria-label:common.close;title:common.close">
           <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </header>
@@ -235,54 +245,68 @@
 
     <dialog id="dlg-stats" class="sheet" aria-labelledby="stats-title">
       <header>
-        <h2 id="stats-title" tabindex="-1" autofocus>Statistics</h2>
-        <button data-close aria-label="Close" title="Close">
+        <h2 id="stats-title" tabindex="-1" autofocus data-i18n="menu.stats"></h2>
+        <button data-close data-i18n-attr="aria-label:common.close;title:common.close">
           <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </header>
       <div class="rows">
         <table id="stats"></table>
-        <button id="btn-reset">Reset statistics</button>
+        <button id="btn-reset" data-i18n="stats.reset"></button>
       </div>
     </dialog>
     <dialog id="dlg-reset" aria-labelledby="reset-title">
-      <h2 id="reset-title" tabindex="-1" autofocus>Reset statistics?</h2>
-      <p>Every game goes back to zero, Daily Deals too. This can't be undone.</p>
+      <h2 id="reset-title" tabindex="-1" autofocus data-i18n="reset.title"></h2>
+      <p data-i18n="reset.text"></p>
       <div class="stack">
-        <button id="btn-reset-yes" class="main">Reset</button>
-        <button data-close>Cancel</button>
+        <button id="btn-reset-yes" class="main" data-i18n="reset.yes"></button>
+        <button data-close data-i18n="reset.no"></button>
       </div>
     </dialog>
 
     <dialog id="dlg-options" class="sheet" aria-labelledby="options-title">
       <header>
-        <h2 id="options-title" tabindex="-1" autofocus>Options</h2>
-        <button data-close aria-label="Close" title="Close">
+        <h2 id="options-title" tabindex="-1" autofocus data-i18n="menu.options"></h2>
+        <button data-close data-i18n-attr="aria-label:common.close;title:common.close">
           <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </header>
       <div class="rows">
         <label class="row"
-          >Winnable deals only<input type="checkbox" role="switch" data-setting="winnable"
+          ><span data-i18n="options.language"></span
+          ><select id="languages"></select
+        ></label>
+        <label class="row"
+          ><span data-i18n="options.winnable"></span
+          ><input type="checkbox" role="switch" data-setting="winnable"
         /></label>
         <label class="row"
-          >Baby Mode (Easy Deals)<input type="checkbox" role="switch" data-setting="baby"
+          ><span data-i18n="options.baby"></span><input type="checkbox" role="switch" data-setting="baby"
         /></label>
         <label class="row"
-          >Light cards on dark themes<input type="checkbox" role="switch" data-setting="lightCards"
+          ><span data-i18n="options.lightCards"></span
+          ><input type="checkbox" role="switch" data-setting="lightCards"
         /></label>
         <label class="row"
-          >Finish by itself when it can<input type="checkbox" role="switch" data-setting="autoFinish"
+          ><span data-i18n="options.autoFinish"></span
+          ><input type="checkbox" role="switch" data-setting="autoFinish"
         /></label>
         <label class="row"
-          >Deck on the left<input type="checkbox" role="switch" data-setting="leftHanded"
+          ><span data-i18n="options.leftHanded"></span
+          ><input type="checkbox" role="switch" data-setting="leftHanded"
         /></label>
-        <label class="row">Sound<input type="checkbox" role="switch" data-setting="sound" /></label>
-        <label class="row">Vibration<input type="checkbox" role="switch" data-setting="vibration" /></label>
         <label class="row"
-          >Less motion<input type="checkbox" role="switch" data-setting="reduceMotion"
+          ><span data-i18n="options.sound"></span><input type="checkbox" role="switch" data-setting="sound"
         /></label>
-        <p id="motion-note" class="note" hidden>Your device asks for less motion.</p>
+        <label class="row"
+          ><span data-i18n="options.vibration"></span
+          ><input type="checkbox" role="switch" data-setting="vibration"
+        /></label>
+        <label class="row"
+          ><span data-i18n="options.reduceMotion"></span
+          ><input type="checkbox" role="switch" data-setting="reduceMotion"
+        /></label>
+        <p id="motion-note" class="note" data-i18n="options.motionNote" hidden></p>
       </div>
       <!-- it stays in view while the options scroll. (Danny raises the version when a new one goes out.) -->
       <footer>
@@ -292,12 +316,15 @@
             >GitHub</a
           >
           <a href="https://dannyhand.us" target="_blank" rel="noopener">dannyhand.us</a>
-          <button data-help="">How to play</button>
+          <button data-help="" data-i18n="options.howToPlay"></button>
         </span>
       </footer>
     </dialog>
 
-    <noscript>Atmospheric Solitaire needs JavaScript to play.</noscript>
+    <noscript>
+      Atmospheric Solitaire needs JavaScript to play.
+      <span lang="es">Atmospheric Solitaire necesita JavaScript para jugar.</span>
+    </noscript>
     <script type="module" src="js/app.js"></script>
   </body>
 </html>

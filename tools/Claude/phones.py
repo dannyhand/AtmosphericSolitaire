@@ -5,7 +5,8 @@
 
 Each is one of: menu, games, help, themes, stats, options, the id of a game for its table, or the id of a theme for
 Klondike's table in it. A theme before one of the others puts it in that: "reef:menu". --size 1280x800 for another
-screen, and --across 3 to begin a new row after every three of them, which is easier to look at on a phone.
+screen, --language es for another language, and --across 3 to begin a new row after every three of them, which is
+easier to look at on a phone.
 """
 import argparse, pathlib
 from PIL import Image, ImageDraw
@@ -17,6 +18,7 @@ args.add_argument('out', type=pathlib.Path)
 args.add_argument('screens', nargs='+')
 args.add_argument('--size', type=lambda s: tuple(int(x) for x in s.split('x')), default=PHONE)
 args.add_argument('--across', type=int, default=99)
+args.add_argument('--language', default='en-US')
 options = args.parse_args()
 W, H = options.size
 GAP = 18
@@ -33,7 +35,7 @@ def shoot(browser, screen):
         else:
             theme = what
         what = 'table'
-    page = open_game(browser, size=options.size, settings={'theme': theme or 'seaside', 'game': game}, device_scale_factor=2)
+    page = open_game(browser, size=options.size, settings={'theme': theme or 'seaside', 'game': game, 'language': options.language}, device_scale_factor=2)
     page.wait_for_timeout(5000 if theme in ('castle', 'treasure') else 1500)
     if what == 'table':
         to_table(page)

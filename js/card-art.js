@@ -1,7 +1,8 @@
 // The shared card drawings, all SVG in a box 88 x 128. Faces take their colours
 // from CSS (--card-ink, --card-red...), so a new theme recolours them at once;
 // backs are made into a picture for each theme (js/deck-maker.js).
-import { RANKS, SUITS, suitOf, rankOf, isRed } from './rules.js';
+import { RANKS, suitOf, rankOf, isRed } from './rules.js';
+import { tr } from './i18n.js';
 
 /** A round lobe of a suit's drawing, as part of a path. */
 const lobe = (x, y, r = 6.5) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
@@ -81,7 +82,7 @@ export function faceSvg(c, art = {}) {
   );
 }
 /** A card's name for screen readers, as in "7 of Hearts". */
-export const cardName = (c) => `${RANKS[rankOf(c) - 1]} of ${SUITS[suitOf(c)]}`;
+export const cardName = (c) => tr(`card.${suitOf(c)}`, { rank: RANKS[rankOf(c) - 1] });
 
 /** A foundation before its ace arrives: that ace's ghost. */
 export const ghostSvg = (suit, art = {}) =>

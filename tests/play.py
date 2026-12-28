@@ -8,8 +8,9 @@
 Needs Playwright and its browsers: pip install playwright && playwright install
 TOOLS.md says more.
 """
-import argparse, functools, http.server, json, pathlib, random, sys, threading
+import argparse, functools, http.server, itertools, json, pathlib, random, re, sys, threading
 from playwright.sync_api import sync_playwright
+from fits import TOO_SMALL
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 problems = []
@@ -25,6 +26,8 @@ SIZES = [(256, 560),   # the narrowest we allow
          (1024, 768),  # tablet on its side
          (1280, 800),  # laptop
          (1920, 1080)]  # desktop
+# The languages that the game has, by their tags
+LANGUAGES = re.findall(r"'?([\w-]+)'?: '", re.search(r'LANGUAGES = \{(.*?)\}', (ROOT / 'js' / 'i18n.js').read_text(encoding='utf8'))[1])
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -149,7 +152,7 @@ def longest():
     for c in column:
         up[c] = True
     return dict(stock=rest[6:], waste=[], found=[[], [], [], []], tab=tab, up=up, fan=0, draw=3, daily='2020-01-01',
-                deck=list(range(52)), seed=1, moves=1088, time=5999, score=1085, paid={}, started=True, won=False)
+                deck=list(range(52)), seed=1, moves=1088, time=6000, score=1085, paid={}, started=True, won=False)
 
 
 # what must be true of a game, and of where its cards are on the screen
@@ -298,6 +301,119 @@ def menu():
     page.click('#btn-reset-yes')
     check(page.inner_text('#stats tr:nth-child(2) td') == '0', 'and can be reset')
     done(page)
+
+
+# Every word there is where the player is now: in the pop-up that's open, or else on the menu or the table. The ones for
+# screen readers too.
+WORDS = '''() => { const words = [], root = document.querySelector('dialog[open]') ?? document.querySelector('.screen:not([hidden])');
+  const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) { const text = texts.currentNode.textContent.trim(); if (text && !texts.currentNode.parentElement.closest('svg')) words.push(text); }
+  for (const el of [root, ...root.querySelectorAll('[aria-label], [title]')]) words.push(...['aria-label', 'title'].map((a) => el.getAttribute(a)).filter(Boolean));
+  // (the clock goes on meanwhile)
+  return words.map((word) => word.replace(/\\d+:\\d\\d/, '0:00')); }'''
+
+
+def all_words(page):
+    """All the words there are, from one end of the game to the other: { where: [...] }."""
+    found = {'menu': page.evaluate(WORDS)}
+    for what in ('games', 'help', 'themes', 'stats', 'options'):
+        page.click(f'#btn-{what}')
+        found[what] = page.evaluate(WORDS)
+        page.click(f'#dlg-{what} [data-close]')
+    page.evaluate(FILL)
+    for what in ('won', 'daily', 'reset'):
+        page.evaluate('id => document.getElementById(id).showModal()', f'dlg-{what}')
+        found[what] = page.evaluate(WORDS)
+        page.evaluate('id => document.getElementById(id).close()', f'dlg-{what}')
+    page.click('#btn-play')
+    at_table(page)
+    found['table'] = page.evaluate(WORDS)
+    page.click('#btn-new')
+    found['new'] = page.evaluate(WORDS)
+    page.click('#dlg-new [data-close]')
+    page.click('#btn-menu')
+    at_menu(page)
+    return found
+
+
+def languages():
+    """The languages: the device's or the chosen one, changing it, and that every word there is comes from js/i18n/."""
+    still = {'reduceMotion': True, 'themeShuffle': False}
+
+    def shown(page):
+        """The language of the page, by its tag, and by what the first button says."""
+        return page.evaluate("[document.documentElement.lang, document.querySelector('#btn-games b').textContent, document.getElementById('languages').value]")
+
+    for device, settings, expected in (('es-MX', {}, ['es', 'Juegos', 'es']), ('es', {}, ['es', 'Juegos', 'es']), ('en-GB', {}, ['en-US', 'Games', 'en-US']), ('fr-FR', {}, ['en-US', 'Games', 'en-US']),
+                                       ('es-MX', {'language': 'en-US'}, ['en-US', 'Games', 'en-US']), ('en-US', {'language': 'es'}, ['es', 'Juegos', 'es']), ('en-US', {'language': 'gone'}, ['en-US', 'Games', 'en-US'])):
+        page = open_page(settings={**still, **settings}, locale=device)
+        check(shown(page) == expected, f'a device in {device}{", with " + settings["language"] + " chosen" if settings else ""}: {shown(page)}')
+        done(page)
+
+    # changed in the options, everything changes at once: the page is the same as one that was opened in that language
+    game = nearly_won()
+    page = open_page(settings=still, game=game)
+    english = all_words(page)
+    page.click('#btn-options')
+    page.select_option('#languages', 'es')
+    page.wait_for_function("document.documentElement.lang === 'es'")
+    check(page.is_visible('#dlg-options') and page.inner_text('#options-title') == 'Opciones', 'a language chosen in the options is there at once, with the options still open')
+    page.click('#dlg-options [data-close]')
+    changed = all_words(page)
+    page.reload()
+    page.wait_for_function('window.game')
+    check(shown(page) == ['es', 'Juegos', 'es'], 'and it stays, also when the page is loaded again')
+    spanish = all_words(page)
+    different = {where: [pair for pair in zip(changed[where], spanish[where]) if pair[0] != pair[1]][:3] for where in spanish if changed[where] != spanish[where]}
+    check(not different, f'nothing is left in the other one {different or ""}')
+    # (names, numbers and the cards' letters are the same in both)
+    same = {where: sorted({w for w in spanish[where] if w in english[where] and re.search('[a-z]{3}', w)}) for where in spanish}
+    names = {'Atmospheric', 'Solitaire', 'Atmospheric Solitaire v0.1.0', 'GitHub', 'dannyhand.us', 'English', 'Español', 'Klondike', 'Spider', 'FreeCell', 'Yukon', 'TriPeaks', 'Golf', 'Klondike, Draw 3'}
+    page.click('#btn-options')
+    page.select_option('#languages', 'en-US')
+    page.wait_for_function("document.documentElement.lang === 'en-US'")
+    page.click('#dlg-options [data-close]')
+    again = all_words(page)
+    different = {where: [pair for pair in zip(again[where], english[where]) if pair[0] != pair[1]][:3] for where in english if again[where] != english[where]}
+    check(not different, f'changed back, it is all as it was {different or ""}')
+    shared = page.evaluate("async () => { const [a, b] = await Promise.all(['en-US', 'es'].map(async (tag) => ({ ...(await import(new URL(`themes/names/${tag}.js`, location.href))).default, ...(await import(new URL(`js/i18n/${tag}.js`, location.href))).default }))); return Object.values(a).filter((text) => Object.values(b).includes(text)); }")
+    left = {where: [w for w in words if w not in names and w not in shared] for where, words in same.items()}
+    left = {where: words for where, words in left.items() if words}
+    check(not left, f'no English is left in Spanish {left or ""}')
+    done(page)
+
+    # with every text in js/i18n/ and themes/names/ between brackets, whatever has none was written somewhere else
+    def bracketed(route):
+        """Answers with the English texts, in brackets."""
+        file = route.request.url.split('/es.js')[0].split(f'{server.server_port}/')[1]
+        code = (ROOT / file / 'en-US.js').read_text(encoding='utf8')
+        route.fulfill(content_type='text/javascript', body=code.replace('export default', 'const texts =') + '''
+          const mark = (text) => (typeof text === 'object' ? Object.fromEntries(Object.entries(text).map(([k, v]) => [k, mark(v)])) : `‹${text}›`);
+          export default Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, mark(v)]));''')
+
+    page = open_page(settings={**still, 'language': 'es'}, game=game, before=lambda p: [p.route(f'**/{f}/es.js', bracketed) for f in ('js/i18n', 'themes/names')])
+    outside = {}
+    for id in page.evaluate("async () => Object.keys((await import(new URL('js/games/index.js', location.href))).GAMES)"):
+        page.evaluate('id => game.Game.choose(id)', id)
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        for where, words in all_words(page).items():
+            for word in words:
+                rest = word
+                while rest != (rest := re.sub('‹[^‹›]*(›|$)|^[^‹›]*›', '', rest)):  # (a link in it cuts a text in two)
+                    pass
+                # (the date is the browser's own)
+                if re.search(r'[^\W\d_]{2}', rest) and word not in names and not re.fullmatch(r'\d+ [a-z]{3,4}\.?', word):
+                    outside.setdefault(where, set()).add(word)
+    check(not outside, f"every word comes from js/i18n/ {outside or ''}")
+    page.unroute_all(behavior='wait')
+    done(page)
+
+    page = open_page(settings=still, before=lambda p: p.route('**/js/i18n/es.js', lambda r: r.abort()))
+    page.click('#btn-options')
+    page.select_option('#languages', 'es')
+    page.wait_for_function("document.getElementById('say').textContent.length > 0")
+    check(shown(page) == ['en-US', 'Games', 'en-US'] and page.inner_text('#say') == 'That language can’t be loaded now', "a language that can't be fetched: it says so, and stays as it is")
+    page.context.close()
 
 
 def shuffle():
@@ -681,7 +797,7 @@ SHEET_FITS = '''id => { const d = document.getElementById(id), r = d.getBounding
     const c = el.getBoundingClientRect();
     if (d.classList.contains('sheet') && c.width && c.bottom > r.top + 1 && c.right > r.left + 1) bad.push(`${id} covers ${el.id || el.tagName}`);
   }
-  for (const el of d.querySelectorAll('#theme-kinds, .row, button, th, td')) if (el.scrollWidth > el.clientWidth + 1) bad.push(`${id}: "${el.textContent.trim().slice(0, 20)}" runs over`);
+  for (const el of d.querySelectorAll('h2, p, #theme-kinds, .row, select, button, th, td')) if (el.scrollWidth > el.clientWidth + 1) bad.push(`${id}: "${el.textContent.trim().slice(0, 20)}" runs over`);
   return bad; }'''
 
 # The options' footer stays at the end of the sheet, wherever that's scrolled to, and covers nothing at its end
@@ -692,23 +808,43 @@ FOOTER = '''() => { const d = document.getElementById('dlg-options'), f = d.quer
   for (const el of f.querySelectorAll('span, a, button')) if (at(el).right > at(d).right - 10 || at(el).left < at(d).left + 10) bad.push(`"${el.textContent.trim().slice(0, 20)}" runs over`);
   return bad; }'''
 
+# What the pop-ups say when they're opened, as long as it can be
+FILL = '''() => { const { tr } = game, write = (where, text) => (document.querySelector(where).textContent = text);
+  write('#new-note', tr('new.loss')); write('#dlg-new [data-close]', tr('new.keep'));
+  write('#won-note', [tr('won.daily'), tr('won.score', { points: 10880, time: '100:00', n: 1088 }), tr('won.count', { game: `${tr('spider.name')}, ${tr('spider.option.4')}`, n: 120, played: 1000 })].join(' ')); }'''
+
+# The short messages, each in its turn, that don't fit over the bar
+MESSAGES = '''async () => { const bad = [], say = document.getElementById('say'), bar = document.getElementById('bar').getBoundingClientRect();
+  const { default: texts } = await import(new URL('js/i18n/en-US.js', location.href));
+  for (const key in texts) for (const n of key.startsWith('say.') ? [1, 2, 13] : []) { say.textContent = game.tr(key, { n });
+    const r = say.getBoundingClientRect(), lines = r.height / parseFloat(getComputedStyle(say).lineHeight);
+    if (r.left < 6 || r.right > innerWidth - 6 || r.bottom > bar.top || lines > 3 || say.scrollWidth > say.clientWidth + 1) bad.push(`"${say.textContent}" doesn't fit`); }
+  return [...new Set(bad)]; }'''
+
 
 def sizes():
-    """The menu, the sheets, the pop-ups and the longest game there can be, at every size."""
-    for size in SIZES:
-        name = f'{size[0]}x{size[1]}'
-        page = open_page(size, {'reduceMotion': True}, game=longest())
-        bad = page.evaluate(FITS)
+    """The menu, the sheets, the pop-ups, the messages and the longest game there can be, at every size in every language."""
+    for language, size in itertools.product(LANGUAGES, SIZES):
+        name = f'{size[0]}x{size[1]}-{language}'
+        page = open_page(size, {'reduceMotion': True, 'language': language}, game=longest())
+        # (the names of the themes that are out of view are measured too)
+        page.add_style_tag(content='.tile { content-visibility: visible !important; }')
+        bad = page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu')
         shoot(page, f'_{name}-menu')
         for what in ('themes', 'stats', 'options'):
             page.click(f'#btn-{what}')
             shoot(page, f'_{name}-{what}')
-            bad += page.evaluate(SHEET_FITS, f'dlg-{what}')
-            bad += page.evaluate(FOOTER) if what == 'options' else []
+            bad += page.evaluate(SHEET_FITS, f'dlg-{what}') + page.evaluate(TOO_SMALL, f'#dlg-{what}')
+            if what == 'options':
+                bad += page.evaluate(FOOTER)
+                if size == MAIN and page.evaluate("(d => d.scrollHeight > d.clientHeight + 1)(document.getElementById('dlg-options'))"):
+                    bad.append("the options don't all fit without scrolling")
             page.click(f'#dlg-{what} [data-close]')
+        page.evaluate(FILL)
         for d in ('dlg-new', 'dlg-won', 'dlg-daily', 'dlg-reset'):
-            page.evaluate("id => { const p = document.querySelector(`#${id} p`); p.textContent ||= '1085 points in 99:59 and 1088 moves. Draw 3: 120 won of 1000.'; document.getElementById(id).showModal(); }", d)
-            bad += page.evaluate(SHEET_FITS, d)
+            page.evaluate("id => document.getElementById(id).showModal()", d)
+            shoot(page, f'_{name}-{d[4:]}')
+            bad += page.evaluate(SHEET_FITS, d) + page.evaluate(TOO_SMALL, f'#{d}')
             page.evaluate("id => document.getElementById(id).close()", d)
         page.click('#btn-play')
         at_table(page)
@@ -721,7 +857,8 @@ def sizes():
           const t = game.Game.S.tab[6], p = game.board.positions, strip = p[t[7]].y - p[t[6]].y;
           if (strip < 15) bad.push(`the ranks in the longest column are cut off: only ${strip.toFixed(1)} points of a card show`); return bad; }''')
         shoot(page, f'_{name}-longest')
-        check(not bad and not page.errors, f'{name}: the menu, sheets, pop-ups and the longest column fit {bad or ""} {page.errors or ""}')
+        bad += page.evaluate(MESSAGES)
+        check(not bad and not page.errors, f'{name}: the menu, sheets, pop-ups, messages and the longest column fit {bad or ""} {page.errors or ""}')
         page.context.close()
 
     if options.browser != 'chromium':
@@ -788,8 +925,8 @@ FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), {
   // (what's nearly solid counts as such: only the scene is behind it)
   const behind = (el) => { for (; el; el = el.parentElement) { const c = rgb(getComputedStyle(el).backgroundColor); if (c[3] > 225) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
   const bad = [];
-  for (const el of document.querySelectorAll('body :is(h1, h2, h3, h4, b, small, p, a, button, label, th, td, li, span)')) {
-    if (el.closest('.tile, #theme-list, svg, .face, #say') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+  for (const el of document.querySelectorAll('body :is(h1, h2, h3, h4, b, small, p, a, button, select, label, th, td, li, span)')) {
+    if (el.closest('.tile, #theme-list, svg, .face, #say') || !([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || el.tagName === 'SELECT')) continue;
     const [a, b] = [light(rgb(getComputedStyle(el).color)), light(behind(el))].sort((x, y) => y - x);
     if ((a + 0.05) / (b + 0.05) < 3) bad.push(`"${el.textContent.trim().slice(0, 16)}" ${((a + 0.05) / (b + 0.05)).toFixed(1)}`);
   }
@@ -831,7 +968,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, deals, shuffle, decks, leaving, winning, loading, reading, sizes, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, reading, sizes, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

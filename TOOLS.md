@@ -13,6 +13,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | A deck needs another lettering | `python3 tools/make-letters.py` |
 | The icon was changed (`icon.svg` or `favicon.svg`) | `python3 tools/make-images.py` |
 | Something in the game changed | `npm test`, or only the tests for what changed: `node tests/rules.mjs` and `python3 tests/play.py` for the page, themes and decks, `node tests/games.mjs` and `python3 tests/play-games.py` for the games, the picker and Help |
+| A text changed, or a language was added | `node tests/texts.mjs`, then `python3 tools/Claude/languages.py out.png` to see how it looks |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
 | Code was added | `python3 tools/uncommented.py` |
@@ -65,6 +66,7 @@ gets Seaside, like a new player.
 themselves. The scenes' stylesheets become one file, `themes/themes.css`: without
 the parts that style Lettersphere's own pages, but with what `style.css` says about
 plain elements, which the scenes rely on (round line ends, for one).
+The themes' names come along in every language that Lettersphere has, as `themes/names/es.js` and so on.
 `themes/source.json` notes the version and commit it all came from.
 
 **If it stops**, nothing has been changed, and it says why. The likely reason is
@@ -79,7 +81,7 @@ and not to the themes. The sync puts these small ones in their place:
 | File | What it stands in for |
 |---|---|
 | `storage.js` | Its settings. The scenes only ask about less motion, so this passes on our own settings. |
-| `i18n.js` | Its translations. We show the themes' English names. |
+| `i18n.js` | Its texts. The scenes only ask for the themes' names, so this passes on our own `tr()`, which finds them in `themes/names/`. |
 | `native.js` | Its Android and desktop apps. We're a website only. |
 
 To add one, make a file here with the same name as Lettersphere's, holding only what
@@ -224,6 +226,22 @@ Takes a few seconds and needs no browser. It checks:
 - that our styles and the scenes' share no names. If this fails after a sync,
   rename ours, in `css/`.
 
+### tests/texts.mjs
+
+```sh
+node tests/texts.mjs
+```
+
+Takes a moment and needs no browser. It checks the texts in `js/i18n/`:
+
+- that all of those that the code and the page ask for are there, and none is left over;
+- that every other language has all that the English has, with the same names to fill in, the same
+  numbers, and a form for one and for more where the English has that;
+- that every theme has a name in every language. If this fails after a sync, Lettersphere doesn't have
+  it yet.
+
+For another language it needs to know the numbers as words: add them to `WORDS` in it.
+
 ### tests/games.mjs
 
 ```sh
@@ -237,7 +255,7 @@ What `rules.mjs` is for Klondike, for every game, also without a browser. It che
   second time;
 - that the solver's wins can be played, and it wins whatever a simple player does;
 - the deals: whole, winnable or easy as asked, and the same Daily Deal every time;
-- that every game has instructions, and that the numbers in them are what the rules do;
+- that every game has instructions, and that the numbers in them (in English) are what the rules do;
 - where every card goes at every screen size, clear of the bar and the other piles.
 
 ### tests/play.py
@@ -256,6 +274,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 |---|---|
 | `animations` | The deal, the flips, the loose drawn cards; undo, hints, the kinds of deal |
 | `menu` | The menu, theme selector, options and their links, Daily Deal and statistics |
+| `languages` | The device's language or the chosen one; changing it changes every word at once; and no word is written anywhere but in `js/i18n/` |
 | `deals` | Winnable deals only, Baby Mode, both off, and a solver that doesn't answer |
 | `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while |
 | `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card or from under the next one, no J or Q hangs too low, the 52 cards are put together in a moment, and nobody sees the automatic deck first |
@@ -263,7 +282,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `winning` | Finishing, the win show, the next game; a win while Help is open |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
 | `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme |
-| `sizes` | The menu, sheets, the options' footer, pop-ups and the longest column there can be, with every rank in it readable, at every screen size; and that all is clear of a phone's notch |
+| `sizes` | The menu, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
 | `play` | Random taps, drags, undos and reloads at every screen size, checked against the rules |
 | `themes` | Every theme shows its scene |
 
@@ -271,7 +290,7 @@ The screen sizes are the ones in `CLAUDE.md`.
 
 With `--pictures` (and the `sizes`, `play`, `winning` and `themes` parts) the folder
 gets the board on every theme (`aurora.png`), the menu, its sheets and the board at
-every size (`_412x883-menu.png`), and the win show. Look through them after changing
+every size in every language (`_412x883-es-menu.png`), and the win show. Look through them after changing
 how something looks: the checks don't see everything.
 
 `--browser webkit` is close to Safari but not the same: here it draws no 3D, so
@@ -290,15 +309,18 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 
 | Part | What it checks |
 |---|---|
-| `picker` | Choosing a game, at every screen size, also with all of them in progress and the longest texts there can be |
-| `helping` | Help opens at the right game, from the menu, the picker and the table; its buttons and links; that nothing is cut off, at every size |
-| `statistics` | A column for each choice there is for a game, at every size |
+| `picker` | Choosing a game, at every screen size in every language, also with all of them in progress and the longest texts there can be |
+| `helping` | Help opens at the right game, from the menu, the picker and the table; its buttons and links; that nothing is cut off, at every size in every language |
+| `statistics` | A column for each choice there is for a game, at every size in every language |
 | `notch` | The picker, Help and every game's table are clear of a phone's notch |
 | `play` | Taps, drags, undos and reloads in every game at every size, checked against the rules |
 | `pairs`, `spider` | What's special about the games with pairs, and about Spider |
 | `keeping` | Each game keeps its place, its choices and its statistics while others are played |
 | `hints` | Hints, and what's said when a game can't be won any more |
 | `solving`, `winning` | Every game played to its end by the solver's moves; the win show; the next deal |
+
+Both browser tests ask `tests/fits.py` whether every button is big enough for its words. It
+measures the words themselves, as browsers don't agree on when something runs over.
 
 The tests and tools reach into the game through `window.game`, which is only there when
 the page is opened with `#test` at the end of its address.
@@ -323,7 +345,8 @@ opens the game in a hidden browser: build new ones on that.
 | `stress.py` | Does the game make a browser crash? Repeats one action in many short runs, also in another version or without some styles, to find what does it. |
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
-| `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row. |
+| `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row, `--language es` for another language. |
+| `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
 | `icon-sheet.py out.png` | The icon wherever players see it: as three browser engines draw it, in the shapes phones cut, at its smallest, and in the tab of real windows. For after a change to it. |
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
