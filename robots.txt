@@ -1,0 +1,6 @@
+# Search engines may look at everything. (The beta asks them to leave it out in another way, in .htaccess: they only see
+# that if they may look at it.) This file only counts at the top of a site: https://atmosolitaire.com/robots.txt
+User-agent: *
+Disallow:
+
+Sitemap: https://atmosolitaire.com/sitemap.xml

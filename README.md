@@ -6,6 +6,8 @@
 
 Solitaire in front of living, animated scenes: Klondike, Spider, FreeCell, Yukon, TriPeaks, Pyramid, Golf, Monte Carlo and Aces Up. It's in English and Spanish, runs in a web browser, can be installed as an app, and plays without a connection. It's plain HTML, CSS and JavaScript, with no build step.
 
+**Play it at [atmosolitaire.com](https://atmosolitaire.com)**
+
 The scenes come from [Lettersphere](https://github.com/dannyhand/Lettersphere).
 
 ## Running
@@ -34,6 +36,22 @@ python3 tools/theme-previews.py
 ```
 
 The first brings the scenes in, and the second makes the theme selector's pictures. [TOOLS.md](TOOLS.md) explains both, and the tests.
+
+## Releasing
+
+1. Raise the version in `index.html` (say `v0.2.0`), commit and push. It's how players' devices notice a new version.
+2. `git tag v0.2.0 && git push origin v0.2.0`. GitHub runs the tests, and puts `AtmosphericSolitaire-v0.2.0-web.zip` on the release.
+3. On the server, unzip that into the beta, and try it at [atmosolitaire.com/beta](https://atmosolitaire.com/beta/). It keeps its own saved games.
+
+   ```sh
+   sudo unzip -o AtmosphericSolitaire-v0.2.0-web.zip -d /var/www/html/solitaire/beta
+   ```
+
+4. When it's good, copy the beta to the game's folder. (`-c` leaves alone what hasn't changed, so players don't fetch it again.)
+
+   ```sh
+   sudo rsync -rc /var/www/html/solitaire/beta/ /var/www/html/solitaire/
+   ```
 
 ## Credits
 

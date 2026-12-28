@@ -1,5 +1,11 @@
 // Everything the game remembers, in localStorage under "atmospheric.".
-const PREFIX = 'atmospheric.';
+
+/**
+ * Is this the beta? It's in a folder of that name, inside the game's own. Both have one localStorage, so it keeps what
+ * it remembers apart: nothing that goes wrong there can harm the saved games and statistics of the real one.
+ */
+export const BETA = import.meta.url.endsWith('/beta/js/storage.js');
+const PREFIX = BETA ? 'atmospheric.beta.' : 'atmospheric.';
 
 export const Store = {
   /** What was kept under `key`, or `fallback` when there's nothing (or it can't be read). */

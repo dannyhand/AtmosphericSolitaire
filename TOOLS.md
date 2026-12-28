@@ -16,10 +16,13 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | Something in the game changed | `npm test`, or only the tests for what changed: `node tests/rules.mjs` and `python3 tests/play.py` for the page, themes and decks, `node tests/games.mjs` and `python3 tests/play-games.py` for the games, the picker and Help |
 | How cards are tapped, dragged or moved changed, or before a release | `python3 tools/Claude/play-through.py --touch` and `python3 tools/Claude/monkey.py`, which play for longer |
 | How the game is saved and updated changed (`sw.js`, `js/offline.js`) | `python3 tests/offline.py` |
+| The server's settings changed (`.htaccess`) | `python3 tests/server.py` |
+| A version was uploaded | `python3 tests/server.py beta`, or `live` for the game itself |
 | A text changed, or a language was added | `node tests/texts.mjs`, then `python3 tools/Claude/languages.py out.png` to see how it looks |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
 | Code was added | `python3 tools/uncommented.py` |
+| Make the zip to upload without a release | `python3 tools/website.py` |
 
 ## What they need
 
@@ -31,7 +34,8 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
   playwright install
   ```
 
-- **git**, for the sync.
+- **git**, for the sync and the zip.
+- **Apache**, only for `server.py` without `beta` or `live`: `sudo apt install apache2`.
 - **npm and two more Python packages**, only for `make-letters.py` and `font-sheet.py`:
   `pip install fonttools brotli`.
 
@@ -208,6 +212,21 @@ time, add `--times 3` for the middle of three runs, and compare with `--against`
 takes turns between the two versions. A real phone has a graphics chip to draw with, which
 isn't used here, so it does better on the screen.
 
+## website.py: the zip to upload
+
+```sh
+python3 tools/website.py                # in the folder you're in
+python3 tools/website.py some/folder    # in that one
+```
+
+Puts all that belongs on the website into `AtmosphericSolitaire-v0.1.0-web.zip`: everything but
+`tools/`, `tests/`, the `.md` files, `package.json` and the files that start with a dot, apart from
+`.htaccess`. What isn't committed yet is in it too. GitHub makes the same zip for every release
+(`.github/workflows/release.yml`), and `README.md` says how to upload it.
+
+The tests ask it for the game's files as well, so a new kind of file that doesn't belong on the
+website has to be left out here, in `files()`.
+
 ## uncommented.py: functions without a comment
 
 ```sh
@@ -351,7 +370,7 @@ measures the words themselves, as browsers don't agree on when something runs ov
 ### tests/offline.py
 
 ```sh
-python3 tests/offline.py                     # about a minute and a half
+python3 tests/offline.py                     # about two minutes
 python3 tests/offline.py --browser webkit    # in Safari's engine (or firefox)
 python3 tests/offline.py --moments           # when sw.js changed, and not only a text in it: 4 minutes
 ```
@@ -367,10 +386,30 @@ own copy of the site, so it can switch off the connection and upload new version
 - that nothing makes the game load itself again and again;
 - that players get to the game's new address if it moves;
 - that what the site's other pages save is left alone;
+- that the game and its beta, in a folder inside its own, leave each other alone, and that what's
+  uploaded to the beta shows at once;
 - that the pictures that the manifest and the link preview name are there, in the sizes they say.
 
 `--moments` loads the game at every kind of moment after `sw.js` changed, up to 8 seconds, and checks
 that it always comes up. (Once it didn't: in Chrome, the page waited for ever.)
+
+### tests/server.py
+
+```sh
+python3 tests/server.py          # on an Apache of its own, which it starts
+python3 tests/server.py beta     # the real beta: atmosolitaire.com/beta
+python3 tests/server.py live     # the real game: atmosolitaire.com
+```
+
+What `.htaccess` has the web server do, for the game and its beta. It takes a few seconds, and checks:
+
+- that every file is there, as it is here. So for the real ones, go to the version that's up there
+  first: `git checkout v0.1.0`;
+- that each comes compressed where that helps, and isn't sent again to a browser that has it. (Apache
+  gets that wrong by itself: without a line in `.htaccess`, every player would fetch 1.3 MB a day for
+  nothing);
+- that dannyhand.us/solitaire, www and http lead to the same page at https://atmosolitaire.com;
+- that search engines leave the beta out.
 
 The tests and tools reach into the game through `window.game`, which is only there when
 the page is opened with `#test` at the end of its address.
@@ -397,7 +436,7 @@ opens the game in a hidden browser: build new ones on that.
 | `leaks.py` | Does the game use more and more memory the longer it's played, also when going from game to game? |
 | `stress.py` | Does the game make a browser crash? Repeats one action in many short runs, also in another version or without some styles, to find what does it. |
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched. And how long it takes the next time, when the game comes from the copy that it saved. |
-| `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
+| `fresh-copy.py main` | Does a fresh copy from GitHub work in three browsers, at the top of a site and as the beta inside it? For before a release. |
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row, `--language es` for another language. |
 | `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |

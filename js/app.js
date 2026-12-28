@@ -1,6 +1,6 @@
 // Starts the game and runs the page around the board: the theme, going between
 // the menu and the table, the buttons, the pop-ups and the options.
-import { Store, Settings } from './storage.js';
+import { BETA, Store, Settings } from './storage.js';
 import { THEMES, getTheme, applyTheme } from '../themes/js/themes.js';
 import { Motion } from '../themes/js/motion.js';
 import { applyDeck, artOf } from './deck-maker.js';
@@ -376,6 +376,9 @@ languages.addEventListener('change', async () => {
   $('game-list').replaceChildren();
   $('help-body').replaceChildren();
 });
+
+// the beta says so after its version, as nothing else tells the two apart
+if (BETA) document.querySelector('#dlg-options footer span').append(' beta');
 
 // ---------------- go ----------------
 await useLanguage(pickLanguage(Settings.get('language')));

@@ -1,0 +1,52 @@
+# Makes a release when a tag with the game's version is pushed (README.md says how): it runs the tests that need no
+# browser, and puts AtmosphericSolitaire-v0.1.0-web.zip on the release. That's all that belongs on the website
+# (tools/website.py), to unzip into its folder.
+#
+# When it's started by hand (Actions > Release > Run workflow) there's no release: the zip is on that run's own page.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Otherwise players' devices wouldn't notice that there's a new version
+      - name: Is the tag the version in index.html?
+        if: github.ref_type == 'tag'
+        run: |
+          if ! grep -qF "Atmospheric Solitaire $GITHUB_REF_NAME<" index.html; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but index.html has another version. Raise it there first."
+            exit 1
+          fi
+
+      - name: Test the rules, the texts and the games
+        run: node tests/rules.mjs && node tests/texts.mjs && node tests/games.mjs
+
+      - name: Make the zip
+        run: mkdir out && python3 tools/website.py out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: out/
+
+      - name: Put it on the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # (the second is for when it's run again)
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/*.zip --title "Atmospheric Solitaire $GITHUB_REF_NAME" --generate-notes ||
+            gh release upload "$GITHUB_REF_NAME" out/*.zip --clobber
