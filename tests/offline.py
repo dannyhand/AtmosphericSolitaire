@@ -92,8 +92,8 @@ def change(file, old, new):
 
 def new_version(n):
     """Danny raises the version."""
-    now = (home / 'index.html').read_text().split('Atmospheric Solitaire v')[1].split('<')[0]
-    change('index.html', f'Solitaire v{now}<', f'Solitaire v{n}<')
+    now = (home / 'index.html').read_text().split('name="version" content="')[1].split('"')[0]
+    change('index.html', f'content="{now}"', f'content="v{n}"')
 
 
 # ---------------- the game ----------------
