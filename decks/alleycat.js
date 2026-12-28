@@ -308,11 +308,12 @@ export default {
     court: (rank, put, suit) => COURTS[rank](suit),
     // the arrow in pixels
     recycle: () => `<path d="${AGAIN}"/>`,
-    // the orange cat on a brick wall, twice
+    // the orange cat on a brick wall, twice. (pixels() draws everything a little too far to the right and down. Half of
+    // that is taken off here, so that it's as much on all sides, and the back is the same upside down)
     back: (c) =>
       back(
         c,
-        `<g transform="translate(5 5) scale(2)">${pixels(wall(), { b: 'fill="#33254f"', l: 'fill="#3f2f60"', j: 'fill="#22183a"', n: 'fill="#ff4f9a"', o: 'fill="#f2913d"', d: 'fill="#c4622a"', p: 'fill="#ff9db0"', w: 'fill="#fff3e0"', e: 'fill="#57e6c9"', k: 'fill="#1d1430"', c: 'fill="#2fbfb4"', C: 'fill="#7df0e2"', g: 'fill="#ffcf5c"' })}</g>`
+        `<g transform="translate(4.96 4.96) scale(2)">${pixels(wall(), { b: 'fill="#33254f"', l: 'fill="#3f2f60"', j: 'fill="#22183a"', n: 'fill="#ff4f9a"', o: 'fill="#f2913d"', d: 'fill="#c4622a"', p: 'fill="#ff9db0"', w: 'fill="#fff3e0"', e: 'fill="#57e6c9"', k: 'fill="#1d1430"', c: 'fill="#2fbfb4"', C: 'fill="#7df0e2"', g: 'fill="#ffcf5c"' })}</g>`
       ),
   },
 };
