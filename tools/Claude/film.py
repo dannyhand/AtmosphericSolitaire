@@ -74,6 +74,12 @@ OTHERS = {
     'gaps': ('the gaps close, in Monte Carlo', 'monte-carlo', 'for (const i of [2, 3, 11, 12]) { S.found[0] = [...S.found[0], ...S.tab[i]]; S.tab[i] = []; }', 'game.Game.drawFromDeck()',
              [0, 100, 200, 300, 450, 600, 800, 1000, 1200, 1400]),
 }
+RUN = OTHERS['run']
+OTHERS |= {
+    'run-undo': ('that move taken back while the run is leaving', 'spider', RUN[2], RUN[3] + '; setTimeout(() => game.Game.undo(), 450)', [300, 440, 460, 500, 540, 580, 620, 700, 800, 1000]),
+    'run-tap': ('another card tapped while the run is leaving', 'spider', RUN[2] + '; S.stock = [...S.stock, ...S.tab[8].splice(1), ...S.tab[9].splice(1)]; S.down[8] = S.down[9] = 0',
+                RUN[3] + "; setTimeout(() => game.Game.drawFromDeck(), 100)", [60, 110, 150, 200, 260, 340, 420, 520, 640, 760, 900, 1100]),
+}
 FILMS |= {name: (what, 'table', start, moments, None) for name, (what, _, _, start, moments) in OTHERS.items()}
 
 
