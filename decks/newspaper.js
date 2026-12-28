@@ -62,6 +62,7 @@ const KEYS = [
 ]
   .map(([x, y, gap], row) => Array.from({ length: 8 + row }, (_, i) => round(x + i * gap, y, 2)).join(''))
   .join('');
+// the rivets around the front of the locomotive
 const RIVETS = Array.from({ length: 20 }, (_, i) => {
   const a = (i * Math.PI) / 10;
   return round(44 + Math.sin(a) * 18.7, 84 - Math.cos(a) * 18.7, 0.7);
@@ -107,6 +108,7 @@ const headline = (x, y, text) =>
     .join('');
 // the lines of the three columns: how long each is
 const LINES = [1, 0.92, 1, 0.97, 0.6, 1, 0.94, 1];
+// three columns of text, with every line a little longer or shorter than the next
 const COLUMNS = [9.5, 33.8, 58]
   .map((x, c) =>
     LINES.map(

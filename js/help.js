@@ -119,6 +119,7 @@ let resting = 0; // the timer that tells when it has come to rest
 function follow() {
   if (!going) mark(reading());
   clearTimeout(resting);
+  // (when it hasn't scrolled for a moment, it has come to rest)
   resting = setTimeout(() => {
     going = false;
     mark(reading());
@@ -135,6 +136,7 @@ function jumpTo(id, smooth = true) {
   mark(id);
   follow();
 }
+// the buttons that go to a section: data-jump says which
 $('dlg-help').addEventListener('click', (e) => {
   const to = e.target.closest('[data-jump]')?.dataset.jump;
   if (to) jumpTo(to);

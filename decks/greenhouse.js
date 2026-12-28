@@ -59,6 +59,7 @@ const CUTS = [
     rib: -11.5,
   },
 ];
+// the suits, with the cuts and the holes that the leaves of a monstera have
 const SUITS = SOFT.map((d, suit) => {
   const { cuts, holes, rib } = CUTS[suit];
   // both sides, in short steps, of which only those inside the suit count

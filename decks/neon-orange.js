@@ -69,6 +69,7 @@ const COURTS = {
 // the lights of the equalizer: how many are on in each of its columns
 const LEVELS = [12, 10, 8, 7, 5, 6, 5, 7, 6, 8, 7, 11, 13];
 const LIGHTS = ['#ff3d1f', '#ff571b', '#ff6f18', '#ff8a1a', '#ffa421', '#ffbd2c', '#ffd23f'];
+// the lights of an equalizer: one path for each colour
 const EQUALIZER = [...LIGHTS, '#fff3d6']
   .map((colour, tone) => {
     const lights = LEVELS.flatMap((level, i) =>

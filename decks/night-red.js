@@ -9,6 +9,7 @@ import { SOFT, back, both, hat, shape, twoWay } from './kit.js';
 /** Two small eyes around x, y, that may be shut. */
 const pair = (x, y, shut) =>
   shut ? `M${x - 4.2} ${y}h2.8M${x + 1.4} ${y}h2.8` : `M${x - 2.8} ${y}h.01M${x + 2.8} ${y}h.01`;
+// the pairs of eyes around an ace, each [x, y, are they closed?]
 const RING = Array.from({ length: 10 }, (_, i) => {
   const a = (i * Math.PI) / 5;
   return [+(Math.sin(a) * 31).toFixed(1), +(-Math.cos(a) * 31).toFixed(1), i % 5 === 3];

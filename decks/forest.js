@@ -23,6 +23,7 @@ const STAG =
   '<g transform="translate(33 38.5)"><path d="M6.5 12C9 10.5 16 10.3 19 11C21.3 11.6 21.7 14 20.7 16C18 17.3 10 17.5 7.5 16.5C6 15.5 5.5 13.5 6.5 12ZM5.8 14.5L3.3 6.8L6.7 5.2L10.8 11.2ZM7 5C6 3.8 4.5 3.7 3.5 4.4L.4 6.7C.1 7.5 .9 8.1 1.8 7.9L5.5 7.6ZM6.5 4.8L9.3 3.4L7.7 6ZM20 11.5L22.3 13.5L20.5 14.5Z"/>' +
   '<path fill="none" stroke="#0c2219" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M8 15.5L7.5 25.5M10.5 16L11 25.5M17.5 16L16.9 20.5L17.7 25.5M19.7 15L20.6 20L20 25.5"/><path fill="none" stroke="#0c2219" stroke-width=".95" stroke-linecap="round" d="M5.5 4.2C5 1 2.5-.5 2-3.8M4.8 1.3C3 1.3 1.5 .8 .2-.8M6 4.2C7.5 1.5 9.5 .3 9.5-3.2M7.6 1.3C9.5 1.3 11 .8 12.3-1M3-1.8L4.6-4.2M8.9-1.5L7.5-4.4"/></g>';
 
+// pine needles all around an ace, pointing outwards and inwards in turn
 const NEEDLES = Array.from({ length: 40 }, (_, i) => {
   // a point this far from the middle
   const at = (deg, far) =>

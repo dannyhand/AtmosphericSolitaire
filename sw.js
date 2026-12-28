@@ -216,6 +216,7 @@ async function tidy() {
       await caches.delete(other);
 }
 
+// the page asks for a file, or a player opens the page
 addEventListener('fetch', (event) => {
   const { method, mode, url } = event.request;
   const { origin, pathname } = new URL(url);
@@ -227,6 +228,7 @@ addEventListener('fetch', (event) => {
   if (opening) event.waitUntil(tidy());
 });
 let looking = null; // the look at the server that's going on
+// the page says that it's there (js/offline.js), which is the moment to look for a new version
 addEventListener('message', (event) => {
   // (without a connection there's nothing to see)
   looking ??= look(event.data)

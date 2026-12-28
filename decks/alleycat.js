@@ -52,12 +52,14 @@ const RANKS = {
   K: '#...# #..#. #.#.. ##... #.#.. #..#. #...#',
   1: '.#. ##. .#. .#. .#. .#. ###',
 };
+// the ranks, put together from squares
 const letters = Object.fromEntries(
   Object.entries(RANKS).map(([rank, rows]) => {
     const list = rows.split(' ');
     return [rank, [(list[0].length + 1) * 3.15, dots(list, 3.15, 0, -22)]];
   })
 );
+// the suits, from squares too
 const SUITS = [
   '.....#..... ....###.... ...#####... ..#######.. .#########. ########### .#########. ..#######.. ...#####... ....###.... .....#.....',
   '..##...##.. .####.####. ########### ########### ########### .#########. ..#######.. ...#####... ....###.... .....#.....',

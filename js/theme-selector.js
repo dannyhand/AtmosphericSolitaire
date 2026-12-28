@@ -53,6 +53,7 @@ export function makeSelector(pick) {
     $('theme-kinds').append(jump);
     $('theme-list').append(section);
   }
+  // any of the others, for who can't choose
   $('theme-any').addEventListener('click', () => {
     const others = THEMES.filter((t) => t.id !== current);
     pick(others[Math.floor(Math.random() * others.length)].id);
@@ -104,6 +105,7 @@ const watch = (found, far) =>
     root: $('dlg-themes'),
     rootMargin: far,
   });
+// the tiles in view get their deck at once, and those near it when the page is quiet
 const seen = watch((shown) => shown.forEach(drawHandmade), '0px');
 const near = watch((close) => {
   nearby.push(...close);

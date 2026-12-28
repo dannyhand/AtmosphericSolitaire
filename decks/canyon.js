@@ -37,6 +37,7 @@ const [THICK, THIN, CRACK] = [
   [-7.3, 0.8, 8.6].flatMap(seam),
   [Array.from({ length: 60 }, (_, i) => [3.5 + (15 - i * 0.5) * 0.28, -15 + i * 0.5])],
 ];
+// the suits, with the layers of the rock they're cut from
 const SUITS = SOFT.map((d) => {
   const points = outline(d);
   return `<path class="pip" d="${d}"/><g class="k-cut k-line"><path opacity=".26" style="stroke-width:2.3;stroke-linecap:butt" d="${within(points, THICK)}"/><path opacity=".42" style="stroke-width:.8;stroke-linecap:butt" d="${within(points, THIN)}"/><path opacity=".42" style="stroke-width:.7" d="${within(points, CRACK)}"/></g>`;

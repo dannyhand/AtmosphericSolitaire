@@ -10,6 +10,7 @@ const petals = (petal, n, x = 0, y = 0, size = 1, turn = 0) =>
 const PETAL = 'M0-2C-1.7-3-1.7-5.4 0-5.9C1.7-5.4 1.7-3 0-2Z';
 
 // ---------------- the suits and the aces ----------------
+// the suits, with a daisy cut out of them
 const SUITS = SOFT.map(
   (d, suit) =>
     d +
@@ -33,6 +34,7 @@ const CHAIN = Array.from({ length: 8 }, (_, i) => {
     round(Math.sin(a) * 30.5, -Math.cos(a) * 30.5, 1.15)
   );
 }).join('');
+// what holds the daisy chain together: a stem from each daisy to the next, and its end, which sticks out
 const TIES = Array.from({ length: 8 }, (_, i) => {
   /** A point of the ring, this many degrees on. */
   const at = (deg, r) =>
@@ -142,6 +144,7 @@ const STALKS = [
   [67, 91],
   [77, 99],
 ];
+// the blades of grass along the lower edge
 const GRASS = Array.from({ length: 34 }, (_, i) => {
   const [x, tall, lean] = [3 + i * 2.5, 9 + ((i * 7) % 5) * 1.9, ((i * 5) % 7) - 3];
   return `M${x} 124Q${x + 0.3} ${(124 - tall * 0.6).toFixed(1)} ${x + lean} ${(124 - tall).toFixed(1)}Q${x + 1.8} ${(124 - tall * 0.5).toFixed(1)} ${x + 2.2} 124Z`;

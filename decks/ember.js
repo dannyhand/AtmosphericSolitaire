@@ -1,7 +1,7 @@
 // Ember: a fire on two logs, in a bed of glowing coals. The court is a box of matches, a
 // flame and a stove, a fire burns in the suits, and coals lie around the aces.
 import letters from './letters/hewn.js';
-import { SOFT, back, both, hat, round, shape, stamp, twoWay } from './kit.js';
+import { SOFT, back, hat, round, shape, stamp, twoWay } from './kit.js';
 
 // ---------------- the suits and the aces ----------------
 const FIRE =
@@ -13,6 +13,7 @@ const FIRES = [
   [0, 0, 1],
   [0, 1.5, 0.86],
 ];
+// the suits, with a fire burning in them
 const SUITS = SOFT.map((d, suit) => {
   const [x, y, size] = FIRES[suit];
   return `<path class="pip" d="${d}"/><path class="k-cut" opacity=".5" d="${stamp(FIRE, x, y, 0, size)}"/><path d="${stamp(FIRE, x, y + 3.7 * size, 0, size * 0.54)}"/>`;

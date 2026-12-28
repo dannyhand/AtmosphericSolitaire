@@ -25,11 +25,13 @@ SUITS = ['diamonds', 'hearts', 'spades', 'clubs']
 
 # Lays out the court in all four suits, with the suits in the drawings marked
 LAY_OUT = """async ([id, dot]) => {
+  // the address of one of the game's files
   const at = (f) => new URL(f, location.href).href;
   const { faceSvg } = await import(at('js/card-art.js')), { artOf } = await import(at('js/deck-maker.js')), { waitForDeck } = await import(at('js/decks.js'));
   await waitForDeck(id, 5000);
   game.pickTheme(id);
   const art = artOf(id);
+  // (each suit in a group of its own, to be found by its class)
   const marked = { ...art, court: (rank, put, suit) => art.court(rank, (...where) => `<g class="the-suit">${put(...where)}</g>`, suit) };
   document.getElementById('court')?.remove();
   const court = document.createElement('div');

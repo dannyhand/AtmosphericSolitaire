@@ -6,6 +6,7 @@ import { SOFT, around, back, hat, ribbon, shape, stamp, twoWay } from './kit.js'
 // a maple leaf with its stem, about 15 high around 0,0
 const LEAF =
   'M0 -8L1.7 -4.8L3.8 -5.8L3.2 -2L6.5 -3.6L5.9 -1.2L8 -.1L3.5 3L4 4.8L.6 4.3L.5 8.5L-.5 8.5L-.6 4.3L-4 4.8L-3.5 3L-8 -.1L-5.9 -1.2L-6.5 -3.6L-3.2 -2L-3.8 -5.8L-1.7 -4.8Z';
+// eight maple leaves around an ace
 const WREATH = [0, 1, 2, 3, 4, 5, 6, 7]
   .map((i) => {
     const a = (i * Math.PI) / 4;

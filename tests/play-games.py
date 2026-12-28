@@ -176,7 +176,9 @@ def get_to(page, want):
 # Where there's something to tap or to drop on: the cards (also the hidden ones, which must stay), the empty places and the deck
 SPOTS = """() => {
   const { board, positions, U, layout } = game.board, { S, R } = game.Game, r = board.getBoundingClientRect(), g = layout();
+  // where to tap for a place on the board: this far from its upper left corner, in points
   const spot = (p, dx = 12, dy = 6) => [r.left + (p.x + dx) * U, r.top + (p.y + dy) * U];
+  // the card on top of a pile
   const top = (pile) => pile[pile.length - 1];
   const all = [...S.tab.flat(), top(S.waste), ...S.found.map(top), ...S.cell.map(top)].filter((c) => c !== undefined);
   return { cards: all.map((c) => spot(positions[c])),
@@ -193,7 +195,11 @@ CORNER = "(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); retu
 # missing for a tap. want: where every card should be after it.
 WISE = """async ([n, tap]) => {
   const { after } = await import(new URL('js/games/solver.js', location.href)), { S, R } = game.Game, { board, positions, U, layout } = game.board, r = board.getBoundingClientRect(), g = layout();
-  const spot = (p) => [r.left + (p.x + 12) * U, r.top + (p.y + 6) * U], top = (pile) => pile[pile.length - 1];
+  // where to tap for a place on the board
+  const spot = (p) => [r.left + (p.x + 12) * U, r.top + (p.y + 6) * U];
+  // the card on top of a pile
+  const top = (pile) => pile[pile.length - 1];
+  // where something that goes to this pile will lie, or what it will lie on
   const place = ({ pile, i }) => (pile === 'waste' ? positions[top(S.waste)] : S[pile][i].length ? positions[top(S[pile][i])] : g[pile][i]);
   let all = R.moves(S).filter((m) => !m.draw);
   // (a tap makes the move that the game chooses, and none when it asks which. If it has just asked, the pair would
@@ -267,7 +273,9 @@ def solving():
         page = open_page(settings={'draw' if game == 'klondike' else 'suits': int(option or 1)})
         deal(page, game)
         won = page.evaluate('''async () => {
-          const { hintFor } = await import(new URL('js/games/hints.js', location.href)), { Game } = game, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          const { hintFor } = await import(new URL('js/games/hints.js', location.href)), { Game } = game;
+          // go on after so many ms
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
           while (!Game.S.won && !Game.canFinish()) {
             const { move, wins } = await hintFor(Game.R, Game.S), n = Game.S.moves;
             if (!wins) return `after ${n} moves, no way to win is known any more`;
@@ -295,7 +303,10 @@ def solving():
 
 
 # Is the game that's kept on the device won, and how many wins do the statistics have?
-KEPT = """() => { const { R, S } = game.Game, kept = (key) => JSON.parse(localStorage.getItem(`atmospheric.${key}`));
+KEPT = """() => {
+  const { R, S } = game.Game;
+  // what the device keeps under a name
+  const kept = (key) => JSON.parse(localStorage.getItem(`atmospheric.${key}`));
   return [kept(R.id === 'klondike' ? 'game' : `game.${R.id}`).won, kept('stats')[R.option ? (R.id === 'klondike' ? '' : `${R.id}-`) + S.option : R.id].won]; }"""
 
 
@@ -307,7 +318,9 @@ def finishing():
             deal(page, game)
             # four columns from king to ace, or in Spider the last run in two parts
             page.evaluate("""() => { const { Game, board } = game, { R, S } = Game, spider = R.id === 'spider', none = S.tab.map(() => []);
-              const card = (suit, rank) => suit * 13 + rank - 1, down = Array.from({ length: 13 }, (_, k) => 13 - k), runs = Array.from({ length: 8 }, (_, n) => down.map((r) => n * 52 + card(2, r)));
+              // a card, by its suit (from 0) and rank (from 1)
+              const card = (suit, rank) => suit * 13 + rank - 1;
+              const down = Array.from({ length: 13 }, (_, k) => 13 - k), runs = Array.from({ length: 8 }, (_, n) => down.map((r) => n * 52 + card(2, r)));
               const tab = spider ? [runs[7].slice(0, 6), runs[7].slice(6)] : [[0, 2], [1, 3], [2, 0], [3, 1]].map((suits) => down.map((r) => card(suits[r % 2], r)));
               Object.assign(S, { stock: [], waste: [], cell: S.cell.map(() => []), down: S.down.map(() => 0), up: Array(52).fill(true), started: true, moves: 80, tab: none.map((_, i) => tab[i] ?? []),
                 found: S.found.map((_, i) => (spider && i < 7 ? runs[i].slice().reverse() : [])) });
@@ -348,8 +361,12 @@ def finishing():
 def aiming():
     """Cards let go not quite where they belong: high up on a long column, or over the wrong foundation. And taps that slip."""
     # the 9 of clubs in the first column, the ace of clubs in the second, and a long third one that ends in the 10 of hearts
-    put = """() => { const { S, R } = game.Game, { board } = game, spider = R.id === 'spider', of = (suit, rank) => (spider ? 26 : suit * 13) + rank - 1;
-      const all = S.deck.slice().sort((a, b) => a - b), take = (c) => all.splice(all.indexOf(c), 1)[0], nine = take(of(3, 9)), ace = take(of(3, 1) + (spider ? 52 : 0)), ten = take(of(1, 10)), long = [];
+    put = """() => { const { S, R } = game.Game, { board } = game, spider = R.id === 'spider', all = S.deck.slice().sort((a, b) => a - b);
+      // a card, by its suit and rank (Spider has only spades here)
+      const of = (suit, rank) => (spider ? 26 : suit * 13) + rank - 1;
+      // take a card from those that are left
+      const take = (c) => all.splice(all.indexOf(c), 1)[0];
+      const nine = take(of(3, 9)), ace = take(of(3, 1) + (spider ? 52 : 0)), ten = take(of(1, 10)), long = [];
       for (let n = 0; n < 9; n++) long.push(all.pop());
       const rest = S.tab.map((_, i) => (i === 0 ? [nine] : i === 1 ? [ace] : i === 2 ? [...long, ten] : all.splice(-3)));
       const stock = all.splice(0, { klondike: 24, spider: 50 }[R.id] ?? 0);
@@ -388,7 +405,11 @@ def aiming():
     for game in [g for g in GAMES if g in ('klondike', 'freecell', 'monte-carlo')]:
         page = open_page(settings={'draw': 1})
         deal(page, game)
-        page.evaluate("async () => { const { Game } = game, taps = () => Game.S.tab.some((t, i) => t.length && Game.R.autoTarget(Game.S, { pile: 'tab', i, j: t.length - 1 })); while (!taps()) await Game.newGame('new'); }")
+        page.evaluate("""async () => {
+          const { Game } = game;
+          // is there a card that goes somewhere when it's tapped?
+          const taps = () => Game.S.tab.some((t, i) => t.length && Game.R.autoTarget(Game.S, { pile: 'tab', i, j: t.length - 1 }));
+          while (!taps()) await Game.newGame('new'); }""")
         at_table(page)
         c = page.evaluate("(() => { const { S, R } = game.Game; return S.tab.find((t, i) => t.length && R.autoTarget(S, { pile: 'tab', i, j: t.length - 1 })).at(-1); })()")
         did = []
@@ -416,7 +437,9 @@ def passing():
     deal(page, 'klondike')
     # the 9 of clubs goes from the first column to the last one, over the 5 of spades, which could go on the 6 of hearts beside it.
     # And the deck has the ace of clubs next, with the king of spades already beside it
-    five = page.evaluate("""() => { const { S } = game.Game, { board } = game, all = S.deck.slice().sort((a, b) => a - b), take = (suit, rank) => all.splice(all.indexOf(suit * 13 + rank - 1), 1)[0];
+    five = page.evaluate("""() => { const { S } = game.Game, { board } = game, all = S.deck.slice().sort((a, b) => a - b);
+      // take a card from those that are left, by its suit and rank
+      const take = (suit, rank) => all.splice(all.indexOf(suit * 13 + rank - 1), 1)[0];
       S.tab = [[take(3, 9)], [take(0, 13)], [take(1, 6)], [take(2, 5)], [take(3, 13)], [take(1, 13)], [take(1, 10)]];
       const ace = take(3, 1), king = take(2, 13);
       Object.assign(S, { up: Array(52).fill(true), stock: [...all.splice(0, 20), ace], waste: [king], fan: 1, draw: 1, option: 1, found: [[], [], [], []], started: true }); S.tab[1].unshift(...all); board.render(S, { instant: true });
@@ -451,7 +474,9 @@ def doubling():
         page = open_page(settings={'draw': 1, 'winnable': False})
         deal(page, game)
         # a card that a tap moves, and then the one below it could go too; or one with a choice, which a second tap would put down
-        find = """async () => { const { Game } = game, { after } = await import(new URL('js/games/solver.js', location.href)), end = (S, i) => ({ pile: 'tab', i, j: S.tab[i].length - 1 });
+        find = """async () => { const { Game } = game, { after } = await import(new URL('js/games/solver.js', location.href));
+          // the last card of a column, as where a move begins
+          const end = (S, i) => ({ pile: 'tab', i, j: S.tab[i].length - 1 });
           for (let n = 1; n < 6000; n++) { const { S, R } = Game;
             const i = S.tab.findIndex((t, i) => { const src = end(S, i); if (!t.length || !R.cardsAt(S, src).length) return false; if (R.choices) return R.choices(S, src).length > 1;
               const dst = R.autoTarget(S, src), T = dst && after(R, S, { src, dst }); return !!T?.tab[i].length && !!R.autoTarget(T, end(T, i)); });
@@ -554,7 +579,9 @@ def holding():
 # may be on one pile.)
 WATCH = """() => {
   const known = new WeakSet(), { board } = game.board;
-  Object.assign(window, { over: 0, under: [], look: (what) => {
+  Object.assign(window, { over: 0, under: [],
+    // (it's explained above. what: the move that sent them on their way)
+    look: (what) => {
     const all = game.board.cardEls.filter(Boolean), going = new Map(), passed = new Set();
     for (const el of all) for (const way of el.getAnimations()) if (way.transitionProperty === 'transform' && !known.has(way)) known.add(way) && going.set(el, way);
     const others = all.filter((el) => !going.has(el)).map((el) => ({ el, at: el.getBoundingClientRect(), z: +el.style.zIndex }));
@@ -576,7 +603,9 @@ WATCH = """() => {
 # others on its way back: a list of { from, to }, from left to right
 FAR = """() => {
   const { S, R } = game.Game, { board, positions, U, layout } = game.board, r = board.getBoundingClientRect(), g = layout();
+  // where a finger holds a card that lies here
   const spot = (p) => [r.left + (p.x + 22) * U, r.top + (p.y + 40) * U];
+  // is there a card on both of these places at once, with at least this much of it?
   const meet = (a, b, by) => Math.abs(a.x - b.x) < 44 - by && Math.abs(a.y - b.y) < 64 - by;
   return S.tab.flatMap((t, i) => {
     let best = { passes: 0 };
@@ -735,7 +764,10 @@ def pairs():
         check(state(page)['moves'] == moves and not wrong(page), f'{game}: undo brings both back')
         if game == 'pyramid':
             # the last pair there is, with a deck that goes round for ever: it says that nothing is left, but only once
-            page.evaluate("""() => { const { S } = game.Game, all = S.deck.slice().sort((a, b) => a - b), take = (c) => all.splice(all.indexOf(c), 1)[0], [a, b, c] = [4, 7, 17].map(take), deck = [take(8), take(21)];
+            page.evaluate("""() => { const { S } = game.Game, all = S.deck.slice().sort((a, b) => a - b);
+              // take a card from those that are left
+              const take = (c) => all.splice(all.indexOf(c), 1)[0];
+              const [a, b, c] = [4, 7, 17].map(take), deck = [take(8), take(21)];
               S.tab = S.tab.map((_, i) => (i === 0 ? [c] : i === 1 ? [a] : i === 2 ? [b] : [])); S.stock = deck; S.waste = []; S.found = [all]; game.board.render(S, { instant: true });
               window.heard = []; const say = document.getElementById('say'); new MutationObserver(() => heard.push(say.textContent)).observe(say, { childList: true }); }""")
             tap_on(4)
@@ -763,7 +795,9 @@ def spider():
 
     def nearly(more=''):
         """A run in the first column that needs only its ace, which is at the end of the second."""
-        page.evaluate('''() => { const { S } = game.Game, of = (r) => S.deck.filter((c) => c %% 13 === r - 1);
+        page.evaluate('''() => { const { S } = game.Game;
+          // all the cards of a rank
+          const of = (r) => S.deck.filter((c) => c %% 13 === r - 1);
           const run = Array.from({ length: 13 }, (_, k) => of(13 - k)[0]), rest = S.deck.filter((c) => !run.includes(c));
           S.found = [[], [], [], [], [], [], [], []]; S.stock = rest.splice(0, 50);
           S.tab = [[rest.pop(), ...run.slice(0, 12)], [rest.pop(), run[12]], ...[2, 3, 4, 5, 6, 7, 8, 9].map((i) => rest.splice(0, i === 9 ? 99 : 4))];
@@ -953,11 +987,16 @@ def statistics():
 HINT = """async () => {
   const { hintFor } = await import(new URL('js/games/hints.js', location.href)), { after } = await import(new URL('js/games/solver.js', location.href));
   const { S, R } = game.Game, { board, positions, U, layout, cardEls, slotEls } = game.board, r = board.getBoundingClientRect(), g = layout();
-  const spot = (p, dx = 12, dy = 6) => [r.left + (p.x + dx) * U, r.top + (p.y + dy) * U], top = (pile) => pile[pile.length - 1];
+  // where to tap for a place on the board: this far from its upper left corner, in points
+  const spot = (p, dx = 12, dy = 6) => [r.left + (p.x + dx) * U, r.top + (p.y + dy) * U];
+  // the card on top of a pile
+  const top = (pile) => pile[pile.length - 1];
+  // where something that goes to this pile will lie, or what it will lie on
   const place = ({ pile, i }) => (pile === 'waste' ? positions[top(S.waste)] : S[pile][i].length ? positions[top(S[pile][i])] : g[pile][i]);
   const { move, wins } = await hintFor(R, S);
   if (!move) return { wins };
   const T = after(R, S, move), glow = move.draw ? [top(S.stock)] : R.cardsAt(S, move.src);
+  // does all of it glow?
   const glows = () => glow.every((c) => (c === undefined ? slotEls.stock : cardEls[c]).classList.contains('flash'));
   // (on a busy machine, what the last hint pointed at may still glow by itself for a moment)
   for (let n = 0; n < 40 && !glows(); n++) await new Promise((r) => setTimeout(r, 25));
@@ -1007,7 +1046,11 @@ def hints():
     # the same card twice in a row: the second glow isn't put out with the first
     page = open_page()
     deal(page, 'klondike')
-    glows = page.evaluate("""async () => { const { flash, cardEls } = game.board, el = cardEls[game.Game.S.tab[3].at(-1)], wait = (ms) => new Promise((r) => setTimeout(r, ms)), now = () => el.classList.contains('flash');
+    glows = page.evaluate("""async () => { const { flash, cardEls } = game.board, el = cardEls[game.Game.S.tab[3].at(-1)];
+      // go on after so many ms
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      // does it glow?
+      const now = () => el.classList.contains('flash');
       flash(el); await wait(800); flash(el); await wait(600); const still = now(); await wait(900); return [still, now()]; }""")
     check(glows == [True, False], f'a card that glows again a moment later glows as long as any {glows}')
     done(page)
@@ -1069,7 +1112,9 @@ def hints():
     page = open_page()
     deal(page, 'golf')
     # two cards left that nothing in the deck can reach
-    page.evaluate("""() => { const { S } = game.Game, all = S.deck.slice().sort((a, b) => a - b), take = (c) => all.splice(all.indexOf(c), 1)[0];
+    page.evaluate("""() => { const { S } = game.Game, all = S.deck.slice().sort((a, b) => a - b);
+      // take a card from those that are left
+      const take = (c) => all.splice(all.indexOf(c), 1)[0];
       S.tab = [[take(0)], [take(13)], [], [], [], [], []]; S.stock = [take(5), take(18)]; S.waste = all; S.started = true; game.board.render(S, { instant: true }); game.Game.drawFromDeck(); }""")
     listen(page)
     ask_hint(page)
@@ -1108,7 +1153,10 @@ def hints():
 
 
 # What's wrong with the picker as it is on the screen now
-PICKER_FITS = '''() => { const bad = [], seen = (el) => el.getBoundingClientRect(), list = seen(document.getElementById('game-list')), page = document.getElementById('dlg-games');
+PICKER_FITS = '''() => {
+  // where something is on the screen
+  const seen = (el) => el.getBoundingClientRect();
+  const bad = [], list = seen(document.getElementById('game-list')), page = document.getElementById('dlg-games');
   for (const el of page.querySelectorAll('h2, button, p, b, small')) { const r = seen(el); if (!r.width) continue;
     const what = `"${el.textContent.trim().slice(0, 14)}"`;
     if (r.left < 0 || r.right > innerWidth + 1) bad.push(`${what} is off the side`);

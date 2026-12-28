@@ -110,6 +110,7 @@ const tip = ([deg, long]) => [
   44 + Math.sin((deg * Math.PI) / 180) * long,
   64 - Math.cos((deg * Math.PI) / 180) * long,
 ];
+// the stems of the bunch, from where it's tied
 const STEMS = BUNCH.map(
   (s) =>
     `M44 64Q${(44 + Math.sin((s[0] * Math.PI) / 260) * s[1] * 0.5).toFixed(1)} ${(64 - s[1] * 0.55).toFixed(1)} ${tip(
@@ -118,6 +119,7 @@ const STEMS = BUNCH.map(
       .map((v) => v.toFixed(1))
       .join(' ')}`
 ).join('');
+// the flowers at their ends, in three colours
 const HEADS = TONES.map((tone, n) => {
   const some = BUNCH.filter((_, i) => i % 3 === n).map((s) => {
     const [x, y] = tip(s);

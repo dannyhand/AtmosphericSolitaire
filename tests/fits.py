@@ -5,7 +5,9 @@
 # may not come into the padding. And in the theme selector, where everything outside a tile is cut off, a name may
 # not lose a corner to the tile's round ones.
 TOO_SMALL = '''(part) => { const bad = [], range = document.createRange();
-  for (const el of document.querySelectorAll(`${part} :is(button, label)`)) { const css = getComputedStyle(el), px = (name) => parseFloat(css[name]) || 0, box = el.getBoundingClientRect();
+  for (const el of document.querySelectorAll(`${part} :is(button, label)`)) { const css = getComputedStyle(el), box = el.getBoundingClientRect();
+    // one of its styles, in px
+    const px = (name) => parseFloat(css[name]) || 0;
     if (!box.width) continue;
     const lines = [], texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), round = px('borderBottomLeftRadius');
     while (texts.nextNode()) if (texts.currentNode.data.trim() && !texts.currentNode.parentElement.closest('option')) { range.selectNodeContents(texts.currentNode); lines.push(...range.getClientRects()); }

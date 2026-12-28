@@ -18,6 +18,7 @@ const thumb = (x, y, n, gap = 2.5) =>
       ...Array.from({ length: 12 }, (_, k) => [x + r * 0.86, y + 2 + k]),
     ];
   });
+// the print that a thumb has left on each suit
 const PRINTS = SOFT.map((d, suit) =>
   within(
     outline(stamp(d, 0, 0, 0, 0.9)),

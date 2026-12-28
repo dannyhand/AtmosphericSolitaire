@@ -23,6 +23,7 @@ function part(points, y, side) {
     .map((p) => p.map((v) => v.toFixed(1)).join(' '))
     .join('L')}Z`;
 }
+// the suits, with snow on them
 const SUITS = SOFT.map((d, suit) => {
   const y = [-4.5, -4.5, -4, -6][suit];
   const points = outline(d);

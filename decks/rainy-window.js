@@ -27,6 +27,7 @@ function rain(points, seed) {
   }
   return drops;
 }
+// the suits, with drops of rain running down them
 const SUITS = SOFT.map((d, suit) => {
   const points = outline(d);
   const drops = rain(points, [3, 11, 24, 40][suit]);

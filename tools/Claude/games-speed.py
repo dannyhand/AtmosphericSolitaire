@@ -75,7 +75,9 @@ def parts(page, game):
     yield 'dealing', call("void game.Game.newGame('again')"), 2900
     if game == 'spider':
         yield 'a row from the deck', call('game.Game.drawFromDeck()'), 1100
-        yield 'a complete run leaves', call('''(() => { const { S } = game.Game, by = (n) => S.deck.filter((c) => c % 52 === 26 + n);
+        yield 'a complete run leaves', call('''(() => { const { S } = game.Game;
+          // both the cards of a rank, of spades: 0 for the aces
+          const by = (n) => S.deck.filter((c) => c % 52 === 26 + n);
           const run = Array.from({ length: 13 }, (_, k) => by(12 - k)[0]), rest = S.deck.filter((c) => !run.includes(c));
           S.found = [[], [], [], [], [], [], [], []]; S.stock = rest.splice(0, 40);
           S.tab = [[rest.pop(), ...run.slice(0, 12)], [rest.pop(), run[12]], ...[2, 3, 4, 5, 6, 7, 8, 9].map((i) => rest.splice(0, i === 9 ? 99 : 6))];

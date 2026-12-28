@@ -21,6 +21,7 @@ const SEAMS = [
   seam([-10, 4], [-10, 16]),
   seam([-3.5, -9], [-3.5, -16]),
 ];
+// the suits, as plates of a ship's hull
 const SUITS = SOFT.map((d) => {
   const points = outline(d);
   return `<path class="pip" d="${d}"/><g class="k-cut"><path class="k-line" opacity=".55" style="stroke-width:.95;stroke-linecap:butt" d="${within(points, SEAMS)}"/><path opacity=".55" d="M-1.2-6.2H2.6V-4.7H-1.2ZM-5.7 3.3H-4.2V6H-5.7Z"/></g>`;

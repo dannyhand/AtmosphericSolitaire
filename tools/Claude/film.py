@@ -21,14 +21,21 @@ STILL = """(() => {
   const born = new WeakMap(), held = new WeakSet(), over = new WeakSet();
   const { pause, play } = Animation.prototype, { animate } = Element.prototype;
   let seed = 7;
+  // chance: the same numbers in the same order
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // (new deals come from there)
   Crypto.prototype.getRandomValues = (all) => all.map(() => Math.random() * 2 ** 32);
+  // from here on, each animation's moment is worked out from when it started, unless the game holds it
   Element.prototype.animate = function (...how) { const a = animate.apply(this, how); born.set(a, performance.now()); return a; };
+  // the game holds one: it's left alone
   Animation.prototype.pause = function () { held.add(this); return pause.call(this); };
+  // ...and lets it go on from where it was
   Animation.prototype.play = function () { held.delete(this); born.set(this, performance.now() - (this.currentTime ?? 0)); return play.call(this); };
   // the next frame, by something that the clock doesn't stop
   const frame = () => new Promise((done) => { const o = new ResizeObserver(() => { o.disconnect(); done(); }); o.observe(document.documentElement); });
+  // start chance again from the beginning
   window.__again = () => (seed = 7);
+  // put every animation where it is at this moment, and show that
   window.__still = async () => {
     for (const a of document.getAnimations()) {
       if (held.has(a) || over.has(a)) continue;
@@ -78,7 +85,9 @@ OTHERS = {
     'row': ('a row of cards from the deck, in Spider', 'spider', '', 'game.Game.drawFromDeck()', [0, 60, 120, 200, 280, 360, 450, 550, 700, 900]),
     'run': ('a complete run leaves the table, in Spider', 'spider',
             # (a run from king to 2 in the third column, on a hidden card, and its ace at the end of the eighth)
-            '''const of = (r) => S.deck.filter((c) => c % 13 === r - 1), run = Array.from({ length: 13 }, (_, k) => of(13 - k)[0]), rest = S.deck.filter((c) => !run.includes(c));
+            '''// all the cards of a rank
+               const of = (r) => S.deck.filter((c) => c % 13 === r - 1);
+               const run = Array.from({ length: 13 }, (_, k) => of(13 - k)[0]), rest = S.deck.filter((c) => !run.includes(c));
                S.tab = S.tab.map((t, i) => (i === 2 ? [rest.pop(), ...run.slice(0, 12)] : i === 7 ? [...rest.splice(0, 3), run[12]] : rest.splice(0, 4))); S.down = S.tab.map((t, i) => (i === 2 ? 1 : t.length - 1)); S.stock = rest.splice(0, 50); S.found = [rest, [], [], [], [], [], [], []]''',
             "game.Game.move({ pile: 'tab', i: 7, j: 3 }, { pile: 'tab', i: 2 })", [0, 100, 200, 260, 340, 420, 520, 640, 760, 900, 1100]),
     'over': ('a card on its way goes over the others, in FreeCell', 'freecell', 'S.tab = [S.tab.flat().slice(0, 14), ...S.tab.slice(1).map(() => []), ]; const left = S.deck.filter((c) => !S.tab[0].includes(c)); S.tab = [S.tab[0], ...[1, 2, 3, 4, 5, 6, 7].map((i) => left.splice(0, i === 7 ? 99 : 5))]',

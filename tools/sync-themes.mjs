@@ -139,6 +139,7 @@ function pick(css, wanted) {
   }
   return out;
 }
+/** CSS without its comments. */
 const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const sheets = [...read('index.html').matchAll(/href="css\/([\w-]+\.css)"/g)].map((m) => m[1]);
 const sceneSheets = sheets.filter((f) => f.startsWith('backgrounds'));

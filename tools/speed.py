@@ -34,14 +34,17 @@ USUAL = 'seaside,library,reef,fairground'  # the one that new players get, and t
 WATCH = """(() => {
   let turn = 0, last = 0;
   window.__frames = [];
+  // start counting, or stop and give what was counted: how long each frame took, in ms
   window.__watch = (yes) => {
     const mine = ++turn;
     if (!yes) return __frames;
     __frames = [];
     last = 0;
+    // a frame, and the wish for the next one
     const tick = (t) => { if (mine !== turn) return; if (last) __frames.push(t - last); last = t; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   };
+  // the dot in the corner, as soon as there's a page to put it on
   addEventListener('DOMContentLoaded', () => {
     const dot = document.createElement('div');
     dot.style.cssText = 'position: fixed; z-index: 99; top: 0; left: 0; width: 1px; height: 1px; background: #888';

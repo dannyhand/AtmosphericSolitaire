@@ -143,7 +143,8 @@ one changes or a new one is added.
 ## Rules to keep
 
 - **Every function has a comment** in plain English that says what it's for, tests and
-  tools too. `python3 tools/uncommented.py` must end with "0 without a comment".
+  tools too. `python3 tools/uncommented.py` must end with "0 without a comment". And a constant that it takes
+  a longer function to work out, as in many decks, has a line above it that says what it is.
 - **Never edit `themes/` by hand**: the next sync replaces it. A change to a scene
   goes in Lettersphere, then gets synced. If the themes start needing another of
   Lettersphere's own files, give it a small one in `tools/theme-stand-ins/`.
@@ -188,7 +189,7 @@ second, and nothing should hold the page up for long. What has mattered so far:
 - **No animated filters**: they're slow on phones, and crash the browser that stands in for
   Safari in the tests. A card's glow is a shadow that fades in and out.
 - **SVG pictures in CSS are slow to make**, as each is a page of its own. The cards share
-  one; the theme selector's 71 are drawn in the page instead.
+  one; those of the theme selector are drawn in the page instead.
 - What's needed soon is made while nothing is going on (`js/idle.js`): the next deal's
   scene, the selector's decks, and the next winnable deal. (When the solver started on that
   one right away, it held up the cards of this one, although it's in a worker.)
@@ -222,7 +223,7 @@ side, in all languages.
 ## Making a handmade deck
 
 Every theme has an automatic deck, until it's given its own: `decks/<theme id>.js`, with its
-id added to `HANDMADE` in `js/decks.js`. All 71 have one now, and `node tools/sync-themes.mjs --list`
+id added to `HANDMADE` in `js/decks.js`. All have one now, and `node tools/sync-themes.mjs --list`
 names any new ones. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
 `decks/kit.js` has what they share, such as `both()` for a character's two sides, `ribbon()` for a
 tail, `slice()` for a suit in stripes and `within()` for a pattern on one. `seaside.js` is a good one

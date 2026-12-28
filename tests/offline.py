@@ -263,6 +263,7 @@ def main(context):
 
     print('\nA server that says something else each time')
     other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    # (a new version, every time that it's asked for something)
     Server.before[''] = lambda: new_version(time.time())
     page = open_game(context)
     loads = []
