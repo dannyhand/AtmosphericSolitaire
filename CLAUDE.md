@@ -60,6 +60,7 @@ one changes or a new one is added.
 | `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
 | `themes/` | Lettersphere's scenes. Made by a tool: see below |
 | `img/themes/` | The theme selector's pictures. Made by a tool too |
+| `icon.svg`, `favicon.svg` | The icon (Seaside's beach, behind a spade cut out of a card), and a simpler one for a browser's tab. `tools/make-images.py` makes `favicon.ico` and the pictures in `img/` from them |
 
 - **Two screens, one scene.** `#menu` and `#table` take turns over the scene
   (`#bg`), which stays put. `goTo()` in `js/app.js` turns one over to the other.
@@ -226,7 +227,8 @@ that's how ranks were found that the next card hid.
   `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `arrange.js` and
   `miniature.js` know nothing about solitaire but its piles.
 - Give a game with a page of its own another `PREFIX` in `js/storage.js`: games on
-  dannyhand.us share one localStorage.
+  dannyhand.us share one localStorage. And an icon of its own: draw another `icon.svg` and
+  `favicon.svg`, and run `tools/make-images.py`.
 
 ## How changes go in
 
@@ -243,4 +245,5 @@ that's how ranks were found that the next card hid.
 
 ## Still to come
 
-The icon; the images for link previews; the PWA; and putting it on dannyhand.us/solitaire.
+The images for link previews; the PWA (its icons are in `img/` already: the ones called `icon-` are for the
+manifest); and putting it on dannyhand.us/solitaire.

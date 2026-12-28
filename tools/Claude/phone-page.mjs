@@ -254,6 +254,7 @@ page = page
     '<link rel="stylesheet"',
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap" />\n    $&'
   );
+page = page.replace(/ *<link rel="(?:icon|apple-touch-icon)"[^>]*>\n/g, ''); // (they aren't in the copy)
 write('index.html', page);
 
 for (const [file, size] of Object.entries(sizes).sort()) console.log(String(size).padStart(7), file);

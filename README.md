@@ -1,4 +1,8 @@
-# Atmospheric Solitaire
+<p align="center">
+  <img src="icon.svg" width="128" height="128" alt="The game's icon: a beach behind a spade cut out of a card">
+</p>
+
+<h1 align="center">Atmospheric Solitaire</h1>
 
 Solitaire in front of living, animated scenes: Klondike, Spider, FreeCell, Yukon, TriPeaks, Pyramid, Golf, Monte Carlo and Aces Up. It runs in a web browser: plain HTML, CSS and JavaScript, with no build step.
 

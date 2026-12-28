@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Atmospheric Solitaire</title>
+  <!-- The game's icon: Seaside's beach, seen through a spade that's cut out of a card. It's made like three sheets
+       of paper, one on the other: the beach, a cream one with the spade cut out, and the card with a larger one
+       cut out, so that the cream shows all around.
+
+       After a change, run tools/make-images.py, which makes the pictures for phones from this. Phones cut those to
+       a shape of their own. So there the corners aren't round, and here only the card reaches into them, and all
+       of the spade is within 204 of the middle, which no phone cuts off.
+       favicon.svg is a simpler one, for a browser's tab. -->
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".05" stop-color="#0b7b9c" />
+      <stop offset=".5" stop-color="#36b1c5" />
+      <stop offset=".83" stop-color="#a5e2db" />
+      <stop offset="1" stop-color="#fff1c9" />
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fff6d0" />
+      <stop offset=".35" stop-color="#fff0b8" stop-opacity=".65" />
+      <stop offset="1" stop-color="#fff0b8" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#2bafbe" />
+      <stop offset="1" stop-color="#0d7690" />
+    </linearGradient>
+    <linearGradient id="sand" x2="0" y2="1">
+      <stop stop-color="#fce5b8" />
+      <stop offset="1" stop-color="#dfa862" />
+    </linearGradient>
+    <linearGradient id="orange" x2="0" y2="1">
+      <stop stop-color="#ff9a5c" />
+      <stop offset="1" stop-color="#e8683a" />
+    </linearGradient>
+    <linearGradient id="pink" x2="0" y2="1">
+      <stop stop-color="#fff1e2" />
+      <stop offset="1" stop-color="#f9b99c" />
+    </linearGradient>
+    <linearGradient id="teal" gradientUnits="userSpaceOnUse" x2="0" y2="512">
+      <stop stop-color="#1b9db3" />
+      <stop offset="1" stop-color="#0d6f89" />
+    </linearGradient>
+    <filter id="on-beach" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0a3645" flood-opacity=".55" />
+    </filter>
+    <filter id="on-cream" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#5a4526" flood-opacity=".35" />
+    </filter>
+    <path
+      id="gull"
+      d="M-34-8C-23-20-9-17 0-4C9-17 23-20 34-8C22-13 11-7 3 5C1.5 7.5-1.5 7.5-3 5C-11-7-22-13-34-8Z"
+    />
+    <path
+      id="starfish"
+      d="M0-29C2.4-29 3.6-26.9 4.4-24.6C6.8-17.5 4.7-11.6 7.2-9.9C9.6-8.1 14.5-11.9 22-11.8C24.5-11.8 26.8-11.3 27.6-9C28.3-6.7 26.7-4.9 24.8-3.4C18.8 1.1 12.5 .9 11.6 3.8C10.7 6.6 15.8 10.2 18 17.3C18.7 19.6 19 22 17 23.5C15.1 24.9 12.9 23.9 10.9 22.5C4.8 18.2 3 12.2 0 12.2C-3 12.2-4.8 18.2-10.9 22.5C-12.9 23.9-15.1 24.9-17 23.5C-19 22-18.7 19.6-18 17.3C-15.8 10.2-10.7 6.6-11.6 3.8C-12.5 .9-18.8 1.1-24.8-3.4C-26.7-4.9-28.3-6.7-27.6-9C-26.8-11.3-24.5-11.8-22-11.8C-14.5-11.9-9.6-8.1-7.2-9.9C-4.7-11.6-6.8-17.5-4.4-24.6C-3.6-26.9-2.4-29 0-29Z"
+    />
+    <path
+      id="shell"
+      d="M-5.8 0L-32.1-16.3Q-34.1-24.8-25.5-25.5Q-24.8-34.1-16.3-32.1Q-13-40.1-5.6-35.6Q0-42.1 5.6-35.6Q13-40.1 16.3-32.1Q24.8-34.1 25.5-25.5Q34.1-24.8 32.1-16.3L5.8 0Z"
+    />
+    <path
+      id="spade"
+      d="M256 74.4C262.6 74.4 268 79.7 272 86.1C301.2 132.8 405 199.6 405 291.2C405 341.8 367.7 372.4 327.8 372.4C303.9 372.4 283.9 360.4 272 343.1C273.3 380.3 283.9 404.4 309.2 420.2C315.4 424.1 312.4 431 305.2 431H206.8C199.6 431 196.6 424.1 202.8 420.2C228.1 404.4 238.7 380.3 240 343.1C228.1 360.4 208.1 372.4 184.2 372.4C144.3 372.4 107 341.8 107 291.2C107 199.6 210.8 132.8 240 86.1C244 79.7 249.4 74.4 256 74.4Z"
+    />
+    <!-- a whole sheet but for the spade, and a whole one but for a spade that's 18 larger all around -->
+    <mask id="cut-out">
+      <rect width="512" height="512" fill="#fff" />
+      <use href="#spade" />
+    </mask>
+    <mask id="cut-out-larger">
+      <rect width="512" height="512" fill="#fff" />
+      <use href="#spade" stroke="#000" stroke-width="36" stroke-linejoin="round" />
+    </mask>
+    <clipPath id="corners"><rect width="512" height="512" rx="112" /></clipPath>
+  </defs>
+
+  <g clip-path="url(#corners)">
+    <!-- the sky, with the sun, clouds and gulls -->
+    <rect x="96" y="66" width="320" height="190" fill="url(#sky)" />
+    <circle cx="256" cy="212" r="122" fill="url(#glow)" />
+    <path
+      fill="#fff"
+      opacity=".92"
+      d="M108 256C108 240 128 236 138 242C144 226 170 226 178 240C190 234 204 242 202 256ZM316 256C318 244 332 240 340 246C346 230 372 232 378 246C390 242 402 248 400 256Z"
+    />
+    <circle cx="256" cy="216" r="43" fill="#fffbe6" />
+    <use href="#gull" transform="translate(236 145) rotate(-6) scale(.8)" fill="#fff" />
+    <use href="#gull" transform="translate(291 171) rotate(8) scale(.56)" fill="#fff" />
+
+    <!-- the sea, with the sun's light on it, and its edge -->
+    <rect x="96" y="254" width="320" height="80" fill="url(#sea)" />
+    <g stroke="#fff3c4" stroke-width="5.5" stroke-linecap="round">
+      <path d="M209 266.7H303" opacity=".95" />
+      <path d="M231 277.7H293" opacity=".85" />
+      <path d="M210 288.7H292" opacity=".65" />
+    </g>
+    <path fill="#7fd8d3" d="M60 310C104 288 140 289 176 302S246 321 288 306S380 284 452 304V480H60Z" />
+    <path fill="#fff" d="M60 315C104 293 140 294 176 307S246 326 288 311S380 289 452 309V480H60Z" />
+
+    <!-- the sand, with a few grains, a starfish and a shell -->
+    <path fill="url(#sand)" d="M60 325C104 303 140 304 176 317S246 336 288 321S380 299 452 319V480H60Z" />
+    <path
+      stroke="#b98042"
+      stroke-width="4"
+      stroke-linecap="round"
+      opacity=".5"
+      d="M142 324h0M223 341h0M297 340h0M302 360h0M382 327h0M257 378h0M249 398h0M264 412h0"
+    />
+    <g transform="translate(180 336) rotate(-14)">
+      <use href="#starfish" x="2.7" y="6.7" fill="#7a4a2a" opacity=".25" />
+      <use href="#starfish" fill="url(#orange)" />
+      <path
+        stroke="#ffd9b8"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-dasharray="0 6.9"
+        d="M0-7.8V-21.7M7.4-2.4L20.6-6.7M4.6 6.3L12.8 17.6M-4.6 6.3L-12.8 17.6M-7.4-2.4L-20.6-6.7"
+      />
+    </g>
+    <g transform="translate(335 358) rotate(12)">
+      <use href="#shell" x="5" y="5" fill="#7a4a2a" opacity=".22" />
+      <path fill="#f0a183" d="M-10.8.7H10.8L7.2-7.9H-7.2Z" />
+      <use href="#shell" fill="url(#pink)" />
+      <path
+        stroke="#e58a69"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        d="M-6.4-6.4L-24.2-24.2M-4.1-8L-15.5-30.5M-1.4-8.9L-5.4-33.8M1.4-8.9L5.4-33.8M4.1-8L15.5-30.5M6.4-6.4L24.2-24.2"
+      />
+    </g>
+
+    <!-- the cream sheet, with its shadow on the beach -->
+    <g filter="url(#on-beach)">
+      <rect x="60" y="30" width="392" height="446" fill="#fff6e2" mask="url(#cut-out)" />
+    </g>
+
+    <!-- the card, with its shadow on the cream sheet, and faint waves -->
+    <g filter="url(#on-cream)">
+      <rect width="512" height="512" fill="url(#teal)" mask="url(#cut-out-larger)" />
+    </g>
+    <g mask="url(#cut-out-larger)">
+      <path
+        fill="none"
+        stroke="#fff"
+        stroke-width="4"
+        opacity=".13"
+        d="M-20 18q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 52q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 86q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 120q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 154q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 188q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 222q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 256q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 290q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 324q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 358q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 392q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 426q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 460q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0M-20 494q22 13 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0"
+      />
+    </g>
+  </g>
+</svg>
