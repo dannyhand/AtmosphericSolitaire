@@ -51,6 +51,9 @@ export default {
   'say.thinking': 'Pensando…',
   'say.noMoves': 'No quedan movimientos',
   'say.lost': 'Ya no se puede ganar',
+  'say.notSure': 'No es seguro que se pueda ganar',
+  'say.noHelp': 'No quedan movimientos útiles',
+  'say.noDaily': 'Ahora no se puede preparar el reto diario',
   'say.deckEmpty': 'No quedan cartas en el mazo',
   'say.fillColumns': 'Primero llena las columnas vacías',
   'say.pairFirst': 'Primero quita una pareja',
@@ -140,7 +143,7 @@ export default {
     'Este botón aparece en {games} cuando solo quedan movimientos fáciles. Tócalo, y las cartas los hacen solas.',
   'help.undo.text': 'Deshace tu último movimiento, luego el anterior, y así sucesivamente.',
   'help.hint.text':
-    'Te enseña un buen movimiento. En {games} también te avisa cuando una partida ya no se puede ganar.',
+    'Te enseña el siguiente movimiento para ganar. Si no encuentra la manera, lo dice y te enseña uno que ayuda. En {games} también te avisa cuando una partida ya no se puede ganar.',
   'help.new.text':
     'Reparte otras cartas, o las mismas otra vez. La partida que estabas jugando cuenta entonces como perdida.',
   'help.menu.text': 'Aquí puedes ir a otro juego. Cada uno te espera tal como lo dejaste.',

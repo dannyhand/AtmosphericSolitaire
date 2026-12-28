@@ -4,7 +4,7 @@ import { Store } from '../storage.js';
 import { whenIdle } from '../idle.js';
 import { anySeed, shuffled } from './kit.js';
 import { kindOf } from './index.js';
-import { doJob } from './jobs.js';
+import { doJob, spareDeck } from './jobs.js';
 
 /** A solver on a thread of its own. Without workers (an old browser) it runs on the page. */
 function makeSolver() {
@@ -64,17 +64,12 @@ export function prepareDeal(kind, R, option) {
   if (kind !== 'any') ready[nameOf(kind, R, option)] ??= ask(kind, R.id, option);
 }
 
-/** Any deck at all. */
-const anyDeck = (R, option) => shuffled(R.pack(option), anySeed());
 /**
- * A deck that can be won, here and now: an easy one, which takes a few ms, or one of the game's own
- * `spares` where easy ones are too rare for that.
+ * A deck that can be won, here and now: an easy one, which takes a few ms, or one of the game's own where the
+ * solver has to look for those too.
  */
-function standIn(R, option) {
-  const seeds = R.spares?.[option];
-  if (seeds) return shuffled(R.pack(option), seeds[Math.floor(Math.random() * seeds.length)]);
-  return doJob('easy', R.id, option) ?? anyDeck(R, option);
-}
+const standIn = (R, option) =>
+  R.budget?.('easy', option) ? spareDeck(R, option) : doJob('easy', R.id, option);
 
 /**
  * A new deck of this kind. Most winnable ones take the solver a few milliseconds, but some take
@@ -82,7 +77,7 @@ function standIn(R, option) {
  * too. The solver starts on the next one when this deal is over: it would slow the cards down.
  */
 export async function takeDeal(kind, R, option) {
-  if (kind === 'any') return anyDeck(R, option);
+  if (kind === 'any') return shuffled(R.pack(option), anySeed());
   prepareDeal(kind, R, option);
   const name = nameOf(kind, R, option);
   const late = new Promise((done) => setTimeout(done, PATIENCE, 'late'));
@@ -90,7 +85,7 @@ export async function takeDeal(kind, R, option) {
   if (deck === 'late') return standIn(R, option); // (the other one will do for the next deal)
   ready[name] = null;
   later = setTimeout(() => whenIdle(() => prepareDeal(kind, R, option)), 3000);
-  return deck ?? standIn(R, option);
+  return deck ?? spareDeck(R, option); // (the solver failed)
 }
 
 /** Today's date, as in 2027-01-31. */
@@ -102,7 +97,7 @@ export function today() {
 }
 
 const dailies = new Map(); // date and game -> that Daily Deal, on its way
-/** Today's deal of a game: { date, deck }. The same for everyone, and always winnable. */
+/** Today's deal of a game: { date, deck }. The same for everyone, and always winnable. No deck: the solver failed. */
 export function dailyDeal(R, option) {
   const date = today();
   const key = `${date} ${kindOf(R, option)}`;
@@ -118,8 +113,10 @@ async function findDaily(R, option, date, key) {
     return d?.date === date ? d : { date };
   };
   if (saved()[kind]) return { date, deck: saved()[kind] };
-  const deck = await ask('daily', R.id, option, date);
+  // (if the solver fails, it's asked once more now, and then again the next time)
+  const find = () => ask('daily', R.id, option, date);
+  const deck = (await find()) ?? (await find());
   if (deck) Store.set('daily', { ...saved(), [kind]: deck });
-  else dailies.delete(key); // (the solver failed: it's asked again next time)
+  else dailies.delete(key);
   return { date, deck };
 }

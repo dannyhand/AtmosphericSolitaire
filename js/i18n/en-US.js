@@ -47,6 +47,9 @@ export default {
   'say.thinking': 'Thinking…',
   'say.noMoves': 'No moves left',
   'say.lost': 'This can’t be won any more',
+  'say.notSure': 'No sure win from here',
+  'say.noHelp': 'No useful moves left',
+  'say.noDaily': 'The Daily Deal can’t be made right now',
   'say.deckEmpty': 'No cards left in the deck',
   'say.fillColumns': 'Fill the empty columns first',
   'say.pairFirst': 'Take a pair first',
@@ -132,7 +135,8 @@ export default {
   'help.finish.text':
     'This button comes up in {games} when only easy moves are left. Tap it, and the cards make them by themselves.',
   'help.undo.text': 'Takes back your last move, then the one before it, and so on.',
-  'help.hint.text': 'Shows you a good move. In {games} it also tells you when a game can’t be won any more.',
+  'help.hint.text':
+    'Shows you the next move of a way to win. If it can’t find one, it says so, and shows a move that still helps. In {games} it also tells you when a game can’t be won any more.',
   'help.new.text':
     'Deals other cards, or the same ones again. The game you were playing then counts as a loss.',
   'help.menu.text': 'Here you can go to another game. Each of them waits for you just as you left it.',

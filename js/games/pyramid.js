@@ -112,6 +112,9 @@ export const rate = (S) => S.tab.reduce((n, t) => n + t.length, 0);
 export const stage = (S) => S.found[0].length;
 /** What else makes a difference to a position: the deck, and how far it's turned over. */
 export const also = (S) => [...S.waste, 200, ...S.stock];
+// Its own deals, for when the solver has none to give (js/games/jobs.js): easy ones, as seeds for the shuffle, from
+// tools/Claude/spare-deals.mjs.
+export const spares = [1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15];
 
 // ---------------- where the piles lie ----------------
 /** How big the board is at least: [wide, high], in points. */

@@ -75,64 +75,106 @@ class Line {
  * and the lines take turns. So it doesn't stay at the start forever, and it doesn't bet everything on
  * one way to go on either.
  *
- * Returns the moves that win. Or null when it found none in time, or false when there's no way to win:
- * it has tried all the moves worth trying.
+ * Returns { win, lost, best }. win: the moves that win, or null when it found none. lost: is it sure that there's no
+ * way to win? Then it has tried all the moves worth trying. best: when it found none, the moves to the most promising
+ * position it came by, or null when there was none any better than S.
  */
-export function solve(R, S, budget) {
-  if (isDone(R, S)) return [];
+export function search(R, S, budget) {
+  if (isDone(R, S)) return { win: [], lost: false, best: null };
   const lines = [];
   const seen = new Set([key(R, S)]);
+  const start = { stage: R.stage(S), rate: R.rate(S) };
+  let best = null;
+  // the moves that lead to a position
+  const wayTo = (item) => {
+    const way = [];
+    for (let at = item; at.from; at = at.from) way.push(at.move);
+    return way.reverse();
+  };
   let waiting = 1;
   let count = 0;
-  lines[R.stage(S)] = new Line();
-  lines[R.stage(S)].add({ far: 0, turn: 0, from: null, move: null, steps: 0, S });
+  lines[start.stage] = new Line();
+  lines[start.stage].add({ far: 0, turn: 0, from: null, move: null, steps: 0, uses: 0, S });
   let tried = 0;
   for (let turn = lines.length - 1; waiting; turn = (turn || lines.length) - 1) {
     const now = lines[turn]?.items.length && lines[turn].next();
     if (!now) continue;
-    if (tried++ >= budget) return null;
+    if (tried++ >= budget) return { win: null, lost: false, best: best && wayTo(best) };
     waiting--;
     // (only now is the position itself made again: most never get this far, and it would take a lot of memory)
     now.S ??= after(R, now.from.S, now.move);
     for (const move of R.moves(now.S)) {
       const T = after(R, now.S, move);
-      if (isDone(R, T)) {
-        const path = [move];
-        for (let at = now; at.from; at = at.from) path.push(at.move);
-        return path.reverse();
-      }
+      if (isDone(R, T)) return { win: [...wayTo(now), move], lost: false, best: null };
       const k = key(R, T);
       if (seen.has(k)) continue;
       seen.add(k);
       const steps = move.draw ? 0 : now.steps + 1; // since the deck was last used: shorter ways first
-      const line = (lines[R.stage(T)] ??= new Line());
+      const uses = now.uses + (move.draw ? 1 : 0);
+      const stage = R.stage(T);
+      const rate = R.rate(T);
+      const item = {
+        far: rate + steps * 0.1,
+        turn: ++count,
+        from: now,
+        move,
+        steps,
+        S: null,
+        uses,
+        stage,
+        rate,
+      };
+      if (isBetter(item, best, start)) best = item;
+      const line = (lines[stage] ??= new Line());
       const was = line.items.length;
-      line.add({ far: R.rate(T) + steps * 0.1, turn: ++count, from: now, move, steps, S: null });
+      line.add(item);
       waiting += line.items.length - was;
     }
   }
-  return lines.some((line) => line.full) ? null : false;
+  return { win: null, lost: !lines.some((line) => line.full), best: best && wayTo(best) };
+}
+/**
+ * Is a position (one of the items in search) more promising than the best so far? To count at all, it must be a step
+ * forward from the start that nothing takes back: into another stage, as those only go one way, or in the same one and
+ * nearer to a win. So whoever goes to the best one, and from there to the next, never goes round in circles. Of those, the
+ * deck was used the least on the way to the best one, and after that it's the nearest to a win.
+ */
+function isBetter({ uses, stage, rate }, best, start) {
+  if (stage === start.stage && rate > start.rate - 0.05) return false; // (no two rates are less than 0.1 apart)
+  return !best || uses < best.uses || (uses === best.uses && rate < best.rate);
+}
+/**
+ * The moves that win from S. Or null when it found none in time, or false when there's no way to win, among the moves worth
+ * trying.
+ */
+export function solve(R, S, budget) {
+  const { win, lost } = search(R, S, budget);
+  return win ?? (lost ? false : null);
 }
 
 // ---------------- easy deals ----------------
 /**
- * Would a simple player win from S? One who never thinks ahead: always the first move that leads to
- * something new, of the most promising ones (R.moves), or with `tidy` of those that leave the table
- * in the best order (R.rate).
+ * The moves of a simple player, if they win from S, or null. One who never thinks ahead: always the first move that
+ * leads to something new, of the most promising ones (R.moves), or with `tidy` of those that leave the table in the
+ * best order (R.rate).
  */
-function wins(R, S, tidy) {
+function simpleWay(R, S, tidy) {
   const seen = new Set([key(R, S)]);
-  for (let n = 0; n < 500; n++) {
-    const ways = R.moves(S).map((move) => ({ T: after(R, S, move), last: !!move.draw }));
+  const way = [];
+  while (way.length < 500) {
+    const ways = R.moves(S).map((move) => ({ move, T: after(R, S, move), last: !!move.draw }));
     // (the deck is for when nothing else is left to do)
     if (tidy) ways.sort((a, b) => a.last - b.last || R.rate(a.T) - R.rate(b.T));
-    const way = ways.find(({ T }) => !seen.has(key(R, T)));
-    if (!way) return false;
-    S = way.T;
-    if (isDone(R, S)) return true;
+    const next = ways.find(({ T }) => !seen.has(key(R, T)));
+    if (!next) return null;
+    S = next.T;
+    way.push(next.move);
+    if (isDone(R, S)) return way;
     seen.add(key(R, S));
   }
-  return false;
+  return null;
 }
-/** Is it an easy deal: does a simple player win it, without knowing the hidden cards? */
-export const isEasy = (R, S) => wins(R, S, false) || wins(R, S, true);
+/** A way to win that takes no thinking ahead, without knowing the hidden cards: its moves, or null. */
+export const easyWay = (R, S) => simpleWay(R, S, false) ?? simpleWay(R, S, true);
+/** Is it an easy deal: does a simple player win it? */
+export const isEasy = (R, S) => !!easyWay(R, S);

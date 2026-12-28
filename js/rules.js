@@ -69,9 +69,9 @@ export function canTab(S, c, i) {
   return S.up[under] && isRed(under) !== isRed(c) && rankOf(under) === rankOf(c) + 1;
 }
 
-/** The cards that move together from src: part of a column, or the top card of another pile. */
+/** The cards that move together from src: part of a column, if it's face up, or the top card of another pile. */
 export function cardsAt(S, src) {
-  if (src.pile === 'tab') return S.tab[src.i].slice(src.j);
+  if (src.pile === 'tab') return S.up[S.tab[src.i][src.j]] ? S.tab[src.i].slice(src.j) : [];
   const pile = src.pile === 'waste' ? S.waste : S.found[src.i];
   return pile.length ? [top(pile)] : [];
 }

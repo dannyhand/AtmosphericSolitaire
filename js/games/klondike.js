@@ -2,6 +2,7 @@
 // is js/solver.js, both just as they are: this only puts them in the same form as the others.
 import * as Rules from '../rules.js';
 import * as K from './kit.js';
+import { after } from './solver.js';
 import { solveJob } from '../solver-jobs.js';
 
 export { cardsAt, legal, autoTarget, isWon, finishPlan, scoreMove } from '../rules.js';
@@ -68,6 +69,12 @@ export function moves(S) {
   const rest = all.filter((move) => move.dst.pile === 'tab' && !idle(move));
   return [...home, ...rest, ...(whyNotDraw(S) ? [] : [{ draw: true }])];
 }
+// Its own deals, for when the solver has none to give (js/games/jobs.js): easy ones, as seeds for the shuffle, from
+// tools/Claude/spare-deals.mjs.
+export const spares = {
+  1: [22, 35, 43, 50, 82, 84, 111, 124, 136, 149, 151, 164],
+  3: [46, 50, 114, 149, 165, 444, 467, 473, 483, 500, 549, 647],
+};
 /** What js/games/jobs.js asks its own solver for. */
 export const jobs = {
   /** A random deck that can be won. */
@@ -76,9 +83,9 @@ export const jobs = {
   easy: (draw) => solveJob('easy', [draw]),
   /** The deck of a date's Daily Deal. */
   daily: (draw, date) => solveJob('daily', [date, draw]),
-  /** The first move of a way to win from S, or null. */
+  /** The way on from S: { moves, wins }. */
   hint(S) {
-    const path = solveJob('hint', [
+    const { path, wins } = solveJob('hint', [
       {
         tab: S.tab,
         down: S.tab.map((_, i) => hidden(S, i)),
@@ -87,11 +94,22 @@ export const jobs = {
         found: S.found.map((f) => f.length),
         mode: S.draw,
       },
+      S.daily,
     ]);
-    return path?.length ? fromSolver(S, path[0]) : null;
+    return { moves: path ? fromPath(S, path) : [], wins };
   },
 };
-/** One of its solver's moves (undoLog in js/solver.js) in this folder's form. */
+/** A way that its solver found in this folder's form, with every use of the deck that it takes. */
+function fromPath(S, path) {
+  const moves = [];
+  for (const m of path)
+    do {
+      moves.push(fromSolver(S, m));
+      S = after({ drawCards, moveCards, settle }, S, moves.at(-1));
+    } while (moves.at(-1).draw);
+  return moves;
+}
+/** The next thing to do for one of its solver's moves (undoLog in js/solver.js). */
 function fromSolver(S, m) {
   if (m[0] === 'tf') return { src: K.endOf(S, m[1]), dst: { pile: 'found', i: K.suitOf(m[2]) } };
   if (m[0] === 'tt')

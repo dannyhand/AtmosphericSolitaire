@@ -502,7 +502,7 @@ KINDS = '''async (n) => {
 
 
 def deals():
-    """The kinds of deals: winnable ones only, Baby Mode, both off; and a solver that doesn't answer."""
+    """The kinds of deals: winnable ones only, Baby Mode, both off; which ones stay when that changes; and a solver that doesn't answer, or fails."""
     # (keeps what the solver is asked for)
     asked = 'window.asked = []; const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { asked.push(m.job); return post.call(this, m); };'
     page = open_page(before=lambda p: p.add_init_script(asked))
@@ -535,12 +535,67 @@ def deals():
     switch('winnable')
     page.evaluate(KINDS, 2)
     check(page.evaluate("!asked.includes('winnable') && !asked.includes('easy')"), 'with both off, the solver has no say in it')
+    any = state(page)['deck']
+    gone = switch('winnable')
+    check(gone and state(page)['deck'] != any and page.evaluate(KINDS, 1)[0][0], 'turned on again, it swaps a deal that was not started yet for one that can be won')
+    deck = state(page)['deck']
+    check(not switch('winnable') and state(page)['deck'] == deck, 'turned off, it leaves that one alone')
+
+    def choose(kind):
+        """Choose something under New game."""
+        page.click('#btn-new')
+        page.click(f'#dlg-new [data-deal={kind}]')
+        page.wait_for_function(f"game.Game.S.dealt === '{kind}'")
+        at_table(page)
+        return state(page)['deck']
+
+    deck = choose('daily')
+    check(not switch('winnable') and not switch('baby') and state(page)['deck'] == deck, 'a Daily Deal that was not started yet stays, whatever is turned on')
+    switch('winnable')
+    switch('baby')
+    page.click('#btn-new')
+    page.click('#dlg-new [data-deal=new]')
+    page.wait_for_function("game.Game.S.dealt === 'any'")
+    at_table(page)
+    page.keyboard.press('d')
+    deck = choose('again')
+    check(not switch('winnable') and state(page)['deck'] == deck, 'and so does the same deal again')
     done(page)
 
     page = open_game(before=lambda p: p.add_init_script('window.Worker = class { postMessage() {} };'))
     took = page.evaluate("(async () => { const t = performance.now(); await game.Game.newGame('new'); return performance.now() - t; })()")
     kinds = page.evaluate(KINDS, 1)
     check(took < 2000 and kinds == [[True, True]], f'when the solver takes too long, an easy deal stands in ({took:.0f} ms)')
+    done(page)
+
+    # (it answers, but never finds anything)
+    failing = lambda p: p.add_init_script('window.Worker = class { postMessage({ id }) { setTimeout(() => this.onmessage({ data: { id, result: null } }), 5); } terminate() {} };')
+    sorry = "document.getElementById('say').textContent === 'The Daily Deal can’t be made right now'"
+    page = open_game(before=failing)
+    check(all(easy for _, easy in page.evaluate(KINDS, 6)), 'when it fails, the game has easy deals of its own')
+    at_table(page)
+    was = cards(page)
+    page.click('#btn-new')
+    page.click('#dlg-new [data-deal=daily]')
+    page.wait_for_function(sorry)
+    at_table(page)
+    check(cards(page) == was and not page.evaluate(CHECK), 'but no Daily Deal: it says so, and the game on the table stays')
+    page.keyboard.press('d')
+    was = cards(page)
+    page.click('#btn-menu')
+    at_menu(page)
+    page.evaluate("document.getElementById('say').textContent = ''")
+    page.click('#btn-daily')
+    page.click('#dlg-daily [data-deal=daily]')
+    page.wait_for_function(sorry)
+    at_table(page)
+    check(cards(page) == was and state(page)['moves'] == 1 and not page.evaluate(CHECK), 'also when it was asked for on the menu')
+    done(page)
+    page = open_page(before=failing)
+    page.click('#btn-daily')
+    page.wait_for_function(sorry)
+    at_table(page)
+    check(not state(page)['daily'] and page.evaluate(KINDS, 1)[0][0], 'and with no game to go on with, another deal comes instead')
     done(page)
 
 
@@ -878,6 +933,20 @@ def sizes():
 
 def play():
     """Random taps, drags, undos and reloads at every size, checked against the rules after each one."""
+    # a black ten, and a red nine that would fit on it, but it's hidden under a queen
+    ten, nine, queen = 35, 8, 50
+    page = open_game(game={**nearly_won(), 'tab': [[ten], [nine, queen], [], [], [], [], []], 'up': [c in (ten, queen) for c in range(52)],
+                           'stock': [c for c in range(52) if c not in (ten, nine, queen)]}, settings={'reduceMotion': True})
+    was = cards(page)
+    a, b = (page.evaluate('(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); return [r.x + r.width / 2, r.y + 4]; }', c) for c in (nine, ten))
+    page.mouse.click(*a)
+    page.mouse.move(*a)
+    page.mouse.down()
+    page.mouse.move(b[0], b[1] + 9, steps=3)
+    page.mouse.up()
+    check(cards(page) == was, "a hidden card can't be tapped or dragged, not even where it would fit")
+    done(page)
+
     # (every other size draws one card, or has the deck on the left)
     for i, size in enumerate(SIZES):
         settings = {'draw': 1 if i % 2 else 3, 'leftHanded': i % 4 > 1}
@@ -889,7 +958,7 @@ def play():
             before = state(page)
             spots = page.evaluate("""() => { const { board, positions, U } = game.board, r = board.getBoundingClientRect(), g = game.board.layout(), { S } = game.Game;
               const mid = p => [r.left + (p.x + 22) * U, r.top + (p.y + 4) * U];
-              return { cards: [...S.tab.flat().filter(c => S.up[c]), ...S.waste.slice(-1), ...S.found.map(f => f.at(-1)).filter(c => c != null)].map(c => mid(positions[c])),
+              return { cards: [...S.tab.flat(), ...S.waste.slice(-1), ...S.found.map(f => f.at(-1)).filter(c => c != null)].map(c => mid(positions[c])),
                 piles: [...g.found, ...S.tab.map((t, i) => t.length ? positions[t.at(-1)] : g.tab[i])].map(mid), stock: mid(g.stock) }; }""")
             if what < .3:
                 page.mouse.click(*spots['stock'])

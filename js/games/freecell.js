@@ -121,6 +121,9 @@ export function rate(S) {
 }
 /** Which part of the game this is: how many cards are done. The solver works on all of them in turn. */
 export const stage = (S) => S.found.reduce((n, f) => n + f.length, 0);
+// Its own deals, for when the solver has none to give (js/games/jobs.js): easy ones, as seeds for the shuffle, from
+// tools/Claude/spare-deals.mjs.
+export const spares = [4, 11, 17, 18, 19, 26, 30, 32, 33, 35, 39, 41];
 
 // ---------------- where the piles lie ----------------
 /** How big the board is at least: [wide, high], in points. */

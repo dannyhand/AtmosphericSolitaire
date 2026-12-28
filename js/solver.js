@@ -247,15 +247,13 @@ export function solve(g, budget, wantPath) {
   return false;
 }
 
-/** The same for a deck that's still to be dealt. mode: draw 1 or 3. */
-export function solveDeck(deck, mode, budget, wantPath) {
+/** A deck that has just been dealt, in the form that solve takes. mode: draw 1 or 3. */
+export function start(deck, mode) {
   const { tab, stock } = layout(deck);
-  return solve(
-    { tab, down: tab.map((t) => t.length - 1), stock, waste: [], found: [0, 0, 0, 0], mode },
-    budget,
-    wantPath
-  );
+  return { tab, down: tab.map((t) => t.length - 1), stock, waste: [], found: [0, 0, 0, 0], mode };
 }
+/** The same as solve for a deck that's still to be dealt. */
+export const solveDeck = (deck, mode, budget, wantPath) => solve(start(deck, mode), budget, wantPath);
 
 /** Random numbers (0 to 1) that are the same for the same seed, on every device. (Its name is mulberry32.) */
 function mulberry32(a) {
@@ -296,98 +294,138 @@ export function dailyDeck(dateStr, mode, budget) {
   return null;
 }
 
+// ---------------- a simple player ----------------
+const COLUMNS = [0, 1, 2, 3, 4, 5, 6];
+/** A pile's top card. */
+const top = (pile) => pile[pile.length - 1];
+/** May card c lie on card t in a column? */
+const fits = (c, t) => red(c) !== red(t) && rank(t) === rank(c) + 1;
+
 /**
- * Would a simple player who never peeks at hidden cards win this deck? Then it's an easy one. That player
- * plays to the foundations whenever it can, prefers moves that uncover a hidden card, puts kings into empty
- * columns only to free a hidden card, plays the drawn cards onto the board, and otherwise draws, until a
- * whole time through the deck changes nothing. log: a list to write its moves in.
+ * The moves of a simple player who never peeks at hidden cards, if they win from here. That player plays to the
+ * foundations whenever it can, prefers moves that uncover a hidden card, puts kings into empty columns only to
+ * free a hidden card, plays the drawn cards onto the board, and otherwise draws, until a whole time through the
+ * deck changes nothing. g is what solve takes, and the moves are in its form (without what's only there to undo
+ * them), or null.
  */
-export function blindWin(deck, mode, log) {
-  // write a move down, if that was asked
-  const L = log ? (...m) => log.push(m) : () => {};
-  const { tab, stock } = layout(deck);
-  const cols = tab.map((t) => t.slice()),
-    down = tab.map((t) => t.length - 1),
-    found = [0, 0, 0, 0];
-  let st = stock.slice(),
-    wa = [];
-  // a pile's top card
-  const top = (a) => a[a.length - 1];
+export function blindPath(g) {
+  const cols = g.tab.map((t) => t.slice());
+  const down = g.down.slice();
+  const found = g.found.slice();
+  const st = g.stock.slice();
+  const wa = g.waste.slice();
+  const path = [];
   // may c go on its foundation?
   const toF = (c) => found[suit(c)] === rank(c) - 1;
-  // may c go on column b?
-  const onto = (c, b) => {
-    const u = cols[b];
-    return u.length ? red(c) !== red(top(u)) && rank(top(u)) === rank(c) + 1 : rank(c) === 13;
-  };
+  // the first column that c may go to, other than column a: one with cards, or else an empty one for a king
+  const goal = (c, a) =>
+    COLUMNS.find((b) => b !== a && cols[b].length && fits(c, top(cols[b]))) ??
+    (rank(c) === 13 ? COLUMNS.find((b) => !cols[b].length) : undefined);
   // turn up column k's last card, if it's hidden
   const flip = (k) => {
     if (cols[k].length && down[k] >= cols[k].length) down[k] = cols[k].length - 1;
   };
-  let idle = 0;
-  for (let guard = 0; guard < 4000; guard++) {
-    if (found.every((f) => f === 13)) return true;
-    if (down.every((d) => d <= 0) && !st.length && !wa.length) return true; // everything face-up: just finish
-    let moved = false;
+  // make the first move there is, and say whether there was one
+  const move = () => {
     // 1. anything to a foundation
-    for (let k = 0; k < 7 && !moved; k++)
+    for (const k of COLUMNS)
       if (cols[k].length > down[k] && toF(top(cols[k]))) {
-        L('tf', k);
-        found[suit(cols[k].pop())]++;
+        const c = cols[k].pop();
+        path.push(['tf', k, c]);
+        found[suit(c)]++;
         flip(k);
-        moved = true;
+        return true;
       }
-    if (!moved && wa.length && toF(top(wa))) {
-      L('wf');
+    if (wa.length && toF(top(wa))) {
+      path.push(['wf', wa.length]);
       found[suit(wa.pop())]++;
-      moved = true;
+      return true;
     }
-    // 2. move a whole face-up run off hidden cards (onto the column with the most hidden cards first)
-    if (!moved) {
-      const order = [0, 1, 2, 3, 4, 5, 6]
-        .filter((k) => down[k] > 0 && cols[k].length > down[k])
-        .sort((x, y) => down[y] - down[x]);
-      for (const a of order) {
-        const c = cols[a][down[a]];
-        const b =
-          [0, 1, 2, 3, 4, 5, 6].find((x) => x !== a && cols[x].length && onto(c, x)) ??
-          (rank(c) === 13 ? [0, 1, 2, 3, 4, 5, 6].find((x) => !cols[x].length) : undefined);
-        if (b !== undefined) {
-          L('tt', a, b, cols[a].length - down[a]);
-          cols[b].push(...cols[a].splice(down[a]));
-          flip(a);
-          moved = true;
-          break;
-        }
-      }
+    // 2. a whole face-up run off hidden cards (from the column with the most of them first)
+    const hiding = COLUMNS.filter((k) => down[k] > 0 && cols[k].length > down[k]);
+    for (const a of hiding.sort((x, y) => down[y] - down[x])) {
+      const b = goal(cols[a][down[a]], a);
+      if (b === undefined) continue;
+      path.push(['tt', a, b, cols[a].length - down[a]]);
+      cols[b].push(...cols[a].splice(down[a]));
+      flip(a);
+      return true;
     }
-    // 3. the waste card onto the board
-    if (!moved && wa.length) {
-      const c = top(wa),
-        b =
-          [0, 1, 2, 3, 4, 5, 6].find((x) => cols[x].length && onto(c, x)) ??
-          (rank(c) === 13 ? [0, 1, 2, 3, 4, 5, 6].find((x) => !cols[x].length) : undefined);
-      if (b !== undefined) {
-        L('wt', b);
-        cols[b].push(wa.pop());
-        moved = true;
-      }
-    }
-    if (moved) {
-      idle = 0;
-      continue;
-    }
-    // 4. draw / recycle; give up after a full pass with nothing to do
-    if (st.length) {
-      L('draw');
-      for (let k = 0; k < mode && st.length; k++) wa.push(st.pop());
-    } else if (wa.length) {
-      if (++idle > 1) return false;
-      L('recycle');
-      while (wa.length) st.push(wa.pop());
-    } else return false;
+    // 3. the drawn card onto the board
+    const b = wa.length ? goal(top(wa)) : undefined;
+    if (b === undefined) return false;
+    path.push(['wt', wa.length, null, b]);
+    cols[b].push(wa.pop());
+    return true;
+  };
+  let idle = 0; // how often the deck was turned over since the last move
+  for (let guard = 0; guard < 4000; guard++) {
+    if (found.every((f) => f === 13)) return path;
+    if (down.every((d) => d <= 0) && !st.length && !wa.length) return path; // everything face-up: just finish
+    if (move()) idle = 0;
+    // 4. draw, or turn the deck over; give up after a whole time through it with nothing to do
+    else if (st.length) for (let k = 0; k < g.mode && st.length; k++) wa.push(st.pop());
+    else if (!wa.length || ++idle > 1) return null;
+    else while (wa.length) st.push(wa.pop());
   }
-  return false;
+  return null;
+}
+/** Does that player win this deck? Then it's an easy one. */
+export const blindWin = (deck, mode) => !!blindPath(start(deck, mode));
+
+/**
+ * The next move that helps, for when no way to win is known: in the form of solve's moves, or null when a whole time
+ * through the deck offers nothing. Each of these is a step forward that none of the others takes back, so whoever
+ * follows them never goes round in circles. g is what solve takes.
+ */
+export function nextMove({ tab, down, found, stock, waste, mode }) {
+  // may c go on its foundation?
+  const toF = (c) => found[suit(c)] === rank(c) - 1;
+  // is it a king?
+  const king = (c) => rank(c) === 13;
+  // the columns that c may go to, other than column a. For a king: only the first empty one
+  const goals = (c, a) =>
+    king(c)
+      ? COLUMNS.filter((k) => !tab[k].length).slice(0, 1)
+      : COLUMNS.filter((k) => k !== a && tab[k].length && fits(c, top(tab[k])));
+  // the cards of the deck that can come up, each with its place: in what's left of this time through, then in the next
+  const all = waste.concat(stock.slice().reverse());
+  const places = new Set(waste.length ? [waste.length] : []);
+  for (const from of [waste.length, 0])
+    for (let p = from; p < all.length;) places.add((p = Math.min(p + mode, all.length)));
+  const deck = [...places].map((p) => [p, all[p - 1]]);
+  // the columns with hidden cards, those with the most first
+  const hiding = COLUMNS.filter((k) => down[k]).sort((a, b) => down[b] - down[a]);
+
+  // 1. the top card of a column to its foundation
+  for (const a of COLUMNS) if (tab[a].length && toF(top(tab[a]))) return ['tf', a, top(tab[a])];
+  // 2. uncover a hidden card
+  for (const a of hiding) {
+    const [b] = goals(tab[a][down[a]], a);
+    if (b !== undefined) return ['tt', a, b, tab[a].length - down[a]];
+  }
+  // 3. lift the end of a run off a card that can go to its foundation
+  for (const a of COLUMNS)
+    for (let j = down[a] + 1; j < tab[a].length; j++) {
+      const [b] = toF(tab[a][j - 1]) ? goals(tab[a][j], a) : [];
+      if (b !== undefined) return ['tt', a, b, tab[a].length - j];
+    }
+  // 4. empty a column when a king is waiting for one
+  if (hiding.some((a) => king(tab[a][down[a]])) || deck.some(([, c]) => king(c)))
+    for (const a of COLUMNS) {
+      const [b] = tab[a].length && !down[a] && !king(tab[a][0]) ? goals(tab[a][0], a) : [];
+      if (b !== undefined) return ['tt', a, b, tab[a].length];
+    }
+  // 5. a card of the deck on which something can go that uncovers a hidden card, or else the first one that has a place
+  for (const [p, c] of deck)
+    for (const b of goals(c))
+      if (hiding.some((a) => a !== b && fits(tab[a][down[a]], c))) return ['wt', p, null, b];
+  for (const [p, c] of deck) {
+    if (toF(c)) return ['wf', p];
+    const [b] = goals(c);
+    if (b !== undefined) return ['wt', p, null, b];
+  }
+  return null;
 }
 /** A random deck that the simple player wins, or null when `tries` of them had none. */
 export function easyDeck(mode, tries) {

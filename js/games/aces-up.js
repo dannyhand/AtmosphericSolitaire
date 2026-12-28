@@ -92,6 +92,9 @@ export function moves(S) {
 export const rate = (S) => 48 - S.found[0].length;
 /** Which part of the game this is: how many cards the deck has left. The solver works on all of them in turn. */
 export const stage = (S) => S.stock.length;
+// Its own deals, for when the solver has none to give (js/games/jobs.js): easy ones, as seeds for the shuffle, from
+// tools/Claude/spare-deals.mjs.
+export const spares = [11, 24, 66, 77, 150, 207, 273, 370, 385, 453, 458, 505];
 
 // ---------------- where the piles lie ----------------
 /** How big the board is at least: [wide, high], in points. */
