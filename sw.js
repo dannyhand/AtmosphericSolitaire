@@ -7,6 +7,9 @@
 // and once a day it asks for every file. When anything is new, it makes another whole copy, next to the one that's in use,
 // and tells the page, which loads itself again at a quiet moment. If something can't be fetched, all stays as it is.
 //
+// The beta, in the folder beta/, is where Danny tries out what he has just uploaded, often without another number for the
+// version. So there everything comes from the server, and its copy is only for playing without a connection.
+//
 // There's no list of files to keep: this reads index.html, goes on to the files that are named in there, and then to
 // those that they name. Only some have addresses that the code puts together, like the themes' decks and pictures.
 // js/offline.js says which those are.
@@ -15,6 +18,7 @@
 // another address, have the server send everybody there from this one: look() sees that. And to be without this file, put
 // one in its place that deletes the copies and unregisters, as look() does then.)
 const HOME = new URL('./', location.href).href; // the game's folder, which is also the address of its page
+const BETA = HOME.endsWith('/beta/');
 const COPY = `game ${HOME} `; // what a copy is called, with the time after it. (The site's other pages have theirs too)
 const WHOLE = `${HOME}?whole`; // is in a copy once it's whole: when every file was last asked for
 const REST = `${HOME}?rest`; // is in it once those that js/offline.js names are: which ones
@@ -171,9 +175,9 @@ async function look(files) {
   }
   const same = copy && page.ok && (await read(page)) === (await read(await saved(copy, HOME)));
   const asked = copy ? Number(await (await copy.match(WHOLE)).text()) : 0;
-  const isNew = (!same || Date.now() - asked > DAY) && (await save());
+  const isNew = (BETA || !same || Date.now() - asked > DAY) && (await save());
   await addRest(files);
-  if (isNew) await tell();
+  if (isNew && !BETA) await tell(); // (the beta's page is the new one already)
 }
 
 // ---------------- what the browser asks for ----------------
@@ -181,7 +185,9 @@ let using = null; // the copy that the page came from: a promise of the name of 
 
 /** Answer from the copy that's in use: the newest one when a page is opened, and that same one for all that it needs. */
 async function answer(event, file, opening) {
-  if (opening || !using) using = copies().then((all) => all.at(opening ? -1 : 0));
+  if (opening || !using) using = copies().then((all) => all.at(opening || BETA ? -1 : 0));
+  const now = BETA && (await fetch(event.request).catch(() => null)); // (null without a connection)
+  if (now) return now;
   const name = await using;
   const here = name && (await caches.match(file, { cacheName: name, ignoreVary: true }));
   if (here) return here;

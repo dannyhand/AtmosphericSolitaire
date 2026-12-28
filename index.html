@@ -10,7 +10,7 @@
       name="description"
       content="Play Klondike, Spider, FreeCell and more in front of living, animated scenes. Free in your browser, with a new Daily Deal every day and no sign-up."
     />
-    <link rel="canonical" href="https://dannyhand.us/solitaire/" />
+    <link rel="canonical" href="https://atmosolitaire.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Atmospheric Solitaire" />
     <meta property="og:title" content="Atmospheric Solitaire" />
@@ -18,8 +18,8 @@
       property="og:description"
       content="Klondike, Spider, FreeCell and more in front of living, animated scenes. Free in your browser, with a new Daily Deal every day and no sign-up."
     />
-    <meta property="og:url" content="https://dannyhand.us/solitaire/" />
-    <meta property="og:image" content="https://dannyhand.us/solitaire/img/link-preview.jpg" />
+    <meta property="og:url" content="https://atmosolitaire.com/" />
+    <meta property="og:image" content="https://atmosolitaire.com/img/link-preview.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -33,10 +33,10 @@
         "@context": "https://schema.org",
         "@type": ["VideoGame", "WebApplication"],
         "name": "Atmospheric Solitaire",
-        "url": "https://dannyhand.us/solitaire/",
+        "url": "https://atmosolitaire.com/",
         "description": "Klondike, Spider, FreeCell and more solitaire games in front of living, animated scenes, with a new Daily Deal every day.",
-        "image": "https://dannyhand.us/solitaire/img/link-preview.jpg",
-        "screenshot": "https://dannyhand.us/solitaire/img/screenshots/phone-2.webp",
+        "image": "https://atmosolitaire.com/img/link-preview.jpg",
+        "screenshot": "https://atmosolitaire.com/img/screenshots/phone-2.webp",
         "genre": ["Card game", "Solitaire"],
         "applicationCategory": "GameApplication",
         "operatingSystem": "Any web browser",
@@ -51,11 +51,13 @@
     <meta name="theme-color" content="#fbf2e2" />
     <script>
       // How it was last time (js/app.js keeps this): the theme's colour, so the page doesn't open in another
-      // one, and its deck and the language, to have them here as soon as the rest
+      // one, and its deck and the language, to have them here as soon as the rest. (js/storage.js says why the
+      // beta has its own)
       {
         let look = { deck: 'seaside' };
+        const beta = location.pathname.includes('/beta/') ? 'beta.' : '';
         try {
-          look = JSON.parse(localStorage.getItem('atmospheric.look')) || look;
+          look = JSON.parse(localStorage.getItem(`atmospheric.${beta}look`)) || look;
         } catch {}
         if (look.bg) {
           document.documentElement.style.setProperty('--bg', look.bg);

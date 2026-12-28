@@ -20,16 +20,19 @@ one changes or a new one is added.
   change it.
 - **More games will be built from this one** once it's finished, so keep it easy to
   take apart: see [Making another game from it](#making-another-game-from-it).
-- **It will live at dannyhand.us/solitaire** once it's further along. It isn't
-  there yet. So:
+- **Its address is atmosolitaire.com.** Danny tries out a version in its beta first,
+  atmosolitaire.com/beta, which is a copy of the game in a folder inside the game's own:
+  see [On the server](#on-the-server). So:
   - **Every address in the code is relative** (`js/app.js`, or
-    `new URL('../img/...', import.meta.url)`), never `/js/app.js`: the game isn't
+    `new URL('../img/...', import.meta.url)`), never `/js/app.js`: the beta isn't
     at the top of the site.
-  - Only what's for search engines and link previews, at the top of `index.html`,
-    names `https://dannyhand.us/solitaire/`: whole addresses are needed there.
-  - The domain's other pages share its localStorage and its caches. Everything
-    goes through `Store` in `js/storage.js`, which starts each key with
-    `atmospheric.`, and `sw.js` keeps to the game's folder and its own copies.
+  - Only what's for search engines, link previews and the server names
+    `https://atmosolitaire.com/`: the top of `index.html`, `robots.txt`, `sitemap.xml`
+    and `.htaccess`. Whole addresses are needed there.
+  - **To a browser the two are one site**, so they share its localStorage and its caches.
+    Everything goes through `Store` in `js/storage.js`, which starts each key with
+    `atmospheric.`, or with `atmospheric.beta.` in the beta, and `sw.js` keeps to its own
+    folder and its own copies. `BETA` in both says which one it is.
 - The repo is private until the game is ready to show, then public. Write
   everything in it as if it were public already.
 
@@ -62,6 +65,8 @@ one changes or a new one is added.
 | `icon.svg`, `favicon.svg` | The icon (Seaside's beach, behind a spade cut out of a card), and a simpler one for a browser's tab. `tools/make-images.py` makes `favicon.ico` and the pictures in `img/` from them |
 | `sw.js`, `js/offline.js` | The copy of the game on the player's device, to play it without a connection, and how a new version gets there |
 | `manifest.webmanifest` | What phones and computers need to install it as an app: its name there is Solitaire |
+| `.htaccess`, `robots.txt`, `sitemap.xml` | For the web server, and for search engines: see [On the server](#on-the-server) |
+| `.github/workflows/release.yml` | Makes a release with the zip for the website, when a version's tag is pushed |
 | `img/link-preview.jpg`, `img/screenshots/` | The picture that goes with a shared link, and those that show the game before it's installed. `tools/make-images.py` makes them too |
 
 - **Two screens, one scene.** `#menu` and `#table` take turns over the scene
@@ -116,6 +121,8 @@ one changes or a new one is added.
   Only on the website: to try it here, open the page with `#saved` at the end of its address.
   - **What tells the players' devices that there's a new version is the version in `index.html`.**
     Without another number there, it takes them a day to notice.
+  - **The beta is different**: there everything comes from the server, so that an upload shows at once,
+    also without another number. Its copy is only for playing without a connection.
   - `sw.js` finds the files by itself, by following the addresses in them. One that the code puts
     together, as in `../decks/${id}.js`, has to be named in `REST` in `js/offline.js`. And no address
     may name a file that isn't there, not even in a comment: a version like that is never taken.
@@ -264,16 +271,18 @@ that's how ranks were found that the next card hid.
   `card-art.js`, `decks.js`, `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`,
   `offline.js` with `sw.js`, `i18n.js` with `i18n/`, `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `arrange.js` and
   `miniature.js` know nothing about solitaire but its piles.
-- Give a game with a page of its own another `PREFIX` in `js/storage.js`: games on
-  dannyhand.us share one localStorage. And an icon of its own: draw another `icon.svg` and
-  `favicon.svg`, and run `tools/make-images.py`. Its name and address are at the top of
-  `index.html` and in `manifest.webmanifest`.
+- Give a game with a page of its own another `PREFIX` in `js/storage.js`: games at one address
+  share one localStorage. And an icon of its own: draw another `icon.svg` and
+  `favicon.svg`, and run `tools/make-images.py`. Its name is at the top of `index.html`, in
+  `manifest.webmanifest`, `tools/website.py` and `release.yml`, and its address at the top of
+  `index.html`, in `.htaccess`, `robots.txt`, `sitemap.xml` and `tests/server.py`.
 
 ## How changes go in
 
 - Work on a branch from `main` and open a pull request. Danny merges it, and raises the
   version when a new one goes out (it's in the options' footer, in `index.html`, and it's what
-  makes players' devices fetch the new one). Don't change it yourself.
+  makes players' devices fetch the new one). Don't change it yourself. He pushes a tag with it,
+  which makes the release, and uploads that, the beta first (README.md).
 - Commits: author "Claude" <noreply@anthropic.com>, ending with
   `Co-Authored-By: Claude <noreply@anthropic.com>`.
 - PR descriptions: what changed, why, and how it was tested. If it's built on
@@ -281,23 +290,27 @@ that's how ranks were found that the next card hid.
 - Before opening one, run the tests, `tools/uncommented.py`, `tools/speed.py` when it
   might be slower, and the browser tests in Safari's and Firefox's engines too when
   the page or its styles changed. When how cards are tapped or moved changed, also
-  `tools/Claude/play-through.py` and `tools/Claude/monkey.py`.
+  `tools/Claude/play-through.py` and `tools/Claude/monkey.py`. When `.htaccess` changed,
+  `tests/server.py`.
 
-## Still to come
+## On the server
 
-Putting it on dannyhand.us/solitaire. There:
+It's Danny's own: Debian, with Apache. The game is in `/var/www/html/solitaire/`, which is a site of
+its own there (`/etc/apache2/sites-available/atmosolitaire.com.conf`, with a certificate from certbot),
+and the beta in `beta/` inside that folder. README.md says how a new version gets there.
 
-- It needs everything in this repo but `tools/`, `tests/`, the `.md` files, `package.json` and the
-  files that start with a dot.
+- **What belongs there** is the zip that `tools/website.py` makes: everything but what's only for
+  working on the game.
+- **`.htaccess` has all the settings**, and goes along in the zip, so it's in both folders and has to
+  work in both. Its comments say what each is for. `python3 tests/server.py` tries them on an Apache
+  of its own, and `python3 tests/server.py beta` (or `live`) looks at the real one: run that after
+  an upload.
+- The folder is inside the one of dannyhand.us, so the game would also open at dannyhand.us/solitaire.
+  `.htaccess` sends that on to atmosolitaire.com, and www too: with two addresses, a player would seem
+  to lose the games saved at the other.
 - It has to be HTTPS, or the game can't save itself on the device.
-- The server should compress `.js`, `.css` and `.html` files. The scenes are 2.3 MB without it and
-  about 0.7 MB with it. It should speak HTTP/2 as well: a first visit fetches some 75 files, most of
-  them small.
-- It should say `application/manifest+json` for `.webmanifest`, and `Cache-Control: no-cache` for
-  `.html`, `.js` and `.css`, so that a browser never mixes old files with new ones.
-- Lettersphere's `.htaccess` has the lines for compressing, that type and `no-cache`. Take only
-  those: it also sends everybody from dannyhand.us to lettersphere.net, and allows no script inside a
-  page, which our `index.html` has one of.
-- Run `tools/Claude/fresh-copy.py` before, and share the link somewhere after, to see its preview.
-- Search engines find it by a link to it from dannyhand.us, and by a line in the site's `sitemap.xml` if
-  it has one.
+- The server only speaks HTTP/1.1, as PHP runs inside Apache there and HTTP/2 doesn't go with that. It
+  matters little: with HTTP/2 the menu of a first visit would be there half a second earlier on a
+  phone, and after that the game comes from the device.
+- Before a release, run `tools/Claude/fresh-copy.py`, and share the link somewhere after the first
+  one, to see its preview.

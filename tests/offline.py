@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Plays the game from the copy that's saved on the device (sw.js and js/offline.js): without a connection, and when a new
-version comes, in every way that could go wrong.
+"""Plays the game from the copy that's saved on the device (sw.js and js/offline.js): without a connection, when a new
+version comes, in every way that could go wrong, and with the beta next to it.
 
     python3 tests/offline.py
     python3 tests/offline.py --browser webkit    (or firefox)
     python3 tests/offline.py --moments           when sw.js starts, takes over or answers in another way: 3 minutes
 
-It runs its own copy of the site, in a folder as on the real one, and changes that.
+It runs its own copy of the site, with the game in a folder, and changes that.
 Needs: pip install playwright pillow && playwright install
 """
-import argparse, functools, http.server, json, os, pathlib, shutil, subprocess, sys, tempfile, threading, time
+import argparse, functools, http.server, json, os, pathlib, shutil, sys, tempfile, threading, time
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import website
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 args.add_argument('--browser', default='chromium', choices=('chromium', 'firefox', 'webkit'))
 args.add_argument('--moments', action='store_true', help='only load the game at every kind of moment while sw.js changes')
@@ -23,14 +25,19 @@ problems = []
 # ---------------- the site ----------------
 site = pathlib.Path(tempfile.mkdtemp(prefix='atmospheric-site-'))
 home = site / 'solitaire'
-# everything that belongs on it, as git knows it (with what isn't committed yet)
-files = subprocess.run(['git', '-C', str(ROOT), 'ls-files', '-co', '--exclude-standard'], capture_output=True, text=True, check=True).stdout.split('\n')
-OURS = [f for f in files if f and (ROOT / f).is_file() and not f.startswith(('tools/', 'tests/', '.')) and not f.endswith('.md') and f != 'package.json']
-for f in OURS:
-    (home / f).parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy(ROOT / f, home / f)
-# (on the real one it takes its time, not to get in the way of the game)
-(home / 'sw.js').write_text((ROOT / 'sw.js').read_text().replace('PAUSE = 20', 'PAUSE = 2'))
+OURS = [f for f in website.files() if f != '.htaccess']
+
+
+def upload(folder):
+    """Put the game into a folder of the site."""
+    for f in OURS:
+        (folder / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / f, folder / f)
+    # (on the real one it takes its time, not to get in the way of the game)
+    (folder / 'sw.js').write_text((ROOT / 'sw.js').read_text().replace('PAUSE = 20', 'PAUSE = 2'))
+
+
+upload(home)
 (home / 'about').mkdir()
 (home / 'about' / 'index.html').write_text('<title>Another page</title>')
 (site / 'index.html').write_text('<title>The home page</title>')
@@ -46,6 +53,11 @@ class Server(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, *a):
         """Say nothing."""
+
+    def end_headers(self):
+        """Have browsers ask each time whether a file is still the same, as on the real one (.htaccess)."""
+        self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
 
     def do_GET(self):
         """Give a file, unless there's no connection."""
@@ -74,7 +86,7 @@ def change(file, old, new):
     text = at.read_text()
     assert old in text, f'{old} is not in {file}'
     at.write_text(text.replace(old, new))
-    change.time = getattr(change, 'time', time.time()) + 2
+    change.time = max(getattr(change, 'time', 0), time.time()) + 2
     os.utime(at, (change.time, change.time))
 
 
@@ -107,10 +119,10 @@ COPIES = """async () => Object.fromEntries(await Promise.all((await caches.keys(
   [name, (await (await caches.open(name)).keys()).map((r) => r.url)])))"""
 
 
-def copies(page):
-    """The game's own copies that are whole: a list of the files in each, the oldest first."""
+def copies(page, game=GAME):
+    """The game's own copies that are whole (or the beta's): a list of the files in each, the oldest first."""
     found = page.evaluate(COPIES)
-    return [[f.removeprefix(GAME) for f in files] for name, files in sorted(found.items()) if name.startswith(f'game {GAME} ') and f'{GAME}?whole' in files]
+    return [[f.removeprefix(game) for f in files] for name, files in sorted(found.items()) if name.startswith(f'game {game} ') and f'{game}?whole' in files]
 
 
 def styles(page):
@@ -118,8 +130,8 @@ def styles(page):
     return page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bar-max')").strip()
 
 
-def wait(until, what, seconds=30):
-    """Wait for something, and note whether it came."""
+def wait(until, what, seconds=90):
+    """Wait for something, and note whether it came. (It takes long when the computer has other things to do.)"""
     end = time.time() + seconds
     while time.time() < end:
         try:
@@ -163,7 +175,7 @@ def main(context):
     wait(lambda: len(copies(page)) == 1 and '?rest' in copies(page)[0], 'the game saves itself')
     [copy] = copies(page)
     # (what's only for the outside of the game isn't needed to play it)
-    outside = [f for f in OURS if f.startswith(('img/icon-', 'img/screenshots/', 'img/link-')) or f in ('icon.svg', 'LICENSE', 'fonts/outfit-LICENSE.txt', 'themes/source.json')]
+    outside = [f for f in OURS if f.startswith(('img/icon-', 'img/screenshots/', 'img/link-')) or f in ('icon.svg', 'LICENSE', 'robots.txt', 'sitemap.xml', 'fonts/outfit-LICENSE.txt', 'themes/source.json')]
     missing = {f for f in OURS if f not in outside} - {f or 'index.html' for f in copy} - {'index.html'}
     check(not missing, f'all of it is there: {len(copy)} files' if not missing else f"these aren't in the copy: {sorted(missing)}")
 
@@ -295,6 +307,69 @@ def main(context):
     wait(lambda: '?rest' in [f.removeprefix(Server.moved) for files in page.evaluate(COPIES).values() for f in files], 'it saves itself there')
 
 
+def beside(context):
+    """The beta is in a folder inside the game's own, so a browser takes the two for one site. Do they leave each other alone?"""
+    print('\nThe game and its beta')
+    Server.moved = None
+    beta = f'{GAME}beta/'
+    upload(home / 'beta')
+
+    def opened(address):
+        """Open the game or the beta, and wait for its scene, which comes last. (WebKit complains about a page that's left
+        before that.)"""
+        page = open_game(context, address)
+        page.wait_for_function("document.getElementById('bg').children.length")
+        return page
+
+    page = opened(GAME)
+    wait(lambda: '?rest' in copies(page)[0], 'the game saves itself')
+    page.click('#btn-play')
+    page.wait_for_selector('#board:not(.empty)')
+    page.wait_for_timeout(2500)
+    page.keyboard.press('d')
+    page.wait_for_timeout(1000)
+    kept = "Object.entries(localStorage).filter(([key]) => !key.startsWith('atmospheric.beta.') && !key.endsWith('.renewed')).sort().join()"
+    page.close()
+    page = opened(GAME)
+    before = page.evaluate(kept)
+    ours = styles(page)
+    page.close()
+
+    page = opened(beta)
+    check(page.evaluate(VERSION).endswith(' beta'), 'the beta says that it is one')
+    wait(lambda: '?rest' in copies(page, beta)[0] and len(copies(page)) == 1, "it saves itself too, and leaves the game's copy")
+    play_a_little(page, 'next to the game')
+    check(page.evaluate(kept) == before and page.evaluate("'atmospheric.beta.game' in localStorage"), 'its games, settings and statistics are its own')
+    page.close()
+
+    change('beta/css/game.css', '--bar-max: 60px', '--bar-max: 73px')
+    page = opened(beta)
+    check(styles(page) == '73px', f"what's uploaded to it shows at once, without another number ({styles(page)})")
+    wait(lambda: len(copies(page, beta)) == 2, 'and is saved, in a new copy')
+    page.close()
+    page = opened(GAME)
+    check(styles(page) == ours and not page.evaluate(VERSION).endswith('beta'), f'and the game is as it was ({ours})')
+    page.close()
+
+    Server.up = False
+    page = opened(beta)
+    check(page.evaluate(VERSION).endswith(' beta') and styles(page) == '73px', 'without a connection, the beta is as it was last')
+    page.close()
+    page = opened(GAME)
+    check(styles(page) == ours and page.evaluate(kept) == before, 'and so is the game')
+    page.close()
+    Server.up = True
+
+    new_version('9.8')
+    page = opened(GAME)
+    wait(lambda: page.evaluate(VERSION) == '9.8', 'the game gets its next version')
+    page.wait_for_function("document.getElementById('bg').children.length")
+    page.close()
+    page = opened(beta)
+    check(page.evaluate(VERSION).endswith(' beta') and '9.8' not in page.evaluate(VERSION), 'and the beta keeps its own')
+    wait(lambda: len(copies(page)) == len(copies(page, beta)) == 1, 'there is one copy of each')
+
+
 def moments(context):
     """Load the game at every kind of moment after sw.js changed. Does it always come up? (When a new one took over at
     once, with skipWaiting(), Chrome waited for ever if the page was loaded 5.5 seconds later or more.)"""
@@ -346,7 +421,7 @@ def pictures():
         check(len({p['sizes'] for p in manifest['screenshots'] if p['form_factor'] == shape}) == 1, f'and the {shape} screenshots have one size')
     page = (ROOT / 'index.html').read_text()
     address = page.split('property="og:image" content="')[1].split('"')[0]
-    preview = ROOT / address.removeprefix('https://dannyhand.us/solitaire/')
+    preview = ROOT / address.removeprefix('https://atmosolitaire.com/')
     size = [int(page.split(f'og:image:{side}" content="')[1].split('"')[0]) for side in ('width', 'height')]
     check(preview.exists() and list(Image.open(preview).size) == size and preview.stat().st_size < 300_000, 'the link preview too, and small enough for everybody (300 KB)')
 
@@ -355,12 +430,13 @@ if not options.moments:
     pictures()
 # (With a folder to keep things in, as players' browsers have. Without one, as in a private window, WebKit forgets what's
 # saved when the worker that saved it goes. Then the game comes from the server, and saves itself again.)
-profile = tempfile.mkdtemp(prefix='atmospheric-browser-')
 with sync_playwright() as playwright:
-    chosen = getattr(playwright, options.browser).launch_persistent_context(profile, viewport={'width': 412, 'height': 883})
-    (moments if options.moments else main)(chosen)
-    chosen.close()
-for folder in (site, profile):
-    shutil.rmtree(folder, ignore_errors=True)
+    for part in (moments,) if options.moments else (main, beside):
+        profile = tempfile.mkdtemp(prefix='atmospheric-browser-')
+        chosen = getattr(playwright, options.browser).launch_persistent_context(profile, viewport={'width': 412, 'height': 883})
+        part(chosen)
+        chosen.close()
+        shutil.rmtree(profile, ignore_errors=True)
+shutil.rmtree(site, ignore_errors=True)
 print('\nAll good.' if not problems else '\nProblems:\n  ' + '\n  '.join(problems))
 sys.exit(bool(problems))
