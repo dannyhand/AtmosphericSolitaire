@@ -73,8 +73,9 @@ one changes or a new one is added.
 - **There may be no game.** Nothing is dealt until the player gets to the table, so
   `Game.S` can be null. `Game.R` is always there: the rules of the chosen game.
 - **Each game keeps its place** when the player goes to another one: it's saved under a key
-  of its own, as `keptAs()` in `js/games/play.js` says. The statistics are apart too, also for
-  each choice there is for a game (Draw 1 and Draw 3, or Spider's suits).
+  of its own, as `keptAs()` in `js/games/play.js` says. Its moves are kept with it, as a few numbers each,
+  and made again from the deal on, so that they can still be taken back (`pastOf` in `js/games/kit.js`).
+  The statistics are apart too, also for each choice there is for a game (Draw 1 and Draw 3, or Spider's suits).
 - **Every word that players see is in `js/i18n/`**, and nowhere else. The code asks for it with
   `tr('menu.play')`, and what stands in `index.html` is marked with `data-i18n`: `js/i18n.js`
   explains it. The rules of the games know no language: what they have to say is a text's key.
@@ -91,6 +92,12 @@ one changes or a new one is added.
 - **A deal that wasn't started yet is swapped** when it doesn't suit the options any more: one that
   may not be winnable, say, when "Winnable deals only" is turned on. But a Daily Deal and the same
   deal again stay, as the player asked for those: `suits()` in `js/games/play.js`.
+- **A saved game that isn't whole is thrown away** (`isWhole` in `js/games/kit.js`), as one that can't be read
+  would keep the page from ever starting again. So if a game's state gets another part, or loses one, players lose
+  the game they're in, unless `keptGame()` in `js/games/play.js` turns the old kind into the new one.
+- **No tap is lost, and none counts twice.** What the player does next doesn't wait until a complete run has left
+  the table (`catchUp` in `js/games/play.js`). A tap means the card that lies there, not one that's passing over it
+  on its way, and a double tap means one card (`listen` in `js/games/table.js`).
 - **Hints keep to a way**: the solver finds a whole way to win at once, and the next hints go on
   along it for as long as the player does (`js/games/hints.js`). When it was asked anew for every
   hint, they went round in circles, in Spider with four suits nearly always. If it knows no way to
@@ -273,11 +280,12 @@ that's how ranks were found that the next card hid.
   another PR that isn't merged yet, say so at the top.
 - Before opening one, run the tests, `tools/uncommented.py`, `tools/speed.py` when it
   might be slower, and the browser tests in Safari's and Firefox's engines too when
-  the page or its styles changed.
+  the page or its styles changed. When how cards are tapped or moved changed, also
+  `tools/Claude/play-through.py` and `tools/Claude/monkey.py`.
 
 ## Still to come
 
-Testing all of the games thoroughly, and putting it on dannyhand.us/solitaire. There:
+Putting it on dannyhand.us/solitaire. There:
 
 - It needs everything in this repo but `tools/`, `tests/`, the `.md` files, `package.json` and the
   files that start with a dot.

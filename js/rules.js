@@ -97,8 +97,8 @@ export function autoTarget(S, src) {
     if (src.pile === 'tab' && i === src.i) continue;
     if (S.tab[i].length && canTab(S, c, i)) return { pile: 'tab', i };
   }
-  // then an empty column, for a king that isn't at the bottom of one already
-  if (!(src.pile === 'tab' && src.j === 0))
+  // then an empty column, for a king that isn't at the bottom of one already, or done
+  if (src.pile !== 'found' && !(src.pile === 'tab' && src.j === 0))
     for (let i = 0; i < 7; i++) if (!S.tab[i].length && canTab(S, c, i)) return { pile: 'tab', i };
   return null;
 }

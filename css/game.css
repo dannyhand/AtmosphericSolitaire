@@ -11,6 +11,7 @@
   --accent: #1690a6;
   --accent-text: #ffffff;
   --accent-2: #ef8458;
+  --glow: var(--accent-2); /* of a hint, and of a pair's cards */
   /* read by js/games/table.js, to fit the board between them */
   --bar-max: 60px;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -371,14 +372,14 @@ noscript {
   inset: 0;
   border-radius: calc(3.5 * var(--u));
   box-shadow:
-    0 0 calc(3 * var(--u)) calc(0.8 * var(--u)) var(--accent-2),
-    0 0 calc(7 * var(--u)) calc(1 * var(--u)) var(--accent-2);
+    0 0 calc(3 * var(--u)) calc(0.8 * var(--u)) var(--glow),
+    0 0 calc(7 * var(--u)) calc(1 * var(--u)) var(--glow);
   opacity: 0;
   pointer-events: none;
   animation: card-flash 0.5s ease-in-out 2;
 }
 .slot.flash::after {
-  background: color-mix(in srgb, var(--accent-2) 35%, transparent);
+  background: color-mix(in srgb, var(--glow) 35%, transparent);
 }
 @keyframes card-flash {
   50% {
@@ -922,6 +923,11 @@ input[role='switch']:checked::before {
     .help-icon
   ):not(.main, [aria-current='true']) {
   box-shadow: inset 0 0 0 2px var(--text);
+}
+
+/* Monochrome's second colour is a grey, which hardly shows around a white card */
+:root[data-theme='mono'] {
+  --glow: var(--accent);
 }
 
 /* upright, a sheet takes the lower part of the screen: the title and the card

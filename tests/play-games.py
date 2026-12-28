@@ -1,6 +1,6 @@
 """Plays the games in js/games/ in a browser, with real taps and drags, from choosing them in the picker to winning.
 
-  python3 tests/play-games.py                    everything (about ten minutes)
+  python3 tests/play-games.py                    everything (about a quarter of an hour)
   python3 tests/play-games.py pairs keeping      only these parts (their names are at the end of this file)
   python3 tests/play-games.py --games golf       only these games, in the parts that go through all of them
   python3 tests/play-games.py --browser webkit   in Safari's engine instead of Chrome's (or firefox)
@@ -8,7 +8,7 @@
 
 tests/play.py tries the rest of the page, with Klondike. Needs the same: pip install playwright && playwright install
 """
-import argparse, functools, http.server, itertools, json, pathlib, random, re, sys, threading
+import argparse, functools, http.server, itertools, json, math, pathlib, random, re, sys, threading, time
 from playwright.sync_api import sync_playwright
 from fits import TOO_SMALL
 
@@ -98,6 +98,20 @@ def deal(page, game, option=None):
     at_table(page)
 
 
+def tap(page, x, y):
+    """Tap a card. (Not so soon after the last time that it would be the second half of a double tap.)"""
+    ready(page, x, y)
+    page.mouse.click(x, y)
+
+
+def ready(page, x, y):
+    """Before touching this spot: wait until that's a tap or a drag by itself, and not the second half of a double tap."""
+    when, *spot = getattr(page, 'tapped', (0, 0, 0))
+    if math.dist(spot, (x, y)) < 20:
+        page.wait_for_timeout(max(0, 500 - (time.time() - when) * 1000))  # (300 would do, on a machine that isn't busy)
+    page.tapped = (time.time(), x, y)
+
+
 def state(page):
     """The game (see js/games/kit.js)."""
     return page.evaluate('game.Game.S')
@@ -171,6 +185,10 @@ SPOTS = """() => {
 }"""
 
 
+# A spot near a card's corner, which shows also when others lie on it
+CORNER = "(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); return [r.x + r.width * .25, r.y + r.height * .12]; }"
+
+
 # A move that the rules allow, as something to do with a finger, by the number `n` (0 to 1): { from, to, want }. `to` is
 # missing for a tap. want: where every card should be after it.
 WISE = """async ([n, tap]) => {
@@ -201,6 +219,7 @@ def play():
 
             def drag(a, b):
                 """Carry a card from one point of the screen to another."""
+                ready(page, *a)
                 page.mouse.move(*a)
                 page.mouse.down()
                 page.mouse.move(b[0], b[1], steps=3)
@@ -210,14 +229,14 @@ def play():
                 before, spots, what = state(page), page.evaluate(SPOTS), rnd.random()
                 wise = page.evaluate(WISE, [rnd.random(), what < .25]) if what < .5 else None
                 if wise:
-                    drag(wise['from'], wise['to']) if wise['to'] else page.mouse.click(*wise['from'])
+                    drag(wise['from'], wise['to']) if wise['to'] else tap(page, *wise['from'])
                     if not get_to(page, wise['want']):
                         got = 'nothing' if cards(page) == [before[pile] for pile in ('stock', 'waste', 'found', 'tab', 'cell')] else 'something else'
                         bad.append(f"{wise['what']} by a {'drag' if wise['to'] else 'tap'} did {got}")
                 elif what < .65 and spots['deck']:
                     page.mouse.click(*spots['deck'])
                 elif what < .75 and spots['cards']:
-                    page.mouse.click(*rnd.choice(spots['cards']))
+                    tap(page, *rnd.choice(spots['cards']))
                 elif what < .87 and spots['cards']:
                     drag(rnd.choice(spots['cards']), [v + 4 for v in rnd.choice(spots['piles'])])
                 elif what < .97:
@@ -275,6 +294,245 @@ def solving():
         done(page)
 
 
+# Is the game that's kept on the device won, and how many wins do the statistics have?
+KEPT = """() => { const { R, S } = game.Game, kept = (key) => JSON.parse(localStorage.getItem(`atmospheric.${key}`));
+  return [kept(R.id === 'klondike' ? 'game' : `game.${R.id}`).won, kept('stats')[R.option ? (R.id === 'klondike' ? '' : `${R.id}-`) + S.option : R.id].won]; }"""
+
+
+def finishing():
+    """The Finish button, in the games that have one: the win counts with the last card, also when the page is closed right then."""
+    for game in [g for g in GAMES if g in ('klondike', 'spider', 'freecell', 'yukon')]:
+        for how in ('goes on', 'is closed', 'is left'):
+            page = open_page(settings={'reduceMotion': False})
+            deal(page, game)
+            # four columns from king to ace, or in Spider the last run in two parts
+            page.evaluate("""() => { const { Game, board } = game, { R, S } = Game, spider = R.id === 'spider', none = S.tab.map(() => []);
+              const card = (suit, rank) => suit * 13 + rank - 1, down = Array.from({ length: 13 }, (_, k) => 13 - k), runs = Array.from({ length: 8 }, (_, n) => down.map((r) => n * 52 + card(2, r)));
+              const tab = spider ? [runs[7].slice(0, 6), runs[7].slice(6)] : [[0, 2], [1, 3], [2, 0], [3, 1]].map((suits) => down.map((r) => card(suits[r % 2], r)));
+              Object.assign(S, { stock: [], waste: [], cell: S.cell.map(() => []), down: S.down.map(() => 0), up: Array(52).fill(true), started: true, moves: 80, tab: none.map((_, i) => tab[i] ?? []),
+                found: S.found.map((_, i) => (spider && i < 7 ? runs[i].slice().reverse() : [])) });
+              Game.statsOf(S).played = 1; board.render(S, { instant: true }); Game.arrive(); }""")
+            page.click('#btn-finish')
+            # as soon as every card is where it belongs
+            won = page.evaluate("""async (how) => { const { R, S } = game.Game; while (!R.isWon(S)) await new Promise((r) => setTimeout(r, 1));
+              if (how === 'is left') document.getElementById('btn-menu').click(); return S.won; }""", how)
+            kept = page.evaluate(KEPT)
+            if how == 'is closed':
+                page.reload()
+                at_table(page)
+            elif how == 'is left':
+                page.wait_for_function(f"document.getElementById('table').hidden && {STILL}")
+                page.click('#btn-play')
+                at_table(page)
+            else:
+                page.wait_for_selector('#dlg-won[open]', timeout=30000)
+            now = state(page)
+            fresh = how == 'goes on' or (not now['started'] and not now['won'])
+            check(won and kept == [True, 1] and fresh, f"{game}: it finishes by itself, and the win counts when the game {how}")
+            done(page)
+    if 'spider' in GAMES:
+        # the last two runs in two parts each: a move completes one, and Finish is pressed while it leaves
+        page = open_page(settings={'reduceMotion': False})
+        deal(page, 'spider')
+        page.evaluate("""() => { const { Game, board } = game, { S } = Game, runs = Array.from({ length: 8 }, (_, n) => Array.from({ length: 13 }, (_, k) => n * 52 + 38 - k));
+          Object.assign(S, { stock: [], waste: [], down: S.down.map(() => 0), started: true, found: S.found.map((_, i) => (i < 6 ? runs[i].slice().reverse() : [])),
+            tab: S.tab.map((_, i) => [runs[6].slice(0, 6), runs[6].slice(6), runs[7].slice(0, 5), runs[7].slice(5)][i] ?? []) });
+          board.render(S, { instant: true }); Game.arrive(); Game.move({ pile: 'tab', i: 1, j: 0 }, { pile: 'tab', i: 0 }); }""")
+        page.wait_for_timeout(100)
+        page.click('#btn-finish')
+        page.wait_for_timeout(2500)
+        check(state(page)['won'], 'spider: Finish works at once too while a run is still leaving')
+        done(page)
+
+
+def aiming():
+    """Cards let go not quite where they belong: high up on a long column, or over the wrong foundation. And taps that slip."""
+    # the 9 of clubs in the first column, the ace of clubs in the second, and a long third one that ends in the 10 of hearts
+    put = """() => { const { S, R } = game.Game, { board } = game, spider = R.id === 'spider', of = (suit, rank) => (spider ? 26 : suit * 13) + rank - 1;
+      const all = S.deck.slice().sort((a, b) => a - b), take = (c) => all.splice(all.indexOf(c), 1)[0], nine = take(of(3, 9)), ace = take(of(3, 1) + (spider ? 52 : 0)), ten = take(of(1, 10)), long = [];
+      for (let n = 0; n < 9; n++) long.push(all.pop());
+      const rest = S.tab.map((_, i) => (i === 0 ? [nine] : i === 1 ? [ace] : i === 2 ? [...long, ten] : all.splice(-3)));
+      const stock = all.splice(0, { klondike: 24, spider: 50 }[R.id] ?? 0);
+      rest[3].push(...all);
+      Object.assign(S, { tab: rest, down: S.down.map(() => 0), up: Array(52).fill(true), cell: S.cell.map(() => []), waste: [], found: S.found.map(() => []), stock, started: true });
+      board.render(S, { instant: true }); return [nine, ace, ten]; }"""
+    for game in [g for g in GAMES if g in ('klondike', 'spider', 'freecell', 'yukon')]:
+        page = open_page()
+        deal(page, game)
+        nine, ace, ten = page.evaluate(put)
+
+        def carry(card, x, y):
+            """Drag a card by its middle, so that it lies at x, y (in points) when it's let go."""
+            a = page.evaluate("(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }", card)
+            b = page.evaluate("([x, y]) => { const r = game.board.board.getBoundingClientRect(), { U } = game.board; return [r.left + (x + 22) * U, r.top + (y + 32) * U]; }", [x, y])
+            page.mouse.move(*a)
+            page.mouse.down()
+            page.mouse.move(*b, steps=5)
+            page.mouse.up()
+            page.wait_for_timeout(50)
+
+        start = page.evaluate('game.board.layout().tab[2]')
+        carry(nine, start['x'] + 6, start['y'] - 10)
+        high = state(page)['tab'][2][-2:] == [ten, nine]
+        found = page.evaluate('game.board.layout().found')
+        carry(ace, found[0]['x'] + 4, found[0]['y'] + 5)
+        done_with = state(page)['found'][-1] == [ace] if game != 'spider' else not any(state(page)['found'])
+        # but a card that's let go beside everything goes back
+        before = cards(page)
+        carry(state(page)['tab'][3][-1], start['x'], page.evaluate('game.board.layout().bottom') - 70)
+        check(high and done_with and cards(page) == before and not wrong(page), f"{game}: a column takes a card also at its upper end{'' if game == 'spider' else ', and the right foundation one that is let go over another'} {[high, done_with]}")
+        done(page)
+
+
+    # a finger that slips a little in a tap. (When it takes longer, the card was picked up and put down again)
+    for game in [g for g in GAMES if g in ('klondike', 'freecell', 'monte-carlo')]:
+        page = open_page(settings={'draw': 1})
+        deal(page, game)
+        page.evaluate("async () => { const { Game } = game, taps = () => Game.S.tab.some((t, i) => t.length && Game.R.autoTarget(Game.S, { pile: 'tab', i, j: t.length - 1 })); while (!taps()) await Game.newGame('new'); }")
+        at_table(page)
+        c = page.evaluate("(() => { const { S, R } = game.Game; return S.tab.find((t, i) => t.length && R.autoTarget(S, { pile: 'tab', i, j: t.length - 1 })).at(-1); })()")
+        did = []
+        for wait in (0, 650):
+            before = cards(page)
+            x, y = page.evaluate("(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }", c)
+            ready(page, x, y)
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + 7, y + 6, steps=2)
+            page.wait_for_timeout(wait)
+            page.mouse.up()
+            page.wait_for_timeout(50)
+            did.append(cards(page) != before or page.evaluate("!!document.querySelector('.picked')"))
+            page.keyboard.press('z')
+            page.evaluate("document.querySelector('.picked') && game.Game.leave()")
+            did += wrong(page)
+        check(did == [True, False], f'{game}: a tap counts when the finger slips a little, and a card that is put down again stays {did}')
+        done(page)
+
+
+def passing():
+    """A tap on a card that's on its way: one that's only passing by isn't meant, but the one that lies there; one that's landing is."""
+    page = open_page(settings={'reduceMotion': False})
+    deal(page, 'klondike')
+    # the 9 of clubs goes from the first column to the last one, over the 5 of spades, which could go on the 6 of hearts beside it.
+    # And the deck has the ace of clubs next, with the king of spades already beside it
+    five = page.evaluate("""() => { const { S } = game.Game, { board } = game, all = S.deck.slice().sort((a, b) => a - b), take = (suit, rank) => all.splice(all.indexOf(suit * 13 + rank - 1), 1)[0];
+      S.tab = [[take(3, 9)], [take(0, 13)], [take(1, 6)], [take(2, 5)], [take(3, 13)], [take(1, 13)], [take(1, 10)]];
+      const ace = take(3, 1), king = take(2, 13);
+      Object.assign(S, { up: Array(52).fill(true), stock: [...all.splice(0, 20), ace], waste: [king], fan: 1, draw: 1, option: 1, found: [[], [], [], []], started: true }); S.tab[1].unshift(...all); board.render(S, { instant: true });
+      return S.tab[3][0]; }""")
+    # stop a card on its way at the first moment when it's this near to a spot (in widths of a card)
+    halt = """([c, x, near]) => { const el = game.board.cardEls[c]; for (const a of el.getAnimations()) { a.pause(); for (let t = 0; t < 200; t += 4) { a.currentTime = t; const at = el.getBoundingClientRect(); if (Math.abs(at.x + at.width / 2 - x) < at.width * near) break; } } }"""
+    x, y = page.evaluate("(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }", five)
+    page.evaluate("game.Game.move({ pile: 'tab', i: 0, j: 0 }, { pile: 'tab', i: 6 })")
+    page.evaluate(halt, [47, x, .4])
+    over = page.evaluate("([x, y]) => +document.elementFromPoint(x, y).closest('.card').dataset.c", [x, y])
+    tap(page, x, y)
+    page.wait_for_timeout(50)
+    tab = state(page)['tab']
+    check(over == 47 and tab[2][-1] == five and tab[6][-1] == 47, f'a tap goes through a card that is only passing by {[over, tab[2][-1], tab[6][-1]]}')
+    # the ace, just before it lies on the king
+    page.evaluate("game.Game.drawFromDeck()")
+    x, y = page.evaluate("(() => { const { board, positions, U } = game.board, r = board.getBoundingClientRect(), p = positions[39]; return [r.x + (p.x + 22) * U, r.y + (p.y + 32) * U]; })()")
+    page.evaluate(halt, [39, x, .3])
+    over = page.evaluate("([x, y]) => +document.elementFromPoint(x, y).closest('.card').dataset.c", [x, y])
+    tap(page, x, y)
+    page.wait_for_timeout(50)
+    check(over == 39 and state(page)['found'][3] == [39], f'but one that is still landing there is the one that is meant {[over, state(page)["found"][3]]}')
+    page.evaluate("document.getAnimations().forEach((a) => a.playState === 'paused' && a.play())")
+    bad = wrong(page)
+    check(not bad, f'and all of them get where they belong {bad or ""}')
+    done(page)
+
+
+def doubling():
+    """A double tap, as other games want it, means one card: the one that shows below it stays. The deck takes every tap."""
+    for game in [g for g in GAMES if g in ('klondike', 'spider', 'freecell', 'yukon', 'pyramid', 'monte-carlo')]:
+        page = open_page(settings={'draw': 1, 'winnable': False})
+        deal(page, game)
+        # a card that a tap moves, and then the one below it could go too; or one with a choice, which a second tap would put down
+        find = """async () => { const { Game } = game, { after } = await import(new URL('js/games/solver.js', location.href)), end = (S, i) => ({ pile: 'tab', i, j: S.tab[i].length - 1 });
+          for (let n = 1; n < 6000; n++) { const { S, R } = Game;
+            const i = S.tab.findIndex((t, i) => { const src = end(S, i); if (!t.length || !R.cardsAt(S, src).length) return false; if (R.choices) return R.choices(S, src).length > 1;
+              const dst = R.autoTarget(S, src), T = dst && after(R, S, { src, dst }); return !!T?.tab[i].length && !!R.autoTarget(T, end(T, i)); });
+            if (i >= 0) return S.tab[i].at(-1);
+            const m = R.moves(S)[0]; if (!m || n % 60 === 0) await Game.newGame('new'); else m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst); await new Promise((r) => setTimeout(r, 5)); } }"""
+        c = page.evaluate(find)
+        bad = wrong(page)
+        moves = state(page)['moves']
+        x, y = page.evaluate(CORNER, c)
+        ready(page, x, y)
+        page.mouse.dblclick(x, y)
+        page.wait_for_timeout(50)
+        if game in ('pyramid', 'monte-carlo'):
+            check(page.evaluate("+document.querySelector('.picked')?.dataset.c") == c and not bad, f'{game}: a card that is tapped twice at once is picked, and not put down again {bad or ""}')
+        else:
+            once = state(page)['moves'] == moves + 1
+            bad += wrong(page)
+            tap(page, x, y)
+            page.wait_for_timeout(50)
+            check(once and state(page)['moves'] == moves + 2 and not bad, f'{game}: a double tap moves one card, and another tap the next {[once, state(page)["moves"] - moves]} {bad or ""}')
+        if game == 'freecell':
+            # one beside the card, and right after it one that hits: that's no double tap
+            c = page.evaluate(find)
+            wrong(page)
+            before = state(page)['moves']
+            left, y = page.evaluate("(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); return [r.x, r.bottom - 6]; }", c)
+            ready(page, left, y)
+            page.mouse.click(left - 1, y)
+            page.mouse.click(left + 5, y)
+            page.wait_for_timeout(50)
+            check(state(page)['moves'] == before + 1, f"{game}: but a tap counts right after one that missed the card {state(page)['moves'] - before}")
+        if game == 'klondike':
+            page.evaluate("game.Game.newGame('new')")
+            at_table(page)
+            x, y = page.evaluate(SPOTS)['deck']
+            for _ in range(5):
+                page.mouse.click(x, y)
+            page.wait_for_timeout(50)
+            check(len(state(page)['waste']) == 5, f"{game}: but five quick taps on the deck draw five cards {len(state(page)['waste'])}")
+        done(page)
+
+
+def holding():
+    """A card that's held while the table changes: a move taken back with another finger, or a phone turned on its side."""
+    for game in [g for g in GAMES if g in ('klondike', 'golf', 'freecell', 'aces-up', 'spider')]:
+        page = open_page(settings={'reduceMotion': False})
+        deal(page, game)
+        before = cards(page)
+        bad = []
+        for how in ('held', 'dragged'):
+            # a move, and then a card is held, wherever there is one that can be picked up
+            page.evaluate("(() => { const { Game } = game, m = Game.R.moves(Game.S)[0]; m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst); })()")
+            page.wait_for_function('!game.Game.busy()')
+            page.wait_for_timeout(300)
+            x, y = page.evaluate("""() => { const { S, R } = game.Game, { cardEls } = game.board, i = S.tab.findLastIndex((t, i) => t.length && R.cardsAt(S, { pile: 'tab', i, j: t.length - 1 }).length);
+              const r = cardEls[S.tab[i].at(-1)].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * .6]; }""")
+            page.mouse.move(x, y)
+            page.mouse.down()
+            if how == 'dragged':
+                page.mouse.move(x - 60, y + 90, steps=4)
+            page.keyboard.press('z')
+            if how == 'dragged':
+                page.mouse.move(x - 90, y + 40, steps=3)
+            page.mouse.up()
+            page.wait_for_timeout(50)
+            if cards(page) != before:
+                bad.append(f'{how}: letting go moved something')
+            bad += [f'{how}: {b}' for b in wrong(page)]
+        # and while the screen turns
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x - 40, y + 60, steps=3)
+        page.set_viewport_size({'width': MAIN[1], 'height': MAIN[0]})
+        page.wait_for_timeout(200)
+        page.mouse.up()
+        page.wait_for_timeout(50)
+        bad += [f'turned: {b}' for b in wrong(page)] + ([] if cards(page) == before else ['turned: letting go moved something'])
+        check(not bad, f'{game}: a card that is held goes back when a move is taken back meanwhile {bad or ""}')
+        done(page)
+
+
 def winning():
     """The win show, with cards from wherever they lie at the end."""
     for game in GAMES:
@@ -294,6 +552,7 @@ def winning():
           S.started = true;
           board.render(S, { instant: true });
           const last = path.at(-1); last.draw ? Game.drawFromDeck() : Game.move(last.src, last.dst); }''')
+        check(page.evaluate(KEPT) == [True, 1], f'{game}: the win is kept as soon as the last move is made')
         page.wait_for_selector('#board.winning', timeout=8000)
         page.wait_for_timeout(3500)
         shown = page.evaluate("[...document.querySelectorAll('#board .card')].filter((el) => !el.classList.contains('rest')).length")
@@ -317,27 +576,47 @@ def pairs():
             const src = [...S.tab.keys()].map((i) => ({ pile: 'tab', i, j: 0 })).find((s) => R.choices(S, s).length > 1); if (src) return S.tab[src.i][0];
             const m = R.moves(S)[0]; if (!m || n % 60 === 0) await Game.newGame('new'); else m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst); await new Promise((r) => setTimeout(r, 5)); } }""")
 
-        def tap(card):
+        def tap_on(card):
             """Tap a card."""
-            page.mouse.click(*page.evaluate("(c) => { const r = game.board.cardEls[c].getBoundingClientRect(); return [r.x + r.width * .25, r.y + r.height * .12]; }", card))
+            tap(page, *page.evaluate(CORNER, card))
 
         def marked():
             """The picked card, and the ones it can go with."""
             return page.evaluate("['.picked', '.mate'].map((s) => [...document.querySelectorAll(s)].map((el) => +el.dataset.c))")
 
         moves = state(page)['moves']
-        tap(c)
+        tap_on(c)
         picked, mates = marked()
         check(picked == [c] and len(mates) > 1 and state(page)['moves'] == moves, f'{game}: a card that goes with {len(mates)} others waits for a choice')
-        tap(c)
+        tap_on(c)
         check(marked() == [[], []], f'{game}: tapped again, it is put down')
-        tap(c)
-        tap(mates[-1])
+        tap_on(c)
+        tap_on(mates[-1])
         page.wait_for_timeout(50)
         gone = state(page)['found'][0][-2:]
         check(sorted(gone) == sorted([c, mates[-1]]) and marked() == [[], []], f'{game}: and it goes with the one that is chosen')
         page.keyboard.press('z')
         check(state(page)['moves'] == moves and not wrong(page), f'{game}: undo brings both back')
+        if game == 'pyramid':
+            # the last pair there is, with a deck that goes round for ever: it says that nothing is left, but only once
+            page.evaluate("""() => { const { S } = game.Game, all = S.deck.slice().sort((a, b) => a - b), take = (c) => all.splice(all.indexOf(c), 1)[0], [a, b, c] = [4, 7, 17].map(take), deck = [take(8), take(21)];
+              S.tab = S.tab.map((_, i) => (i === 0 ? [c] : i === 1 ? [a] : i === 2 ? [b] : [])); S.stock = deck; S.waste = []; S.found = [all]; game.board.render(S, { instant: true });
+              window.heard = []; const say = document.getElementById('say'); new MutationObserver(() => heard.push(say.textContent)).observe(say, { childList: true }); }""")
+            tap_on(4)
+            for _ in range(5):
+                page.keyboard.press('d')
+            page.wait_for_function("!document.getElementById('say').getAnimations().length")
+            check(page.evaluate('heard') == ['No moves left'] and len(state(page)['tab'][0]) == 1, f"{game}: when no pair is left, it says so once, while the deck still goes round {page.evaluate('heard')}")
+        if game == 'monte-carlo':
+            # with the deck used up, its place still closes the gaps, and shows that
+            looks = """() => { const el = game.board.slotEls.stock; return [!!el.querySelector('svg'), el.classList.contains('spent')]; }"""
+            page.evaluate("""() => { const { S } = game.Game, all = S.deck.slice().sort((a, b) => a - b); S.stock = []; S.found = [all.slice(5)];
+              S.tab = S.tab.map((_, i) => (i > 2 && i < 8 ? [all[i - 3]] : [])); game.board.render(S, { instant: true }); }""")
+            gaps = page.evaluate(looks)
+            page.mouse.click(*page.evaluate(SPOTS)['deck'])
+            page.wait_for_timeout(50)
+            closed = [len(t) for t in state(page)['tab'][:6]]
+            check(gaps == [True, False] and closed == [1, 1, 1, 1, 1, 0] and page.evaluate(looks) == [True, True] and not wrong(page), f'{game}: the empty deck closes the gaps too, and shows it for as long as there are any {gaps} {closed}')
         done(page)
 
 
@@ -375,6 +654,23 @@ def spider():
     bad = wrong(page)
     check(not bad and len(state(page)['found'][0]) == 13, f'leaving while a run is on its way: it is there when the player comes back {bad or ""}')
 
+    # whatever the player does next doesn't have to wait until the run has left
+    for what in ('undo', 'the deck', 'a card'):
+        ace = nearly()
+        was = cards(page)
+        tap(page, ace['x'] + 10, ace['y'] + 8)
+        page.wait_for_timeout(120)
+        one = state(page)
+        if what == 'a card':
+            # one that a tap moves
+            tap(page, *page.evaluate(CORNER, page.evaluate("(() => { const { S, R } = game.Game, ends = S.tab.map((t, i) => ({ pile: 'tab', i, j: t.length - 1 })); return S.tab[ends.find((src) => src.j >= 0 && R.autoTarget(S, src)).i].at(-1); })()")))
+        else:
+            page.keyboard.press({'undo': 'z', 'the deck': 'd'}[what])
+        page.wait_for_timeout(50)
+        two = state(page)
+        came = {'undo': cards(page) == was, 'the deck': len(two['stock']) == 40, 'a card': two['tab'] != one['tab']}[what] and two['moves'] == one['moves'] + (-1 if what == 'undo' else 1)
+        bad = wrong(page)
+        check(len(one['found'][0]) == 13 and came and not bad, f'{what} works at once while a run is still leaving {bad or ""}')
     nearly('S.tab[9] = [...S.tab[9], ...S.tab[1]]; S.tab[1] = []; S.down[1] = 0; S.down[9] = S.tab[9].length - 1;')
     was = cards(page)
     page.keyboard.press('d')
@@ -412,8 +708,15 @@ def keeping():
     page.reload()
     at_table(page)
     check(cards(page) == golf, 'also when the page is loaded again')
+    page.keyboard.press('z')
+    back = state(page)
+    check(back['moves'] == 0 and len(back['waste']) == 1 and page.is_disabled('#btn-undo') and not wrong(page), 'and its moves can still be taken back')
+    page.keyboard.press('d')
     deal(page, 'freecell')
-    check(cards(page) == freecell and not wrong(page), 'and the other one is still there too')
+    check(cards(page) == freecell and page.is_enabled('#btn-undo') and not wrong(page), 'and the other one is still there too')
+    page.keyboard.press('z')
+    check(state(page)['moves'] == 0 and not wrong(page), 'with its moves to take back')
+    page.evaluate("(() => { const { Game } = game; const m = Game.R.moves(Game.S)[0]; Game.move(m.src, m.dst); })()")
     deal(page, 'spider', 4)
     s = state(page)
     check(s['option'] == 4 and len({c % 52 for c in s['deck']}) == 52, 'four suits chosen, four suits dealt')
@@ -454,6 +757,14 @@ def keeping():
     old = open_page(settings={'game': 'golf'}, saved={'game': kept})
     old.click('#btn-games')
     check(old.inner_text('[data-pick=klondike] small') == 'In progress: Draw 3, 0:00', 'and the picker knows it while another one is chosen')
+    done(old)
+    # one that's damaged, or that another version of the game kept in another way
+    old = open_page(saved={'game': {**kept, 'waste': None}, 'game.golf': {'tab': 'gone'}, 'shuffle': {'seen': 5}, 'daily': 'x', 'stats': [3]})
+    old.click('#btn-games')
+    golf = old.inner_text('[data-pick=golf] small')
+    old.click('#games-play')
+    at_table(old)
+    check(not state(old)['started'] and 'In progress' not in golf and not wrong(old), 'one that is damaged makes way for a new deal, and does no harm')
     done(old)
     # the options change while deals of two games are waiting, and only one of them was started
     page = open_page(settings={'winnable': False})
@@ -505,13 +816,16 @@ def statistics():
 # no `to`), and where every card should be then
 HINT = """async () => {
   const { hintFor } = await import(new URL('js/games/hints.js', location.href)), { after } = await import(new URL('js/games/solver.js', location.href));
-  const { S, R } = game.Game, { board, positions, U, layout, cardEls } = game.board, r = board.getBoundingClientRect(), g = layout();
+  const { S, R } = game.Game, { board, positions, U, layout, cardEls, slotEls } = game.board, r = board.getBoundingClientRect(), g = layout();
   const spot = (p, dx = 12, dy = 6) => [r.left + (p.x + dx) * U, r.top + (p.y + dy) * U], top = (pile) => pile[pile.length - 1];
   const place = ({ pile, i }) => (pile === 'waste' ? positions[top(S.waste)] : S[pile][i].length ? positions[top(S[pile][i])] : g[pile][i]);
   const { move, wins } = await hintFor(R, S);
   if (!move) return { wins };
-  const T = after(R, S, move), glow = move.draw ? [top(S.stock)] : R.cardsAt(S, move.src), lit = [...document.querySelectorAll('.card.flash')].map((el) => +el.dataset.c);
-  return { wins, glows: glow.every((c) => (c === undefined ? document.querySelector('.slot.flash') : lit.includes(c))), what: JSON.stringify(move),
+  const T = after(R, S, move), glow = move.draw ? [top(S.stock)] : R.cardsAt(S, move.src);
+  const glows = () => glow.every((c) => (c === undefined ? slotEls.stock : cardEls[c]).classList.contains('flash'));
+  // (on a busy machine, what the last hint pointed at may still glow by itself for a moment)
+  for (let n = 0; n < 40 && !glows(); n++) await new Promise((r) => setTimeout(r, 25));
+  return { wins, glows: glows(), what: JSON.stringify(move),
     from: move.draw ? spot(positions[top(S.stock)] ?? g.stock, 20, 30) : spot(positions[glow[0]]), to: move.draw ? null : spot(place(move.dst)), want: [T.stock, T.waste, T.found, T.tab, T.cell] };
 }"""
 # Counts how often the solver is asked for a hint
@@ -554,6 +868,13 @@ def hints():
                 bad.append(f"{hint['what']} didn't do what it should")
         check(not bad and page.evaluate('asked') == 1, f'{game}: nine hints glow one after another, on the way to a win that was looked for once {bad or ""}')
         done(page)
+    # the same card twice in a row: the second glow isn't put out with the first
+    page = open_page()
+    deal(page, 'klondike')
+    glows = page.evaluate("""async () => { const { flash, cardEls } = game.board, el = cardEls[game.Game.S.tab[3].at(-1)], wait = (ms) => new Promise((r) => setTimeout(r, ms)), now = () => el.classList.contains('flash');
+      flash(el); await wait(800); flash(el); await wait(600); const still = now(); await wait(900); return [still, now()]; }""")
+    check(glows == [True, False], f'a card that glows again a moment later glows as long as any {glows}')
+    done(page)
 
     def listen(page):
         """Keep all that the game says from now on."""
@@ -563,6 +884,10 @@ def hints():
         """What it has said since the last time, once it has no more to say."""
         page.wait_for_function("!document.getElementById('say').getAnimations().length")
         return page.evaluate('heard.splice(0)')
+
+    def sure(notes):
+        """The same without the note that it's thinking, which comes up on a slow machine."""
+        return [n for n in notes if n != 'Thinking…']
 
     def lit():
         """The buttons that glow."""
@@ -574,14 +899,14 @@ def hints():
     page.evaluate(PUT, 28)
     listen(page)
     ask_hint(page)
-    notes = [heard(page)]
+    notes = [sure(heard(page))]
     for _ in range(3):
         follow(page, page.evaluate(HINT))
         ask_hint(page)
-    notes.append(heard(page))
+    notes.append(sure(heard(page)))
     page.keyboard.press('z')
     ask_hint(page)
-    notes.append(heard(page))
+    notes.append(sure(heard(page)))
     check(notes == [['No sure win from here'], [], ['No sure win from here']], f'without a sure win, the first hint says so, and the first after an undo {notes}')
     done(page)
 
@@ -594,7 +919,11 @@ def hints():
     listen(page)
     ask_hint(page)
     check(lit() == ['btn-undo'] and heard(page) == ['No useful moves left'], 'when nothing helps any more, it says so, and points at Undo')
-    page.reload()
+    # (the same game kept by a version that didn't note its moves)
+    kept = state(page)
+    done(page)
+    page = open_page(settings={'game': 'yukon'}, saved={'game.yukon': kept})
+    page.click('#btn-play')
     at_table(page)
     listen(page)
     ask_hint(page)
@@ -819,7 +1148,7 @@ def notch():
         done(page)
 
 
-PARTS = [picker, helping, statistics, notch, play, pairs, spider, keeping, hints, solving, winning]
+PARTS = [picker, helping, statistics, notch, play, aiming, passing, doubling, holding, pairs, spider, keeping, hints, solving, finishing, winning]
 # every game in js/games/index.js, by its id
 FOLDER = ROOT / 'js' / 'games'
 ALL = [re.search(r"export const id = '([\w-]+)'", (FOLDER / file).read_text(encoding='utf8'))[1]

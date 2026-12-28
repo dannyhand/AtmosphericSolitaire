@@ -6,7 +6,7 @@ import { winShow, stopShow } from '../win-show.js';
 import { sound, buzz } from '../sound.js';
 import { Motion } from '../../themes/js/motion.js';
 import { GAMES, KINDS, kindOf, optionOf, rulesOf } from './index.js';
-import { copyOf, top } from './kit.js';
+import { copyOf, isWhole, make, noteOf, pastOf, top } from './kit.js';
 import { dailyDeal, prepareDeal, takeDeal, today } from './deals.js';
 import { hintFor } from './hints.js';
 import {
@@ -26,7 +26,8 @@ import {
 
 export let R = GAMES[Settings.get('game')] ?? GAMES.klondike; // the rules of the game that's chosen
 export let S = null; // the game (see js/games/kit.js), or null when there's none
-let undos = [];
+let undos = []; // the positions before each move, to take it back...
+let notes = null; // ...and what those moves were, from the deal on, to find them again another time. (null: not known)
 let plan = null; // the moves that would finish the game by themselves
 let finishing = 0; // the timer of the next of those moves, while they're being made
 let shuffling = 0; // counts the deals asked for; the one being waited for, or 0
@@ -69,7 +70,8 @@ export function resetStats() {
     const game = startedGame(id);
     if (!game) continue;
     game.uncounted = true;
-    Store.set(keptAs(id), game);
+    if (id === R.id) save();
+    else Store.set(keptAs(id), game);
   }
 }
 
@@ -77,7 +79,14 @@ export function resetStats() {
 /** What a game is kept under. Each has a place of its own, so changing to another one loses nothing. */
 const keptAs = (id) => (id === 'klondike' ? 'game' : `game.${id}`);
 /** Keep the game, to go on with it another time. */
-const save = () => S && Store.set(keptAs(R.id), S);
+const save = () => S && Store.set(keptAs(R.id), { ...S, notes });
+/** The one that was kept for a game (its id), or null when there's none that can be gone on with. */
+function keptGame(id) {
+  const game = Store.get(keptAs(id), null);
+  // (one of Klondike from before there were others doesn't say so)
+  if (game?.tab && !game.game) Object.assign(game, { game: id, option: game.draw, down: [], cell: [] });
+  return isWhole(GAMES[id], game) ? game : null;
+}
 /** What's chosen for a game: Spider's number of suits, for one. */
 export const chosenFor = (rules = R) => optionOf(rules, Settings.get(rules.option?.setting));
 /** Is there a move to take back? */
@@ -88,15 +97,22 @@ export const canFinish = () => !!plan && !finishing && !S.won;
 export const isFinishing = () => !!finishing;
 /** A game (by its id) that was started and isn't won yet, or null: the one on the table, or one that was kept. */
 export function startedGame(id) {
-  const game = id === R.id ? S : Store.get(keptAs(id), null);
+  const game = id === R.id ? S : keptGame(id);
   return game?.started && !game.won ? game : null;
 }
 /** Is there one on the table? (Dealing another would lose it.) */
 export const inProgress = () => !!startedGame(R.id);
 /** Is there a game on the table, started or not? */
 export const waiting = () => !!S && !S.won;
+/** Are there no moves left in this game, as far as its rules can say? */
+const isOver = (game) => !!R.ends && (R.isOver?.(game) ?? !R.moves(game).length);
 /** May the cards not be touched just now? (While they're being dealt, for one, or a complete run is leaving.) */
 export const busy = () => !S || S.won || finishing || shuffling || coming || following || dealing();
+/** The same for something that the player does now: a complete run that's still leaving keeps nobody waiting. */
+function blocked() {
+  catchUp();
+  return busy();
+}
 
 // ---------------- choosing a game ----------------
 /** Go to another game (its id). The one on the table is kept, to go on with later. */
@@ -121,30 +137,36 @@ export function chooseOption(value) {
  * was over when the player left it.)
  */
 function bringBack() {
-  S = Store.get(keptAs(R.id), null);
-  // (a game of Klondike from before there were others doesn't say so)
-  if (S && !S.game) Object.assign(S, { game: R.id, option: S.draw, down: [], cell: [] });
-  if (!S?.tab?.length || S.won || !(S.started || suits(S))) S = null;
+  const kept = keptGame(R.id);
+  S = null;
   undos = [];
+  notes = null;
   plan = null;
   doubted = false;
-  if (S) render(S, { instant: true });
-  else clearBoard();
+  if (!kept || kept.won || !(kept.started || suits(kept))) return clearBoard();
+  ({ notes, ...S } = kept);
+  undos = pastOf(R, S, notes).slice(-MOST);
+  if (!S.moves) notes = [];
+  else if (!undos.length) notes = null; // (it's from a version that didn't keep them)
+  render(S, { instant: true });
 }
 
 // ---------------- dealing ----------------
 /** Deal a deck, as a new game. daily: the date, for a Daily Deal. dealt: how the deck was chosen (see suits). */
 function begin(deck, option, daily, dealt) {
+  catchUp(true);
   stopShow();
   cardEls.forEach((el) => el.classList.remove('rest'));
   S = { ...R.newState(deck, option, daily), dealt };
   undos = [];
+  notes = [];
   plan = null;
   doubted = false;
   unpick();
   save();
   render(S, { deal: true });
   page.update();
+  if (isOver(S)) page.say('say.noMoves'); // (it happens in Monte Carlo, when any deal will do)
 }
 
 /**
@@ -210,90 +232,87 @@ export function dealsChanged() {
 }
 
 // ---------------- moves ----------------
+const MOST = 300; // how many moves can be taken back
 /**
- * Make a move, and everything that follows from one: turn up what's uncovered, score it, keep
- * it for undo, show it, and see whether the game is won. change() makes the move itself, and
- * says { sound, src, dst, card, inTurn }: what it sounds like, what went where, and whether the
- * cards go one after another.
+ * Make a move ({ src, dst }, or { draw: true } for the deck), and everything that follows from one: turn up what's
+ * uncovered, score it, keep it for undo, show it, and see whether the game is won.
  */
-function play(change) {
+function play(move) {
   unpick();
   const before = copyOf(S);
-  const how = change();
-  const moved = copyOf(S); // the move by itself, without what follows from it
-  const { turned, gone } = R.settle(S);
-  if (how.dst || turned.length || gone.length)
-    R.scoreMove(S, how.src, how.dst, how.card, turned.length, gone);
-  S.moves++;
+  const { moved, turned, gone } = make(R, S, move); // (moved: without what follows from it)
+  const inTurn = !!move.draw && before.stock.length - S.stock.length > 3; // a whole row goes one after another
   if (!S.started) {
     S.started = true;
     statsOf(S).played++;
     saveStats();
   }
+  notes?.push(noteOf(move));
   undos.push(before);
-  if (undos.length > 300) undos.shift();
-  save();
-  sound(how.sound);
-  buzz(how.sound === 'draw' ? 'flip' : 'place');
+  if (undos.length > MOST) undos.shift();
+  if (R.isWon(S)) countWin();
+  else save();
+  const drawn = move.draw && before.stock.length;
+  sound(drawn ? 'draw' : move.draw ? 'slide' : 'place');
+  buzz(drawn ? 'flip' : 'place');
   // what comes after the cards are where they belong
   const then = () => {
     following = null;
     turned.forEach((c) => setTimeout(() => glint(c), 150));
     (R.news?.(S, before) ?? []).forEach((news) => page.say(...news));
-    if (R.isWon(S)) win();
+    if (S.won) celebrate();
     else {
       lookAhead();
-      if (R.ends && !R.moves(S).length) page.say('say.noMoves');
+      if (isOver(S) && !isOver(before)) page.say('say.noMoves'); // (only once)
     }
     page.update();
   };
   if (!gone.length) {
-    render(S, { inTurn: how.inTurn });
+    render(S, { inTurn });
     then();
   } else {
     // cards that leave the table do so when the move has landed, one by one
-    render(moved, { inTurn: how.inTurn });
-    follow(how.inTurn ? 750 : 240, (hurry) => {
-      render(S, hurry ? { instant: true } : { inTurn: [...gone, ...turned], step: 40 });
+    render(moved, { inTurn });
+    follow(inTurn ? 750 : 240, (atOnce) => {
+      render(S, atOnce ? { instant: true } : { inTurn: [...gone, ...turned], step: 40 });
       buzz('place');
       follow(gone.length * 40 + 150, then);
     });
   }
   page.update();
 }
-/** Show the next part of a move after so many ms. When the player leaves before that, it's show(true), at once (see leave). */
+/** Show the next part of a move after so many ms, with show(false), unless catchUp comes before that. */
 function follow(ms, show) {
   following = { show, timer: setTimeout(() => show(false), Motion.reduced ? 0 : ms) };
 }
+/** Go on with all that was still to come of the last move. atOnce: without showing its cards on their way. */
+function catchUp(atOnce = false) {
+  while (following) {
+    clearTimeout(following.timer);
+    following.show(atOnce);
+  }
+}
 /** Move the cards at src to dst (see js/games/kit.js), which must be allowed. */
-export const move = (src, dst) =>
-  play(() => {
-    const card = R.cardsAt(S, src)[0];
-    R.moveCards(S, src, dst);
-    return { sound: 'place', src, dst, card };
-  });
+export const move = (src, dst) => play({ src, dst });
 /** Use the deck: draw from it, or deal a row, or whatever it's for in this game. */
 export function drawFromDeck() {
-  if (busy() || !R.drawCards) return;
+  if (blocked() || !R.drawCards) return;
   const no = R.whyNotDraw(S);
-  if (no) {
-    buzz('invalid');
-    return page.say(...no);
-  }
-  play(() => {
-    const again = !S.stock.length;
-    const row = S.stock.length;
-    R.drawCards(S);
-    // (a whole row of cards goes one after another)
-    return { sound: again ? 'slide' : 'draw', inTurn: row - S.stock.length > 3 };
-  });
+  if (!no) return play({ draw: true });
+  buzz('invalid');
+  page.say(...no);
 }
 /** Take back the last move. The clock goes on. */
 export function undo() {
-  if (busy() || !undos.length) return;
+  // (what was still to come of the last move doesn't come any more: a complete run that's leaving turns round)
+  const rest = following;
+  following = null;
+  if (busy() || !undos.length) return void (following = rest);
+  clearTimeout(rest?.timer);
   unpick();
   const { time, uncounted } = S;
   S = { ...undos.pop(), time, uncounted, started: true };
+  notes = notes && notes.slice(0, S.moves);
   doubted = false;
   sound('slide', { gain: 0.7 });
   save();
@@ -382,28 +401,22 @@ function lookAhead(mayStart = true) {
 }
 /** Finish the game by itself, one card after another. */
 export function finish() {
-  if (busy() || !plan) return;
+  if (blocked() || !plan) return;
   undos.push(copyOf(S));
   const steps = plan;
   plan = null;
-  // the next step, or the win after the last
+  // the next step, or the celebration after the last
   const next = () => {
     const step = steps.shift();
     if (!step) {
       finishing = 0;
-      win();
+      celebrate();
       return page.update();
     }
     const before = copyOf(S);
-    let gone = [];
-    if (step.draw) R.drawCards(S);
-    else {
-      const card = R.cardsAt(S, step.src)[0];
-      R.moveCards(S, step.src, step.dst);
-      ({ gone } = R.settle(S));
-      R.scoreMove(S, step.src, step.dst, card, 0, gone);
-    }
-    S.moves++;
+    const { gone } = make(R, S, step);
+    notes?.push(noteOf(step));
+    if (R.isWon(S)) countWin();
     const pace = step.draw ? 60 : gone.length ? 600 : step.dst.pile === 'found' ? 85 : 260;
     finishing = setTimeout(next, pace);
     render(S, { inTurn: gone.length ? gone : false, step: 30 });
@@ -429,8 +442,11 @@ function forShow() {
   cardEls.forEach((el, c) => el.classList.toggle('rest', !shown.has(c)));
   return { ...S, found, stock: [], waste: [], cell: S.cell.map(() => []), tab: S.tab.map(() => []) };
 }
-/** The game is won: count it, then the scene's own win animation, the win show and the pop-up. */
-function win() {
+/**
+ * The game is won: count that. (Together with the last move, before its cards have even landed: whoever closes the game
+ * just then would find it complete the next time, but not won.)
+ */
+function countWin() {
   S.won = true;
   // (a point for every move under a game's par: see GAMES.md)
   S.score += Math.max(0, (R.par ?? 0) - S.moves);
@@ -448,6 +464,9 @@ function win() {
   }
   saveStats();
   save();
+}
+/** ...and celebrate it: the scene's own win animation, the win show and the pop-up. */
+function celebrate() {
   buzz('win');
   page.cheer();
   const game = S;
@@ -465,7 +484,7 @@ function win() {
 // ---------------- hints ----------------
 /** Show the next move of a way to win, or of one that helps when none is known (see js/games/hints.js). */
 export async function hint() {
-  if (busy() || thinking) return;
+  if (blocked() || thinking) return;
   thinking = true;
   const asked = S;
   const { moves } = S;
@@ -499,7 +518,7 @@ export async function hint() {
 export function start(thePage) {
   page = thePage;
   listen({
-    busy,
+    busy: blocked,
     pick,
     tap,
     stuck,
@@ -542,11 +561,7 @@ export function arrive() {
 export function leave() {
   shuffling = 0;
   coming = null;
-  // what was still to be shown of a move is there at once
-  while (following) {
-    clearTimeout(following.timer);
-    following.show(true);
-  }
+  catchUp(true);
   clearTimeout(finishing); // (it goes on when the player comes back)
   finishing = 0;
   unpick();

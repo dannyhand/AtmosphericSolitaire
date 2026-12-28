@@ -114,6 +114,36 @@ export const copyOf = (S) => ({
   paid: { ...S.paid },
 });
 
+/** Are these the cards that a game is played with, each of them once? */
+export function isDeck(R, option, cards) {
+  // the cards in order, as a text
+  const sorted = (list) =>
+    list
+      .slice()
+      .sort((a, b) => a - b)
+      .join();
+  return Array.isArray(cards) && sorted(cards) === sorted(R.pack(option));
+}
+/**
+ * Can a saved game be gone on with: has it all that a new one has, and every card once? If not, it may be from another
+ * version of the game, which kept it in another way.
+ */
+export function isWhole(R, S) {
+  if (!S || (R.option && !R.option.values.includes(S.option))) return false;
+  const fresh = R.newState(R.pack(S.option), S.option);
+  // what something is: a list (of so many, but for the deck and the cards from it), a number, a text...
+  const kind = (v, k) => {
+    if (!Array.isArray(v)) return v === null ? 'nothing' : typeof v;
+    return ['stock', 'waste'].includes(k) ? 'a list' : `a list of ${v.length}`;
+  };
+  return (
+    Object.keys(fresh).every((k) => fresh[k] === null || kind(S[k], k) === kind(fresh[k], k)) &&
+    [...S.tab, ...S.cell, ...S.found].every(Array.isArray) &&
+    isDeck(R, S.option, S.deck) &&
+    isDeck(R, S.option, [S.stock, S.waste, ...S.tab, ...S.cell, ...S.found].flat())
+  );
+}
+
 // ---------------- piles ----------------
 // A place that cards come from or go to is { pile: 'tab' | 'found' | 'cell' | 'waste', i, j }: i is
 // which one of those piles, and j (in a column) the first card that's meant.
@@ -157,6 +187,52 @@ export function turnUp(S) {
 export const emptyColumn = (S) => S.tab.findIndex((t) => !t.length);
 /** The numbers of all columns, starting with the next one after column i and going round. */
 export const columnsAfter = (S, i) => S.tab.map((_, k) => (i + 1 + k) % S.tab.length);
+
+// ---------------- making a move ----------------
+/**
+ * Make a move in a game, { src, dst } or { draw: true } for the deck, with all that follows from it by itself and its points.
+ * Returns { moved, turned, gone }: the game after the move itself, without the rest, and which cards turned up or left the
+ * table.
+ */
+export function make(R, S, { src, dst, draw }) {
+  const card = draw ? undefined : R.cardsAt(S, src)[0];
+  if (draw) R.drawCards(S);
+  else R.moveCards(S, src, dst);
+  const moved = copyOf(S);
+  const { turned, gone } = R.settle(S);
+  if (!draw || turned.length || gone.length) R.scoreMove(S, src, dst, card, turned.length, gone);
+  S.moves++;
+  return { moved, turned, gone };
+}
+// A game keeps a note of every move, to take them back also when it's gone on with another day. It's a few numbers:
+// where the cards came from (which kind of pile, which of those, and from which card on) and where they went, or none
+// for the deck.
+const KINDS = ['tab', 'found', 'cell', 'waste'];
+/** The note of a move. */
+export const noteOf = ({ src, dst }) =>
+  src ? [KINDS.indexOf(src.pile), src.i ?? 0, src.j ?? 0, KINDS.indexOf(dst.pile), dst.i ?? 0] : [];
+/** ...and the move again. */
+export const moveOf = ([from, i, j, to, k]) =>
+  from === undefined ? { draw: true } : { src: { pile: KINDS[from], i, j }, dst: { pile: KINDS[to], i: k } };
+/**
+ * Every position that a game went through before the one it's in, by the notes of its moves: they're all made again, from the
+ * deal on. None when that doesn't lead to this very position.
+ */
+export function pastOf(R, S, notes) {
+  const past = [];
+  try {
+    let T = { ...S, ...R.newState(S.deck, S.option, S.daily), seed: S.seed };
+    for (const note of notes) {
+      past.push(T);
+      T = copyOf(T);
+      make(R, T, moveOf(note));
+    }
+    const same = ['stock', 'waste', 'tab', 'down', 'up', 'cell', 'found', 'moves', 'score'];
+    return same.every((k) => String(JSON.stringify(T[k])) === String(JSON.stringify(S[k]))) ? past : [];
+  } catch {
+    return [];
+  }
+}
 
 // ---------------- one step up or down (Golf and TriPeaks) ----------------
 /** Are the ranks of these two next to each other? A king and an ace are too. */

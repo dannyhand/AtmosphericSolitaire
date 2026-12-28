@@ -14,6 +14,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | The icon was changed (`icon.svg` or `favicon.svg`) | `python3 tools/make-images.py icon` |
 | The game doesn't look like its link preview and screenshots any more | `python3 tools/make-images.py preview screenshots` |
 | Something in the game changed | `npm test`, or only the tests for what changed: `node tests/rules.mjs` and `python3 tests/play.py` for the page, themes and decks, `node tests/games.mjs` and `python3 tests/play-games.py` for the games, the picker and Help |
+| How cards are tapped, dragged or moved changed, or before a release | `python3 tools/Claude/play-through.py --touch` and `python3 tools/Claude/monkey.py`, which play for longer |
 | How the game is saved and updated changed (`sw.js`, `js/offline.js`) | `python3 tests/offline.py` |
 | A text changed, or a language was added | `node tests/texts.mjs`, then `python3 tools/Claude/languages.py out.png` to see how it looks |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
@@ -261,14 +262,17 @@ For another language it needs to know the numbers as words: add them to `WORDS` 
 ### tests/games.mjs
 
 ```sh
-node tests/games.mjs                 # all of them, about a minute
+node tests/games.mjs                 # all of them, about a minute and a half
 node tests/games.mjs spider golf     # only these games
+node tests/games.mjs --times 20      # with 20 times as many games and deals, which takes as much longer
 ```
 
 What `rules.mjs` is for Klondike, for every game, also without a browser. It checks:
 
-- positions made by hand, and 100,000 random moves against rules that are written down a
-  second time;
+- positions made by hand, and 100,000 random moves, together with a referee: `tests/referee.mjs` has the
+  rules and the points of every game a second time, written down without looking at the first. It plays
+  along, and both have to agree about everything;
+- that any saved game can be gone on with, and that one that's damaged in any way isn't;
 - that the solver's wins can be played, and it wins whatever a simple player does;
 - the deals: whole, winnable or easy as asked, the same Daily Deal every time, and what there is when the
   solver finds none or fails;
@@ -317,7 +321,7 @@ cards turn flat. Try a real iPhone by hand now and then.
 ### tests/play-games.py
 
 ```sh
-python3 tests/play-games.py                    # everything, about ten minutes
+python3 tests/play-games.py                    # everything, about a quarter of an hour
 python3 tests/play-games.py picker helping     # only these parts
 python3 tests/play-games.py --games golf       # only these games
 ```
@@ -332,10 +336,14 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 | `statistics` | A column for each choice there is for a game, at every size in every language |
 | `notch` | The picker, Help and every game's table are clear of a phone's notch |
 | `play` | Taps, drags, undos and reloads in every game at every size, checked against the rules |
+| `aiming` | Cards let go not quite where they belong, and a finger that slips in a tap |
+| `passing`, `doubling` | A tap on a card that's on its way, and a double tap: which card is meant |
+| `holding` | A card that's held while a move is taken back, or while the phone turns |
 | `pairs`, `spider` | What's special about the games with pairs, and about Spider |
 | `keeping` | Each game keeps its place, its choices and its statistics while others are played |
 | `hints` | What glows for a hint, and what's said when no win is sure, when nothing helps, and when a game can't be won any more |
 | `solving`, `winning` | Every game played to its end by hints; the win show; the next deal |
+| `finishing` | The Finish button, and that the win counts when the game is left or closed in its last moment |
 
 Both browser tests ask `tests/fits.py` whether every button is big enough for its words. It
 measures the words themselves, as browsers don't agree on when something runs over.
@@ -377,13 +385,16 @@ opens the game in a hidden browser: build new ones on that.
 
 | Script | What it's for |
 |---|---|
+| `play-through.py --touch` | Plays whole games like a person, from the picker to the win: with a finger or a mouse, with all the animations, and with what people do in between, such as leaving for the menu or turning the phone. A minute or two for each game. `--size 740x360` and `--browser webkit` for others. |
+| `monkey.py --rounds 10` | Taps, drags, keys and buttons in any order, as fast as they come, in all the games and pop-ups: is every card still where it belongs, and does the game never get stuck? `--slow 6` does it with a slowed-down processor. When something's wrong, it says what it did just before. |
+| `mistakes.mjs golf` | Would the tests notice a mistake in a game's rules? Makes one after another in a copy, and lists those that they don't notice. For after adding a game. |
 | `film.py deal run` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. `--help` lists the films there are, for every game. |
 | `games-speed.py spider` | `speed.py` for the other games. `--solver` says how long the solver takes on a slow phone. |
 | `spare-deals.mjs golf` | Finds a game's own easy deals (`spares` in its file), which it has for when the solver has none to give |
 | `phone-page.mjs /tmp/phone` | A small copy of the game with one theme, which Claude can publish as a private page to try on a real phone |
 | `scenes-match.py ../Lettersphere` | After a sync: does every scene look here as it does there? |
 | `wins.py out.png meadow glacier` | After a sync: wins as they really go, with the scenes' own effects behind the cards |
-| `leaks.py` | Does the game use more and more memory the longer it's played? |
+| `leaks.py` | Does the game use more and more memory the longer it's played, also when going from game to game? |
 | `stress.py` | Does the game make a browser crash? Repeats one action in many short runs, also in another version or without some styles, to find what does it. |
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched. And how long it takes the next time, when the game comes from the copy that it saved. |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |

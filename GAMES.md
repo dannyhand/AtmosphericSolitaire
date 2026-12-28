@@ -56,12 +56,15 @@ games' own files and their texts.
   has been used. Hints rely on that: another stage is always a step forward.
 - **A pile is never changed, only replaced.** So a copy of a game can share them, which keeps
   undo and the solver light. A game that changes one breaks undo: `tests/games.mjs` notices.
+- **The same moves always lead to the same position**: nothing in the rules goes by chance. When a game is gone on
+  with another day, undo knows its moves by making them all again (`pastOf` in `kit.js`).
 
 ### A game's own file
 
-`golf.js` is a short one to start from. Add the new game to `index.js`, and its rules to `TRUTH` in
-`tests/games.mjs`: the test has them written down a second time, to notice mistakes. The rest of the
-tests try it by themselves.
+`golf.js` is a short one to start from. Add the new game to `index.js`, and its rules to `tests/referee.mjs`:
+they're written down there a second time, and in `tests/games.mjs` that referee watches every move, to notice
+mistakes. The rest of the tests try it by themselves. `node tools/Claude/mistakes.mjs golf` then says which
+mistakes in its rules they still wouldn't notice.
 
 **Its texts** go into every file in `js/i18n/`, under its id: `golf.name`, `golf.about` (a few words for the
 picker), `golf.intro` (a sentence or two for the overview in Help), one for each point in `how`, and names for
@@ -78,6 +81,7 @@ what there is to choose (`spider.option`, `spider.option.2`). `node tests/texts.
 | `whyNotDraw`, `drawCards` | Why the deck can't be used now, and using it |
 | `settle` | What follows from a move by itself: `{ turned, gone }` |
 | `scoreMove`, `isWon`, `finishPlan`, `news` | Points; whether it's won; the moves that finish it; short messages (as in `whyNotDraw`: a text's key, and what to fill in) |
+| `isOver` | Whether nothing is left to do, where the deck goes round for ever. Without it, that's when `moves` has none (only with `ends`) |
 | `moves`, `rate`, `stage`, `also` | For hints and the solver: moves worth trying, how far from a win, which part of the game, and what else sets positions apart |
 | `spares` | A few easy deals of its own, for when the solver has none to give: `node tools/Claude/spare-deals.mjs golf` finds them |
 | `size`, `layout` | How big the board is, and where the piles lie, upright and wide |

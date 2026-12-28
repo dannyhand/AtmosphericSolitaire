@@ -44,8 +44,10 @@ export function autoTarget(S, src) {
   const columns = K.columnsAfter(S, src.pile === 'tab' ? src.i : -1).map((i) => ({ pile: 'tab', i }));
   return (
     columns.find((dst) => S.tab[dst.i].length && legal(S, src, dst)) ??
-    // (a king that has a column to itself stays there)
-    (src.j === 0 ? null : columns.find((dst) => !S.tab[dst.i].length && legal(S, src, dst))) ??
+    // (a king that has a column to itself stays there, and one that's done stays on its foundation)
+    (src.pile !== 'tab' || src.j === 0
+      ? null
+      : columns.find((dst) => !S.tab[dst.i].length && legal(S, src, dst))) ??
     null
   );
 }

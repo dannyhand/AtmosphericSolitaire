@@ -22,6 +22,7 @@ let S = null; // the game on it
 let art = {}; // the theme's own drawings, if it has any (js/decks.js)
 let space = null; // the room there is on the screen: see `fit` in arrange.js
 let dealtAt = 0; // when the deal's animation ends
+let drag = null; // what's being held with a finger, and since where
 /** Are the cards still being dealt? */
 export const dealing = () => performance.now() < dealtAt;
 /** A sound of the cards, unless the player has left the table. */
@@ -229,20 +230,24 @@ function placeSlots(g) {
 }
 
 let lifted = new Set(); // the cards on their way...
-let landing = 0; // ...and the timer for when they're there
+let landing = 0; // ...the timer for when they're there...
+let landsAt = 0; // ...and when that is
 /** Have cards that are on their way go over the others, for so many ms. */
 function lift(cards, ms) {
   if (!cards.length) return;
   cards.forEach((c) => lifted.add(cardEls[c]));
   lifted.forEach((el) => (el.style.zIndex = 400 + el.z));
   clearTimeout(landing);
+  // (those from the move before may take longer)
+  const now = performance.now();
+  landsAt = Math.max(landsAt, now + ms);
   landing = setTimeout(() => {
     lifted.forEach((el) => {
       el.style.transitionDelay = '';
       if (!el.classList.contains('dragged')) el.style.zIndex = el.z;
     });
     lifted.clear();
-  }, ms);
+  }, landsAt - now);
 }
 
 /**
@@ -253,13 +258,14 @@ function lift(cards, ms) {
  */
 export function render(state, { instant = false, deal = false, inTurn, step = 45, wait = 0 } = {}) {
   S = state;
+  letGo(); // (a move taken back with another finger, say: what's held may not lie there any more)
   if (!S || board.classList.contains('winning')) return;
   bringCards();
   board.classList.remove('empty');
   deal &&= !Motion.reduced;
   const g = layout();
   placeSlots(g);
-  slotEls.stock?.classList.toggle('spent', !S.waste.length && !S.stock.length);
+  slotEls.stock?.classList.toggle('spent', !S.stock.length && !!R.whyNotDraw(S));
   // (css/games.css shows only the next of Spider's places for complete runs)
   const next = S.found.findIndex((f) => !f.length);
   g.found?.forEach((_, i) => slotEls[`f${i}`].classList.toggle('next', i === next));
@@ -365,10 +371,11 @@ export function sparkColours() {
 export function flash(...els) {
   for (const el of els) {
     if (!el) continue;
+    clearTimeout(el.glowing); // (from a moment ago: it would put this one out)
     el.classList.remove('flash');
     void el.offsetWidth;
     el.classList.add('flash');
-    setTimeout(() => el.classList.remove('flash'), 1100);
+    el.glowing = setTimeout(() => el.classList.remove('flash'), 1100);
   }
 }
 /** What a place shows: its top card, or the place itself when it's empty. (For flash.) */
@@ -387,6 +394,16 @@ export function markPair(card, mates = []) {
 }
 
 // ---------------- tapping and dragging ----------------
+const DOUBLE = 300; // ms: a second tap in the same spot within this time belongs to the first one
+const SAME = 16; // px: what's nearer than this is the same spot. That's also how far a finger may slip in a tap...
+const TAP = 500; // ...that takes less than this (ms)
+/** The finger is up, or the drag is over some other way: what was held, no longer held. */
+function letGo() {
+  drag?.cards.forEach((c) => cardEls[c]?.classList.remove('dragged'));
+  const d = drag;
+  drag = null;
+  return d;
+}
 /**
  * Listen for taps and drags on the board, and say what they mean through `on`:
  *   busy()             may nothing be touched now?
@@ -397,28 +414,48 @@ export function markPair(card, mates = []) {
  *   drop(src, places)  ...or let go over these places, the likeliest first
  */
 export function listen(on) {
-  let drag = null; // what's being held, and since where
-  // the finger is up, or the drag is over some other way: what was held, no longer held
-  const letGo = () => {
-    drag?.cards.forEach((c) => cardEls[c]?.classList.remove('dragged'));
-    const d = drag;
-    drag = null;
-    return d;
-  };
   // is this point (in points) on the deck, spread out or not?
   const onDeck = (x, y) => {
     const g = layout();
     const [deck] = sidePlaces(g, S.stock.length);
     return g.stock && x >= deck.x && x <= deck.x + deck.w && y >= deck.y && y <= deck.y + deck.h;
   };
+  // The card that's meant by a finger here (x, y: the same in points): the top one that shows there and belongs there. (One
+  // that's still landing does, and one that's only passing by on its way to another place doesn't.)
+  const cardAt = (e, x, y) => {
+    const cards = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .map((el) => el.closest('.card'))
+      .filter(Boolean);
+    const edge = 3; // (some lie a little askew)
+    // is this spot where the card belongs?
+    const belongs = ({ dataset: { c } }) => {
+      const p = positions[c];
+      return x > p.x - edge && x < p.x + CW + edge && y > p.y - edge && y < p.y + CH + edge;
+    };
+    return cards.find(belongs) ?? cards[0];
+  };
+  let last = null; // when and where a card was tapped: { time, x, y }
+  /**
+   * Is this the second tap of a double one? Who's used to those, as other games want them, means one card, and not also
+   * the one below it, which shows after the first tap. (The deck isn't asked: it may be tapped as fast as one likes.)
+   */
+  const isDouble = ({ timeStamp: time, clientX: x, clientY: y }) => {
+    const double = !!last && time - last.time < DOUBLE && Math.hypot(x - last.x, y - last.y) < SAME;
+    last = double ? null : { time, x, y };
+    return double;
+  };
   board.addEventListener('pointerdown', (e) => {
     if (drag || e.button || on.busy()) return;
     const r = board.getBoundingClientRect();
-    if (onDeck((e.clientX - r.left) / U, (e.clientY - r.top) / U)) return on.stock();
-    const el = e.target.closest('.card');
-    const held = el && on.pick(+el.dataset.c);
-    if (!held) return el && on.stuck?.(+el.dataset.c);
-    drag = { ...held, x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, dy: 0, moved: false };
+    const [x, y] = [(e.clientX - r.left) / U, (e.clientY - r.top) / U];
+    if (onDeck(x, y)) return on.stock();
+    const el = cardAt(e, x, y);
+    if (!el || isDouble(e)) return; // (a tap beside the cards is no tap, so the next one counts)
+    const held = on.pick(+el.dataset.c);
+    if (!held) return on.stuck?.(+el.dataset.c);
+    drag = { ...held, x: e.clientX, y: e.clientY, id: e.pointerId, time: e.timeStamp };
+    Object.assign(drag, { dx: 0, dy: 0, moved: false, far: 0 });
     drag.from = held.cards.map((c) => ({ ...positions[c] }));
     board.setPointerCapture(e.pointerId);
   });
@@ -427,7 +464,7 @@ export function listen(on) {
     const dx = (e.clientX - drag.x) / U;
     const dy = (e.clientY - drag.y) / U;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-    Object.assign(drag, { moved: true, dx, dy });
+    Object.assign(drag, { moved: true, dx, dy, far: Math.max(drag.far, Math.hypot(dx, dy) * U) });
     drag.cards.forEach((c, k) => {
       const el = cardEls[c];
       el.classList.add('dragged');
@@ -439,6 +476,12 @@ export function listen(on) {
     if (e.pointerId !== drag?.id) return;
     const d = letGo();
     if (!d.moved) return on.tap(d.src);
+    if (d.far < SAME) {
+      // it's still where it was: the finger slipped a little in a tap, or picked it up and put it down again
+      render(S);
+      return e.timeStamp - d.time < TAP ? on.tap(d.src) : undefined;
+    }
+    last = null; // (it was no tap)
     // the piles it was let go over, the one it covers most first
     const g = layout();
     const x = d.from[0].x + d.dx;
@@ -451,18 +494,22 @@ export function listen(on) {
     if (S.waste.length) piles.push({ dst: { pile: 'waste', i: 0 }, ...positions[top(S.waste)] });
     // how much of a pile it covers
     const covers = (p) => Math.max(0, CW - Math.abs(x - p.x)) * Math.max(0, CH - Math.abs(y - p.y));
-    on.drop(
-      d.src,
-      piles
-        .filter((p) => covers(p) > 0)
-        .sort((a, b) => covers(b) - covers(a))
-        .map((p) => p.dst)
+    const over = piles
+      .filter((p) => covers(p) > 0)
+      .sort((a, b) => covers(b) - covers(a))
+      .map((p) => p.dst);
+    // (nobody has to aim well: a column takes it anywhere above its last card too, and whichever foundation it's let go
+    // over, the right one takes it)
+    const column = piles.find(
+      ({ dst, x: left, y: end }) =>
+        dst.pile === 'tab' && Math.abs(x - left) < CW / 2 && y < end && y > g.tab[dst.i].y - CH
     );
+    if (column) over.push(column.dst);
+    if (over.some((dst) => dst.pile === 'found')) over.push(...S.found.map((_, i) => ({ pile: 'found', i })));
+    on.drop(d.src, over);
     if (S && R.lift !== false) lift(d.cards, 230);
   });
   board.addEventListener('pointercancel', (e) => {
-    if (e.pointerId !== drag?.id) return;
-    letGo();
-    render(S);
+    if (e.pointerId === drag?.id) render(S); // (which lets go of it)
   });
 }

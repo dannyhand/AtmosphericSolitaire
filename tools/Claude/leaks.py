@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Whether the game keeps using more memory the longer it's played.
 
-    python3 tools/Claude/leaks.py              deals in one theme, deals that change it, and win shows (5 minutes)
-    python3 tools/Claude/leaks.py themes       only some of these: deals, themes, wins
+    python3 tools/Claude/leaks.py              deals in one theme, deals that change it, win shows, and other games (7 minutes)
+    python3 tools/Claude/leaks.py themes       only some of these: deals, themes, wins, games
 
-Each line is what's left in memory after a round. In one theme and after win shows it should stay the
-same. With changing themes it grows in the first rounds, as each theme's scene leaves something behind,
+Each line is what's left in memory after a round. In one theme, after win shows and from game to game it should stay
+the same. With changing themes it grows in the first rounds, as each theme's scene leaves something behind,
 and then more and more slowly: from 4 to 13 MB in three rounds, and 15 after ten (December 2026).
 """
 import argparse
@@ -60,7 +60,27 @@ def wins(page):
     left(page, 'and after it')
 
 
-PARTS = {'deals': ('Deals in one theme', deals), 'themes': ('Deals that change the theme', lambda page: deals(page, True)), 'wins': ('Win shows', wins)}
+# Go to each game in turn, deal, make some moves (with hints, which ask the solver) and take a few back
+ROUND = """async () => { const { GAMES } = await import(new URL('js/games/index.js', location.href)), { hintFor } = await import(new URL('js/games/hints.js', location.href)), { Game } = game;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (const id in GAMES) { Game.choose(id); await Game.newGame('new'); await wait(300);
+    for (let n = 0; n < 25; n++) { while (game.dealing() || (Game.busy() && !Game.S.won)) await wait(20); if (Game.S.won) break;
+      const { move } = await hintFor(Game.R, Game.S); if (!move) break; move.draw ? Game.drawFromDeck() : Game.move(move.src, move.dst); if (n % 5 === 4) Game.undo(); await wait(15); } } }"""
+
+
+def games(page):
+    """Going from game to game."""
+    page.evaluate("game.Shuffle.turn(false)")
+    for n in range(1, options.rounds + 1):
+        for _ in range(4):
+            page.evaluate(ROUND)
+        page.evaluate("game.Game.choose('klondike')")
+        page.wait_for_timeout(3500)
+        left(page, f'after {n * 4} times all nine')
+
+
+PARTS = {'deals': ('Deals in one theme', deals), 'themes': ('Deals that change the theme', lambda page: deals(page, True)), 'wins': ('Win shows', wins),
+         'games': ('Going from game to game', games)}
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(PARTS))
 args.add_argument('--rounds', type=int, default=3)

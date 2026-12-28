@@ -5,6 +5,8 @@ import { rankOf } from './kit.js';
 export const id = 'monte-carlo';
 // what Help tells about it, in this order (js/i18n/ has the texts, and its name)
 export const how = ['goal', 'pairs', 'deck', 'choosing', 'points', 'tip'];
+// for the table (table.js) and the game (play.js)
+export const again = true; // the deck's place closes the gaps, also when it's empty
 export const ends = true; // when there are no moves left, it says so
 export const sure = true; // `moves` has every move there is, so the solver knows when a game can't be won any more
 /** The cards it's played with. */

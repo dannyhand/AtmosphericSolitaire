@@ -300,7 +300,7 @@ export default {
   'monte-carlo.pairs':
     'Two cards of the same rank go together when they touch: side by side, one above the other, or corner to corner.',
   'monte-carlo.deck':
-    'Tap it to close the gaps. The cards move up in order, row by row, and new ones fill the end.',
+    'Tap it to close the gaps. The cards move up in order, row by row, and new ones fill the end. When the deck is empty, tap its place.',
   'monte-carlo.choosing':
     'Tap a card, and it goes with the one that fits. If there’s more than one, tap the one you want next.',
   'monte-carlo.points': '10 for a pair, 15 for the next, then 20, and so on, until you use the deck.',
