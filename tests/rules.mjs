@@ -117,7 +117,16 @@ follow('js/app.js');
 follow('decks/kit.js');
 const listed = [...read('index.html').matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(listed.sort(), [...needed].sort(), 'the modulepreload links in index.html are out of date');
-console.log(`page: index.html fetches all ${listed.length} modules at once`);
+// ...and everything it links to is there, at an address that also works when the game is in a folder of a site
+const linked = [...read('index.html').matchAll(/<(?:link|script)\s[^>]*?(?:href|src)="([^"]+)"/g)].map(
+  (m) => m[1]
+);
+for (const file of linked)
+  assert(
+    !file.startsWith('/') && fs.existsSync(new URL(`../${file}`, import.meta.url)),
+    `index.html links to ${file}, which isn't there`
+  );
+console.log(`page: index.html fetches all ${listed.length} modules at once, and has its icon`);
 
 // Our page and Lettersphere's scenes share one page, so no name may mean something in both
 /** Everything that a pattern's first group finds in a text. */

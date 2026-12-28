@@ -11,6 +11,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | Which themes have no handmade deck yet? | `node tools/sync-themes.mjs --list` |
 | See the decks | `python3 tools/deck-sheet.py` |
 | A deck needs another lettering | `python3 tools/make-letters.py` |
+| The icon was changed (`icon.svg` or `favicon.svg`) | `python3 tools/make-images.py` |
 | Something in the game changed | `npm test`, or only the tests for what changed: `node tests/rules.mjs` and `python3 tests/play.py` for the page, themes and decks, `node tests/games.mjs` and `python3 tests/play-games.py` for the games, the picker and Help |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
@@ -133,6 +134,27 @@ that made its file five times as small.) It's only needed for a new one: give it
 in the script (any font on [Fontsource](https://fontsource.org) with the SIL Open Font
 License), and add the font to the credits in `README.md`.
 
+## make-images.py: the icon in every size
+
+```sh
+python3 tools/make-images.py
+```
+
+The icon is two drawings: `icon.svg`, and `favicon.svg`, a simpler one with a larger spade that's
+clear in a browser's tab. Change those, and never the pictures, which this makes from them in a
+second:
+
+| File | From | What it's for |
+|---|---|---|
+| `favicon.ico` (16, 32 and 48 px) | `favicon.svg` | Tabs in browsers that don't take an `.svg` |
+| `img/apple-touch-icon.png` (180 px) | `icon.svg` | An iPhone's home screen |
+| `img/icon-maskable-192.png`, `-512.png` | `icon.svg` | Android's home screen |
+| `img/icon-192.png`, `-512.png` | `icon.svg` | Everywhere else, with round corners |
+
+Phones cut their own shape out of the middle three, a circle for example, so those fill the whole
+square. That's why only the card reaches into the corners of `icon.svg`, and why all of the spade is
+within 204 of its middle (of 256): keep to that when you change it.
+
 ## speed.py: how smoothly it runs on a slow phone
 
 ```sh
@@ -197,8 +219,8 @@ Takes a few seconds and needs no browser. It checks:
 - that the solver's deals are whole, and the Daily Deal is the same every time;
 - that both suit colours can be read on every theme's cards, and nothing is missing from
   the handmade decks;
-- that `index.html` lists all the modules the game starts with. If this fails after adding
-  one, add it there;
+- that `index.html` lists all the modules the game starts with, and that all it links to is there.
+  If this fails after adding a module, add it there;
 - that our styles and the scenes' share no names. If this fails after a sync,
   rename ours, in `css/`.
 
@@ -303,6 +325,7 @@ opens the game in a hidden browser: build new ones on that.
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in a folder of a site, in three browsers? For before it goes live. |
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row. |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
+| `icon-sheet.py out.png` | The icon wherever players see it: as three browser engines draw it, in the shapes phones cut, at its smallest, and in the tab of real windows. For after a change to it. |
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `deck-letters.py out.png tavern stone` | The ranks of decks, large and as small as on the narrowest phone: can they all be told apart? |
 | `suits-clear.py` | Does the suit on every jack, queen and king stand clear of the rest of the drawing? It measures them all in two minutes, or only the decks it's given. |

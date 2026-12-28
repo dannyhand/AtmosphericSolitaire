@@ -24,7 +24,11 @@
         if (look.deck) import(`./decks/${look.deck}.js`).catch(() => {});
       }
     </script>
-    <link rel="icon" href="data:," />
+    <!-- the icon, which tools/make-images.py makes in every size. (The .ico has three of them, but with all three
+         named here, Chrome would fetch it as well as the .svg) -->
+    <link rel="icon" href="favicon.ico" sizes="32x32" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
     <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="themes/themes.css" />
     <link rel="stylesheet" href="css/game.css" />

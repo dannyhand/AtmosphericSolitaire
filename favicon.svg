@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Atmospheric Solitaire</title>
+  <!-- The icon for a browser's tab: icon.svg with a larger spade, less in it and lighter colours, because at 16 px
+       a dark sky or sea cuts the spade in two. (Its widest parts, its foot and the far edge of the sea are at even
+       numbers: whole dots at that size.)
+       After a change, run tools/make-images.py, which makes favicon.ico from this. -->
+  <defs>
+    <linearGradient id="card" x2="0" y2="1">
+      <stop stop-color="#1b9db3" />
+      <stop offset="1" stop-color="#0d6f89" />
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".2" stop-color="#78cdd1" />
+      <stop offset="1" stop-color="#fff0c4" />
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#5cc6cc" />
+      <stop offset="1" stop-color="#2fa4b6" />
+    </linearGradient>
+    <linearGradient id="sand" x2="0" y2="1">
+      <stop stop-color="#fbdfae" />
+      <stop offset="1" stop-color="#e2ad68" />
+    </linearGradient>
+    <path
+      id="spade"
+      d="M16 4C16.4 4 16.8 4.4 17.1 4.8C19 7.9 26 12.4 26 18.6C26 22 23.5 24 20.8 24C19.2 24 17.9 23.2 17.1 22.1C17.2 24.6 17.9 26.2 19.6 27.2C20 27.5 19.8 28 19.3 28H12.7C12.2 28 12 27.5 12.4 27.2C14.1 26.2 14.8 24.6 14.9 22.1C14.1 23.2 12.8 24 11.2 24C8.5 24 6 22 6 18.6C6 12.4 13 7.9 14.9 4.8C15.2 4.4 15.6 4 16 4Z"
+    />
+    <mask id="window"><use href="#spade" fill="#fff" /></mask>
+  </defs>
+
+  <!-- the card, and the cream edge around the window -->
+  <rect width="32" height="32" rx="7" fill="url(#card)" />
+  <use href="#spade" fill="#fff6e2" stroke="#fff6e2" stroke-width="4.6" stroke-linejoin="round" />
+
+  <!-- the beach: sky, sun, sea, foam, sand and a starfish -->
+  <g mask="url(#window)">
+    <rect width="32" height="16" fill="url(#sky)" />
+    <circle cx="16" cy="12.8" r="3.9" fill="#fffbe0" />
+    <path fill="url(#sea)" d="M0 16V19.1C5 18.4 8 18.6 11 19.7S17 20.7 20 19.7S27 18.6 32 19.3V16Z" />
+    <path fill="#fff" d="M0 18.6C5 17.9 8 18.1 11 19.2S17 20.2 20 19.2S27 18.1 32 18.8V21.6H0Z" />
+    <path fill="url(#sand)" d="M0 19.7C5 19 8 19.2 11 20.3S17 21.3 20 20.3S27 19.2 32 19.9V30H0Z" />
+    <path
+      transform="translate(11.2 21.9) rotate(-14) scale(.78)"
+      fill="#f07a42"
+      stroke="#f07a42"
+      stroke-width=".9"
+      stroke-linejoin="round"
+      d="M0-2.1L.6-.8L2-.65L1 .35L1.25 1.7L0 1.05L-1.25 1.7L-1 .35L-2-.65L-.6-.8Z"
+    />
+  </g>
+</svg>
