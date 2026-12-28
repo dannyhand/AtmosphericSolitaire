@@ -120,6 +120,7 @@ python3 tools/deck-sheet.py seaside library     # these, handmade or not
 python3 tools/deck-sheet.py midnight --light    # with Light cards on
 python3 tools/deck-sheet.py midnight --close    # only the back, an ace and the court, very big
 python3 tools/deck-sheet.py midnight --court    # the jack, the queen and the king in all four suits
+python3 tools/deck-sheet.py midnight --cards 2D 2H 2S 2C    # these cards, as big as those
 python3 tools/deck-sheet.py seaside reef --row  # one picture for all, with a row for each: to show a batch
 ```
 
@@ -454,6 +455,7 @@ opens the game in a hidden browser: build new ones on that.
 | `icon-holes.py` | After a change to the spade in the icon: works out the card's larger hole and where its waves stop, and writes that into both drawings |
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `deck-letters.py out.png tavern stone` | The ranks of decks, large and as small as on the narrowest phone: can they all be told apart? |
+| `deck-faults.py out.png museum` | When `tests/play.py decks` finds something: the backs, with what isn't the same upside down in magenta, and how near the court comes to the edges |
 | `suits-clear.py` | Does the suit on every jack, queen and king stand clear of the rest of the drawing? It measures them all in two minutes, or only the decks it's given. |
 | `colour-blind.py out.png table.png` | A picture as people with each kind of colour blindness see it: can the red suits still be told from the black ones? |
 | `deck-times.py` | How long putting on each deck takes on a slow phone, and how large its drawings are |

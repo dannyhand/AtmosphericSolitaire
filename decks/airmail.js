@@ -151,7 +151,7 @@ export default {
               '<g transform="translate(23.5 64) rotate(-6)"><path d="M-7.6-9.6H7.6V9.6H-7.6Z" fill="#fffdf6"/><path d="M-7.6-9.6H7.6V9.6H-7.6Z" fill="none" stroke="#fffdf6" stroke-width="1.7" pathLength="60" stroke-dasharray="1 1"/><path d="M-6-8H6V8H-6Z" fill="#ffb27a"/><circle cx="2.4" cy="1" r="2.9" fill="#ffe7ad"/><path d="M-6 2.8Q-3 1.4 0 2.8T6 2.8V8H-6Z" fill="#2f86a0"/><path d="M-1-6V2L-5 1.8C-3.6-.6-2-3.4-1-6Z" fill="#f7c64b"/><path d="M-.2-6.4C2-4.2 3.2-1.4 3.6 1.6L-.2 2Z" fill="#fff"/><path d="M-.2-3.4L2.4-2.4L3.2-.2L-.2-.6Z" fill="#d2383f"/><path d="M-4.6 2.6H3.8L2.6 4.8H-3.4Z" fill="#8a4b2b"/><path d="M-6 6.2Q-4.5 5.4-3 6.2T0 6.2T3 6.2T6 6.2" fill="none" stroke="#9fd3df" stroke-width=".7"/></g>',
             'post'
           ) +
-          `<path d="${wavy(11.6, 0.75, 9, 72)}" transform="translate(44 64)" fill="#b3202c"/><path d="${wavy(10.6, 0.6, 9, 72)}" transform="translate(44 64)" fill="#cf3340"/><circle cx="44" cy="64" r="7.4" fill="#b3202c"/><circle cx="44" cy="64" r="7.4" fill="none" stroke="#e8707a" stroke-width=".8" stroke-dasharray="23.2" opacity=".9"/>` +
+          `<path d="${wavy(11.6, 0.75, 10, 80)}" transform="translate(44 64)" fill="#b3202c"/><path d="${wavy(10.6, 0.6, 10, 80)}" transform="translate(44 64)" fill="#cf3340"/><circle cx="44" cy="64" r="7.4" fill="#b3202c"/><circle cx="44" cy="64" r="7.4" fill="none" stroke="#e8707a" stroke-width=".8" stroke-dasharray="23.2" opacity=".9"/>` +
           `<g transform="translate(44 64)">${around(4, '<path d="M0-6.2L1.5-1.5L0 0L-1.5-1.5Z" fill="#f0868e"/>')}${around(4, '<path d="M0-4L1.1-1.1L0 0L-1.1-1.1Z" fill="#dd5560"/>', 45, 405)}</g>`,
         { field: PAPER }
       ),

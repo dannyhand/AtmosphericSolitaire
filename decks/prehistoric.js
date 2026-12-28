@@ -19,22 +19,23 @@ const SUITS = SOFT.map(
   (d, suit) =>
     `<path class="pip" d="${d}"/><path class="k-cut" opacity=".8" d="${stamp(FOOT, ...STEPS[suit])}"/>`
 );
-// the nest: bent twigs that lie nearly along a ring, each a little askew
-const TWIGS = [0, 1, 2].map((layer) =>
-  Array.from({ length: 24 }, (_, i) => {
-    const n = i * 3 + layer;
-    const deg = n * 5 + ((n * 37) % 7) - 3;
-    const far = 26.6 + ((n * 23) % 11) * 0.75;
-    const lean = ((n * 41) % 71) - 35;
-    const long = 4.6 + ((n * 17) % 5) * 0.8;
+/** The first `n` of 24 twigs of a nest around 0,0, in one of its three layers: bent, and nearly along a ring, each a little askew. */
+const twigs = (layer, n) =>
+  Array.from({ length: n }, (_, i) => {
+    const nth = i * 3 + layer;
+    const deg = nth * 5 + ((nth * 37) % 7) - 3;
+    const far = 26.6 + ((nth * 23) % 11) * 0.75;
+    const lean = ((nth * 41) % 71) - 35;
+    const long = 4.6 + ((nth * 17) % 5) * 0.8;
     return stamp(
       `M${-long} 1.3Q0 ${-1.6} ${long} .9`,
       Math.sin((deg * Math.PI) / 180) * far,
       -Math.cos((deg * Math.PI) / 180) * far,
       deg + lean
     );
-  }).join('')
-);
+  }).join('');
+// the nest around an ace
+const TWIGS = [0, 1, 2].map((layer) => twigs(layer, 24));
 
 // ---------------- the court ----------------
 // a leaf of a tree fern
@@ -197,7 +198,7 @@ export default {
         '<circle cx="44" cy="64" r="33" fill="#fdf6d8" opacity=".35"/><circle cx="44" cy="64" r="24" fill="#fdf6d8" opacity=".55"/>' +
           twoWay(
             '<path d="M9 50H17M22 55H28M8 60H13M11 72H19M8 80H15M20 88H26M31 104H39M24 111H33" stroke="#eafaf0" stroke-width=".9" stroke-linecap="round" opacity=".7"/>',
-            'lake'
+            'ripples'
           ) +
           twoWay(
             fern(3, 112, 38, 0.92, '#2f7a4f') +
@@ -206,7 +207,11 @@ export default {
               fern(43, 127, 16, 0.86, '#3f9159'),
             'ferns'
           ) +
-          `<g transform="translate(44 64)" fill="none" stroke-linecap="round"><circle r="9.3" fill="#5a3a1c" stroke="none"/><path d="${TWIGS[0]}" transform="scale(.355)" stroke="#7a4d24" stroke-width="3.8"/><path d="${TWIGS[1]}" transform="scale(.355)" stroke="#a0703a" stroke-width="3.2"/><path d="${TWIGS[2]}" transform="scale(.355)" stroke="#cf9a58" stroke-width="2.6"/></g>` +
+          '<circle cx="44" cy="64" r="9.3" fill="#5a3a1c"/>' +
+          twoWay(
+            `<g transform="translate(44 64) scale(.355)" fill="none" stroke-linecap="round"><path d="${twigs(0, 12)}" stroke="#7a4d24" stroke-width="3.8"/><path d="${twigs(1, 12)}" stroke="#a0703a" stroke-width="3.2"/><path d="${twigs(2, 12)}" stroke="#cf9a58" stroke-width="2.6"/></g>`,
+            'nest'
+          ) +
           twoWay(
             '<g transform="translate(40.4 64.6) rotate(-16)"><path d="M0-6.2C2.6-6.2 4.2-2.2 4.2 .8C4.2 3.6 2.4 5.2 0 5.2S-4.2 3.6-4.2 .8C-4.2-2.2-2.6-6.2 0-6.2Z" fill="#fff6e0" stroke="#8a4d1c" stroke-width=".7"/><path d="M-1.6-2.4h.01M1.4-3.2h.01M.2-.2h.01M-2.4 1.4h.01M2.6 .8h.01M.4 3h.01" stroke="#4f8fa3" stroke-width="1.2" stroke-linecap="round"/></g>',
             'eggs'

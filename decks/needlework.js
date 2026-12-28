@@ -89,7 +89,7 @@ const COURTS = {
   11: (put) =>
     '<path class="k-line k-soft" style="stroke-width:1.5" pathLength="60" stroke-dasharray="1.2 1.2" d="M10 113C17 109 24 116 31 112M57 112C64 116 71 109 78 113"/>' +
     `${both(`<path class="k-edge" fill-rule="evenodd" d="${HALF}"/>`)}<path class="k-cut k-line k-soft" style="stroke-width:1.2" d="M41.8 97.5C45.5 104 50.5 109.8 56.5 114.2M46.2 97.5C42.5 104 37.5 109.8 31.5 114.2"/>` +
-    `${both('<circle cx="28.5" cy="66" r="6.2"/><circle class="k-cut" cx="30.2" cy="66.8" r="3.4"/><circle cx="29.2" cy="65.6" r="1.1"/>')}<circle class="k-edge" cx="44" cy="87" r="10.6"/><circle class="k-cut" cx="44" cy="87" r="8.8"/>${put(44, 87, 12)}<path class="k-line" style="stroke-width:1.9" d="M39.6 72.6Q44 76.6 48.4 72.6"/>${hat(11, 43, 58.6, 0.92, -3)}`,
+    `${both('<circle cx="28.5" cy="66" r="6.2"/><circle class="k-cut" cx="30.2" cy="66.8" r="3.4"/><circle cx="29.2" cy="65.6" r="1.1"/>')}<circle class="k-edge" cx="44" cy="87" r="10.6"/><circle class="k-cut" cx="44" cy="87" r="8.8"/>${put(44, 87, 12)}<path class="k-line" style="stroke-width:1.9" d="M39.6 72.6Q44 76.6 48.4 72.6"/>${hat(11, 43, 58.6, 0.9, -3)}`,
   // a reel of thread
   12: (put) =>
     '<g class="k-line"><path style="stroke-width:1.7" d="M62 101.5C72 103 79.5 96 77.5 86C76 78.5 69.5 74 71.3 63.5"/></g><path class="k-edge" fill-rule="evenodd" d="M75.8 47.2C77.2 47.5 77.8 49 77.4 51L67.2 100L64.6 107.5C64.2 108.6 63.2 108.4 63.3 107.2L64.3 99.3L73.6 49.5C74 47.8 74.8 47 75.8 47.2ZM74.7 51.4L72.9 60.6L73.8 60.8L75.7 51.6Z"/>' +
@@ -173,7 +173,7 @@ export default {
     back: (c) =>
       back(
         c,
-        `<path d="${WEAVE}" stroke="#fff" stroke-width=".45" opacity=".08"/><rect x="7.4" y="7.4" width="73.2" height="113.2" rx="3" fill="none" stroke="#fff1ea" stroke-width="1.1" stroke-linecap="round" pathLength="150" stroke-dasharray="1.1 .9"/>` +
+        `<path d="${WEAVE}" stroke="#fff" stroke-width=".45" opacity=".08"/><rect x="7.4" y="7.4" width="73.2" height="113.2" rx="3" fill="none" stroke="#fff1ea" stroke-width="1.1" stroke-linecap="round" pathLength="152" stroke-dasharray="1.1 .9"/>` +
           twoWay(
             '<path d="M10 14C7.5 28 13 42 9.5 56S13 84 10 98" fill="none" stroke="#2f8a62" stroke-width="1.7" stroke-linecap="round"/><path d="M12 14C24 20 32 12 44 16S66 12 78 15" fill="none" stroke="#2f8a62" stroke-width="1.7" stroke-linecap="round"/>' +
               leaf(9.8, 27, 62, 0.8, '#54b04f') +

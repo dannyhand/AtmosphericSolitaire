@@ -137,8 +137,12 @@ export default {
     back: (c) =>
       back(
         c,
-        `<rect x="5" y="26" width="78" height="76" fill="url(#wood)"/><path d="${STRINGS.map((x) => `M${x.toFixed(1)} 27V101`).join('')}" stroke="#a8813f" stroke-width=".7"/><path d="${STRINGS.map((x) => `M${(x + 0.55).toFixed(1)} 27V101`).join('')}" stroke="#fffaf0" stroke-width=".4" opacity=".9"/>` +
-          `<path d="${swing(0)}" fill="none" stroke="#8a5f1a" stroke-width="14.5"/><path d="${swing(0)}" fill="none" stroke="url(#gold)" stroke-width="12.8"/><path d="${swing(-4.6)}" fill="none" stroke="#fff0bd" stroke-width=".7" opacity=".8"/><path d="${swing(4.6)}" fill="none" stroke="#a87722" stroke-width=".7" opacity=".7"/>` +
+        `<rect x="5" y="26" width="78" height="76" fill="url(#wood)"/><path d="${STRINGS.map((x) => `M${x.toFixed(1)} 27V101`).join('')}" stroke="#a8813f" stroke-width=".7"/>` +
+          twoWay(
+            `<path d="${STRINGS.map((x) => `M${(x + 0.55).toFixed(2)} 27V64`).join('')}" stroke="#fffaf0" stroke-width=".4" opacity=".9"/>`,
+            'shine'
+          ) +
+          `<path d="${swing(0)}" fill="none" stroke="#8a5f1a" stroke-width="14.5"/><path d="${swing(0)}" fill="none" stroke="url(#gold)" stroke-width="12.8"/><path d="${swing(-4.6)}" fill="none" stroke="#fff0bd" stroke-width=".7" opacity=".8"/><path d="${swing(4.6)}" fill="none" stroke="#fff0bd" stroke-width=".7" opacity=".8"/>` +
           twoWay(
             `${[
               [67.7, 38.8, 3],

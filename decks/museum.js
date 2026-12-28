@@ -129,7 +129,7 @@ const COURTS = {
     `${both('<path class="k-edge" d="M34.5 54C27.5 51.5 21.5 56.5 20 65C18.4 74.4 19.8 84.6 24.4 89C27.6 92 31.4 88.6 32 83C32.6 77 31.4 72 33 65.5Z"/>')}<path class="k-edge" d="M44 51.5C52.4 51.5 57.6 56.6 58 64C58.2 69 56.4 73 55.6 77.5C54.4 85 50.6 90 44 90S33.6 85 32.4 77.5C31.6 73 29.8 69 30 64C30.4 56.6 35.6 51.5 44 51.5Z"/>` +
     `<g class="k-cut"><g opacity=".3">${both('<path d="M42 51.6C35 52.2 30.4 57 30 64C29.8 68.4 31.2 72 32.1 75.6C36.6 75 40.4 71 41.4 65.6C42.2 61 42 56 42 51.6Z"/>')}</g>${both('<circle cx="37.2" cy="67" r="4"/><path class="k-line" style="stroke-width:1.6" d="M33 61.6Q36.4 58.6 40.2 60.4"/>')}<path d="M39.2 75.4C39.2 73.6 41.2 72.8 44 72.8S48.8 73.6 48.8 75.4C48.8 78 46 80 44 80S39.2 78 39.2 75.4Z"/><path class="k-line" style="stroke-width:1.6" d="M44 80V82.4M37.4 81.6C38 85.4 42.6 86.2 44 82.6C45.4 86.2 50 85.4 50.6 81.6"/></g><circle cx="38.2" cy="67.6" r="2"/><circle cx="51.8" cy="67.6" r="2"/>` +
     `<path class="k-edge" d="M27.4 88.4C23.4 89 22 93.4 24.6 96C25.4 99.8 30 101 32.6 98.8C34.4 102 39 102.6 41.2 99.8C42.6 102.6 45.4 102.6 46.8 99.8C49 102.6 53.6 102 55.4 98.8C58 101 62.6 99.8 63.4 96C66 93.4 64.6 89 60.6 88.4C54 93.4 34 93.4 27.4 88.4Z"/><path class="k-cut k-line k-soft" style="stroke-width:1.3" d="M28.4 92L25.4 95M33 94L32 97.6M38.6 95L38 99M44 95.2V100M49.4 95L50 99M55 94L56 97.6M59.6 92L62.6 95"/>` +
-    `<g class="k-cut">${put(44, 107.9, 8.8)}</g>${hat(11, 43, 57.4, 0.91, -4)}`,
+    `<g class="k-cut">${put(44, 107.9, 8.8)}</g>${hat(11, 43, 58, 0.86, -4)}`,
   // a gramophone
   12: (put) =>
     '<g class="k-soft"><path class="k-line" style="stroke-width:1.8" d="M17 92.4V83.6C19.4 84.4 21 86 21 88.6M65.2 58.6V48.6L74 46.4V56.4"/><ellipse cx="15" cy="92.6" rx="2.6" ry="2"/><ellipse cx="63.2" cy="58.8" rx="2.6" ry="2"/><ellipse cx="72" cy="56.6" rx="2.6" ry="2"/></g>' +
@@ -147,7 +147,7 @@ const COURTS = {
     `${put(39.8, 67.6, 14.5)}` +
     '<path class="k-edge" d="M17.5 97.4C17.5 95.4 25.4 93.8 36 93.8S54.5 95.4 54.5 97.4V99.6H17.5Z"/><path class="k-edge" d="M17 98.4H71C72.4 98.4 73.4 99.4 73.4 100.8V114H14.6V100.8C14.6 99.4 15.6 98.4 17 98.4Z"/><path class="k-edge" d="M12.4 112.8H75.6C76.6 112.8 77.4 113.6 77.4 114.6V119.5H10.6V114.6C10.6 113.6 11.4 112.8 12.4 112.8Z"/>' +
     `<g class="k-cut"><path class="k-line" style="stroke-width:1.9" d="M31.6 103Q35 106.8 38.4 103M49.6 103Q53 106.8 56.4 103"/><path class="k-line" style="stroke-width:1.3" d="M31.8 103.4L30.2 104.8M33.4 105L32.6 106.8M56.2 103.4L57.8 104.8M54.6 105L55.4 106.8"/><path class="k-line" style="stroke-width:1.7" d="M40.8 107.2Q44 109.8 47.2 107.2"/></g>` +
-    `<path class="k-edge" style="stroke-width:1.6" d="M72.6 104.8H78.2V98H81V107.6H72.6Z"/><circle class="k-edge" style="stroke-width:1.6" cx="79.6" cy="96.6" r="2.9"/>${hat(12, 35, 52.4, 0.77, -10)}`,
+    `<path class="k-edge" style="stroke-width:1.6" d="M72.6 104.8H78.2V98H81V107.6H72.6Z"/><circle class="k-edge" style="stroke-width:1.6" cx="79.6" cy="96.6" r="2.9"/>${hat(12, 35, 53.2, 0.74, -10)}`,
   // the skeleton of the T. rex
   13: (put) =>
     NECKBONES +
@@ -158,6 +158,20 @@ const COURTS = {
 };
 
 // ---------------- the back ----------------
+// a gem with eight sides, cut so that it's the same upside down
+const GEM = (() => {
+  /** Its i-th corner, this far from the middle. */
+  const corner = (i, r) => {
+    const a = ((i * 45 + 22.5) * Math.PI) / 180;
+    return `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`;
+  };
+  const sides = [0, 1, 2, 3, 4, 5, 6, 7].map(
+    (i) => `M${corner(i, 3)}L${corner(i, 5.9)}L${corner(i + 1, 5.9)}L${corner(i + 1, 3)}Z`
+  );
+  /** Those of its sides, in one colour. */
+  const some = (list, colour) => `<path d="${list.map((i) => sides[i]).join('')}" fill="${colour}"/>`;
+  return `<g stroke="#1b5c4c" stroke-width=".5" stroke-linejoin="round">${some([0, 4], '#37a78c')}${some([1, 2, 5, 6], '#268069')}${some([3, 7], '#8fe6cb')}<path d="M${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => corner(i, 3)).join('L')}Z" fill="#5fcdb0"/></g>`;
+})();
 // the frame's corner, with its leaf: the upper left one
 const GILT =
   '<path d="M5 5H23C20.6 8.6 18.4 11 17 12.6C14.8 15.2 11.4 18.4 5 24Z" fill="#8a5a1c"/><path d="M5 5H20.6C18.4 8.4 16.8 10.4 15.6 11.6C13.4 13.8 10 17 5 21.4Z" fill="#f3c65f"/><path d="M6.6 6.6L13.6 12.4M10.4 6.8C12.4 8.4 14.6 9.2 17 9M6.8 10.4C8.6 12.2 9.4 14.4 9.2 16.8" fill="none" stroke="#9c6a22" stroke-width=".9" stroke-linecap="round"/><circle cx="7.4" cy="7.4" r="1.7" fill="#fff0bd"/>';
@@ -204,11 +218,11 @@ export default {
               `<g transform="translate(43.6 31.6) scale(1)"><path d="${TEETH}" fill="#fffaf0"/><path d="${LOWER}" fill="#d3bb84"/><path d="M-19.6 13C-14 14.4-4 14.6 4 13C10 11.8 15 10 21 9.4C20 8 18.6 7.4 17.4 7.6C13.4 8.8 9.4 9.4 5 10.4C1.4 11.2-1.4 11.8-6 12C-10 12.2-14.6 11.7-18.6 11.6C-19.4 11.6-19.8 12.2-19.6 13Z" fill="#efe2bd"/><path d="${UPPER}" fill="#efe2bd"/><path d="M-21.2 0C-15 2.4-6 2.6 1 2.4C7 2.4 14 4 22 3C22.6 4.2 22.7 5.2 22.4 6.4C21.6 9 18.8 9.4 16.6 8C13.8 6.2 11 6.4 7.4 6C4.6 5.7 3.2 4.7 .6 4.6C-6 4.4-12.6 5.6-17.8 5C-20.2 4.7-20.6 2.6-21.2 0Z" fill="#cdb47c"/><path d="${NOSTRIL}${CHEEK}${SOCKET}${TEMPLE}${JAW}" fill="#2a1812"/><circle cx="6.6" cy="-7" r="1.7" fill="#fff6dc"/></g>`,
             'head'
           ) +
-          // what he's wearing around the middle: a sash with a gold ammonite
-          '<path d="M13 61.4H75V66.6H13Z" fill="#e3ad48"/><path d="M13 62.4H75M13 65.6H75" stroke="#8a5a1c" stroke-width=".7"/><path d="M13 64H75" stroke="#fff0bd" stroke-width="1.1" stroke-dasharray="1.2 2.2"/><circle cx="44" cy="64" r="8" fill="#8a5a1c"/><circle cx="44" cy="64" r="7.1" fill="#f3c65f"/>' +
-          `<path d="${ammonite(44, 64, 6.4, 12)}" fill="none" stroke="#8a5a1c" stroke-width="1" stroke-linecap="round"/>` +
+          // what he's wearing around the middle: a sash with a gem on it
+          '<path d="M13 61.4H75V66.6H13Z" fill="#e3ad48"/><path d="M13 62.4H75M13 65.6H75" stroke="#8a5a1c" stroke-width=".7"/><path d="M12.8 64H75.2" stroke="#fff0bd" stroke-width="1.1" stroke-dasharray="1.2 2.2"/><circle cx="44" cy="64" r="8.2" fill="#8a5a1c"/><circle cx="44" cy="64" r="7.4" fill="#f3c65f"/>' +
+          `<g transform="translate(44 64)">${GEM}</g>` +
           // the frame
-          '<path fill-rule="evenodd" d="M5 5H83V123H5ZM14.6 14.6V113.4H73.4V14.6Z" fill="url(#gilt)"/><path d="M6.4 6.4H81.6V121.6H6.4Z" fill="none" stroke="#fff0bd" stroke-width=".9" opacity=".8"/><path d="M8.6 8.6H79.4V119.4H8.6Z" fill="none" stroke="#8a5a1c" stroke-width=".8"/><path d="M10.6 10.6H77.4V117.4H10.6Z" fill="none" stroke="#fff0bd" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0 3.02"/><path d="M12.7 12.7H75.3V115.3H12.7Z" fill="none" stroke="#8a5a1c" stroke-width=".8"/><path d="M14.6 14.6H73.4V113.4H14.6Z" fill="none" stroke="#4a2a10" stroke-width="1.4"/>' +
+          '<path fill-rule="evenodd" d="M5 5H83V123H5ZM14.6 14.6V113.4H73.4V14.6Z" fill="url(#gilt)"/><path d="M6.4 6.4H81.6V121.6H6.4Z" fill="none" stroke="#fff0bd" stroke-width=".9" opacity=".8"/><path d="M8.6 8.6H79.4V119.4H8.6Z" fill="none" stroke="#8a5a1c" stroke-width=".8"/><path d="M10.6 10.6H77.4V117.4H10.6Z" fill="none" stroke="#fff0bd" stroke-width="1.5" stroke-linecap="round" pathLength="116" stroke-dasharray="0 1"/><path d="M12.7 12.7H75.3V115.3H12.7Z" fill="none" stroke="#8a5a1c" stroke-width=".8"/><path d="M14.6 14.6H73.4V113.4H14.6Z" fill="none" stroke="#4a2a10" stroke-width="1.4"/>' +
           twoWay(
             `${GILT}<g transform="matrix(-1 0 0 1 88 0)">${GILT}</g><rect x="33.6" y="7" width="20.8" height="6" rx="1.4" fill="#8a5a1c"/><rect x="34.4" y="7.7" width="19.2" height="4.6" rx="1" fill="#fff0bd"/><path d="M37.6 10H50.4" stroke="#8a5a1c" stroke-width="1.1" stroke-linecap="round"/>`,
             'corners'

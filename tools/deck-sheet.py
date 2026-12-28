@@ -7,6 +7,7 @@ the ghost cards, and how they look at the size of a phone. For drawing a deck, a
     python3 tools/deck-sheet.py midnight --light     with Light cards on
     python3 tools/deck-sheet.py midnight --close     only the back, an ace and the court, very big
     python3 tools/deck-sheet.py midnight --court     the jack, the queen and the king in all four suits
+    python3 tools/deck-sheet.py midnight --cards 2D 10S KH   these cards, as big as those
     python3 tools/deck-sheet.py seaside reef --row   one picture for all, with a row for each: to show a batch
     python3 tools/deck-sheet.py seaside --out some-folder
 
@@ -26,8 +27,20 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         """Say nothing."""
 
 
-# Lays the cards out over the scene: rows of big ones, smaller ones and ghosts, and a few columns as on a phone
-LAY_OUT = """async (how) => {
+RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
+
+
+def card(name):
+    """A card's number in the game, from a name such as 10S or qh."""
+    rank, suit = name[:-1].upper(), name[-1].upper()
+    if rank not in RANKS or suit not in 'DHSC':
+        raise argparse.ArgumentTypeError(f"{name} isn't a card: write it as in 2D, 10S or KH")
+    return 13 * 'DHSC'.index(suit) + RANKS.index(rank)
+
+
+# Lays the cards out over the scene: rows of big ones, smaller ones and ghosts, and a few columns as on a phone.
+# cards: only these instead, in rows of four
+LAY_OUT = """async ([how, cards]) => {
   const art = await import(new URL('js/card-art.js', location.href)), { artOf } = await import(new URL('js/deck-maker.js', location.href));
   const mine = artOf(document.documentElement.dataset.theme);
   document.getElementById('sheet')?.remove();
@@ -59,8 +72,8 @@ LAY_OUT = """async (how) => {
     [26, 10, 37, 51].forEach((c, i) => face(16 + 448 * ((i + 1) % 3), i < 2 ? 14 : 656, 9.8, c));
     return;
   }
-  if (how === 'court') {
-    for (let i = 0; i < 12; i++) face(16 + 326 * (i % 4), 14 + 462 * Math.floor(i / 4), 7, 13 * (i % 4) + 10 + Math.floor(i / 4));
+  if (cards) {
+    cards.forEach((c, i) => face(16 + 326 * (i % 4), 14 + 462 * Math.floor(i / 4), 7, c));
     return;
   }
   // diamonds 0, hearts 13, spades 26, clubs 39
@@ -88,15 +101,22 @@ def main():
     args.add_argument('--light', action='store_true', help='with Light cards on')
     args.add_argument('--close', action='store_const', const='close', dest='how', help='only a few cards, very big')
     args.add_argument('--court', action='store_const', const='court', dest='how', help='only the court, in all four suits')
+    args.add_argument('--cards', type=card, nargs='+', metavar='2D', help='only these cards: a rank with D, H, S or C')
     args.add_argument('--row', action='store_const', const='row', dest='how', help='one picture for all, with a row for each')
     args.add_argument('--out', type=pathlib.Path, default=pathlib.Path(tempfile.gettempdir()) / 'decks', help='the folder for the pictures')
     options = args.parse_args()
+    if options.cards:
+        options.how = 'cards'
+    elif options.how == 'court':
+        options.cards = [13 * suit + rank for rank in (10, 11, 12) for suit in range(4)]
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     options.out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        wide, high = {'close': (1360, 1300), 'court': (1318, 1400), 'row': (1200, 740)}.get(options.how, (1340, 760))
+        wide, high = {'close': (1360, 1300), 'row': (1200, 740)}.get(options.how, (1340, 760))
+        if options.cards:
+            wide, high = 1318, 14 + 462 * -(-len(options.cards) // 4)
         page = browser.new_page(viewport={'width': wide, 'height': high})
         page.on('pageerror', lambda e: print('error:', e))
         page.goto(f'http://127.0.0.1:{server.server_port}/#test')
@@ -107,7 +127,7 @@ def main():
         for theme in options.themes or page.evaluate('[...game.HANDMADE]'):
             page.evaluate('(id) => game.pickTheme(id)', theme)
             page.wait_for_timeout(4500 if theme in ('castle', 'treasure') else 900)
-            page.evaluate(LAY_OUT, options.how)
+            page.evaluate(LAY_OUT, [options.how, options.cards])
             page.wait_for_timeout(300)
             if options.how == 'row':
                 rows.append(Image.open(io.BytesIO(page.screenshot(clip={'x': 0, 'y': 170, 'width': 1200, 'height': 390}))))

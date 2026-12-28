@@ -149,7 +149,8 @@ const chance = (n) => {
   return (far - Math.floor(far)) * 2 - 1;
 };
 /**
- * `n` threads around x, y, from one distance to another, as no hand sews them: a path to draw as a line.
+ * `n` threads around x, y, from one distance to another, each a little longer or shorter than the next, but
+ * the same on opposite sides: a path to draw as a line.
  * petals: how many of them there are, with a little room in between.
  */
 const threads = (x, y, n, from, to, petals = 0) =>
@@ -160,19 +161,21 @@ const threads = (x, y, n, from, to, petals = 0) =>
     const a = petals
       ? ((Math.floor(((i + 0.5) * petals) / n) + 0.5 + side * 0.43) / petals) * Math.PI * 2
       : (i / n) * Math.PI * 2;
-    const far = to * (1 - 0.13 * side ** 2 + 0.05 * chance(i + x + y));
-    const near = from * (1 + 0.08 * chance(i * 3 + x));
+    const far = to * (1 - 0.13 * side ** 2 + 0.05 * chance((i % (n / 2)) + x + y));
+    const near = from * (1 + 0.08 * chance((i % (n / 2)) * 3 + x));
     /** A point on it. */
     const at = (r) => `${(x + Math.sin(a) * r).toFixed(1)} ${(y - Math.cos(a) * r).toFixed(1)}`;
     return `M${at(near)}L${at(far)}`;
   }).join('');
-/** Threads next to each other that fill a round, from left to right. */
-const filled = (x, y, r, apart = 0.9) =>
-  Array.from({ length: Math.floor((2 * r) / apart) }, (_, i) => {
-    const up = -r + apart * (i + 0.5);
+/** Threads next to each other that fill a round. */
+const filled = (x, y, r, apart = 0.9) => {
+  const n = Math.floor((2 * r) / apart);
+  return Array.from({ length: n }, (_, i) => {
+    const up = apart * (i - (n - 1) / 2);
     const half = Math.sqrt(r * r - up * up);
     return `M${(x - half).toFixed(1)} ${(y + up).toFixed(1)}h${(2 * half).toFixed(1)}`;
   }).join('');
+};
 /** A path of threads in a colour, this wide. */
 const sewn = (d, colour, wide = 0.95) => `<path d="${d}" stroke="${colour}" stroke-width="${wide}"/>`;
 // the eyes in the peacock's tail, each [x, y, how big]: as far as the edge of the card
