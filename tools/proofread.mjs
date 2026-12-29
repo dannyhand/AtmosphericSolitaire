@@ -1,13 +1,13 @@
 // The texts of the game with all their languages below each other, to proofread them.
 //
-//   node tools/Claude/proofread.mjs canfield say       those that belong to these: the part of the key before the first dot
-//   node tools/Claude/proofread.mjs --since main       only what's new or has changed since then (as it was last fetched)
-//   node tools/Claude/proofread.mjs                    all of them
+//   node tools/proofread.mjs canfield say       those that belong to these: the part of the key before the first dot
+//   node tools/proofread.mjs --since main       only what's new or has changed since then (as it was last fetched)
+//   node tools/proofread.mjs                    all of them
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { LANGUAGES } from '../../js/i18n.js';
+import { LANGUAGES } from '../js/i18n.js';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2);
 const at = args.indexOf('--since');
 const since = at < 0 ? null : args.splice(at, 2)[1];
@@ -17,7 +17,7 @@ if (at >= 0 && !since) {
 }
 
 /** The texts in a language now: key -> text. */
-const textsOf = async (tag) => (await import(`../../js/i18n/${tag}.js`)).default;
+const textsOf = async (tag) => (await import(`../js/i18n/${tag}.js`)).default;
 /** Those there were in another version, or none if it didn't have the language yet. */
 async function textsIn(version, tag) {
   // git, which may have nothing to say

@@ -14,11 +14,11 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | The icon was changed (`icon.svg` or `favicon.svg`) | `python3 tools/make-images.py icon` |
 | The game doesn't look like its link preview and screenshots any more | `python3 tools/make-images.py preview screenshots` |
 | Something in the game changed | `npm test`, or only the tests for what changed: `node tests/rules.mjs` and `python3 tests/play.py` for the page, themes and decks, `node tests/games.mjs` and `python3 tests/play-games.py` for the games, the picker and Help |
-| How cards are tapped, dragged or moved changed, or before a release | `python3 tools/Claude/play-through.py --touch` and `python3 tools/Claude/monkey.py`, which play for longer |
+| How cards are tapped, dragged or moved changed, or before a release | `python3 tools/Claude/play-through.py --touch`, `python3 tools/Claude/monkey.py` and `python3 tools/Claude/lost-taps.py`, which play for longer |
 | How the game is saved and updated changed (`sw.js`, `js/offline.js`) | `python3 tests/offline.py` |
 | The server's settings changed (`.htaccess`) | `python3 tests/server.py` |
 | A version was uploaded | `python3 tests/server.py beta`, or `live` for the game itself |
-| A text changed, or a language was added | `node tests/texts.mjs`, then `python3 tools/Claude/languages.py out.png` to see how it looks |
+| A text changed, or a language was added | `node tools/proofread.mjs --since main` to read it in every language, `node tests/texts.mjs`, then `python3 tools/Claude/languages.py out.png` to see how it looks |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
 | Code was added | `python3 tools/uncommented.py` |
@@ -233,6 +233,17 @@ Puts all that belongs on the website into `AtmosphericSolitaire-v0.1.0-web.zip`,
 
 The tests ask it for the game's files as well, so a new kind of file that doesn't belong on the
 website has to be left out here, in `files()`.
+
+## proofread.mjs: the texts in every language
+
+```sh
+node tools/proofread.mjs --since main     # what's new or has changed, compared with main as it was last fetched
+node tools/proofread.mjs canfield say     # those that belong to these: the part of a text's key before the first dot
+node tools/proofread.mjs                  # all of them
+```
+
+Prints each text of the game with all the languages below each other, for somebody who speaks them to read over.
+They're in `js/i18n/`, and `js/i18n.js` says how they work.
 
 ## uncommented.py: functions without a comment
 
@@ -460,7 +471,6 @@ opens the game in a hidden browser: build new ones on that.
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row, `--language es` for another language. |
 | `tables.py out.png scorpion --moves 40` | The tables of any games at all ten sizes, also in the middle of a game, for a left hand (`--left`) or in other themes: for a new game, or when cards lie in other places |
 | `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? `--tight` lists the buttons whose words come close to their edges, at every size. |
-| `proofread.mjs --since main` | The new texts, or those of a game (`proofread.mjs canfield`), with all the languages below each other |
 | `same-words.py` | Do all the screens still say the same as on `main`, in every language, also to a screen reader? For after moving texts or parts of the page around. |
 | `every-theme.py out.png '#banner'` | A part of the page in every theme, side by side: whatever a CSS selector finds, on the menu, on the table (`--table`) or after pressing a button. For a change that has to look good in all of them. |
 | `windows.py out.png 375x553 --against main` | The menu in windows of any size, side by side, and how it was before. `tests/play.py windows` says whether it all fits; this is for whether it looks good. |
