@@ -1173,6 +1173,25 @@ input[role='switch']:checked::before {
   box-shadow: inset 0 0 0 2px var(--text);
 }
 
+/* The neon themes glow, as in Lettersphere: the main buttons and the title in the theme's colour, and the
+   hint's light bulb in its second one. (Faint copies of a shape, blurred, that never change: an animated
+   glow would be slow.) */
+[data-theme^='neon'] :is(#menu nav .main, .stack .main, .pill, #games-play) {
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--accent) 75%, transparent),
+    0 0 22px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+[data-theme^='neon'] #menu h1 {
+  filter: drop-shadow(0 0 2px var(--bg))
+    drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 80%, transparent))
+    drop-shadow(0 0 9px color-mix(in srgb, var(--accent-2) 40%, transparent));
+}
+[data-theme^='neon'] #btn-hint:not(:disabled) svg {
+  overflow: visible;
+  color: var(--accent-2);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent-2) 80%, transparent));
+}
+
 /* Monochrome's second colour is a grey, which hardly shows around a white card */
 :root[data-theme='mono'] {
   --glow: var(--accent);

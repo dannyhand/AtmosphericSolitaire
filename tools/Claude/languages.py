@@ -5,6 +5,8 @@
     python3 tools/Claude/languages.py out.png --size 256x560       at another size
     python3 tools/Claude/languages.py out.png --screens menu,bar   only these (their names are in SCREENS below)
     python3 tools/Claude/languages.py out.png --only es            in one language
+    python3 tools/Claude/languages.py out.png --theme neon         in another theme than Seaside
+    python3 tools/Claude/languages.py out.png --browser webkit     in Safari's engine, or in Firefox's
     python3 tools/Claude/languages.py --tight                      without a picture: a list of the buttons whose words come close to
                                                                    their edges, at every size (or only at one, with --size)
 
@@ -76,6 +78,7 @@ args.add_argument('--size', type=lambda s: tuple(int(x) for x in s.split('x')))
 args.add_argument('--screens', type=lambda s: s.split(','), default=list(SCREENS))
 args.add_argument('--only', help='a language, by its tag')
 args.add_argument('--theme', default='seaside')
+args.add_argument('--browser', choices=('chromium', 'webkit', 'firefox'), default='chromium')
 args.add_argument('--high', type=int, default=620, help='how high each picture is, in px')
 options = args.parse_args()
 if bool(options.out) == options.tight:
@@ -122,15 +125,15 @@ def look(browser, languages, kept):
 
 
 with sync_playwright() as playwright:
-    chromium = playwright.chromium.launch()
-    page = open_game(chromium)
+    browser = getattr(playwright, options.browser).launch()
+    page = open_game(browser)
     kept = page.evaluate(KEPT)
     page.context.close()
     languages = [options.only] if options.only else LANGUAGES
     if options.tight:
-        look(chromium, languages, kept)
+        look(browser, languages, kept)
         sys.exit()
-    rows = [[(f'{language} {name}', shoot(chromium, language, name, kept)) for name in options.screens] for language in languages]
-    chromium.close()
+    rows = [[(f'{language} {name}', shoot(browser, language, name, kept)) for name in options.screens] for language in languages]
+    browser.close()
 sheet(rows, high=options.high).save(options.out)
 print(options.out)
