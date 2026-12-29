@@ -54,6 +54,8 @@ export function rate(S) {
   }
   return far;
 }
+/** What else makes a difference between positions, for keyOf: the drawn cards. */
+export const also = (S) => S.waste.map(K.faceOf);
 /** Which part of the game this is: how many cards the deck has left, in eights. The solver works on all of them in turn. */
 export const stage = (S) => Math.ceil(S.stock.length / 8);
 // Its own deals, for when the solver has none to give (js/games/jobs.js): easy ones, as seeds for the shuffle, from

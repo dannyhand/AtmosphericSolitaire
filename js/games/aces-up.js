@@ -2,11 +2,12 @@
 import * as K from './kit.js';
 import { top, suitOf, rankOf } from './kit.js';
 
-export { moveCards, inOrder as also } from './kit.js';
+export { moveCards } from './kit.js';
 export const id = 'aces-up';
 // what Help tells about it, in this order (js/i18n/ has the texts, and its name)
 export const how = ['goal', 'away', 'empty', 'deck', 'points', 'tip'];
 export const ends = true; // when there are no moves left, it says so
+export const dealsTo = 4; // how many columns the deck deals cards to (for the solver)
 /** The cards it's played with. */
 export const pack = K.oneDeck;
 

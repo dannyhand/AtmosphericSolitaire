@@ -62,8 +62,8 @@ The page for choosing one is `js/game-picker.js`, and Help is `js/help.js`. Both
 games' own files and their texts.
 
 - **The solver plays by a game's own rules** (its `moves`, `moveCards` and `settle`), so it can't
-  win by something that a player couldn't do. It has to know what sets two positions apart, though:
-  in a game where the deck deals onto the columns, their order does (`also`).
+  win by something that a player couldn't do. It has to know what sets two positions apart, though. The order
+  of the columns doesn't, unless the deck deals cards onto them (`dealsTo`), and with two decks the drawn cards do (`also`).
 - **A stage of the game (`stage`) is never gone back to** by any of its `moves`, like when the deck
   has been used. Hints rely on that: another stage is always a step forward.
 - **A new game needs a `rate` and a `stage` that suit it**, or the solver hardly wins any deals: `node
@@ -105,7 +105,8 @@ what there is to choose (`spider.option.2`), or a short one for the button if it
 | `settle` | What follows from a move by itself: `{ turned, gone }` |
 | `scoreMove`, `isWon`, `finishPlan`, `news` | Points; whether it's won; the moves that finish it; short messages (as in `whyNotDraw`: a text's key, and what to fill in) |
 | `isOver` | Whether nothing is left to do, where the deck goes round for ever. Without it, that's when `moves` has none (only with `ends`) |
-| `moves`, `rate`, `stage`, `also` | For hints and the solver: moves worth trying, how far from a win, which part of the game, and what else sets positions apart |
+| `moves`, `rate`, `stage` | For hints and the solver: moves worth trying, how far from a win, and which part of the game it is |
+| `also`, `dealsTo` | If there's anything else that sets positions apart: a list of numbers for it, and how many columns the deck deals cards onto (`keyOf` in `kit.js`) |
 | `ways`, `anywhere` | Only where the deck goes round: the moves with cards that are still in it too, and whether it makes no difference how far through it a game is |
 | `spares` | A few easy deals of its own, for when the solver has none to give: `node tools/Claude/spare-deals.mjs golf` finds them |
 | `size`, `layout` | How big the board is, and where the piles lie, upright and wide |

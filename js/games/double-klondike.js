@@ -125,6 +125,8 @@ export const finishPlan = (S) => K.finishPlan(S, drawCards);
 
 // ---------------- for hints, easy deals and the solver ----------------
 export const anywhere = true; // the solver needn't mind how far through its deck a game is: every card of it comes up again
+/** What else makes a difference between positions, for keyOf: the cards that are still in the deck, in their order. */
+export const also = (S) => [...S.waste, ...S.stock.slice().reverse()].map(K.faceOf);
 /** How many cards aren't on their foundation yet. */
 const left = (S) => S.found.reduce((n, f) => n - f.length, S.deck.length);
 /** How far a position is from being won, to try the nearest ones first: the lower the better. */

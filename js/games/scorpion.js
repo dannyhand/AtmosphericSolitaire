@@ -14,6 +14,7 @@ export const ghosts = 'crown'; // what shows where a complete run goes
 export const tightest = 6; // how far apart the cards of a very long column still are, in points
 export const ends = true; // when there are no moves left, it says so
 export const sure = true; // `moves` has every move there is, so the solver knows when a game can't be won any more
+export const dealsTo = 3; // how many columns the deck deals cards to (for the solver)
 /** The cards it's played with. */
 export const pack = K.oneDeck;
 

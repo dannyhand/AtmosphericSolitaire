@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GAMES, KINDS, kindOf, optionOf, rulesOf } from '../js/games/index.js';
 import * as K from '../js/games/kit.js';
-import { after, isEasy, search, solve } from '../js/games/solver.js';
+import { after, isEasy, key, search, solve } from '../js/games/solver.js';
 import { doJob, spareDeck } from '../js/games/jobs.js';
 import { hintFor } from '../js/games/hints.js';
 import { dailyDeal } from '../js/games/deals.js';
@@ -851,8 +851,61 @@ for (const { R, option, kind } of kinds) {
     assert(!search(R, S, 20000).lost, `${kind}: deal ${30000 + n} can be won, and the solver says it can't`);
   }
 }
+// it takes positions for the same when they differ only in the order of the columns or the cells, or in which of two identical
+// cards is where. Whatever it takes for the same has to go on the same way. When it doesn't, the game's file has to say what
+// sets them apart (see keyOf in js/games/kit.js).
+let twins = 0;
+for (const { R, option, kind } of kinds) {
+  if (R.jobs) continue;
+  // the moves worth trying
+  const waysOn = (S) => (R.ways ?? R.moves)(S);
+  // (where it doesn't matter how far through its deck a game is, it's put back at the start)
+  const plain = (S) =>
+    R.anywhere ? { ...S, stock: [...S.stock, ...S.waste.slice().reverse()], waste: [] } : S;
+  // all the positions that can come next. uses: how often the deck is used first, where it was put back
+  const next = (S, uses) => {
+    S = plain(S);
+    if (R.anywhere) R.drawCards(S, uses);
+    const draw = R.drawCards && !R.whyNotDraw(S) ? [{ draw: true }] : [];
+    return new Set([...allMoves(R, S), ...draw].map((move) => key(R, after(R, S, move))));
+  };
+  // when the solver takes these two for the same, are they?
+  const compareTwins = (S, T) => {
+    if (key(R, S) !== key(R, T) || JSON.stringify(plain(S)) === JSON.stringify(plain(T))) return;
+    twins++;
+    const uses = Math.floor(random() * 30);
+    assert.deepEqual(
+      next(S, uses),
+      next(T, uses),
+      `${kind}: the solver takes two positions for the same that aren't`
+    );
+  };
+  // how many columns could change places. (In TriPeaks and Pyramid the cards stay where they are, and Canfield's last column
+  // is the pile of 13)
+  const places = { tripeaks: 0, pyramid: 0, canfield: 4 }[R.id] ?? 99;
+  for (let n = 0; n < 6 * TIMES; n++) {
+    // all the positions there are for a while, from somewhere in a game on
+    let S = R.newState(K.shuffled(R.pack(option), 40000 + n), option);
+    for (let step = 0; step < 8 * n && waysOn(S).length; step++) S = after(R, S, any(waysOn(S)));
+    const seen = new Map([[key(R, S), S]]);
+    for (const now of seen.values()) {
+      if (seen.size > 1500) break;
+      for (const move of waysOn(now)) {
+        const T = after(R, now, move);
+        const k = key(R, T);
+        if (seen.has(k)) compareTwins(seen.get(k), T);
+        else seen.set(k, T);
+      }
+      const T = K.copyOf(now);
+      const [i, j] = [any([...T.tab.keys()]), any([...T.tab.keys()])];
+      if (Math.max(i, j) >= places) continue;
+      for (const list of [T.tab, T.down]) [list[i], list[j]] = [list[j], list[i]];
+      compareTwins(now, T);
+    }
+  }
+}
 console.log(
-  `solver: what it plays is allowed, and wins, and it wins whatever a simple player does${could ? `. ${could} times it could have been wrong about a lost game, and wasn't` : ''}`
+  `solver: what it plays is allowed, and wins, and it wins whatever a simple player does${could ? `. ${could} times it could have been wrong about a lost game, and wasn't` : ''}. ${twins} times it took two positions for the same, and they were`
 );
 
 // ---------------- deals ----------------

@@ -22,8 +22,12 @@ const waysOn = (R, S) => (R.ways ?? R.moves)(S);
 /** The same moves as a player makes them, with every use of the deck as one of its own. */
 const oneByOne = (way) =>
   way.flatMap(({ draws = 0, ...move }) => [...Array.from({ length: draws }, () => ({ draw: true })), move]);
-/** The number that stands for a position, to know it again. (`anywhere`: it doesn't matter how far through its deck it is.) */
-const key = (R, S) => keyOf(S, R.also?.(S), R.anywhere ? 0 : undefined);
+/**
+ * The number that stands for a position, to know it again: see keyOf. (`anywhere`: it doesn't matter how far through its deck
+ * it is. `dealsTo`: how many columns the deck deals cards to.)
+ */
+export const key = (R, S) =>
+  keyOf(S, R.also?.(S), R.anywhere ? 0 : S.stock.length, S.stock.length && R.dealsTo);
 /** Is it won, or does the rest go by itself? */
 const isDone = (R, S) => R.isWon(S) || !!R.finishPlan?.(S);
 

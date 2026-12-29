@@ -3,7 +3,7 @@
 import * as K from './kit.js';
 import { top, suitOf, rankOf } from './kit.js';
 
-export { moveCards, inOrder as also } from './kit.js';
+export { moveCards } from './kit.js';
 export const id = 'spider';
 // what Help tells about it, in this order (js/i18n/ has the texts, and its name)
 export const how = ['goal', 'columns', 'empty', 'hidden', 'deck', 'suits', 'points', 'tip'];
@@ -15,6 +15,7 @@ export const par = 300; // a win in fewer moves than this earns a point for each
 export const ghosts = 'crown'; // what shows where a complete run goes
 export const late = true; // the cards are dealt face down, and the top ones turned over at the end
 export const tightest = 6; // how far apart the cards of a very long column still are, in points
+export const dealsTo = 10; // how many columns the deck deals cards to (for the solver)
 
 const RUNS = 8;
 const SUITS = { 1: [2], 2: [1, 2], 4: [0, 1, 2, 3] };

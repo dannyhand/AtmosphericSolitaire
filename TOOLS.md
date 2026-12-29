@@ -301,8 +301,8 @@ What `rules.mjs` is for Klondike, for every game, also without a browser. It che
   rules and the points of every game a second time, written down without looking at the first. It plays
   along, and both have to agree about everything;
 - that any saved game can be gone on with, and that one that's damaged in any way isn't;
-- that the solver's wins can be played, it wins whatever a simple player does, and it never calls a deal lost
-  that can be won;
+- that the solver's wins can be played, it wins whatever a simple player does, it never calls a deal lost
+  that can be won, and it never takes two positions for the same that aren't;
 - the deals: whole, winnable or easy as asked, the same Daily Deal every time, and what there is when the
   solver finds none or fails;
 - that hints win every deal that was made to be won, from its first move, and never go round in circles;

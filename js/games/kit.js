@@ -298,7 +298,8 @@ export const mayFound = (S, cards, i) =>
 export const allFound = (S) => S.found.every((f) => f.length === 13);
 /**
  * Is card c of no more use in the columns? That's when all the cards that could lie on it there are done with. Then it can
- * go to its foundation without a second thought.
+ * go to its foundation without a second thought. (With two decks it may now and then be better to let the other card like it
+ * go first. But without thinking about that, the solver gets further in the same time, and wins more deals.)
  */
 export const isSpare = (S, c, lies = fits) => {
   const turn = turnOf(S, c);
@@ -487,36 +488,40 @@ export function disorder(S, lies = fits) {
   });
   return far;
 }
-/** For keyOf, where the deck deals cards onto the columns: which column is where makes a difference until it's empty. */
-export const inOrder = (S) => (S.stock.length ? S.tab.map((t) => (t.length ? faceOf(top(t)) : 100)) : []);
 /** Stir a number into a hash. */
 function stir(h, v) {
   const x = Math.imul(h ^ v, 0x9e3779b1);
   return x ^ (x >>> 15);
 }
 /**
- * A number that stands for a position, to know it again. The order of the columns and of the
- * cells makes no difference, nor does which of two identical cards is where. also: a list of
- * numbers for whatever else does (see inOrder, for one). deck: how far it is through its deck. (Two positions can get
- * the same number, but that's less than one in a million searches.)
+ * A number that stands for a position, to know it again. The order of the columns and of the cells makes no difference,
+ * nor does which of two identical cards is where. What does make one:
+ *
+ * - also: a list of numbers, for whatever isn't seen otherwise. The drawn cards are, as they're those that aren't anywhere
+ *   else, but not when there are two decks.
+ * - deck: how far the game is through its deck.
+ * - onto: how many columns the deck still deals cards to. It matters which of those is where.
+ *
+ * (Two positions can get the same number, but that's less than one in a million searches.)
  */
-export function keyOf(S, also = [], deck = S.stock.length) {
+export function keyOf(S, also = [], deck = S.stock.length, onto = 0) {
   let a = deck;
   let b = ~a;
-  // a pile, in the order it's in
-  const add = (pile, kind) => {
+  // a pile, in the order it's in. (cards: is it one? The other numbers are taken as they are)
+  const add = (pile, kind, cards = true) => {
     let x = kind;
     let y = ~kind;
     for (const c of pile) {
-      x = stir(x, faceOf(c) + 1);
-      y = stir(y, faceOf(c) + 99);
+      const v = cards ? faceOf(c) : c;
+      x = stir(x, v + 1);
+      y = stir(y, v + 99);
     }
     a = (a + stir(x, 11)) | 0;
     b = (b + stir(y, 12)) | 0;
   };
-  S.tab.forEach((t, i) => add(t, S.down[i] + 1));
+  S.tab.forEach((t, i) => add(t, S.down[i] + 1 + (i < onto ? 4000 + 100 * i : 0)));
   for (const c of S.cell) add(c, 1000);
   S.found.forEach((f, i) => add([f.length], 2000 + (i % 4))); // (which of two foundations of a suit it is doesn't matter)
-  add(also, 3000);
+  add(also, 3000, false);
   return (a >>> 0) * 2097152 + (b >>> 11);
 }
