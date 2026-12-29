@@ -93,6 +93,7 @@ export const HANDMADE = new Set([
   'shortwave',
   'museum',
   'embroidery',
+  'lava-lamp',
 ]);
 
 const PATTERN_FOR = {
