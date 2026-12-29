@@ -19,6 +19,7 @@ export default {
   'menu.themes': 'Themes',
   'menu.stats': 'Statistics',
   'menu.options': 'Options',
+  'menu.lettersphere': 'Word puzzles in the same worlds', // (on the banner that leads to Lettersphere)
 
   // ---------------- the table ----------------
   'bar.menu': 'Menu',

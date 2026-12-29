@@ -8,7 +8,8 @@
 Needs Playwright and its browsers: pip install playwright && playwright install
 TOOLS.md says more.
 """
-import argparse, functools, http.server, itertools, json, pathlib, random, re, sys, threading
+import argparse, functools, http.server, io, itertools, json, pathlib, random, re, sys, threading
+from PIL import Image
 from playwright.sync_api import sync_playwright
 from fits import TOO_SMALL
 
@@ -373,7 +374,7 @@ def languages():
     check(not different, f'nothing is left in the other one {different or ""}')
     # (names, numbers and the cards' letters are the same in both)
     same = {where: sorted({w for w in spanish[where] if w in english[where] and re.search('[a-z]{3}', w)}) for where in spanish}
-    names = {'Atmospheric', 'Solitaire', 'Atmospheric Solitaire', 'GitHub', 'dannyhand.us', 'English', 'Español', 'Klondike', 'Spider', 'FreeCell', 'Yukon', 'TriPeaks', 'Golf', 'Klondike, Draw 3'}
+    names = {'Atmospheric', 'Solitaire', 'Atmospheric Solitaire', 'GitHub', 'dannyhand.us', 'English', 'Español', 'Klondike', 'Spider', 'FreeCell', 'Yukon', 'TriPeaks', 'Golf', 'Klondike, Draw 3', 'Lettersphere'}
     page.click('#btn-options')
     page.select_option('#languages', 'en-US')
     page.wait_for_function("document.documentElement.lang === 'en-US'")
@@ -936,7 +937,7 @@ def loading():
 
 
 FITS = '''() => { const bad = [], m = document.getElementById('menu');
-  for (const el of m.querySelectorAll('h1, #menu-card, nav button')) {
+  for (const el of m.querySelectorAll('h1, #menu-card, nav button, #banner')) {
     const r = el.getBoundingClientRect(), name = el.id || el.tagName;
     if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) bad.push(`${name} is off the screen`);
     if (el.id !== 'menu-card' && el.scrollWidth > el.clientWidth + 1) bad.push(`${name}'s text runs over`);
@@ -946,11 +947,23 @@ FITS = '''() => { const bad = [], m = document.getElementById('menu');
   const h = m.querySelector('h1').getBoundingClientRect(), c = document.getElementById('menu-card').getBoundingClientRect(), n = m.querySelector('nav').getBoundingClientRect();
   if (h.bottom > c.top + 1) bad.push('the title is over the card');
   if (n.width && c.bottom > n.top + 1 && c.right > n.left + 1) bad.push('the card is over the buttons');
+  // the banner is clear of all of them, and its words of its edge, its arrow and what a theme has beside them
+  const b = document.getElementById('banner'), at = b.getBoundingClientRect(), beside = [...b.querySelectorAll('.go, .beside > :not(.of-blue)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+  const arrow = b.querySelector('.go'), go = arrow.getBoundingClientRect();
+  if (go.width && getComputedStyle(arrow).visibility === 'visible' && beside.some((r) => r.left < go.left && r.right > go.left - 5)) bad.push("the arrow isn't clear of what's beside it");
+  for (const [what, r] of [['the title', h], ['the card', c], ['the buttons', n]]) if (r.bottom > at.top + 1 && r.right > at.left + 1 && r.left < at.right - 1) bad.push(`the banner is over ${what}`);
+  // on a phone on its side it's only a badge: round, large enough for a finger, without words, and clear of the card also when that sways
+  const badge = innerHeight <= 500 && innerWidth > innerHeight;
+  if (badge && (at.width < 48 || Math.abs(at.width - at.height) > 1 || b.querySelector('span').offsetWidth > 1)) bad.push(`the banner isn't a badge: ${at.width | 0}x${at.height | 0}`);
+  if (badge && c.left - c.width * 0.05 < at.right) bad.push('the card sways over the badge');
+  for (const el of badge ? [] : b.querySelectorAll('b, small')) { const words = document.createRange(); words.selectNodeContents(el); const r = words.getBoundingClientRect();
+    if (r.top < at.top || r.bottom > at.bottom || r.right > Math.min(at.right, ...beside.map((o) => o.left)) - 5) bad.push(`"${el.textContent}" doesn't fit on the banner`);
+    if (r.height > parseFloat(getComputedStyle(el).fontSize) * 1.8) bad.push(`"${el.textContent}" wraps on the banner`); }
   return bad; }'''
 SHEET_FITS = '''id => { const d = document.getElementById(id), r = d.getBoundingClientRect(), bad = [];
   if (d.scrollWidth > d.clientWidth + 1 || r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1) bad.push(`${id} runs over`);
   // (on a phone on its side it covers the buttons, but never the title or the card)
-  for (const el of document.querySelectorAll(innerHeight > 500 ? 'h1, #menu-card, nav button' : 'h1, #menu-card')) {
+  for (const el of document.querySelectorAll(innerHeight > 500 ? 'h1, #menu-card, nav button, #banner' : 'h1, #menu-card, #banner')) {
     const c = el.getBoundingClientRect();
     if (d.classList.contains('sheet') && c.width && c.bottom > r.top + 1 && c.right > r.left + 1) bad.push(`${id} covers ${el.id || el.tagName}`);
   }
@@ -983,6 +996,27 @@ MESSAGES = '''async () => { const bad = [], say = document.getElementById('say')
   return [...new Set(bad)]; }'''
 
 
+def windows():
+    """The menu in windows of all heights: a browser's bars take some of the screen, and on a computer a window can be anything."""
+    upright = [(w, h) for w in (256, 340, 375, 412, 600, 1366) for h in range(540, 1121, 20)]
+    low = [(w, h) for w in (568, 667, 844, 1366) for h in range(320, 501, 20)]
+    for language in LANGUAGES:
+        page, bad = open_page(settings={'reduceMotion': True, 'language': language}), []
+        # (the banner has something else beside its words in the last four. A third of the sizes will do for those)
+        for theme, sizes in [('seaside', upright + low)] + [(t, (upright + low)[::3]) for t in OWN_BANNERS]:
+            page.evaluate('id => game.pickTheme(id)', theme)
+            for w, h in sizes:
+                page.set_viewport_size({'width': w, 'height': h})
+                page.wait_for_function('([w, h]) => innerWidth === w && innerHeight === h', arg=[w, h])
+                bad += [f'{theme} {w}x{h}: {what}' for what in page.evaluate(FITS)]
+                # (the card makes room for the rest, but mustn't get as small as a stamp)
+                card = page.evaluate("document.getElementById('menu-card').offsetWidth")
+                if card < 64:
+                    bad.append(f'{theme} {w}x{h}: the card is only {card} px wide')
+        check(not bad, f'the menu fits in windows of {len(upright + low)} sizes in {language}, in every kind of banner {bad[:6] or ""}')
+        done(page)
+
+
 def sizes():
     """The menu, the sheets, the pop-ups, the messages and the longest game there can be, at every size in every language."""
     for language, size in itertools.product(LANGUAGES, SIZES):
@@ -991,7 +1025,15 @@ def sizes():
         # (the names of the themes that are out of view are measured too)
         page.add_style_tag(content='.tile { content-visibility: visible !important; }')
         bad = page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu')
+        # (also where it's only a badge)
+        if page.get_by_role('link', name='Lettersphere').count() != 1:
+            bad.append('a screen reader has no name for the banner')
         shoot(page, f'_{name}-menu')
+        # (the banner has something else beside its words in these)
+        for t in OWN_BANNERS:
+            page.evaluate('id => game.pickTheme(id)', t)
+            bad += [f'{t}: {what}' for what in page.evaluate(FITS)]
+        page.evaluate("game.pickTheme('seaside')")
         for what in ('themes', 'stats', 'options'):
             page.click(f'#btn-{what}')
             shoot(page, f'_{name}-{what}')
@@ -1024,9 +1066,10 @@ def sizes():
 
     if options.browser != 'chromium':
         return  # (only there can a phone's notch be made up)
-    for size, notch in (((390, 844), dict(top=47, bottom=34, left=0, right=0)), ((844, 390), dict(top=0, bottom=21, left=47, right=47))):
+    # (an iPhone, the same on its side, and a small one, where the banner is nearer to the edge)
+    for size, notch in (((390, 844), dict(top=47, bottom=34, left=0, right=0)), ((844, 390), dict(top=0, bottom=21, left=47, right=47)), ((812, 375), dict(top=0, bottom=21, left=50, right=50))):
         page = open_page(size, {'reduceMotion': True}, before=lambda p: p.context.new_cdp_session(p).send('Emulation.setSafeAreaInsetsOverride', {'insets': notch}))
-        clear = '''(notch) => [...document.querySelectorAll('.screen:not([hidden]) :is(h1, button, label, .slot, #bar)')].filter((el) => {
+        clear = '''(notch) => [...document.querySelectorAll('.screen:not([hidden]) :is(h1, button, label, a, .slot, #bar)')].filter((el) => {
           const r = el.getBoundingClientRect();
           return r.width && (r.top < notch.top - 1 || r.left < notch.left - 1 || r.right > innerWidth - notch.right + 1 || r.bottom > innerHeight - notch.bottom + 1); }).map((el) => el.id || el.className || el.tagName)'''
         bad = page.evaluate(clear, notch)
@@ -1094,6 +1137,9 @@ def play():
         page.context.close()
 
 
+# The themes that are made for seeing well. Lettersphere's blue would be wrong there, so they have banners of their own.
+OWN_BANNERS = ['contrast', 'mono', 'color-safe', 'night-red']
+
 # The texts of the page that are hard to tell from what's behind them: their colours are less than 3 to 1 apart
 FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   // a CSS colour in numbers: red, green, blue and how solid it is
@@ -1114,19 +1160,30 @@ FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), {
 def reading():
     """Every text of the menu, the pop-ups, the picker and Help, in every theme's colours."""
     page = open_page(settings={'reduceMotion': True})
+    # (what these two themes are for: a colour there is a mistake, and so is any light but red)
+    for t, what, wrong in (('mono', 'no colours', lambda c: max(c) - min(c) > 4), ('night-red', 'no light but red', lambda c: max(c[1:]) > c[0] * 0.6 + 6)):
+        page.evaluate('id => game.pickTheme(id)', t)
+        page.wait_for_timeout(700)
+        dots = sum(n for n, c in Image.open(io.BytesIO(page.screenshot())).convert('RGB').getcolors(1 << 24) if wrong(c))
+        check(not dots, f'the menu has {what} in {t} ({dots} dots)')
     for what in ('games', 'help', 'stats', 'options'):  # (some of them are only filled when they're opened)
         page.click(f'#btn-{what}')
         page.click(f'#dlg-{what} [data-close]')
     page.mouse.move(2, 2)  # (off the buttons, which have another colour under the mouse)
-    # (all of them open at once: Safari's engine doesn't keep up the colours of what isn't shown)
+    # (all of them open at once, and the menu's buttons too, which a phone leaves out while a sheet is open:
+    # Safari's engine doesn't keep up the colours of what isn't shown)
     page.evaluate("document.querySelectorAll('dialog').forEach((d) => d.showModal())")
-    bad = {}
+    page.add_style_tag(content='.choices { display: grid !important }')
+    bad, banners = {}, {}
     for t in page.evaluate('game.THEMES.map(t => t.id)'):
         page.evaluate('id => game.pickTheme(id)', t)
         faint = page.evaluate(FAINT)
         if faint:
             bad[t] = faint
+        banners.setdefault(page.evaluate("getComputedStyle(document.getElementById('banner')).backgroundColor"), []).append(t)
     check(not bad, f"every text can be told from what's behind it, in every theme {bad or ''}")
+    blue = banners.pop('rgb(59, 100, 218)', [])
+    check(sorted(banners.values()) == sorted([t] for t in OWN_BANNERS) and len(blue) > 70, f"the banner is Lettersphere's blue in {len(blue)} themes, and has a colour of its own in {', '.join(OWN_BANNERS)} {banners}")
     done(page)
 
 
@@ -1146,7 +1203,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, reading, sizes, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, reading, sizes, windows, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

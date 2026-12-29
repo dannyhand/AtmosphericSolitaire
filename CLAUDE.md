@@ -70,6 +70,12 @@ one changes or a new one is added.
 
 - **Two screens, one scene.** `#menu` and `#table` take turns over the scene
   (`#bg`), which stays put. `goTo()` in `js/app.js` turns one over to the other.
+- **The banner on the menu** leads to Lettersphere. It's drawn in `index.html`, like that game's icon and in
+  its own blue in every theme but High contrast, Monochrome, Color-safe and Night Red: those have
+  colours of their own, and something from their cards beside the words (`css/game.css`). On a short
+  screen the buttons are lower, and the menu's card takes what they leave. So when something on the
+  menu gets higher, so does `--others` there. On a phone on its side the menu has two columns. There
+  the banner is only a badge in the corner, so that the card has the room (it looked bad under it).
 - **Back can come at any moment.** The table has an entry in the browser's history,
   so Back goes to the menu, and loading the page again stays at the table. It can
   happen in the middle of a deal, a win or a turn: `Game.leave()` has to cope with
@@ -218,6 +224,7 @@ use, not a screen's real pixel count. Lettersphere is checked at the same ones.
 | 1920 x 1080 | desktop |
 
 `tests/play.py` and `tests/play-games.py` check all of them, and save pictures with `--pictures`.
+A browser's bars take some of these, so `tests/play.py windows` tries the menu at many heights in between.
 **Look at the pictures too**: a mirrored card and a dark smudge behind the title
 both passed every check. `tools/Claude/languages.py` puts every screen with words on it side by
 side, in all languages.
@@ -279,7 +286,8 @@ that's how ranks were found that the next card hid.
   share one localStorage. And an icon of its own: draw another `icon.svg` and
   `favicon.svg`, and run `tools/make-images.py`. Its name is at the top of `index.html`, in
   `manifest.webmanifest`, `tools/website.py` and `release.yml`, and its address at the top of
-  `index.html`, in `.htaccess`, `robots.txt`, `sitemap.xml` and `tests/server.py`.
+  `index.html`, in `.htaccess`, `robots.txt`, `sitemap.xml` and `tests/server.py`. And think about
+  where the banner on its menu should lead (`index.html`).
 
 ## How changes go in
 
