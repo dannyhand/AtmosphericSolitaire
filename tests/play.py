@@ -949,6 +949,8 @@ FITS = '''() => { const bad = [], m = document.getElementById('menu');
   if (n.width && c.bottom > n.top + 1 && c.right > n.left + 1) bad.push('the card is over the buttons');
   // the banner is clear of all of them, and its words of its edge, its arrow and what a theme has beside them
   const b = document.getElementById('banner'), at = b.getBoundingClientRect(), beside = [...b.querySelectorAll('.go, .beside > :not(.of-blue)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+  const arrow = b.querySelector('.go'), go = arrow.getBoundingClientRect();
+  if (go.width && getComputedStyle(arrow).visibility === 'visible' && beside.some((r) => r.left < go.left && r.right > go.left - 5)) bad.push("the arrow isn't clear of what's beside it");
   for (const [what, r] of [['the title', h], ['the card', c], ['the buttons', n]]) if (r.bottom > at.top + 1 && r.right > at.left + 1 && r.left < at.right - 1) bad.push(`the banner is over ${what}`);
   for (const el of b.querySelectorAll('b, small')) { const words = document.createRange(); words.selectNodeContents(el); const r = words.getBoundingClientRect(); if (!r.width) continue;
     if (r.top < at.top || r.bottom > at.bottom || r.right > Math.min(at.right, ...beside.map((o) => o.left)) - 5) bad.push(`"${el.textContent}" doesn't fit on the banner`);
@@ -992,19 +994,22 @@ MESSAGES = '''async () => { const bad = [], say = document.getElementById('say')
 
 def windows():
     """The menu in windows of all heights: a browser's bars take some of the screen, and on a computer a window can be anything."""
-    upright = [(w, h) for w in (256, 375, 412, 600, 1366) for h in range(540, 1121, 20)]
+    upright = [(w, h) for w in (256, 340, 375, 412, 600, 1366) for h in range(540, 1121, 20)]
     low = [(w, h) for w in (568, 667, 844, 1366) for h in range(320, 501, 20)]
     for language in LANGUAGES:
         page, bad = open_page(settings={'reduceMotion': True, 'language': language}), []
-        for w, h in upright + low:
-            page.set_viewport_size({'width': w, 'height': h})
-            page.wait_for_function('([w, h]) => innerWidth === w && innerHeight === h', arg=[w, h])
-            bad += [f'{w}x{h}: {what}' for what in page.evaluate(FITS)]
-            # (the card makes room for the rest, but mustn't get as small as a stamp)
-            card = page.evaluate("document.getElementById('menu-card').offsetWidth")
-            if card < 64:
-                bad.append(f'{w}x{h}: the card is only {card} px wide')
-        check(not bad, f'the menu fits in windows of {len(upright + low)} sizes in {language} {bad[:6] or ""}')
+        # (the banner has something else beside its words in the last four. A third of the sizes will do for those)
+        for theme, sizes in [('seaside', upright + low)] + [(t, (upright + low)[::3]) for t in OWN_BANNERS]:
+            page.evaluate('id => game.pickTheme(id)', theme)
+            for w, h in sizes:
+                page.set_viewport_size({'width': w, 'height': h})
+                page.wait_for_function('([w, h]) => innerWidth === w && innerHeight === h', arg=[w, h])
+                bad += [f'{theme} {w}x{h}: {what}' for what in page.evaluate(FITS)]
+                # (the card makes room for the rest, but mustn't get as small as a stamp)
+                card = page.evaluate("document.getElementById('menu-card').offsetWidth")
+                if card < 64:
+                    bad.append(f'{theme} {w}x{h}: the card is only {card} px wide')
+        check(not bad, f'the menu fits in windows of {len(upright + low)} sizes in {language}, in every kind of banner {bad[:6] or ""}')
         done(page)
 
 

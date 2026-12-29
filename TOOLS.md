@@ -333,7 +333,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
 | `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme; which themes have a banner of their own; and that the menu has no colours in Monochrome, and no light but red in Night Red |
 | `sizes` | The menu with its banner, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
-| `windows` | The menu in windows of all heights, in every language: a browser's bars take some of a phone's screen, and on a computer a window can be anything |
+| `windows` | The menu in windows of all heights, in every language and with every kind of banner: a browser's bars take some of a phone's screen, and on a computer a window can be anything |
 | `play` | Random taps, drags, undos and reloads at every screen size, checked against the rules |
 | `themes` | Every theme shows its scene |
 

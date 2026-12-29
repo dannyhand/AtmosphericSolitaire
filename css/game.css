@@ -269,6 +269,9 @@ noscript {
   right: 0;
   height: 100%;
 }
+#banner .by-arrow {
+  right: 42px;
+}
 .beside > * {
   display: none;
 }
@@ -772,8 +775,16 @@ button:disabled {
     line-height: 1.05;
   }
 }
-/* (where the banner is so short that its words need all of it) */
+/* (where the banner is so short that its words need more of it, and then all of it) */
+@media (max-width: 359px) {
+  #banner .by-arrow {
+    display: none;
+  }
+}
 @media (max-width: 339px), (max-width: 639px) and (max-height: 500px) {
+  #banner {
+    padding-right: 8px;
+  }
   #banner :is(.beside, .go) {
     display: none;
   }
@@ -1357,6 +1368,9 @@ input[role='switch']:checked::before {
     width: 22px;
     height: 22px;
   }
+  #banner .by-arrow {
+    right: 53px;
+  }
   :root {
     --bar-max: 72px;
   }
@@ -1428,7 +1442,6 @@ input[role='switch']:checked::before {
   }
   #banner {
     gap: 9px;
-    padding-right: 8px;
   }
   #banner .window {
     width: 36px;
