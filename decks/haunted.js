@@ -54,7 +54,7 @@ const COURTS = {
     `<path class="k-edge" d="${PUMPKIN}"/><path class="k-cut k-line k-soft" style="stroke-width:1.6" d="M35 68C31.4 71 29.6 74 28.6 77M53 68C56.6 71 58.4 74 59.4 77M23.4 71C19.4 76.4 17.6 84 17.8 92M64.6 71C68.6 76.4 70.4 84 70.2 92M31.6 112.6L34 116M56.4 112.6L54 116"/>` +
     // there's a light in it
     `<g class="k-gold">${both('<path class="k-edge" style="stroke-width:2.8" fill="currentColor" d="M22.6 88.4C25 84 28.6 79.4 32.6 75.8C35.6 79.2 37.8 83.4 39 87.6C33.6 89.4 28 89.6 22.6 88.4Z"/>')}<path class="k-edge" style="stroke-width:2.8" fill="currentColor" d="M20.6 97.4C23.4 99.6 27.4 101.2 31.6 102.2L32.4 106.4L38 107.2L38.6 103.2C42.2 103.5 45.8 103.5 49.4 103.2C55.8 102.6 62.6 101 67.4 97.4C66 104.4 62 109.6 56.4 112.4L55.6 108.6L50 109.8L50.2 114.2C34.8 116.6 23 110.4 20.6 97.4Z"/></g>` +
-    `<g class="k-cut">${put(44, 94, 11.6)}</g>${hat(11, 43.4, 67, 1, -4)}`,
+    `<g class="k-cut">${put(44, 95, 10)}</g>${hat(11, 43.4, 67, 1, -4)}`,
   // the ghost with the pearls. She's white on every card, as ghosts are: it's her dress that has the suit's colour
   12: (put) =>
     `<g class="k-soft"><path transform="translate(19.4 50.4) rotate(-14) scale(.8)" d="${BAT}"/><path transform="translate(70 58) rotate(12) scale(.62)" d="${BAT}"/></g>` +

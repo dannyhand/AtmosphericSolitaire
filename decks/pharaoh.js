@@ -4,6 +4,12 @@
 import letters from './letters/reed.js';
 import { SOFT, back, both, hat, round, shape, stamp, twoWay } from './kit.js';
 
+// (the lettering's own J has hardly any hook, so on a small phone it could be a 1)
+const J = [
+  13.2,
+  'M5.4-21.4C6.6-21.9 10.4-22.2 12-21.7C11.6-17 11.7-12.6 11.9-8C12.1-2.2 9.4 .8 5.2 .8C2.2 .8 .2-.8 0-3.4C.4-4.8 2.6-5.4 3.9-4.7C4-2.9 4.7-2 5.7-2.1C7.2-2.2 7.6-4.4 7.5-7.6C7.4-11.6 7.7-15.4 7.5-18.8C6.8-19.6 5.6-20.2 5.4-21.4Z',
+];
+
 // ---------------- the suits and the aces ----------------
 /** The eye of Horus around x, y: the brow, the eye itself, and what runs down from it. */
 const eye = (x, y, size) =>
@@ -78,7 +84,7 @@ const COURTS = {
   12: (put) =>
     `<g class="k-soft">${papyrus(51, 57, 53, 0.86)}${papyrus(63, 50, 61, 1)}${papyrus(74, 61, 69, 0.78)}</g>${hat(12, 30.6, 73.4, 0.76, -20)}` +
     `<circle class="k-edge" cx="22" cy="79.6" r="3.8"/><circle class="k-cut" cx="21.8" cy="79.4" r="1.6"/><path class="k-edge" d="${HIPPO}"/><circle class="k-edge" cx="40" cy="72.4" r="4.3"/><circle class="k-cut" cx="40" cy="72.4" r="1.8"/>` +
-    `<g class="k-cut"><path class="k-line" style="stroke-width:1.9" d="M15.4 101.4Q20 106.4 27 103.4"/><path class="k-line k-soft" style="stroke-width:1.5" d="M40.4 112C41.6 109 42 106.6 41.8 104M62 112C61 109.4 60.8 107 61.4 104.4"/><ellipse cx="15.8" cy="91" rx="1.5" ry="1.9"/><ellipse cx="20.4" cy="89" rx="1.5" ry="1.9"/>${lotus(42.6, 92, 0.86)}${lotus(68.4, 91, 0.86)}${put(55.4, 93, 16.6)}<ellipse cx="28.6" cy="87" rx="4" ry="4.4"/><path class="k-line" style="stroke-width:1.5" d="M32.2 84L35 82M33 87L36.2 86.6M30 82.6L31.6 79.8"/></g><circle cx="27.8" cy="87.2" r="2.6"/><circle class="k-cut" cx="26.9" cy="86.2" r=".95"/>`,
+    `<g class="k-cut"><path class="k-line" style="stroke-width:1.9" d="M15.4 101.4Q20 106.4 27 103.4"/><path class="k-line k-soft" style="stroke-width:1.5" d="M40.4 112C41.6 109 42 106.6 41.8 104M62 112C61 109.4 60.8 107 61.4 104.4"/><ellipse cx="15.8" cy="91" rx="1.5" ry="1.9"/><ellipse cx="20.4" cy="89" rx="1.5" ry="1.9"/>${lotus(42.6, 92, 0.86)}${lotus(68.4, 91, 0.86)}${put(55.4, 93, 14.8)}<ellipse cx="28.6" cy="87" rx="4" ry="4.4"/><path class="k-line" style="stroke-width:1.5" d="M32.2 84L35 82M33 87L36.2 86.6M30 82.6L31.6 79.8"/></g><circle cx="27.8" cy="87.2" r="2.6"/><circle class="k-cut" cx="26.9" cy="86.2" r=".95"/>`,
   // the coffin, down to his crook and his flail
   13: (put) =>
     `<path class="k-edge" d="${NEMES}"/>` +
@@ -142,7 +148,7 @@ export default {
     edge: '#c2922f',
   },
   art: {
-    letters: { ...letters, bold: 0.5 },
+    letters: { ...letters, J, bold: 0.5 },
     // with an eye in them
     pip: (suit, place) => (place === 'middle' ? SUITS[suit] : shape(SOFT, suit)),
     // a king's ring of rope

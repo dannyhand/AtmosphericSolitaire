@@ -14,12 +14,13 @@ const leaning = (rx, ry, way = 1) =>
       return [9.6 + Math.sin(a) * rx - y * 0.2, -10.8 + y];
     })
   );
-// the lettering's J is only a slanted bar, and its 0 has a slot for a hole: so these two have shapes of their own
+// the lettering's J is only a slanted bar, and its Q and 0 have slots for holes: so these have shapes of their own
 const OWN = {
   J: [
-    18.6,
-    'M6.4-21.2L17.4-22.4L15.2-7.4C14.2-1.2 10.2 1.6 5.8 1.4C1.6 1.2-1-1.2-1.2-5.4L4.6-7.6C4.8-5.4 5.4-4.4 6.6-4.4C8-4.4 8.6-5.4 9-7.8L10.4-16.6L5.2-16Z',
+    20.2,
+    'M8-21.2L19-22.4L16.8-7.4C15.8-1.2 11.8 1.6 7.4 1.4C3.2 1.2 .6-1.2 .4-5.4L6.2-7.6C6.4-5.4 7-4.4 8.2-4.4C9.6-4.4 10.2-5.4 10.6-7.8L12-16.6L6.8-16Z',
   ],
+  Q: [20.7, `${leaning(9.2, 12)}${leaning(3.4, 7, -1)}M8.4-6.4L14.8-8L21.4 1.2L14.6 2.8Z`],
   0: [19.4, leaning(9.2, 12) + leaning(3.2, 7, -1)],
 };
 
@@ -140,7 +141,7 @@ const COURTS = {
     `<g transform="translate(44 97) scale(1.42)"><path class="k-edge" style="stroke-width:1.8" d="${MASK}"/><path d="M-7.6-6.4L0-11.4L7.6-6.4L0-2.4Z"/><path class="k-cut" d="${HOLES}"/><g class="k-gold k-line" style="stroke-width:1.1"><path d="M-20.6-9.4C-17.6-7-13.6-6.6-10.6-5.6M20.6-9.4C17.6-7 13.6-6.6 10.6-5.6"/></g></g>` +
     // somebody looks out of it
     `${both('<circle cx="29.6" cy="96.8" r="4.5"/><circle class="k-cut" cx="29.8" cy="96.8" r="2.9"/><circle cx="30.8" cy="95.6" r="1.1"/><path class="k-line" style="stroke-width:1.5" d="M18.6 93.2L15.4 91M20.4 91.6L18.4 88.4"/>')}` +
-    `<g class="k-cut">${put(44, 99, 9)}</g>${hat(12, 44, 90.4, 0.86)}`,
+    `<g class="k-cut">${put(44, 97.4, 8.2)}</g>${hat(12, 44, 90.4, 0.86)}`,
   // a king cake
   13: (put) =>
     // confetti
