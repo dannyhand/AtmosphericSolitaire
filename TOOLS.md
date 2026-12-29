@@ -457,6 +457,7 @@ opens the game in a hidden browser: build new ones on that.
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
 | `icon-sheet.py out.png` | The icon wherever players see it: as three browser engines and five other programs draw it, in the shapes phones cut, at its smallest, and in the tab of real windows. For after a change to it. |
 | `icon-holes.py` | After a change to the spade in the icon: works out the card's larger hole and where its waves stop, and writes that into both drawings |
+| `scenes.py out.png haunted pharaoh` | Before drawing a deck: the scenes by themselves, without the game in front, on a screen of any size, or with `--part` only parts of them, up close |
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `deck-letters.py out.png tavern stone` | The ranks of decks, large and as small as on the narrowest phone: can they all be told apart? |
 | `deck-faults.py out.png museum` | When `tests/play.py decks` finds something: the backs, with what isn't the same upside down in magenta, and how near the court comes to the edges |

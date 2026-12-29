@@ -102,6 +102,11 @@ SETS = {
     'dial': ('dosis', 800, 'with round ends, as on the dial of a radio', {'instead': {'0': 'O'}}),
     'exhibit': ('old-standard-tt', 700, 'as on the label of something old behind glass'),
     'folk': ('gorditas', 700, 'plump, with soft feet, as if stitched on a blouse'),
+    'groovy': ('caprasimo', 400, 'full and soft, as on a record sleeve of the 1970s', {'figures': 1.1}),
+    'reed': ('aladin', 400, 'painted on a wall with a reed'),
+    'pillowy': ('dynapuff', 700, 'as puffy as a pillow', {'figures': 1.04}),
+    'spooky': ('creepster', 400, 'crooked, as on the poster of an old horror film', {'rough': 0.12}),
+    'parade': ('ceviche-one', 400, 'heavy, and dancing down the street', {'figures': 1.04}),
 }
 LETTERS = 'A234567890JQK1'
 

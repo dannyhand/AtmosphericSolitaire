@@ -257,7 +257,10 @@ What they have in common, so that they're one family:
   is for the corner, so that it can be plainer there.
 - **One colour for a card**: the suit's, besides gold and the card's own colour. So it works in
   red and black, and with Light cards on. Spades and clubs are black there, so look at the court
-  that way too: in black, a round head on a stick or a rag doll looks like a caricature of a person.
+  that way too: in black, a round head on a stick or a rag doll looks like a caricature of a person,
+  and so does a suit with a mouth. Such a face is golden instead, with lines in a dark brown that
+  stays the same on every card (Lava Lamp's flower), or white with an outline in the suit's colour
+  (Haunted's ghost, Mardi Gras's opossum).
 - **Its shapes are worked out once**, as constants, and not again for each card:
   `tests/play.py decks` says when putting the 52 together takes too long.
 
