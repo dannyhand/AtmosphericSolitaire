@@ -207,12 +207,16 @@ ${FACES.map(([name, , en, es, suit]) => `  { id: 'card-${name}', name: { en: '${
 
 let cards = 0; // how many were drawn: each has ids of its own, so that any number can be on one page
 
+// (all of these, as a page may have other ones for every svg in its stylesheet)
+const PLAIN =
+  'fill="currentColor" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-dasharray="none"';
+
 /** A card with something on it. drawing: gives that, for the start of the card's own ids. */
 function card(size, colour, drawing) {
   const n = \`${id}-card-\${++cards}\`;
   return (
-    \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 128" width="\${+((size * 88) / 128).toFixed(2)}" height="\${size}" color="\${colour}" fill="currentColor" aria-hidden="true">\` +
-    \`<clipPath id="\${n}-card"><rect width="88" height="128" rx="7"/></clipPath><g clip-path="url(#\${n}-card)">\${drawing(n)}</g></svg>\`
+    \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 128" width="\${+((size * 88) / 128).toFixed(2)}" height="\${size}" aria-hidden="true">\` +
+    \`<clipPath id="\${n}-card"><rect width="88" height="128" rx="7"/></clipPath><g clip-path="url(#\${n}-card)" color="\${colour}" \${PLAIN}>\${drawing(n)}</g></svg>\`
   );
 }
 /** The line around a card. */

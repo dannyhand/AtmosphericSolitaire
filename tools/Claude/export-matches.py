@@ -46,6 +46,8 @@ PAGE = """<!doctype html><link rel="stylesheet" href="/css/game.css"><style>
   .face { box-shadow: inset 0 0 0 1px var(--card-edge) !important }
   .face > svg { position: absolute; inset: 0; width: 100%; height: 100% }
   .row svg { display: block }
+  /* (a page that the file is used on may well say such things) */
+  #b svg { fill: none; stroke: red; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; color: red }
 </style><div id="a" class="row"></div><div id="b" class="row"></div>"""
 DRESS = """async (id) => {
   const [{ faceSvg }, { applyDeck, artOf }, { loadDeck }, { THEMES }, file] = await Promise.all([
