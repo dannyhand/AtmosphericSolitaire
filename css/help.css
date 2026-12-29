@@ -52,7 +52,7 @@
   white-space: nowrap;
 }
 #help-jump button[aria-current='true'] {
-  background: var(--accent);
+  background: var(--button);
   box-shadow: none;
   color: var(--accent-text);
 }
@@ -206,7 +206,7 @@
     background: color-mix(in srgb, var(--accent) 22%, var(--surface));
   }
   #help-jump button[aria-current='true']:hover {
-    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+    background: var(--button-over);
   }
 }
 @media (min-width: 700px) and (min-height: 501px) {

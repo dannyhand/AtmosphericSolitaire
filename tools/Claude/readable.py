@@ -34,6 +34,7 @@ SCREENS = {
     'themes': (False, "document.getElementById('btn-themes').click()"),
     'stats': (False, "document.getElementById('btn-stats').click()"),
     'options': (False, "document.getElementById('btn-options').click()"),
+    'daily': (False, "document.getElementById('dlg-daily').showModal()"),
     'reset': (False, "document.getElementById('dlg-reset').showModal()"),
     'won': (False, "document.getElementById('won-note').textContent = 'Daily Deal. 1088 points in 10:00.'; document.getElementById('dlg-won').showModal()"),
     'table': (True, "const say = document.getElementById('say'); say.textContent = game.tr('say.canMove', { n: 12 }); say.style.opacity = 1"),
@@ -49,6 +50,8 @@ STILL = '''*, *::before, *::after { transition: none !important; animation-play-
 THICK = '*, *::before, *::after { -webkit-text-stroke: 1px currentcolor !important; }'
 # ...and then they go, but not the shadows behind them (which got thicker as well).
 BARE = '*, *::before, *::after { -webkit-text-fill-color: transparent !important; -webkit-text-stroke: 1px transparent !important; }'
+# (A halo that a filter makes goes with the letters. So for a text that has one, this shows which dots are its letters.)
+PLAIN = '* { filter: none !important; }'
 
 # Put in the page before it starts: while __timers.on, what a timer would do waits (such as the next picture of
 # Castle's scene) until __timers.go().
@@ -112,6 +115,11 @@ TEXTS = r"""(part) => {
     const top = document.elementFromPoint(x, y);
     return !!top && (top === el || el.contains(top) || top.contains(el));
   };
+  /** Has it a halo that a filter makes? */
+  const halo = (el) => {
+    for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).filter.includes('drop-shadow')) return true;
+    return false;
+  };
   const walk = document.createTreeWalker(up, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   while (walk.nextNode()) {
@@ -129,7 +137,7 @@ TEXTS = r"""(part) => {
     if (!boxes.length) continue;
     const s = getComputedStyle(el);
     const size = parseFloat(s.fontSize);
-    texts.push({ place: place(el), words: node.data.trim().replace(/\s+/g, ' ').slice(0, 60), big: size >= 24 || (size >= 18.66 && s.fontWeight >= 700), solid: hides(el) > 0.9, off: !!el.closest(':disabled'), boxes });
+    texts.push({ place: place(el), words: node.data.trim().replace(/\s+/g, ' ').slice(0, 60), big: size >= 24 || (size >= 18.66 && s.fontWeight >= 700), solid: hides(el) > 0.9, off: !!el.closest(':disabled'), halo: halo(el), boxes });
   }
   return texts;
 }"""
@@ -169,9 +177,10 @@ def wider(mask, by):
     return mask
 
 
-def contrast(change, with_text, without, box):
+def contrast(change, with_text, without, box, halo=False):
     """The contrast of the letter in a box: how its own colour compares with three quarters of what's round it. 1 if it
-    can't be told from what's behind it. change: how much each dot changes when the letters go.
+    can't be told from what's behind it. change: how much each dot changes when the letters go. halo: `without` is a
+    picture that has the letters too, so only what's beside them counts.
     """
     near = round(1.5 * SHARP)
     left, top, right, bottom = (int(round(n * SHARP)) for n in box)
@@ -183,7 +192,12 @@ def contrast(change, with_text, without, box):
     if most < 5:
         return 1.0
     own = float(with_text[area][change >= most * 0.93].mean())
-    behind = without[area][wider(change >= most * 0.35, near)]
+    round_it = wider(change >= most * 0.35, near)
+    if halo:
+        round_it &= change < most * 0.05
+        if not round_it.any():
+            return None
+    behind = without[area][round_it]
     ratio = (np.maximum(own, behind) + 0.05) / (np.minimum(own, behind) + 0.05)
     return float(np.percentile(ratio, 25))
 
@@ -214,14 +228,17 @@ def measure(page, options, name):
         size = page.viewport_size
         clip = {'x': x, 'y': y, 'width': min(size['width'], max(right) + 4) - x, 'height': min(size['height'], max(bottom) + 4) - y}
         pictures = []
-        for style in (THICK, BARE):
+        halos = any(text['halo'] for text in texts)
+        for style in (THICK, BARE, *([THICK + PLAIN] if halos else [])):
             tag = page.add_style_tag(content=style)
             pictures.append(np.asarray(picture(page, clip=clip)))
             tag.evaluate('(tag) => tag.remove()')
         change = np.abs(pictures[0].astype(np.int16) - pictures[1]).max(axis=2)
-        one, two = (brightness(p) for p in pictures)
+        one, two = brightness(pictures[0]), brightness(pictures[1])
+        letters = np.abs(pictures[2].astype(np.int16) - pictures[1]).max(axis=2) if halos else None
         for text in texts:
-            found = [contrast(change, one, two, (l - x, t - y, r - x, b - y)) for l, t, r, b in text.pop('boxes')]
+            seen = (letters, one, one) if text['halo'] else (change, one, two)
+            found = [contrast(*seen, (l - x, t - y, r - x, b - y), text['halo']) for l, t, r, b in text.pop('boxes')]
             text['letters'] = [round(c, 2) for c in found if c is not None]
         texts = [text | {'verdict': verdict(text)} for text in texts if text['letters']]
         if options.out and any(text['verdict'] == 'HARD' for text in texts):
@@ -243,6 +260,7 @@ def tour(browser, size, options, keep):
         if at_table:
             to_table(page)
         page.evaluate(f'() => {{ {how} }}')
+        page.mouse.move(2, 2)  # (off the buttons, which have another colour under the mouse)
         for theme, mode in page.evaluate('game.THEMES.map((t) => [t.id, t.mode])'):
             if not {'all', theme, mode} & set(options.themes):
                 continue
@@ -255,7 +273,7 @@ def tour(browser, size, options, keep):
                 for down in (0, 0.8, 'end'):
                     if down and page.evaluate(SCROLL, down) < 40:
                         break
-                    page.wait_for_timeout(60)
+                    page.wait_for_timeout(300 if down else 60)  # (Help's strip follows, and takes a moment)
                     for text in measure(page, options, f'{theme}-{window}-{name}-{moment}-{down}'):
                         keep({'theme': theme, 'mode': mode, 'window': window, 'screen': name, **text})
                 page.evaluate(SCROLL, 0)

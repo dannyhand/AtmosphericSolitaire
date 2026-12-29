@@ -1,5 +1,6 @@
 // Works out a deck's colours from a theme's, making sure they can be read:
-// both suit colours have a contrast of at least 4.5 to 1 on the card.
+// both suit colours have a contrast of at least 4.5 to 1 on the card. And
+// the main buttons' colour, for the same reason.
 import { DECKS } from './decks.js';
 import { PATTERNS, backSvg } from './card-art.js';
 
@@ -94,6 +95,47 @@ export const backDrawing = (theme, c) =>
 const SHARED = {};
 /** A theme's own drawings, if its deck has any (js/decks.js). */
 export const artOf = (id) => DECKS[id]?.art ?? SHARED;
+
+/**
+ * A colour made lighter by `by`, or darker if that's below 0, which stays as colourful as it was: mixing it
+ * with black or white makes it greyer. (Worked out in Oklab, where 0 is black and 1 is white:
+ * https://bottosson.github.io/posts/oklab/)
+ */
+function shade(colour, by) {
+  const [r, g, b] = rgb(colour).map((v) =>
+    (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  );
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  // (all three get the same, which changes how light it is and nothing else)
+  const [L, M, S] = [l, m, s].map((v) => (v + by) ** 3);
+  const light = [
+    4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
+    -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
+    -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S,
+  ].map((v) => Math.min(1, Math.max(0, v)));
+  return hex(light.map((v) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)));
+}
+/**
+ * The colour of a theme's main buttons, and that while the mouse is over one. It's the theme's accent,
+ * made only as much deeper (or lighter, under dark words) as the words on them need.
+ */
+export function buttonColours({ vars: { accent, text, 'accent-text': words } }) {
+  const away = luminance(words) > 0.5 ? -0.01 : 0.01;
+  let button = accent;
+  for (let i = 1; contrast(button, words) < 4.5 && i < 60; i++) button = shade(accent, away * i);
+  // (a little of the theme's text colour in it, if that doesn't make the words fainter)
+  const over = mix(button, text, 0.12);
+  return { button, over: contrast(over, words) >= contrast(button, words) ? over : shade(button, 5 * away) };
+}
+
+/** Colour the main buttons for a theme, as CSS variables. */
+export function applyButtons(theme) {
+  const { button, over } = buttonColours(theme);
+  document.documentElement.style.setProperty('--button', button);
+  document.documentElement.style.setProperty('--button-over', over);
+}
 
 /** Dress the cards for a theme: colours and the back, as CSS variables. */
 export function applyDeck(theme, light) {
