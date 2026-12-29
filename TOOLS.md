@@ -472,6 +472,7 @@ opens the game in a hidden browser: build new ones on that.
 | `tables.py out.png scorpion --moves 40` | The tables of any games at all ten sizes, also in the middle of a game, for a left hand (`--left`) or in other themes: for a new game, or when cards lie in other places |
 | `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? `--tight` lists the buttons whose words come close to their edges, at every size. `--theme neon` shows them in another theme, `--browser webkit` in another engine. |
 | `same-words.py` | Do all the screens still say the same as on `main`, in every language, also to a screen reader? For after moving texts or parts of the page around. |
+| `readable.py --themes haunted` | Can every text be read, on the menu, the table and all the pop-ups, whatever the scene has behind it? It measures how far each letter stands out, and lists those that don't enough. `--part '#banner' --style '…' --each` tries out a style on a part of the page first, as [below](#how-much-of-the-scene-the-banner-lets-through). It's Lettersphere's, made to fit. Needs numpy. |
 | `every-theme.py out.png '#banner'` | A part of the page in every theme, side by side: whatever a CSS selector finds, on the menu, on the table (`--table`) or after pressing a button. For a change that has to look good in all of them. |
 | `windows.py out.png 375x553 --against main` | The menu in windows of any size, side by side, and how it was before. `tests/play.py windows` says whether it all fits; this is for whether it looks good. |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
@@ -488,3 +489,16 @@ opens the game in a hidden browser: build new ones on that.
 | `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |
 | `tidy-decks.py` | After writing drawings in `decks/`: drops needless zeros and formats them |
 | `dump-decks.mjs before.txt` | Every drawing of every deck as text. Run it before and after tidying up `decks/`, and compare: nothing should look different. |
+
+### How much of the scene the banner lets through
+
+The blue of the menu's banner is 85% solid, and 70% in the themes that `css/game.css` lists, where the words
+can still be read then. After new themes come in, or a scene changes, this says how they'd do at 70%:
+
+```sh
+python3 tools/Claude/readable.py --themes haunted,reef --only menu --part '#banner' --each --moments 3 \
+  --sizes 412x883,256x560,820x1180,1280x800,1920x1080 --style '#banner { --solid: 70% !important }'
+```
+
+A theme can go on the list when its small text has 4.5 or more everywhere, and its name 3 or more. With all
+themes it takes about 40 minutes.

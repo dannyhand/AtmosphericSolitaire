@@ -72,7 +72,8 @@ one changes or a new one is added.
   (`#bg`), which stays put. `goTo()` in `js/app.js` turns one over to the other.
 - **The banner on the menu** leads to Lettersphere. It's drawn in `index.html`, like that game's icon and in
   its own blue in every theme but High contrast, Monochrome, Color-safe and Night Red: those have
-  colours of their own, and something from their cards beside the words (`css/game.css`). On a short
+  colours of their own, and something from their cards beside the words (`css/game.css`). The scene shows through
+  the blue a little, and more so in the themes where the words stay readable then: `TOOLS.md` says how to find out for a new one. On a short
   screen the buttons are lower, and the menu's card takes what they leave. So when something on the
   menu gets higher, so does `--others` there. On a phone on its side the menu has two columns. There
   the banner is only a badge in the corner, so that the card has the room (it looked bad under it).

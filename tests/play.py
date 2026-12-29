@@ -1146,8 +1146,9 @@ FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), {
   const rgb = (colour) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = colour; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data]; };
   // how light a colour is, from 0 to 1, as WCAG has it
   const light = (c) => { const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  // the colour behind something (what's nearly solid counts as such: only the scene is behind it)
-  const behind = (el) => { for (; el; el = el.parentElement) { const c = rgb(getComputedStyle(el).backgroundColor); if (c[3] > 225) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
+  // the colour behind something (what's nearly solid counts as such: only the scene is behind it. And so does the banner,
+  // where it's blue: tools/Claude/readable.py measures what its scenes make of that)
+  const behind = (el) => { for (; el; el = el.parentElement) { const css = getComputedStyle(el), blue = el.id === 'banner' && css.backgroundImage.match(/rgba?\\([^)]*\\)/); const c = rgb(blue ? blue[0] : css.backgroundColor); if (blue || c[3] > 225) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
   const bad = [];
   for (const el of document.querySelectorAll('body :is(h1, h2, h3, h4, b, small, p, a, button, select, label, th, td, li, span)')) {
     if (el.closest('.tile, #theme-list, svg, .face, #say') || !([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || el.tagName === 'SELECT')) continue;
@@ -1180,10 +1181,12 @@ def reading():
         faint = page.evaluate(FAINT)
         if faint:
             bad[t] = faint
-        banners.setdefault(page.evaluate("getComputedStyle(document.getElementById('banner')).backgroundColor"), []).append(t)
+        banners.setdefault(page.evaluate("(({ backgroundImage, backgroundColor }) => `${backgroundImage} ${backgroundColor}`)(getComputedStyle(document.getElementById('banner')))"), []).append(t)
     check(not bad, f"every text can be told from what's behind it, in every theme {bad or ''}")
-    blue = banners.pop('rgb(59, 100, 218)', [])
-    check(sorted(banners.values()) == sorted([t] for t in OWN_BANNERS) and len(blue) > 70, f"the banner is Lettersphere's blue in {len(blue)} themes, and has a colour of its own in {', '.join(OWN_BANNERS)} {banners}")
+    blue = {solid: next((banners.pop(look) for look in list(banners) if f'rgba(79, 126, 251, {solid})' in look), []) for solid in ('0.85', '0.7')}
+    check(sorted(banners.values()) == sorted([t] for t in OWN_BANNERS), f"the banner is Lettersphere's blue in {sum(map(len, blue.values()))} themes, and has a colour of its own in {', '.join(OWN_BANNERS)} {banners}")
+    listed = re.findall(r"data-theme='([\w-]+)'", re.search(r'([^{}]*)\{\s*--solid: 70%', (ROOT / 'css' / 'game.css').read_text(encoding='utf8'))[1])
+    check(sorted(listed) == sorted(blue['0.7']), f"more of the scene shows through it in {len(blue['0.7'])} of them, and the list of those in game.css names only themes that there are {set(listed) ^ set(blue['0.7']) or ''}")
     done(page)
 
 

@@ -226,7 +226,8 @@ noscript {
 }
 
 /* ---------------- the banner on the menu ---------------- */
-/* It leads to Lettersphere, and is in that game's own blue in every theme but the four below. */
+/* It leads to Lettersphere, and is in that game's own blue in every theme but the four below. The scene shows
+   through it a little, so the words need enough of the blue behind them: see --solid. */
 #banner {
   position: relative;
   display: flex;
@@ -236,7 +237,8 @@ noscript {
   padding: 6px 16px 6px 7px;
   overflow: hidden;
   border-radius: 18px;
-  background: linear-gradient(#4f7efb, #274bb8) #3b64da;
+  --solid: 85%;
+  background: linear-gradient(rgb(79 126 251 / var(--solid)), rgb(39 75 184 / var(--solid)));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.25),
     0 2px 12px rgba(0, 0, 0, 0.28);
@@ -261,6 +263,49 @@ noscript {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/* In these themes the words can still be read with more of the scene behind them, on every screen. (Not in every
+   dark one: some have something bright there. tools/Claude/readable.py says which, as TOOLS.md shows.) */
+:is(
+    [data-theme='alleycat'],
+    [data-theme='aurora'],
+    [data-theme='blanket-fort'],
+    [data-theme='blueprint'],
+    [data-theme='burrow'],
+    [data-theme='campfire'],
+    [data-theme='canyon'],
+    [data-theme='castle'],
+    [data-theme='circuit'],
+    [data-theme='clockwork'],
+    [data-theme='constellations'],
+    [data-theme='cosmos'],
+    [data-theme='deep-sea'],
+    [data-theme='ember'],
+    [data-theme='fireworks'],
+    [data-theme='forest'],
+    [data-theme='glacier'],
+    [data-theme='lantern'],
+    [data-theme='lava-lamp'],
+    [data-theme='library'],
+    [data-theme='lighthouse'],
+    [data-theme='lilac'],
+    [data-theme='midnight'],
+    [data-theme='museum'],
+    [data-theme='neon'],
+    [data-theme='neon-blue'],
+    [data-theme='noir'],
+    [data-theme='pharaoh'],
+    [data-theme='plum'],
+    [data-theme='plumage'],
+    [data-theme='ringworld'],
+    [data-theme='shortwave'],
+    [data-theme='swamp'],
+    [data-theme='temple'],
+    [data-theme='treasure'],
+    [data-theme='volcano']
+  )
+  #banner {
+  --solid: 70%;
 }
 /* (what's beside the words keeps to the end, however long the banner is) */
 #banner .beside {
