@@ -282,6 +282,9 @@ Tidy it with `tools/Claude/tidy-decks.py`, and look at it with `tools/deck-sheet
 or a hat where the spade doesn't), and look at it at every size with `tools/Claude/deck-sizes.py`:
 that's how ranks were found that the next card hid.
 
+Lettersphere's Gallery shows the decks too, from files that `tools/export-cards.mjs` makes. When a deck has
+changed, or there's a new one, tell Danny that they can be made again there.
+
 ## Making another game from it
 
 - **Another kind of solitaire** needs one file in `js/games/`, a line in its `index.js`, and its

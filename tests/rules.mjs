@@ -9,6 +9,7 @@ import { artOf, backDrawing, buttonColours, deckColours, contrast } from '../js/
 import { DECKS, HANDMADE, loadDeck } from '../js/decks.js';
 import { faceSvg, ghostSvg, recycleSvg } from '../js/card-art.js';
 import { REST } from '../js/offline.js';
+import { cardsFile } from '../tools/export-cards.mjs';
 
 /** What must be true of every game at every moment. */
 export function checkGame(S) {
@@ -183,6 +184,19 @@ const unsaved = ['css', 'decks', 'fonts', 'img/themes', 'js', 'sounds', 'themes'
   .filter((f) => /\.\w+$/.test(f) && !/\.(txt|json)$/.test(f) && !found.includes(ADDRESS + f));
 assert.deepEqual(unsaved, [], "these aren't saved for playing offline: name them in REST in js/offline.js");
 console.log(`offline: all ${found.length} files are saved`);
+
+// Each theme's cards can go into a file of their own, for Lettersphere's Gallery, with nothing left to look up
+for (const theme of THEMES) {
+  const file = await import(`data:text/javascript,${encodeURIComponent(cardsFile(theme))}`);
+  const cards = file.items.flatMap(({ draw, suit }) =>
+    suit ? ['diamonds', 'hearts', 'spades', 'clubs'].map((s) => draw(100, s)) : [draw(100), draw(100)]
+  );
+  for (const card of cards)
+    assert.ok(!/class=|var\(|undefined|NaN|\$\{/.test(card), `an exported card of ${theme.id} isn't whole`);
+  const ids = cards.flatMap((card) => [...card.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]));
+  assert.equal(new Set(ids).size, ids.length, `two exported cards of ${theme.id} share an id`);
+}
+console.log('export: every theme has a file of cards that works by itself');
 
 // Our page and Lettersphere's scenes share one page, so no name may mean something in both
 /** Everything that a pattern's first group finds in a text. */
