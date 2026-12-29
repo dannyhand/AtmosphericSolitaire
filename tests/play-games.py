@@ -623,7 +623,8 @@ FAR = """() => {
     const all = [from, ...others, ...g.tab, ...(g.found ?? []), ...(g.cell ?? [])];
     for (let x = 0; x <= g.width - 44; x += 11)
       for (let y = g.tab[0].y; y <= g.bottom - 64; y += 16) {
-        if (all.some((p) => meet(p, { x, y }, 0))) continue;
+        // (not right beside another one: some browsers know the mouse's place only in whole px)
+        if (all.some((p) => meet(p, { x, y }, -4))) continue;
         const passes = others.filter((p) => [.2, .4, .6, .8].some((k) => meet(p, { x: x + (from.x - x) * k, y: y + (from.y - y) * k }, 8))).length;
         if (passes > best.passes) best = { passes, from: spot(from), to: spot({ x, y }) };
       }
