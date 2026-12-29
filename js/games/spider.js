@@ -1,5 +1,5 @@
 // Spider, with two decks: ten columns, and eight runs from king to ace to complete. It's
-// played with one, two or four suits. The fewer there are, the easier it is.
+// played with one, two or four suits. The fewer there are, the easier it is. Scorpion has its runs too.
 import * as K from './kit.js';
 import { top, suitOf, rankOf } from './kit.js';
 
@@ -31,12 +31,7 @@ export function newState(deck, suits = option.first, daily = null) {
 
 // ---------------- the rules ----------------
 /** Where the run at the end of column i starts: its last cards that go down one by one in one suit. */
-export function runStart(S, i) {
-  const t = S.tab[i];
-  let j = t.length - 1;
-  while (j > S.down[i] && suitOf(t[j - 1]) === suitOf(t[j]) && rankOf(t[j - 1]) === rankOf(t[j]) + 1) j--;
-  return j;
-}
+export const runStart = (S, i) => K.runStart(S, i, K.inSuit);
 /** The cards that move together from src: the end of a column as far as it's one run, or none. */
 export const cardsAt = (S, { pile, i, j }) =>
   pile === 'tab' && S.tab[i].length && j >= runStart(S, i) ? S.tab[i].slice(j) : [];
@@ -85,14 +80,7 @@ export function drawCards(S) {
  * and hidden cards that lie on top now are turned up (turned).
  */
 export function settle(S) {
-  const gone = [];
-  S.tab.forEach((t, i) => {
-    if (t.length < 13 || rankOf(top(t)) > 1 || t.length - runStart(S, i) < 13) return;
-    const run = t.slice(-13).reverse();
-    S.found[S.found.findIndex((f) => !f.length)] = run;
-    S.tab[i] = t.slice(0, -13);
-    gone.push(...run);
-  });
+  const gone = K.takeRuns(S);
   return { turned: K.turnUp(S), gone };
 }
 /** Score a move: 5 for a hidden card turned up, and 10 for each card of a run that's done. */

@@ -6,16 +6,24 @@
 // worker (js/games/worker.js).
 import { copyOf, keyOf } from './kit.js';
 
-/** Make one of a game's moves (see `moves` in its file) on a copy, with all that follows from it. */
+/**
+ * Make one of a game's moves (see `moves` in its file) on a copy, with all that follows from it. In the games where the deck
+ * goes round, there are also moves of a card that's still in it, with `draws`: how often the deck has to be used first.
+ */
 export function after(R, S, move) {
   const T = copyOf(S);
-  if (move.draw) R.drawCards(T);
-  else R.moveCards(T, move.src, move.dst);
+  if (move.draw || move.draws) R.drawCards(T, move.draws);
+  if (!move.draw) R.moveCards(T, move.src, move.dst);
   R.settle(T);
   return T;
 }
-/** The number that stands for a position, to know it again. */
-const key = (R, S) => keyOf(S, R.also?.(S));
+/** The moves worth trying from S, those with `draws` too. */
+const waysOn = (R, S) => (R.ways ?? R.moves)(S);
+/** The same moves as a player makes them, with every use of the deck as one of its own. */
+const oneByOne = (way) =>
+  way.flatMap(({ draws = 0, ...move }) => [...Array.from({ length: draws }, () => ({ draw: true })), move]);
+/** The number that stands for a position, to know it again. (`anywhere`: it doesn't matter how far through its deck it is.) */
+const key = (R, S) => keyOf(S, R.also?.(S), R.anywhere ? 0 : undefined);
 /** Is it won, or does the rest go by itself? */
 const isDone = (R, S) => R.isWon(S) || !!R.finishPlan?.(S);
 
@@ -89,7 +97,7 @@ export function search(R, S, budget) {
   const wayTo = (item) => {
     const way = [];
     for (let at = item; at.from; at = at.from) way.push(at.move);
-    return way.reverse();
+    return oneByOne(way.reverse());
   };
   let waiting = 1;
   let count = 0;
@@ -103,14 +111,14 @@ export function search(R, S, budget) {
     waiting--;
     // (only now is the position itself made again: most never get this far, and it would take a lot of memory)
     now.S ??= after(R, now.from.S, now.move);
-    for (const move of R.moves(now.S)) {
+    for (const move of waysOn(R, now.S)) {
       const T = after(R, now.S, move);
-      if (isDone(R, T)) return { win: [...wayTo(now), move], lost: false, best: null };
+      if (isDone(R, T)) return { win: [...wayTo(now), ...oneByOne([move])], lost: false, best: null };
       const k = key(R, T);
       if (seen.has(k)) continue;
       seen.add(k);
       const steps = move.draw ? 0 : now.steps + 1; // since the deck was last used: shorter ways first
-      const uses = now.uses + (move.draw ? 1 : 0);
+      const uses = now.uses + (move.draws ?? (move.draw ? 1 : 0));
       const stage = R.stage(T);
       const rate = R.rate(T);
       const item = {
@@ -162,14 +170,18 @@ function simpleWay(R, S, tidy) {
   const seen = new Set([key(R, S)]);
   const way = [];
   while (way.length < 500) {
-    const ways = R.moves(S).map((move) => ({ move, T: after(R, S, move), last: !!move.draw }));
+    const ways = waysOn(R, S).map((move) => ({
+      move,
+      T: after(R, S, move),
+      last: !!(move.draw || move.draws),
+    }));
     // (the deck is for when nothing else is left to do)
     if (tidy) ways.sort((a, b) => a.last - b.last || R.rate(a.T) - R.rate(b.T));
     const next = ways.find(({ T }) => !seen.has(key(R, T)));
     if (!next) return null;
     S = next.T;
     way.push(next.move);
-    if (isDone(R, S)) return way;
+    if (isDone(R, S)) return oneByOne(way);
     seen.add(key(R, S));
   }
   return null;

@@ -7,9 +7,11 @@
 //   tab            the columns, each with its top card last. In a pyramid or a grid: its places, with a card or none
 //   down           how many cards of each column are hidden: they're the first ones
 //   stock, waste   the deck, face down, and the cards turned over from it
-//   cell           FreeCell's cells, with a card or none
+//   cell           the cells of FreeCell and Eight Off, with a card or none
 //   found          where cards go when they're done with
+//   fan            how many of the drawn cards lie side by side, in the games where they do
 //   streak         how many moves there were in a row, in the games where that counts
+//   base           the rank that the foundations begin with, in Canfield (elsewhere it's the ace)
 //   dealt          how its deck was chosen, once it's on the table (see `suits` in play.js)
 // and deck, seed, moves, time, score, paid, daily, started and won, which are what they are in Klondike.
 //
@@ -234,52 +236,164 @@ export function pastOf(R, S, notes) {
   }
 }
 
-// ---------------- one step up or down (Golf and TriPeaks) ----------------
+// ---------------- one step up or down (Golf, TriPeaks and Black Hole) ----------------
 /** Are the ranks of these two next to each other? A king and an ace are too. */
 export const nextTo = (a, b) => [1, 12].includes(Math.abs(rankOf(a) - rankOf(b)));
 /** Is every column empty? */
 export const clearTable = (S) => S.tab.every((t) => !t.length);
 
-// ---------------- foundations (FreeCell and Yukon) ----------------
-/** May card c go on its suit's foundation? They go up from the ace. */
-export const canFound = (S, c) => S.found[suitOf(c)].length === rankOf(c) - 1;
+// ---------------- columns ----------------
+// How cards lie on each other in the columns is different from game to game. What depends on it takes a function that
+// says so, `lies`: may card c lie on card `under`? It's one of these three.
+
+/** One lower, in the other colour. */
+export const fits = (c, under) => isRed(c) !== isRed(under) && rankOf(under) === rankOf(c) + 1;
+/** One lower, in the other colour, and a king goes on an ace. */
+export const fitsRound = (c, under) => isRed(c) !== isRed(under) && under % 13 === (c + 1) % 13;
+/** One lower, in the same suit. */
+export const inSuit = (c, under) => suitOf(c) === suitOf(under) && rankOf(under) === rankOf(c) + 1;
+/** Where the run at the end of column i starts: its last cards that lie on each other like that, with none of them hidden. */
+export function runStart(S, i, lies) {
+  const t = S.tab[i];
+  let j = t.length - 1;
+  while (j > S.down[i] && lies(t[j], t[j - 1])) j--;
+  return j;
+}
+
+/**
+ * The complete runs, from king to ace in one suit, that lie at the end of a column leave the table, each to a place of its
+ * own. Returns their cards, ace first.
+ */
+export function takeRuns(S) {
+  const gone = [];
+  S.tab.forEach((t, i) => {
+    if (t.length < 13 || rankOf(top(t)) > 1 || t.length - runStart(S, i, inSuit) < 13) return;
+    const run = t.slice(-13).reverse();
+    S.found[S.found.findIndex((f) => !f.length)] = run;
+    S.tab[i] = t.slice(0, -13);
+    gone.push(...run);
+  });
+  return gone;
+}
+
+// ---------------- foundations ----------------
+// They go up from the ace, each in its suit: 0 to 3 for diamonds, hearts, spades and clubs. With two decks there are
+// eight, and 4 to 7 are for the same suits again. (In Canfield they begin with another rank, S.base, and go on from the
+// king to the ace.)
+
+/** How many cards are on a foundation when it's card c's turn to go there. */
+export const turnOf = (S, c) => (rankOf(c) - (S.base ?? 1) + 13) % 13;
+/** The number of the foundation that takes card c now, or -1. */
+export function foundFor(S, c) {
+  const turn = turnOf(S, c);
+  for (let i = suitOf(c); i < S.found.length; i += 4) if (S.found[i].length === turn) return i;
+  return -1;
+}
+/** May card c go on a foundation? */
+export const canFound = (S, c) => foundFor(S, c) >= 0;
+/** May these cards go on foundation i? Only one at a time, and it has to be the next one of its suit there. */
+export const mayFound = (S, cards, i) =>
+  cards.length === 1 && i % 4 === suitOf(cards[0]) && S.found[i].length === turnOf(S, cards[0]);
 /** Is every card on its foundation? */
 export const allFound = (S) => S.found.every((f) => f.length === 13);
-/** May card c lie on card `under` in a column: one lower, in the other colour? */
-export const fits = (c, under) => isRed(c) !== isRed(under) && rankOf(under) === rankOf(c) + 1;
-/** Is card c of no more use in the columns? Then it can go to its foundation without a second thought. */
-export function isSpare(S, c) {
-  const others = isRed(c) ? [2, 3] : [0, 1];
-  return rankOf(c) < 3 || others.every((f) => S.found[f].length >= rankOf(c) - 1);
-}
-/** The moves to a foundation there are: { src, dst }. Only the first one, if nothing else needs that card. */
-export function toFoundations(S) {
+/**
+ * Is card c of no more use in the columns? That's when all the cards that could lie on it there are done with. Then it can
+ * go to its foundation without a second thought.
+ */
+export const isSpare = (S, c, lies = fits) => {
+  const turn = turnOf(S, c);
+  const before = (n) => (n + 12) % 13; // one less, and 12 before 0
+  // (what lies on the second one of a suit is always the first one of another, which can go at once)
+  return (
+    turn === 1 || S.found.every((f, i) => f.length > before(turn) || !lies((i % 4) * 13 + before(c % 13), c))
+  );
+};
+/**
+ * The moves to a foundation there are: { src, dst }. Only the first one, if nothing else needs that card. several: does the
+ * deck turn over several cards at a time? Then that's never so for a drawn one, as it changes which cards come up after it.
+ */
+export function toFoundations(S, lies = fits, several = false) {
   const moves = [];
   // the top card of one pile
   const look = (src, pile) => {
     const c = top(pile);
-    if (pile.length && canFound(S, c)) moves.push({ src, dst: { pile: 'found', i: suitOf(c) } });
-    return pile.length && canFound(S, c) && isSpare(S, c);
+    const i = pile.length ? foundFor(S, c) : -1;
+    if (i >= 0) moves.push({ src, dst: { pile: 'found', i } });
+    return i >= 0 && isSpare(S, c, lies);
   };
   for (let i = 0; i < S.tab.length; i++) if (look(endOf(S, i), S.tab[i])) return moves.slice(-1);
   for (let i = 0; i < S.cell.length; i++) if (look({ pile: 'cell', i }, S.cell[i])) return moves.slice(-1);
+  if (look({ pile: 'waste', i: 0 }, S.waste) && !several) return moves.slice(-1);
   return moves;
 }
 /**
  * The moves that finish the game when there's nothing left to do but put the cards on the
- * foundations, or null when it isn't that far yet.
+ * foundations, or null when it isn't that far yet. use: how the deck is used, if it goes round. (Where it doesn't, it has
+ * to be empty.)
  */
-export function finishPlan(S) {
-  if (S.down.some(Boolean) || allFound(S)) return null;
+export function finishPlan(S, use = null) {
+  if (S.down.some(Boolean) || allFound(S) || (S.stock.length && !use)) return null;
   const sim = copyOf(S);
   const steps = [];
+  let idle = 0; // how often the deck was used since the last card went
   while (!allFound(sim)) {
     const [step] = toFoundations(sim);
-    if (!step) return null;
-    steps.push(step);
-    moveCards(sim, step.src, step.dst);
+    if (step) {
+      steps.push(step);
+      moveCards(sim, step.src, step.dst);
+      idle = 0;
+      continue;
+    }
+    // (once it has gone round twice with nothing for them, it never will have)
+    if (!use || idle++ > 2 * (sim.stock.length + sim.waste.length + 1)) return null;
+    steps.push({ draw: true });
+    use(sim);
   }
   return steps;
+}
+
+// ---------------- a deck that goes round ----------------
+/**
+ * Turn over the next n cards of the deck. When it's empty, the drawn cards become the deck again. times: do that so many
+ * times.
+ */
+export function goRound(S, n, times = 1) {
+  const all = [...S.waste, ...S.stock.slice().reverse()];
+  let place = S.waste.length;
+  for (; times; times--) {
+    const next = place < all.length ? Math.min(place + n, all.length) : 0;
+    S.fan = Math.max(0, next - place);
+    place = next;
+  }
+  S.waste = all.slice(0, place);
+  S.stock = all.slice(place).reverse();
+}
+/** Move the cards at src to dst, as moveCards does. When it's a drawn card, one less of them lies side by side. */
+export function moveDrawn(S, src, dst) {
+  moveCards(S, src, dst);
+  if (src.pile === 'waste') S.fan = Math.max(S.waste.length ? 1 : 0, S.fan - 1);
+}
+/**
+ * The cards of the deck that can come up, with n of them turned over at a time: [card, how often the deck has to be used
+ * until it's the top one]. First come those from here to the end of the deck, then the others of the next time through.
+ */
+export function comingUp(S, n) {
+  const all = [...S.waste, ...S.stock.slice().reverse()];
+  const uses = new Map(); // place -> how often
+  let used = 0;
+  let place = S.waste.length;
+  if (place) uses.set(place, 0);
+  for (let round = 0; round < 2; round++) {
+    while (place < all.length) {
+      place = Math.min(place + n, all.length);
+      used++;
+      if (!uses.has(place)) uses.set(place, used);
+    }
+    // (and now it's put back)
+    place = 0;
+    used++;
+  }
+  return [...uses].map(([at, times]) => [all[at - 1], times]);
 }
 
 // ---------------- points ----------------
@@ -315,7 +429,7 @@ export function scoreStreak(S, turned = 0) {
 
 /** What to say about the suits that a move has just completed. before: the game as it was before it. */
 export const suitsDone = (S, before) =>
-  S.found.flatMap((f, i) => (f.length === 13 && before.found[i].length < 13 ? [[`say.suit.${i}`]] : []));
+  S.found.flatMap((f, i) => (f.length === 13 && before.found[i].length < 13 ? [[`say.suit.${i % 4}`]] : []));
 
 // ---------------- where the piles lie ----------------
 // In points, as in table.js: a card is 44 x 64. A game's layout(space) says where its piles are.
@@ -352,9 +466,9 @@ export function deckAndPile({ left }, width, y, { cards, apart }) {
 // ---------------- for the solver (js/games/solver.js) ----------------
 /**
  * How much there is still to sort out before every card is on its foundation: the lower the better.
- * (For FreeCell and Yukon. It doesn't look at hidden cards.)
+ * (For the games like FreeCell and Yukon. It doesn't look at hidden cards.) lies: how they lie on each other in the columns.
  */
-export function disorder(S) {
+export function disorder(S, lies = fits) {
   let far = 0;
   for (const f of S.found) far += 13 - f.length;
   S.tab.forEach((t, i) => {
@@ -363,7 +477,7 @@ export function disorder(S) {
     let lowest = 14; // of the cards so far
     for (let j = S.down[i]; j < t.length; j++) {
       const r = rankOf(t[j]);
-      if (j > S.down[i] && !fits(t[j], t[j - 1])) far++;
+      if (j > S.down[i] && !lies(t[j], t[j - 1])) far++;
       // it lies on one that's needed sooner
       if (r > lowest) far++;
       else lowest = r;
@@ -383,11 +497,11 @@ function stir(h, v) {
 /**
  * A number that stands for a position, to know it again. The order of the columns and of the
  * cells makes no difference, nor does which of two identical cards is where. also: a list of
- * numbers for whatever else does (see inOrder, for one). (Two positions can get the same number,
- * but that's less than one in a million searches.)
+ * numbers for whatever else does (see inOrder, for one). deck: how far it is through its deck. (Two positions can get
+ * the same number, but that's less than one in a million searches.)
  */
-export function keyOf(S, also = []) {
-  let a = S.stock.length;
+export function keyOf(S, also = [], deck = S.stock.length) {
+  let a = deck;
   let b = ~a;
   // a pile, in the order it's in
   const add = (pile, kind) => {
@@ -402,7 +516,7 @@ export function keyOf(S, also = []) {
   };
   S.tab.forEach((t, i) => add(t, S.down[i] + 1));
   for (const c of S.cell) add(c, 1000);
-  S.found.forEach((f, i) => add([f.length], 2000 + i));
+  S.found.forEach((f, i) => add([f.length], 2000 + (i % 4))); // (which of two foundations of a suit it is doesn't matter)
   add(also, 3000);
   return (a >>> 0) * 2097152 + (b >>> 11);
 }

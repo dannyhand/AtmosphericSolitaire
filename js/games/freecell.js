@@ -1,6 +1,7 @@
-// FreeCell: every card lies face up from the start, and four cells hold one card each.
+// FreeCell: every card lies face up from the start, and four cells hold one card each. Its rules are in a form that Eight
+// Off uses too.
 import * as K from './kit.js';
-import { top, suitOf, rankOf, canFound, fits } from './kit.js';
+import { top, rankOf, mayFound, fits } from './kit.js';
 
 export { moveCards, scoreMove, finishPlan, allFound as isWon, suitsDone as news } from './kit.js';
 export const id = 'freecell';
@@ -21,101 +22,106 @@ export function newState(deck, option = null, daily = null) {
 }
 
 // ---------------- the rules ----------------
-/** Where the run at the end of column i starts: its last cards that go down one by one, red and black in turn. */
-export function runStart(S, i) {
-  const t = S.tab[i];
-  let j = t.length - 1;
-  while (j > 0 && fits(t[j], t[j - 1])) j--;
-  return j;
-}
 /**
- * How many cards can move together now: one more than there are empty cells, and twice as many for
- * each empty column. toEmpty: into an empty column, which is no help itself then.
+ * The rules of a game like this one. lies: how cards lie on each other in the columns (fits or inSuit in kit.js). kings: can only
+ * they go to an empty column? They have `moves` for the solver too.
  */
-export function room(S, toEmpty) {
-  const cells = S.cell.filter((c) => !c.length).length;
-  const columns = S.tab.filter((t) => !t.length).length - (toEmpty ? 1 : 0);
-  return (cells + 1) * 2 ** columns;
+export function rulesLike(lies, kings = false) {
+  /** Where the run at the end of column i starts: its last cards that lie in order. */
+  const runStart = (S, i) => K.runStart(S, i, lies);
+  /**
+   * How many cards can move together now: one more than there are empty cells, and twice as many for each empty column, if
+   * any card can stop over there. toEmpty: into an empty column, which is no help itself then.
+   */
+  const room = (S, toEmpty) => {
+    const cells = S.cell.filter((c) => !c.length).length;
+    const columns = kings ? 0 : S.tab.filter((t) => !t.length).length - (toEmpty ? 1 : 0);
+    return (cells + 1) * 2 ** columns;
+  };
+  /** The cards that move together from src: the end of a column, when there's room for that, or a pile's top card. */
+  const cardsAt = (S, src) => {
+    const pile = K.pileAt(S, src);
+    if (src.pile !== 'tab' || !pile.length) return pile.slice(-1);
+    const cards = pile.slice(src.j);
+    return src.j >= runStart(S, src.i) && cards.length <= room(S, false) ? cards : [];
+  };
+  /** Why the cards from place j of a column on can't be picked up, to tell the player, if it isn't plain to see. */
+  const whyNotPick = (S, { pile, i, j }) =>
+    pile === 'tab' && j >= runStart(S, i) ? ['say.canMove', { n: room(S, false) }] : null;
+  /** May the cards at src go to dst? */
+  const legal = (S, src, dst) => {
+    const cards = cardsAt(S, src);
+    if (!cards.length || K.samePlace(src, dst)) return false;
+    if (dst.pile === 'found') return mayFound(S, cards, dst.i);
+    if (dst.pile === 'cell') return cards.length === 1 && !S.cell[dst.i].length;
+    if (dst.pile !== 'tab') return false;
+    const t = S.tab[dst.i];
+    if (t.length) return lies(cards[0], top(t));
+    return cards.length <= room(S, true) && (!kings || rankOf(cards[0]) === 13);
+  };
+  /**
+   * Where the cards at src go by themselves when they're tapped, or null: a foundation first, then onto
+   * a card, then a cell for one card, and an empty column last, as that's worth the most.
+   */
+  const autoTarget = (S, src) => {
+    const cards = cardsAt(S, src);
+    if (!cards.length) return null;
+    if (src.pile !== 'found' && cards.length === 1 && K.canFound(S, cards[0]))
+      return { pile: 'found', i: K.foundFor(S, cards[0]) };
+    const columns = K.columnsAfter(S, src.pile === 'tab' ? src.i : -1).map((i) => ({ pile: 'tab', i }));
+    const onto = columns.find((dst) => S.tab[dst.i].length && legal(S, src, dst));
+    if (onto || src.pile === 'found') return onto ?? null;
+    const cell = { pile: 'cell', i: S.cell.findIndex((c) => !c.length) };
+    if (src.pile === 'tab' && cards.length === 1 && cell.i >= 0) return cell;
+    // (not from one empty column to another)
+    if (src.pile === 'tab' && src.j === 0) return null;
+    return columns.find((dst) => !S.tab[dst.i].length && legal(S, src, dst)) ?? null;
+  };
+  /** The moves worth trying, the most promising first: { src, dst }. */
+  const moves = (S) => {
+    const home = K.toFoundations(S, lies);
+    if (home.length === 1 && K.isSpare(S, top(K.pileAt(S, home[0].src)), lies)) return home;
+    const onto = [];
+    const away = [];
+    const empty = K.emptyColumn(S);
+    const cell = S.cell.findIndex((c) => !c.length);
+    const most = room(S, false);
+    const mostToEmpty = empty < 0 ? 0 : room(S, true);
+    // can a card start an empty column?
+    const starts = (c) => empty >= 0 && (!kings || rankOf(c) === 13);
+    S.tab.forEach((t, i) => {
+      if (!t.length) return;
+      const start = runStart(S, i);
+      S.tab.forEach((u, k) => {
+        if (k === i || !u.length) return;
+        // the one card of the run that could lie there
+        const j = t.length - (rankOf(top(u)) - rankOf(top(t)));
+        if (j < start || j >= t.length || t.length - j > most || !lies(t[j], top(u))) return;
+        onto.push({ src: { pile: 'tab', i, j }, dst: { pile: 'tab', i: k } });
+      });
+      for (let j = Math.max(start, t.length - mostToEmpty, 1); j < t.length; j++)
+        if (starts(t[j])) away.push({ src: { pile: 'tab', i, j }, dst: { pile: 'tab', i: empty } });
+      if (cell >= 0) away.push({ src: K.endOf(S, i), dst: { pile: 'cell', i: cell } });
+    });
+    S.cell.forEach(([c], i) => {
+      if (c === undefined) return;
+      const src = { pile: 'cell', i };
+      S.tab.forEach((u, k) => u.length && lies(c, top(u)) && onto.push({ src, dst: { pile: 'tab', i: k } }));
+      if (starts(c)) away.push({ src, dst: { pile: 'tab', i: empty } });
+    });
+    return [...home, ...onto, ...away];
+  };
+  return { room, cardsAt, whyNotPick, legal, autoTarget, moves };
 }
-/** The cards that move together from src: the end of a column, when there's room for that, or a pile's top card. */
-export function cardsAt(S, src) {
-  const pile = K.pileAt(S, src);
-  if (src.pile !== 'tab' || !pile.length) return pile.slice(-1);
-  const cards = pile.slice(src.j);
-  return src.j >= runStart(S, src.i) && cards.length <= room(S, false) ? cards : [];
-}
-/** Why the cards from place j of a column on can't be picked up, to tell the player, if it isn't plain to see. */
-export function whyNotPick(S, { pile, i, j }) {
-  return pile === 'tab' && j >= runStart(S, i) ? ['say.canMove', { n: room(S, false) }] : null;
-}
-/** May the cards at src go to dst? */
-export function legal(S, src, dst) {
-  const cards = cardsAt(S, src);
-  if (!cards.length || K.samePlace(src, dst)) return false;
-  if (dst.pile === 'found') return cards.length === 1 && dst.i === suitOf(cards[0]) && canFound(S, cards[0]);
-  if (dst.pile === 'cell') return cards.length === 1 && !S.cell[dst.i].length;
-  if (dst.pile !== 'tab') return false;
-  const t = S.tab[dst.i];
-  return t.length ? fits(cards[0], top(t)) : cards.length <= room(S, true);
-}
-
-/**
- * Where the cards at src go by themselves when they're tapped, or null: a foundation first, then onto
- * a card, then a cell for one card, and an empty column last, as that's worth the most.
- */
-export function autoTarget(S, src) {
-  const cards = cardsAt(S, src);
-  if (!cards.length) return null;
-  const found = { pile: 'found', i: suitOf(cards[0]) };
-  if (src.pile !== 'found' && legal(S, src, found)) return found;
-  const columns = K.columnsAfter(S, src.pile === 'tab' ? src.i : -1).map((i) => ({ pile: 'tab', i }));
-  const onto = columns.find((dst) => S.tab[dst.i].length && legal(S, src, dst));
-  if (onto || src.pile === 'found') return onto ?? null;
-  const cell = { pile: 'cell', i: S.cell.findIndex((c) => !c.length) };
-  if (src.pile === 'tab' && cards.length === 1 && cell.i >= 0) return cell;
-  // (not from one empty column to another)
-  if (src.pile === 'tab' && src.j === 0) return null;
-  return columns.find((dst) => !S.tab[dst.i].length && legal(S, src, dst)) ?? null;
-}
+// (its own: red on black and black on red, and any card can go to an empty column)
+export const { room, cardsAt, whyNotPick, legal, autoTarget, moves } = rulesLike(fits);
 /** What follows from a move by itself: nothing. */
 export const settle = () => ({ turned: [], gone: [] });
 
 // ---------------- for hints, easy deals and the solver ----------------
-/** The moves worth trying, the most promising first: { src, dst }. */
-export function moves(S) {
-  const home = K.toFoundations(S);
-  if (home.length === 1 && K.isSpare(S, top(K.pileAt(S, home[0].src)))) return home;
-  const onto = [];
-  const away = [];
-  const empty = K.emptyColumn(S);
-  const cell = S.cell.findIndex((c) => !c.length);
-  const most = room(S, false);
-  const mostToEmpty = empty < 0 ? 0 : room(S, true);
-  S.tab.forEach((t, i) => {
-    if (!t.length) return;
-    const start = runStart(S, i);
-    S.tab.forEach((u, k) => {
-      if (k === i || !u.length) return;
-      // the one card of the run that could lie there
-      const j = t.length - (rankOf(top(u)) - rankOf(top(t)));
-      if (j < start || j >= t.length || t.length - j > most || !fits(t[j], top(u))) return;
-      onto.push({ src: { pile: 'tab', i, j }, dst: { pile: 'tab', i: k } });
-    });
-    for (let j = Math.max(start, t.length - mostToEmpty, 1); j < t.length; j++)
-      away.push({ src: { pile: 'tab', i, j }, dst: { pile: 'tab', i: empty } });
-    if (cell >= 0) away.push({ src: K.endOf(S, i), dst: { pile: 'cell', i: cell } });
-  });
-  S.cell.forEach(([c], i) => {
-    if (c === undefined) return;
-    const src = { pile: 'cell', i };
-    S.tab.forEach((u, k) => u.length && fits(c, top(u)) && onto.push({ src, dst: { pile: 'tab', i: k } }));
-    if (empty >= 0) away.push({ src, dst: { pile: 'tab', i: empty } });
-  });
-  return [...home, ...onto, ...away];
-}
 /** How far a position is from being won, to try the nearest ones first: the lower the better. */
-export function rate(S) {
-  let far = K.disorder(S);
+export function rate(S, lies = fits) {
+  const far = K.disorder(S, lies);
   const used = S.cell.filter((c) => c.length).length;
   return far + used + 0.3 * used * used;
 }
