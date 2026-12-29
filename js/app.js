@@ -85,6 +85,13 @@ function prepareNext() {
   preparing = setTimeout(() => whenIdle(prepare), 3000);
   loadDeck(Shuffle.next());
 }
+/** Something happened to the cards that may change the theme (a function of js/theme-shuffle.js). patience: see showTheme. */
+function shuffleTheme(step, patience) {
+  const was = theme().id;
+  step();
+  if (theme().id !== was) showTheme(patience);
+  prepareNext();
+}
 // the switch for Theme Shuffle on the menu
 $('shuffle').addEventListener('change', (e) => {
   Shuffle.turn(e.target.checked);
@@ -207,12 +214,9 @@ const page = {
   /** Wait for the next deal's deck, if it isn't here yet, but not for long. */
   readyToDeal: () => waitForDeck(Shuffle.next(), 1000),
   /** New cards are about to be dealt: with Theme Shuffle, in another theme. */
-  newDeal() {
-    const was = theme().id;
-    Shuffle.deal();
-    if (theme().id !== was) showTheme(0);
-    prepareNext();
-  },
+  newDeal: () => shuffleTheme(Shuffle.deal, 0),
+  /** The player went to another game. cards: are there any on its table, from last time? */
+  gameChosen: (cards) => shuffleTheme(() => Shuffle.goTo(cards)),
   /** Show the score, time and moves as they are now, and which buttons can be used. */
   update() {
     const S = isClear() ? null : Game.S; // (a table waiting for its cards has nothing to count)

@@ -252,11 +252,31 @@ def deal(root, theme, other):
 
 
 def shuffle(root, theme, other):
-    """Theme Shuffle: a deal that changes to this theme."""
-    with game(root, other, shuffle=theme) as page:
-        yield f'from {other}', frames(page, 3200, lambda: page.evaluate("void game.Game.newGame('new')"))
+    """Theme Shuffle: a deal that changes to this theme; and in the picker, to a new game and back to those cards."""
+
+    def check():
+        """Say so when the theme isn't this one."""
         if page.evaluate('document.documentElement.dataset.theme') != theme:
             print(f"  (the theme didn't change to {theme})")
+
+    def tap_all(*selectors):
+        """Tap these one after another, each when the last one has had its time."""
+        for selector in selectors:
+            tap(page, selector)
+            page.wait_for_timeout(1200)
+
+    with game(root, other, shuffle=theme) as page:
+        yield f'from {other}', frames(page, 3200, lambda: page.evaluate("void game.Game.newGame('new')"))
+        check()
+        if not page.query_selector('#btn-games'):
+            return
+        tap_all('#btn-menu', '#btn-games')
+        yield 'choosing Spider', frames(page, 1200, lambda: tap(page, '[data-pick=spider]'))
+        tap_all('#games-play')
+        page.wait_for_timeout(4000)
+        tap_all('#btn-menu', '#btn-games')
+        yield 'and going back', frames(page, 1200, lambda: tap(page, '[data-pick=klondike]'))
+        check()
 
 
 def play(root, theme, other):
