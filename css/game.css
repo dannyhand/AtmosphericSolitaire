@@ -69,7 +69,13 @@ noscript {
 
 /* ---------------- the menu ---------------- */
 #menu {
-  --u: calc(min(33vw, 19dvh) / 44); /* its card is drawn like the board's */
+  --title: min(13.5vw, 7.6dvh, 76px);
+  --others: 439px; /* how high the buttons and the banner are, with the least room there is around everything */
+  /* its card is drawn like the board's. On a short screen it has what the rest leaves */
+  --left: calc(
+    100dvh - var(--others) - 1.65 * var(--title) - max(16px, var(--safe-top)) - max(20px, var(--safe-bottom))
+  );
+  --u: calc(min(33vw, 19dvh, var(--left) * 0.6875) / 44);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -82,7 +88,7 @@ noscript {
 #menu h1 {
   flex: none;
   margin: 0;
-  font-size: min(13.5vw, 7.6dvh, 76px);
+  font-size: var(--title);
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.02em;
@@ -141,12 +147,16 @@ noscript {
 #menu-card svg .fine {
   stroke: currentColor;
 }
-#menu nav {
+.choices {
   flex: none;
+  display: grid;
+  gap: 10px;
+  width: min(100%, 360px);
+}
+#menu nav {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  width: min(100%, 360px);
 }
 #menu nav :is(button, label) {
   display: flex;
@@ -213,6 +223,227 @@ noscript {
   padding: 10px 4px;
   font-size: 15px;
   font-weight: 600;
+}
+
+/* ---------------- the banner on the menu ---------------- */
+/* It leads to Lettersphere, and is in that game's own blue in every theme but the four below. */
+#banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 16px 6px 7px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(#4f7efb, #274bb8) #3b64da;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 2px 12px rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  text-decoration: none;
+}
+#banner span {
+  position: relative;
+  flex: 1;
+  display: grid;
+  line-height: 1.2;
+}
+#banner b {
+  font-size: 20px;
+  font-weight: 700;
+}
+#banner small {
+  font-size: clamp(12px, 3.5vw, 14px);
+}
+#banner svg {
+  flex: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* (what's beside the words keeps to the end, however long the banner is) */
+#banner .beside {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+}
+.beside > * {
+  display: none;
+}
+.beside .of-blue {
+  display: inline;
+  stroke: #ffffff;
+  opacity: 0.2;
+}
+#banner .window {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(5, 15, 60, 0.5);
+}
+#banner .go {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+.window .rim {
+  fill: #fff3dd;
+}
+.window .stars {
+  stroke: #e6edff;
+  stroke-width: 0.8;
+}
+.window .stars g {
+  stroke: none;
+}
+.window .sparkle {
+  fill: #ffffff;
+  stroke: none;
+}
+.window .shade {
+  stroke: #01030a;
+  stroke-width: 1.8;
+  opacity: 0.35;
+}
+.swipe path {
+  stroke: #c9d8ff;
+  stroke-width: 2.8;
+}
+.swipe circle {
+  fill: #5d8bff;
+}
+.swipe .last {
+  fill: #ffc145;
+  stroke: none;
+}
+.swipe .of-color-safe {
+  display: none;
+}
+@media (hover: hover) {
+  #banner:hover {
+    filter: brightness(1.07);
+  }
+}
+
+/* The four themes that are made for seeing well have banners of their own, each with what its cards are about:
+   thick lines; black, white and grey paper; road signs; and eyes in the dark. */
+:is([data-theme='contrast'], [data-theme='mono'], [data-theme='color-safe'], [data-theme='night-red'])
+  :is(.beside .of-blue, .window .shade, .window .stars g),
+:is([data-theme='contrast'], [data-theme='color-safe']) .window .stars {
+  display: none;
+}
+[data-theme='mono'] .beside .of-mono,
+[data-theme='color-safe'] .of-color-safe,
+[data-theme='night-red'] .beside .of-night-red {
+  display: inline;
+}
+[data-theme='contrast'] #banner {
+  background: #000000;
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+[data-theme='contrast'] .window .sky {
+  fill: #000000;
+}
+[data-theme='contrast'] :is(.window .rim, .swipe .last) {
+  fill: #ffffff;
+}
+[data-theme='contrast'] .swipe circle:not(.last) {
+  fill: var(--accent);
+}
+[data-theme='contrast'] .swipe path {
+  stroke: #ffffff;
+  stroke-width: 3.6;
+}
+[data-theme='contrast'] #banner .go {
+  stroke: var(--accent);
+  stroke-width: 3.4;
+}
+[data-theme='mono'] #banner {
+  background: linear-gradient(#6b6b6b, #434343) #575757;
+}
+[data-theme='mono'] .beside path {
+  stroke: none;
+}
+[data-theme='mono'] .window .sky {
+  fill: #161616;
+}
+[data-theme='mono'] :is(.window .rim, .swipe .last) {
+  fill: #ffffff;
+}
+[data-theme='mono'] .window .stars {
+  stroke: #ffffff;
+}
+[data-theme='mono'] .swipe circle:not(.last) {
+  fill: #8f8f8f;
+}
+[data-theme='mono'] .swipe path {
+  stroke: #d0d0d0;
+}
+[data-theme='color-safe'] #banner {
+  padding-block: 1px;
+  border: 3px solid var(--accent-2);
+  background: var(--accent-2);
+  box-shadow:
+    inset 0 0 0 2px var(--text),
+    0 2px 12px rgba(0, 0, 0, 0.28);
+  color: var(--text);
+}
+[data-theme='color-safe'] #banner .go {
+  visibility: hidden;
+}
+[data-theme='color-safe'] .beside .of-color-safe {
+  fill: var(--text);
+}
+[data-theme='color-safe'] .window .sky {
+  fill: var(--accent);
+}
+[data-theme='color-safe'] :is(.window .rim, .swipe circle) {
+  fill: #ffffff;
+}
+[data-theme='color-safe'] .swipe path {
+  stroke: #ffffff;
+  stroke-width: 3.4;
+}
+[data-theme='color-safe'] .swipe circle.last {
+  display: none;
+}
+[data-theme='color-safe'] .swipe path.last {
+  fill: var(--accent-2);
+  stroke: none;
+}
+[data-theme='night-red'] #banner {
+  background: #060000;
+  box-shadow: inset 0 0 0 1.5px #5c110c;
+  color: var(--text);
+}
+[data-theme='night-red'] .beside .of-night-red {
+  stroke: #7a1c14;
+}
+[data-theme='night-red'] .window .rim {
+  fill: #5c110c;
+}
+[data-theme='night-red'] .window .sky {
+  fill: #0b0100;
+}
+[data-theme='night-red'] .window .stars {
+  stroke: #6e1810;
+}
+[data-theme='night-red'] .window .sparkle {
+  fill: #6e1810;
+}
+[data-theme='night-red'] .swipe circle:not(.last) {
+  fill: #b5322a;
+}
+[data-theme='night-red'] .swipe .last {
+  fill: var(--accent-2);
+}
+[data-theme='night-red'] .swipe path {
+  stroke: #7a1c14;
 }
 
 /* ---------------- the board ---------------- */
@@ -539,6 +770,12 @@ button:disabled {
     grid-column: 1 / 3;
     font-size: 19px;
     line-height: 1.05;
+  }
+}
+/* (where the banner is so short that its words need all of it) */
+@media (max-width: 339px), (max-width: 639px) and (max-height: 500px) {
+  #banner :is(.beside, .go) {
+    display: none;
   }
 }
 @media (max-width: 339px) {
@@ -937,7 +1174,7 @@ input[role='switch']:checked::before {
     --u: calc(min(33vw, 13.5dvh) / 44);
     bottom: 56%;
   }
-  body:has(.sheet[open]) #menu nav {
+  body:has(.sheet[open]) .choices {
     display: none;
   }
   /* (there are more options than would fit in that) */
@@ -951,6 +1188,10 @@ input[role='switch']:checked::before {
 
 /* on a short screen everything on the menu is a little lower */
 @media (max-height: 680px) {
+  #menu {
+    --others: 376px;
+  }
+  .choices,
   #menu nav {
     gap: 8px;
   }
@@ -964,21 +1205,35 @@ input[role='switch']:checked::before {
     gap: 2px;
     padding-block: 7px;
   }
-}
-@media (min-height: 501px) and (max-height: 680px) {
-  #menu {
-    --u: calc(min(33vw, 17dvh) / 44);
+  #banner {
+    gap: 10px;
+    min-height: 48px;
+    padding-block: 4px;
+  }
+  #banner .window {
+    width: 38px;
+    height: 38px;
+  }
+  #banner b {
+    font-size: 17px;
+  }
+  #banner small {
+    font-size: 12.5px;
   }
 }
 /* on a phone on its side: the menu in two halves, and sheets down the right */
 @media (max-height: 500px) and (orientation: landscape) {
   #menu {
-    --u: calc(min(22vw, 34dvh) / 44);
+    --u: calc(min(22vw, 31dvh) / 44);
     display: grid;
-    grid-template: auto auto / 1fr 1fr;
+    grid-template: auto auto auto / 1fr 1fr;
     align-content: center;
     justify-items: center;
     gap: 14px 20px;
+    padding-block: max(12px, var(--safe-top)) max(12px, var(--safe-bottom));
+  }
+  .choices {
+    display: contents;
   }
   #menu h1 {
     align-self: end;
@@ -988,8 +1243,13 @@ input[role='switch']:checked::before {
     grid-row: 2;
   }
   #menu nav {
-    grid-area: 1 / 2 / 3 / 3;
+    grid-area: 1 / 2 / 4 / 3;
     align-self: center;
+    width: min(100%, 360px);
+  }
+  #banner {
+    grid-row: 3;
+    width: min(100%, 320px);
   }
   .sheet,
   #dlg-themes {
@@ -1020,17 +1280,12 @@ input[role='switch']:checked::before {
 }
 /* tablets and desktops have room for a bigger menu and bar */
 @media (min-width: 700px) and (min-height: 760px) {
-  #menu nav {
+  .choices {
     width: 440px;
-    gap: 12px;
   }
   #menu nav :is(button, label) {
-    min-height: 64px;
     padding: 8px 26px;
     border-radius: 22px;
-  }
-  #menu nav .main {
-    min-height: 76px;
   }
   #menu nav b {
     font-size: 24px;
@@ -1045,9 +1300,28 @@ input[role='switch']:checked::before {
   #menu .trio button {
     font-size: 18px;
   }
+  #menu .trio button {
+    gap: 2px;
+    padding-block: 6px;
+  }
   .trio svg {
     width: 30px;
     height: 30px;
+  }
+  #banner {
+    gap: 14px;
+    padding-inline: 8px 21px;
+    border-radius: 22px;
+  }
+  #banner b {
+    font-size: 22px;
+  }
+  #banner small {
+    font-size: 16px;
+  }
+  #banner .go {
+    width: 22px;
+    height: 22px;
   }
   :root {
     --bar-max: 72px;
@@ -1070,6 +1344,38 @@ input[role='switch']:checked::before {
     font-size: 26px;
   }
 }
+@media (min-width: 700px) and (min-height: 880px) {
+  #menu {
+    --others: 505px;
+  }
+  .choices,
+  #menu nav {
+    gap: 12px;
+  }
+  #menu nav :is(button, label) {
+    min-height: 64px;
+  }
+  #menu nav .main {
+    min-height: 76px;
+  }
+  #menu .trio button {
+    gap: 4px;
+    padding-block: 10px;
+  }
+  #banner {
+    min-height: 72px;
+  }
+  #banner .window {
+    width: 58px;
+    height: 58px;
+  }
+  #banner b {
+    font-size: 24px;
+  }
+  #banner small {
+    font-size: 17px;
+  }
+}
 @media (max-width: 339px) {
   #theme-kinds {
     gap: 3px;
@@ -1085,6 +1391,13 @@ input[role='switch']:checked::before {
   #menu nav :is(button, label) {
     gap: 6px;
     padding-inline: 14px;
+  }
+  #banner {
+    gap: 9px;
+    padding-right: 8px;
+  }
+  #banner small {
+    font-size: clamp(11.5px, 4.3vw, 12.5px);
   }
   #menu nav .main b {
     font-size: clamp(18px, 7.2vw, 21px);

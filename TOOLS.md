@@ -331,8 +331,8 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
 | `winning` | Finishing, the win show, the next game; a win while Help is open |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
-| `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme |
-| `sizes` | The menu, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
+| `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme; and which themes have a banner of their own |
+| `sizes` | The menu with its banner, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
 | `play` | Random taps, drags, undos and reloads at every screen size, checked against the rules |
 | `themes` | Every theme shows its scene |
 

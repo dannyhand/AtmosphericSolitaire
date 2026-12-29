@@ -373,7 +373,7 @@ def languages():
     check(not different, f'nothing is left in the other one {different or ""}')
     # (names, numbers and the cards' letters are the same in both)
     same = {where: sorted({w for w in spanish[where] if w in english[where] and re.search('[a-z]{3}', w)}) for where in spanish}
-    names = {'Atmospheric', 'Solitaire', 'Atmospheric Solitaire', 'GitHub', 'dannyhand.us', 'English', 'Español', 'Klondike', 'Spider', 'FreeCell', 'Yukon', 'TriPeaks', 'Golf', 'Klondike, Draw 3'}
+    names = {'Atmospheric', 'Solitaire', 'Atmospheric Solitaire', 'GitHub', 'dannyhand.us', 'English', 'Español', 'Klondike', 'Spider', 'FreeCell', 'Yukon', 'TriPeaks', 'Golf', 'Klondike, Draw 3', 'Lettersphere'}
     page.click('#btn-options')
     page.select_option('#languages', 'en-US')
     page.wait_for_function("document.documentElement.lang === 'en-US'")
@@ -936,7 +936,7 @@ def loading():
 
 
 FITS = '''() => { const bad = [], m = document.getElementById('menu');
-  for (const el of m.querySelectorAll('h1, #menu-card, nav button')) {
+  for (const el of m.querySelectorAll('h1, #menu-card, nav button, #banner')) {
     const r = el.getBoundingClientRect(), name = el.id || el.tagName;
     if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) bad.push(`${name} is off the screen`);
     if (el.id !== 'menu-card' && el.scrollWidth > el.clientWidth + 1) bad.push(`${name}'s text runs over`);
@@ -946,11 +946,17 @@ FITS = '''() => { const bad = [], m = document.getElementById('menu');
   const h = m.querySelector('h1').getBoundingClientRect(), c = document.getElementById('menu-card').getBoundingClientRect(), n = m.querySelector('nav').getBoundingClientRect();
   if (h.bottom > c.top + 1) bad.push('the title is over the card');
   if (n.width && c.bottom > n.top + 1 && c.right > n.left + 1) bad.push('the card is over the buttons');
+  // the banner is clear of all of them, and its words of its edge, its arrow and what a theme has beside them
+  const b = document.getElementById('banner'), at = b.getBoundingClientRect(), beside = [...b.querySelectorAll('.go, .beside > :not(.of-blue)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+  for (const [what, r] of [['the title', h], ['the card', c], ['the buttons', n]]) if (r.bottom > at.top + 1 && r.right > at.left + 1 && r.left < at.right - 1) bad.push(`the banner is over ${what}`);
+  for (const el of b.querySelectorAll('b, small')) { const words = document.createRange(); words.selectNodeContents(el); const r = words.getBoundingClientRect();
+    if (r.top < at.top || r.bottom > at.bottom || r.right > Math.min(at.right, ...beside.map((o) => o.left)) - 5) bad.push(`"${el.textContent}" doesn't fit on the banner`);
+    if (r.height > parseFloat(getComputedStyle(el).fontSize) * 1.8) bad.push(`"${el.textContent}" wraps on the banner`); }
   return bad; }'''
 SHEET_FITS = '''id => { const d = document.getElementById(id), r = d.getBoundingClientRect(), bad = [];
   if (d.scrollWidth > d.clientWidth + 1 || r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1) bad.push(`${id} runs over`);
   // (on a phone on its side it covers the buttons, but never the title or the card)
-  for (const el of document.querySelectorAll(innerHeight > 500 ? 'h1, #menu-card, nav button' : 'h1, #menu-card')) {
+  for (const el of document.querySelectorAll(innerHeight > 500 ? 'h1, #menu-card, nav button, #banner' : 'h1, #menu-card, #banner')) {
     const c = el.getBoundingClientRect();
     if (d.classList.contains('sheet') && c.width && c.bottom > r.top + 1 && c.right > r.left + 1) bad.push(`${id} covers ${el.id || el.tagName}`);
   }
@@ -992,6 +998,11 @@ def sizes():
         page.add_style_tag(content='.tile { content-visibility: visible !important; }')
         bad = page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu')
         shoot(page, f'_{name}-menu')
+        # (the banner has something else beside its words in these)
+        for t in OWN_BANNERS:
+            page.evaluate('id => game.pickTheme(id)', t)
+            bad += [f'{t}: {what}' for what in page.evaluate(FITS)]
+        page.evaluate("game.pickTheme('seaside')")
         for what in ('themes', 'stats', 'options'):
             page.click(f'#btn-{what}')
             shoot(page, f'_{name}-{what}')
@@ -1026,7 +1037,7 @@ def sizes():
         return  # (only there can a phone's notch be made up)
     for size, notch in (((390, 844), dict(top=47, bottom=34, left=0, right=0)), ((844, 390), dict(top=0, bottom=21, left=47, right=47))):
         page = open_page(size, {'reduceMotion': True}, before=lambda p: p.context.new_cdp_session(p).send('Emulation.setSafeAreaInsetsOverride', {'insets': notch}))
-        clear = '''(notch) => [...document.querySelectorAll('.screen:not([hidden]) :is(h1, button, label, .slot, #bar)')].filter((el) => {
+        clear = '''(notch) => [...document.querySelectorAll('.screen:not([hidden]) :is(h1, button, label, a, .slot, #bar)')].filter((el) => {
           const r = el.getBoundingClientRect();
           return r.width && (r.top < notch.top - 1 || r.left < notch.left - 1 || r.right > innerWidth - notch.right + 1 || r.bottom > innerHeight - notch.bottom + 1); }).map((el) => el.id || el.className || el.tagName)'''
         bad = page.evaluate(clear, notch)
@@ -1094,6 +1105,9 @@ def play():
         page.context.close()
 
 
+# The themes that are made for seeing well. Lettersphere's blue would be wrong there, so they have banners of their own.
+OWN_BANNERS = ['contrast', 'mono', 'color-safe', 'night-red']
+
 # The texts of the page that are hard to tell from what's behind them: their colours are less than 3 to 1 apart
 FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   // a CSS colour in numbers: red, green, blue and how solid it is
@@ -1120,13 +1134,16 @@ def reading():
     page.mouse.move(2, 2)  # (off the buttons, which have another colour under the mouse)
     # (all of them open at once: Safari's engine doesn't keep up the colours of what isn't shown)
     page.evaluate("document.querySelectorAll('dialog').forEach((d) => d.showModal())")
-    bad = {}
+    bad, banners = {}, {}
     for t in page.evaluate('game.THEMES.map(t => t.id)'):
         page.evaluate('id => game.pickTheme(id)', t)
         faint = page.evaluate(FAINT)
         if faint:
             bad[t] = faint
+        banners.setdefault(page.evaluate("getComputedStyle(document.getElementById('banner')).backgroundColor"), []).append(t)
     check(not bad, f"every text can be told from what's behind it, in every theme {bad or ''}")
+    blue = banners.pop('rgb(59, 100, 218)', [])
+    check(sorted(banners.values()) == sorted([t] for t in OWN_BANNERS) and len(blue) > 70, f"the banner is Lettersphere's blue in {len(blue)} themes, and has a colour of its own in {', '.join(OWN_BANNERS)} {banners}")
     done(page)
 
 
