@@ -305,9 +305,9 @@ that's how ranks were found that the next card hid.
   another PR that isn't merged yet, say so at the top.
 - Before opening one, run the tests, `tools/uncommented.py`, `tools/speed.py` when it
   might be slower, and the browser tests in Safari's and Firefox's engines too when
-  the page or its styles changed. When how cards are tapped or moved changed, also
-  `tools/Claude/play-through.py` and `tools/Claude/monkey.py`. When `.htaccess` changed,
-  `tests/server.py`.
+  the page or its styles changed. (`tools/Claude/all-tests.py` runs all of the tests on a copy, in the
+  background.) When how cards are tapped or moved changed, also `tools/Claude/play-through.py`,
+  `tools/Claude/monkey.py` and `tools/Claude/lost-taps.py`. When `.htaccess` changed, `tests/server.py`.
 
 ## On the server
 

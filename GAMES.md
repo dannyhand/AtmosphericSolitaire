@@ -69,7 +69,7 @@ games' own files and their texts.
 - **A new game needs a `rate` and a `stage` that suit it**, or the solver hardly wins any deals: `node
   tools/Claude/odds.mjs golf` says how it does. Every stage gets the same share of the time, so with too many
   of them none gets far. (Of 200 deals of Forty Thieves, it won 1 with a stage for each card of the deck, and 79
-  with one for every eight.)
+  with one for every eight.) `node tools/Claude/tune.mjs golf` looks for better numbers in `rate`.
 - **Where the deck goes round**, the solver can look ahead in it: a game's `ways` are its `moves`, together with
   those of cards that are still in the deck, with how often it has to be used first (`draws`). `rulesLike()` in
   `double-klondike.js` makes both.
@@ -85,7 +85,8 @@ games' own files and their texts.
 `golf.js` is a short one to start from. Add the new game to `index.js`, and its rules to `tests/referee.mjs`:
 they're written down there a second time, and in `tests/games.mjs` that referee watches every move, to notice
 mistakes. The rest of the tests try it by themselves. `node tools/Claude/mistakes.mjs golf` then says which
-mistakes in its rules they still wouldn't notice.
+mistakes in its rules they still wouldn't notice, and `python3 tools/Claude/tables.py out.png golf --moves 20` shows
+its table at every size.
 
 **Its texts** go into every file in `js/i18n/`, under its id: `golf.name`, `golf.about` (a few words for the
 picker), `golf.intro` (a sentence or two for the overview in Help), one for each point in `how`, and names for
