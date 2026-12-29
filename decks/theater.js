@@ -1,8 +1,8 @@
 // Theater: the curtain under its valance, with the two masks on it, twice. The court is
-// a nutcracker, a ballerina and the conductor, and the shells of the footlights go
-// around the aces.
+// a pair of opera glasses, a panda who dances and the lion who conducts, and the shells of
+// the footlights go around the aces.
 import letters from './letters/stage.js';
-import { SOFT, around, back, both, hat, ribbon, shape, star, twoWay } from './kit.js';
+import { SOFT, around, back, both, hat, ribbon, shape, star, twoWay, wavy } from './kit.js';
 
 // the light along each suit's left side
 const SHINE = [
@@ -13,44 +13,52 @@ const SHINE = [
 ];
 
 // ---------------- the court ----------------
-const EPAULETTE =
-  '<g class="k-gold"><path class="k-edge" style="stroke-width:1.6" fill="currentColor" d="M10.5 100.5C10.5 93 17 89 26.5 90.5L29 99.5C27 101.5 12.5 102.5 10.5 100.5Z"/><path class="k-line" style="stroke-width:1.7" d="M13 104V108.5M17 104.5V109.5M21 104.5V109.5M25 104V108.5"/></g>';
+// a panda's own black, on every card
+const BLACK = '#32111d';
 const ARMS = ribbon([
-  [37.5, 70, 2.9],
-  [28.5, 67, 2.4],
-  [22.5, 58.5, 2.1],
-  [27, 48, 1.8],
-  [37.5, 42.5, 1.2],
+  [38, 80, 3.6],
+  [26, 77, 3.3],
+  [15.5, 65, 3.1],
+  [18, 49, 2.9],
+  [33, 41.4, 2.5],
 ]);
-const HAIR =
-  '<path d="M36 53C30 47.5 20 49.5 18.5 57.5C11 58.5 8 67 13.5 72C10.5 79 16.5 86 24 84.5L34 84Z"/><g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.6" d="M25 57C21.5 58.5 19.5 61.5 20 65M20.5 71C18 72.5 17 75 17.5 77.5"/></g>';
+const MANE = wavy(23.5, 1.9, 14);
 
 const COURTS = {
-  // a nutcracker
+  // opera glasses, and a ticket
   11: (put) =>
-    `<path class="k-soft" d="M31 58C24 62 23 76 26.5 88H61.5C65 76 64 62 57 58Z"/><path d="M19 119.5L17.5 99C17.5 93 22 89.5 28 89.5H60C66 89.5 70.5 93 70.5 99L69 119.5Z"/>${both(EPAULETTE)}` +
-    '<path class="k-edge" d="M30 57.5H58V80C58 85 55 88.5 51 88.5H37C33 88.5 30 85 30 80Z"/><path class="k-edge" d="M35.5 86.5H52.5C53 94 49.5 99.5 44 101.5C38.5 99.5 35 94 35.5 86.5Z"/>' +
-    `<g class="k-cut">${both('<circle cx="37" cy="66" r="3.9"/><path class="k-line" style="stroke-width:1.7" d="M33 60.3Q37 58 40.5 60.5"/><circle class="k-soft" cx="33.7" cy="73" r="2.3"/>')}` +
-    '<path d="M44 73.5C41 70.5 35 71.5 31.5 77C35.5 78.5 41 78.5 44 75.7C47 78.5 52.5 78.5 56.5 77C53 71.5 47 70.5 44 73.5Z"/><rect x="34.5" y="79.5" width="19" height="8" rx="1.5"/><path class="k-line k-soft" style="stroke-width:1.5" d="M40 91.5L41.5 96M48 91.5L46.5 96"/>' +
-    `<path class="k-line" style="stroke-width:1.7" d="M33 91L30 119M55 91L58 119"/>${put(44, 111, 12.5)}</g>` +
-    `<path d="M35.8 80.8H38.8V83H35.8ZM39.7 80.8H43.5V83H39.7ZM44.5 80.8H48.3V83H44.5ZM49.2 80.8H52.2V83H49.2ZM35.8 84H38.8V86.2H35.8ZM39.7 84H43.5V86.2H39.7ZM44.5 84H48.3V86.2H44.5ZM49.2 84H52.2V86.2H49.2Z"/><circle cx="37.8" cy="65.3" r="1.5"/><circle cx="51.8" cy="65.3" r="1.5"/>${hat(11, 44, 59, 0.92)}`,
-  // a ballerina
+    `<g transform="rotate(-9 38 108)"><path class="k-edge" d="M14 98H62V103A3.4 3.4 0 0 0 62 109.6V118H14V109.6A3.4 3.4 0 0 0 14 103Z"/><g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.4" stroke-dasharray="2 2.6" d="M23.5 100V117M52.5 100V117"/>${put(38, 108.6, 12)}</g></g>` +
+    '<g class="k-gold"><path class="k-edge" fill="currentColor" d="M67.6 88L73 86.4L79 112.6C79.8 116 78.6 118.8 76.4 119.3S72.4 117.8 71.8 114.6Z"/></g>' +
+    '<path class="k-edge" d="M35 70.5H53V84.5H35Z"/><g class="k-gold"><path class="k-edge" style="stroke-width:1.5" fill="currentColor" d="M40.4 66.4H47.6V89H40.4Z"/></g><path class="k-cut k-line" style="stroke-width:1.1" d="M41 72.2H47M41 75.8H47M41 79.4H47M41 83H47"/>' +
+    both(
+      '<path class="k-edge" d="M12.4 66.6C15 62.6 20 60.4 26 60.4S37 62.6 39.6 66.6L41 78C41 86.6 34.4 93.4 26 93.4S11 86.6 11 78Z"/><g class="k-gold"><circle class="k-edge" style="stroke-width:1.6" fill="currentColor" cx="26" cy="78" r="14.4"/></g><circle class="k-cut" cx="26" cy="78" r="11.4"/><path class="k-line k-soft" style="stroke-width:1.5" d="M17.8 76.4C18.4 73.2 20.6 70.6 23.6 69.8"/>'
+    ) +
+    `<circle cx="28.2" cy="78.6" r="5.6"/><circle cx="62.2" cy="78.6" r="5.6"/><g class="k-cut"><circle cx="29.4" cy="78.8" r="3.2"/><circle cx="63.4" cy="78.8" r="3.2"/></g><circle cx="30.6" cy="77.4" r="1.2"/><circle cx="64.6" cy="77.4" r="1.2"/>${hat(11, 42, 62, 1.02, -3)}`,
+  // a panda who dances
   12: (put) =>
-    '<path d="M45 91C52 93 60 98 65 104C60.5 107.5 53 109.5 45.5 109.5L45 106.5C50 105.5 54.5 104.3 57.5 102.5C53 99 47 97 42 96Z"/><path d="M39.8 90C40 100 41 108 41.7 113.5L43.3 119.5C43.7 120.2 44.5 120.2 44.8 119.5L46.3 113.5C47 108 48 100 48.2 90Z"/>' +
-    '<path class="k-soft" d="M10 88C8 94 14 99.5 21 98C25 102.5 33 102.5 37 99C41 102.5 47 102.5 51 99C55 102.5 63 102.5 67 98C74 99.5 80 94 78 88Z"/>' +
-    '<path class="k-edge" d="M44 79.5C62 79.5 79 83 79 88.5C79 92.5 74.5 95 69.5 94C66 97 60.5 97 57.5 95C54 98 48 98 44 95.5C40 98 34 98 30.5 95C27.5 97 22 97 18.5 94C13.5 95 9 92.5 9 88.5C9 83 26 79.5 44 79.5Z"/>' +
-    `<path class="k-edge" d="M36 69.5C38.5 68 41.5 67.5 42 65H46C46.5 67.5 49.5 68 52 69.5C52 75 48.8 77 48.8 82H39.2C39.2 77 36 75 36 69.5Z"/>${both(`<path class="k-edge" d="${ARMS}"/>`)}` +
-    '<circle cx="44" cy="50.5" r="3.8"/><circle class="k-edge" cx="44" cy="59" r="7.3"/>' +
-    `<g class="k-cut"><path class="k-line" style="stroke-width:1.5" d="M39 59.5Q41 61.5 43 59.5M45 59.5Q47 61.5 49 59.5"/><path class="k-line" style="stroke-width:1.3" d="M42.5 63.3Q44 64.5 45.5 63.3M41.5 112L46.3 114.5M46.5 111.5L42 115"/><path class="k-line k-soft" style="stroke-width:1.4" d="M18 88L25 85M70 88L63 85M27.5 91L32.5 86.5M60.5 91L55.5 86.5"/>${put(44, 89.7, 9.3)}</g>${hat(12, 44, 55.5, 0.5)}`,
-  // the conductor
+    `<g class="k-line" style="stroke-width:1.7;fill:${BLACK}"><path d="M47 92C54 94 61 98 66 103.4C67.4 106 65.6 108.6 63 108.4C57.6 110 51 110.6 45.6 110L45 105.4C49.4 105 53.4 104.4 56.4 103.2C52.6 100.6 47 99 42.6 98Z"/><path d="M38.6 91C38.8 100 39.8 107 40.8 112L42.8 118.6C43.2 119.8 44.8 119.8 45.2 118.6L47.2 112C48.2 107 49.2 100 49.4 91Z"/></g>` +
+    '<path class="k-soft" d="M9 91C7 97 13 102.5 20 101C24 105.5 32 105.5 36.5 102C40.7 105.5 47.3 105.5 51.5 102C56 105.5 64 105.5 68 101C75 102.5 81 97 79 91Z"/>' +
+    '<path class="k-edge" d="M44 83C62 83 80 86.4 80 91.6C80 95.6 75.4 98 70.4 97C66.8 100 61.2 100 58 98C54.4 101 48 101 44 98.6C40 101 33.6 101 30 98C26.8 100 21.2 100 17.6 97C12.6 98 8 95.6 8 91.6C8 86.4 26 83 44 83Z"/>' +
+    `${both(`<path class="k-line" style="stroke-width:1.7;fill:${BLACK}" d="${ARMS}"/>`)}<path class="k-edge" d="M34.5 75H53.5C53.5 80 51 82 51 86H37C37 82 34.5 80 34.5 75Z"/>` +
+    `${both(`<circle class="k-line" style="stroke-width:1.7;fill:${BLACK}" cx="31.6" cy="54.6" r="4.9"/>`)}` +
+    '<path class="k-line k-cut" style="stroke-width:4.4" d="M44 51.4C52.4 51.4 58.4 56.8 58.4 64.4C58.4 72.4 52 77 44 77S29.6 72.4 29.6 64.4C29.6 56.8 35.6 51.4 44 51.4Z"/><path class="k-line" style="stroke-width:1.9;fill:#fffaf6" d="M44 51.4C52.4 51.4 58.4 56.8 58.4 64.4C58.4 72.4 52 77 44 77S29.6 72.4 29.6 64.4C29.6 56.8 35.6 51.4 44 51.4Z"/>' +
+    `<g style="color:${BLACK}">${both('<path d="M40.8 62.4C41 66 38 69.6 35 69.4C32.2 69.2 31.6 65.8 33.4 63.2C35.4 60.2 40.6 58.6 40.8 62.4Z"/>')}<path d="M41.4 67.6C41.4 66.4 46.6 66.4 46.6 67.6C46.6 69.4 45 70.4 44 70.4S41.4 69.4 41.4 67.6Z"/><path class="k-line" style="stroke-width:1.3" d="M44 70.4V71.6M40.8 72Q42.6 73.6 44 71.6Q45.4 73.6 47.2 72"/></g>` +
+    '<path fill="none" stroke="#fffaf6" stroke-width="1.4" stroke-linecap="round" d="M34.8 65.2Q36.4 67 38.4 65.2M49.6 65.2Q51.6 67 53.2 65.2"/>' +
+    both('<ellipse opacity=".5" cx="33.6" cy="71.4" rx="2.1" ry="1.5"/>') +
+    `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.4" d="M17 91.2L24.5 88.2M71 91.2L63.5 88.2M27 94.4L32.5 89.8M61 94.4L55.5 89.8"/>${put(44, 92.9, 8)}</g>${hat(12, 44, 53.8, 0.6)}`,
+  // the lion who conducts
   13: (put) =>
     '<path class="k-line" style="stroke-width:1.9" d="M75.5 92L83.5 61.5"/>' +
-    '<path d="M12 119.5C12 104 20 95 32 91.5H56C61 93 65 95.5 68.5 99L71.5 93.5L80 97L73.5 113L73 119.5Z"/><circle class="k-edge" cx="76" cy="91" r="5"/>' +
-    `${both(HAIR)}<path class="k-edge" d="M30 58C34 54.5 54 54.5 58 58V74C58 84 52.5 91 44 91S30 84 30 74Z"/>` +
-    '<g class="k-cut"><path d="M34.5 92.8L44 119.5L53.5 92.8C50.5 95.3 37.5 95.3 34.5 92.8Z"/><path class="k-line" d="M33.5 68.5Q37 71.5 40.5 68.5M47.5 68.5Q51 71.5 54.5 68.5"/><path class="k-line" style="stroke-width:1.7" d="M32.5 62.5Q36.5 59.5 40.5 61.8M55.5 62.5Q51.5 59.5 47.5 61.8"/><path class="k-line" style="stroke-width:1.6" d="M42.5 73.5Q44 75.5 45.5 73.5"/>' +
-    `<path d="M44 78C40.5 74.5 34 75.5 30.5 82C35 84.5 41 84 44 80.7C47 84 53 84.5 57.5 82C54 75.5 47.5 74.5 44 78Z"/>${put(25, 109.5, 12)}</g>` +
-    '<path class="k-line k-soft" style="stroke-width:1.5" d="M44 103V108"/><g class="k-gold"><path class="k-edge" style="stroke-width:1.4" fill="currentColor" d="M44 97C40.5 93.5 36.5 93 35.5 94.5V100.5C36.5 102 40.5 101 44 98.5C47.5 101 51.5 102 52.5 100.5V94.5C51.5 93 47.5 93.5 44 97Z"/></g>' +
-    hat(13, 44, 58, 0.92),
+    '<path d="M10 119.5C10 106 19 98 32 95H56C62 96 66 98 69 101L71.5 94.5L80 98L74.5 113L74 119.5Z"/><circle class="k-edge" cx="76" cy="92" r="5.4"/><path class="k-cut k-line" style="stroke-width:1.2" d="M74.4 95.4V92.6M77.6 95.4V92.6"/>' +
+    '<path class="k-cut" d="M33 94L44 119.5L55 94Z"/>' +
+    `<g transform="translate(44 75.4)"><path class="k-edge" d="${MANE}"/><g class="k-cut">${around(14, '<path class="k-line k-soft" style="stroke-width:1.5" d="M0-17.4V-21"/>', 12.86, 372.86)}</g></g>` +
+    both(
+      '<circle class="k-edge" cx="29.6" cy="62.6" r="5.2"/><circle class="k-cut k-soft" cx="30" cy="63" r="2.4"/>'
+    ) +
+    '<path class="k-edge" d="M44 60C53 60 58.6 66 58.6 74.6C58.6 84.6 52.4 92 44 92S29.4 84.6 29.4 74.6C29.4 66 35 60 44 60Z"/>' +
+    `<g class="k-cut">${both('<path class="k-line" d="M33.6 71.4Q36.8 74.4 40 71.4"/><path class="k-line" style="stroke-width:1.7" d="M32.6 66.2Q36.4 63.4 40 65.4"/><path class="k-line k-soft" style="stroke-width:1.9" d="M35 81.4h.1M37.6 84h.1M33.4 84.4h.1"/>')}<path d="M39 76.6C39 75.4 49 75.4 49 76.6C49 79.2 45.8 81.6 44 81.6S39 79.2 39 76.6Z"/><path class="k-line" style="stroke-width:1.7" d="M44 81.6V83.8M38.4 84.6Q41.4 88 44 83.8Q46.6 88 49.6 84.6"/>${put(23, 110, 12)}</g>` +
+    '<g class="k-gold"><path class="k-edge" style="stroke-width:1.4" fill="currentColor" d="M44 104C40.5 100.5 36.5 100 35.5 101.5V107.5C36.5 109 40.5 108 44 105.5C47.5 108 51.5 109 52.5 107.5V101.5C51.5 100 47.5 100.5 44 104Z"/></g><path class="k-line k-soft" style="stroke-width:1.5" d="M44 111h.1M44 115h.1"/>' +
+    hat(13, 44, 57.6, 0.92),
 };
 
 // ---------------- the back ----------------
@@ -95,7 +103,7 @@ export default {
     // the shells of the footlights
     ace: () =>
       `<g opacity=".5">${around(12, '<path d="M0-24.5L-7.6-31.5A9.3 9.3 0 0 1 7.6-31.5Z"/>')}</g><g class="k-cut">${around(12, '<path class="k-line" style="stroke-width:1" d="M0-26.5V-34M-.8-26.5L-3.7-32.8M.8-26.5L3.7-32.8"/>')}</g>`,
-    // a nutcracker, a ballerina and the conductor
+    // opera glasses, a panda and a lion
     court: (rank, put) => COURTS[rank](put),
     // the curtain
     back: (c) =>

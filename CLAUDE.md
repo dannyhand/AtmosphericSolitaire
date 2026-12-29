@@ -254,6 +254,8 @@ What they have in common, so that they're one family:
   card's top 36 units, which is what shows of a covered card. **Nobody comes twice**: every
   deck's first lines say who is in its court (`head -4 decks/*.js`). And **anybody must see at once
   who or what it is**: Treasure's first jack was a mole, and Danny had to ask.
+  And **no people**: Lettersphere's scenes have animals in their place (all but the paintings on Pharaoh's
+  walls), so a dancer is a panda here and the detective a hound.
 - **An ornament** around the aces, which the ghost cards have too.
 - **Lettering** from `decks/letters/` that suits the theme, and that can be read on a card 34 px
   wide, as on the narrowest phone: `tools/Claude/font-sheet.py` shows fonts at that size. (In one,

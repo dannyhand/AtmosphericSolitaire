@@ -1,4 +1,4 @@
-// Noir: a detective in the spotlight, twice, in front of a city in the rain, between two
+// Noir: a detective in the spotlight, a hound, twice, in front of a city in the rain, between two
 // blinds. The court is a press camera, a telephone and the detective, light falls through a
 // blind on the suits, and the aces lie under a magnifying glass.
 import letters from './letters/typed.js';
@@ -31,11 +31,15 @@ const COURTS = {
     '<path class="k-edge" d="M10 63C10 57.5 14 55.5 18.5 56.5C28 59 60 59 69.5 56.5C74 55.5 78 57.5 78 63C78 71 74.5 76 69 76C63 76 60.5 72 59.5 68C50 66.3 38 66.3 28.5 68C27.5 72 25 76 19 76C13.5 76 10 71 10 63Z"/>' +
     `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.3" d="M14 71.5H24M64 71.5H74"/><path class="k-line" style="stroke-width:2" d="M33.3 82Q36.7 85.8 39.9 82M48.1 82Q51.3 85.8 54.7 82"/><path class="k-line" style="stroke-width:1.3" d="M33.5 82.5L31.8 84M35.3 84.2L34.5 86.2M54.5 82.5L56.2 84M52.7 84.2L53.5 86.2"/><path class="k-line" style="stroke-width:1.5" d="M41.7 87Q44 88.9 46.3 87"/></g>` +
     `<circle class="k-edge" cx="44" cy="105" r="14"/><g class="k-cut"><g transform="translate(44 105)">${around(10, '<circle cy="-10.6" r="2.1"/>', 36, 396)}</g>${put(44, 105, 11)}</g>${hat(12, 44, 59.5, 0.92)}`,
-  // the detective
+  // the detective, a hound
   13: (put) =>
-    '<path class="k-edge" d="M5 119.5C5 106 15 99.5 28 96.5L44 104L60 96.5C73 99.5 83 106 83 119.5Z"/><path class="k-cut" d="M28 68H60V82C60 91 53 97 44 97S28 91 28 82Z"/><g class="k-soft"><path d="M30 82C31 91 37 95.5 44 95.5S57 91 58 82C55 87 50 89 44 89S33 87 30 82Z" opacity=".5"/></g>' +
-    '<path d="M32.5 76.5C35 74 39.5 74.5 41.5 78C38.5 80 34.5 79.5 32.5 76.5ZM55.5 76.5C53 74 48.5 74.5 46.5 78C49.5 80 53.5 79.5 55.5 76.5Z"/><path d="M44 84.5C41.8 82 36.5 82.2 33 86.2C37 88.8 42 88.5 44 86.6C46 88.5 51 88.8 55 86.2C51.5 82.2 46.2 82 44 84.5Z"/>' +
-    `${both('<path class="k-edge" d="M29.5 78L19.5 93L32 113.5L44 103Z"/><path class="k-cut k-line k-soft" style="stroke-width:1.3" d="M29 84L24.5 92.5L33 106.5M10.5 112C12 107.5 15 105 18.5 103.5"/>')}<path class="k-edge" d="M27 65C27.5 54.5 31.5 48.5 37 48.5C40.5 48.5 41.5 51 44 51S47.5 48.5 51 48.5C56.5 48.5 60.5 54.5 61 65Z"/><path class="k-cut" d="M27.3 59.5C38 62 50 62 60.7 59.5L61 65H27Z"/><path class="k-edge" d="M9 69.5C15 62 32 63.5 44 63.5S73 62 79 69.5C80.5 72.5 74 74 67.5 72.5C52 69 36 69 20.5 72.5C14 74 7.5 72.5 9 69.5Z"/><g class="k-cut">${put(44, 113.5, 9.5)}</g>${hat(13, 44, 53.3, 0.75)}`,
+    '<path class="k-edge" d="M5 119.5C5 107 15 101.5 28 98.5L44 106L60 98.5C73 101.5 83 107 83 119.5Z"/><path class="k-cut" d="M28 68H60V84C60 92 53 98 44 98S28 92 28 84Z"/>' +
+    '<path d="M32.5 76.5C35 74 39.5 74.5 41.5 78C38.5 80 34.5 79.5 32.5 76.5ZM55.5 76.5C53 74 48.5 74.5 46.5 78C49.5 80 53.5 79.5 55.5 76.5Z"/>' +
+    `${both('<path class="k-edge" d="M27.5 93L17 102L31 117.5L44 106.5Z"/><path class="k-cut k-line k-soft" style="stroke-width:1.3" d="M27.6 97.4L22 102.4L31.6 112.4"/>')}` +
+    '<path class="k-edge" d="M44 79.6C48.4 79.6 50.4 82.6 53 86.2C57.4 92.4 55.6 100.4 49.4 100.8C46.8 101 45 99.8 44 98C43 99.8 41.2 101 38.6 100.8C32.4 100.4 30.6 92.4 35 86.2C37.6 82.6 39.6 79.6 44 79.6Z"/>' +
+    `<g class="k-cut"><path d="M38.4 84.6C38.4 82.4 41 81.8 44 81.8S49.6 82.4 49.6 84.6C49.6 87.6 46 89.8 44 89.8S38.4 87.6 38.4 84.6Z"/><path class="k-line" style="stroke-width:1.6" d="M44 89.8V96.6"/>${both('<path class="k-line k-soft" style="stroke-width:1.9" d="M36.8 91.6h.1M39.6 94h.1M36.4 95.8h.1"/>')}</g>` +
+    `${both('<path class="k-edge" d="M29.4 70C21.6 71 17.4 79 18 88C18.4 95.4 24.4 98.6 28 94C31.4 89.4 31.8 79 31 70Z"/><path class="k-cut k-line k-soft" style="stroke-width:1.3" d="M23 80.6C22 84.6 22.2 88.4 23.8 90.6"/>')}` +
+    `<path class="k-edge" d="M27 65C27.5 54.5 31.5 48.5 37 48.5C40.5 48.5 41.5 51 44 51S47.5 48.5 51 48.5C56.5 48.5 60.5 54.5 61 65Z"/><path class="k-cut" d="M27.3 59.5C38 62 50 62 60.7 59.5L61 65H27Z"/><path class="k-edge" d="M9 69.5C15 62 32 63.5 44 63.5S73 62 79 69.5C80.5 72.5 74 74 67.5 72.5C52 69 36 69 20.5 72.5C14 74 7.5 72.5 9 69.5Z"/><g class="k-cut">${put(13.6, 112.6, 8.6)}</g>${hat(13, 44, 53.3, 0.75)}`,
 };
 
 // ---------------- the back ----------------
@@ -114,10 +118,11 @@ export default {
           'city'
         ) +
           `<g fill="#4dd0e1" opacity=".1" transform="rotate(-${SLANT} 44 64)">${[-3, -2, -1, 0, 1, 2, 3].map((i) => `<rect x="-20" y="${(62 + i * 10.5).toFixed(1)}" width="128" height="4"/>`).join('')}</g>` +
-          '<circle cx="44" cy="64" r="26" fill="#d9f5f9"/><circle cx="44" cy="64" r="28" fill="none" stroke="#4dd0e1" stroke-width="1"/>' +
+          '<circle cx="44" cy="64" r="28.5" fill="#d9f5f9"/><circle cx="44" cy="64" r="30.5" fill="none" stroke="#4dd0e1" stroke-width="1"/>' +
           twoWay(
-            '<path d="M18 64.3L18.6 58.5C23 56.8 27.5 56 32.5 55L36 50H52L55.5 55C60.5 56 65 56.8 69.4 58.5L70 64.3Z" fill="#0d1012"/><path d="M34.5 47H53.5C53.5 53 50 57.5 44 57.5S34.5 53 34.5 47Z" fill="#0d1012"/><path d="M33.5 43C34 38.5 36.5 35.8 39.8 35.8C41.8 35.8 42.5 37 44 37S46.2 35.8 48.2 35.8C51.5 35.8 54 38.5 54.5 43Z" fill="#0d1012"/><path d="M33.3 43.3H54.7V45H33.3Z" fill="#ffd54f"/><path d="M25.5 47.3C29 44 38 44.7 44 44.7S59 44 62.5 47.3C63 49 59.5 49.3 56 48.5C48 47 40 47 32 48.5C28.5 49.3 25 49 25.5 47.3Z" fill="#0d1012"/><path d="M38.2 50.7H42M46 50.7H49.8" stroke="#ffd54f" stroke-width="1.3" stroke-linecap="round"/><path d="M36 51.5L32 57L38 62L44 57.5L50 62L56 57L52 51.5" fill="none" stroke="#6f8f96" stroke-width="1" stroke-linejoin="round"/>',
-            'man'
+            // (all in the dark, but for his eyes, his nose, his collar and the band on his hat)
+            '<path d="M15 64.3L16 62C22 60.4 27 59.8 32 59.4L44 56L56 59.4C61 59.8 66 60.4 72 62L73 64.3Z" fill="#0d1012"/><path d="M35.6 44H52.4L53 53C53 58 49.4 60.6 44 60.6S35 58 35 53Z" fill="#0d1012"/><path d="M36.4 43.4C30.6 43.6 26.4 48 26 53C25.7 56.8 28.4 58.8 31 57.6C34.4 56 36.2 51 36.8 45.6ZM51.6 43.4C57.4 43.6 61.6 48 62 53C62.3 56.8 59.6 58.8 57 57.6C53.6 56 51.8 51 51.2 45.6Z" fill="#0d1012" stroke="#d9f5f9" stroke-width=".8"/><path d="M34.4 39.4C34.8 34.8 37.4 32 40.6 31.8C42.4 31.8 42.6 33 44 33S45.6 31.8 47.4 31.8C50.6 32 53.2 34.8 53.6 39.4Z" fill="#0d1012"/><path d="M34.2 39H53.8V41.2H34.2Z" fill="#ffd54f"/><path d="M24.6 43.8C28.6 40.6 38 41 44 41S59.4 40.6 63.4 43.8C64 45.6 60 46 56 45.2C48 43.8 40 43.8 32 45.2C28 46 24 45.6 24.6 43.8Z" fill="#0d1012"/><path d="M38.4 47.8H41.8M46.2 47.8H49.6" stroke="#ffd54f" stroke-width="1.4" stroke-linecap="round"/><path d="M41.2 51.2C41.2 50 46.8 50 46.8 51.2C46.8 52.8 45.2 54 44 54S41.2 52.8 41.2 51.2Z" fill="#d9f5f9"/><path d="M44 54V55.4M39.8 55.4Q42.2 57.8 44 55.4Q45.8 57.8 48.2 55.4" fill="none" stroke="#6f8f96" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>',
+            'hound'
           ) +
           twoWay(
             `<path d="M8 28L6.5 33M27 24L25.5 29M37 27L35.5 32M52 25L50.5 30M63 27L61.5 32M80 30L78.5 35M12 40L10.5 45M82 42L80.5 47M29 34L27.5 39M57.5 35L56 40" stroke="#9fe6ef" stroke-width=".7" stroke-linecap="round" opacity=".6"/>${[4, 8.7, 13.4, 18.1].map(slat).join('')}<path d="M20 3V22.5M68 3V22.5" stroke="#0a0c0d" stroke-width="1.7"/><path d="M20 3V22.5M68 3V22.5" stroke="#7fa3aa" stroke-width=".7"/>`,

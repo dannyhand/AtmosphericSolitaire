@@ -1,5 +1,5 @@
 // Treasure: the dragon keeps an eye on you, among its scales and its coins. The court is a
-// treasure map, a genie and a chest with teeth, the suits are cut stones, and coins lie
+// treasure map, a genie who is a rhino and a chest with teeth, the suits are cut stones, and coins lie
 // around the aces.
 import letters from './letters/hoard.js';
 import { SOFT, around, back, both, hat, ribbon, round, shape, twoWay } from './kit.js';
@@ -53,12 +53,15 @@ const COURTS = {
     `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.3" d="M22 91.5L26.5 84.5L29.5 88.5L33 82.5L38.5 91.5M24.5 87.5L26.5 88.5L28 86.5M31 86.5L33 87.5L35 86"/><path class="k-line" style="stroke-width:2.2;stroke-dasharray:.1 4.3" d="${TRAIL}"/>` +
     `<circle cx="35.5" cy="76" r="3.2"/><circle cx="52.5" cy="76" r="3.2"/><path class="k-line" style="stroke-width:1.8" d="M39.5 81.5Q44 85.5 48.5 81.5"/>${put(58.5, 97, 16)}</g><circle cx="36.5" cy="75" r="1.1"/><circle cx="53.5" cy="75" r="1.1"/>` +
     `${ROLL(64, 1)}${ROLL(113, -1)}${hat(11, 43, 61.8, 0.98, -4)}`,
-  // a genie
+  // a genie, who is a rhino
   12: (put) =>
     `<g class="k-gold"><path fill="currentColor" d="${LAMP}"/></g><g class="k-cut"><ellipse cx="69.5" cy="110.6" rx="3.2" ry="1.9"/><path class="k-line k-soft" style="stroke-width:1.4" d="M40 111.5C46 113.5 55 113.5 61 111.5"/></g><path class="k-edge" d="${SMOKE}"/>` +
     '<path class="k-edge" d="M31.5 70.5C36 69 39.5 68 40.5 65.5H47.5C48.5 68 52 69 56.5 70.5C61 76 60 86 57 91C53 97 35 97 31 91C28 86 27 76 31.5 70.5Z"/>' +
-    '<path class="k-soft" d="M53 47.5C63 43 73 49.5 72.5 59C72 67 65 70 66.5 78C60.5 74.5 59.5 68 62 61.5C63.5 57 61 53 54.5 54Z"/><circle class="k-edge" cx="44" cy="58.5" r="11"/>' +
-    `${both(GENIE_ARM)}<g class="k-cut"><path class="k-line" d="M36.5 59Q39.5 62.5 42.5 59M46 59Q49 62.5 52 59M37 59.7L35 61M51.5 59.7L53.5 61"/><path class="k-line" style="stroke-width:1.7" d="M41.5 64.7Q44.2 67 47 64.7"/>${put(44, 76.8, 11)}</g>${hat(12, 44, 51.8, 0.72)}`,
+    both(
+      '<path class="k-edge" d="M35 55C30 53.6 27 49.6 27.4 44.4C32.4 44.6 36.6 47.6 37.6 52.4Z"/><path class="k-cut k-soft" d="M33.8 52.2C31.6 51 30.4 49.4 30 47.2C32.4 48 34.2 49.6 34.8 51.6Z"/>'
+    ) +
+    '<path class="k-edge" d="M44 49.4C51 49.4 54.4 53 54.6 58C54.8 60.6 57 62.4 57 66C57 71 51.4 73.4 44 73.4S31 71 31 66C31 62.4 33.2 60.6 33.4 58C33.6 53 37 49.4 44 49.4Z"/>' +
+    `${both(GENIE_ARM)}<g class="k-gold"><path class="k-edge" style="stroke-width:1.5" fill="currentColor" d="M39.4 66.4C41 62.6 42.6 58.6 44 53.4C45.4 58.6 47 62.6 48.6 66.4C46 68 42 68 39.4 66.4Z"/></g><g class="k-cut">${both('<path class="k-line" style="stroke-width:1.8" d="M34.8 59.4Q37 62 39.4 59.6M35.2 60L33.6 61.2"/><path class="k-line" style="stroke-width:2" d="M35.6 66.8L36.2 66"/>')}<path class="k-line" style="stroke-width:1.6" d="M40 70.2Q44 72.2 48 70.2"/>${put(44, 79.1, 7.6)}</g>${hat(12, 44, 51, 0.62)}`,
   // a chest with teeth
   13: (put) =>
     '<path class="k-edge" d="M10.5 76V71C10.5 61.5 17.5 56.5 26 56.5H62C70.5 56.5 77.5 61.5 77.5 71V76C77.5 78.5 76 80 74 80H14C12 80 10.5 78.5 10.5 76Z"/><g class="k-cut"><path d="M12 79.5H76L74.5 95H13.5Z"/></g>' +
@@ -108,7 +111,7 @@ export default {
     // coins
     ace: () =>
       `<g opacity=".5">${around(14, '<circle cy="-30.2" r="5.8"/>')}</g><g class="k-cut">${around(14, '<circle class="k-line k-soft" style="stroke-width:1.1" cy="-30.2" r="3.5"/>')}</g>`,
-    // a map, a genie and a chest
+    // a map, a rhino and a chest
     court: (rank, put) => COURTS[rank](put),
     // the dragon's eye
     back: (c) =>

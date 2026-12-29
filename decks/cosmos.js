@@ -1,5 +1,5 @@
 // Cosmos: a galaxy with two arms, between ringed planets. The court is a rocket, a visitor
-// in her saucer and an astronaut, stars twinkle in the suits, and the aces lie in the
+// in her saucer and a walrus in a spacesuit, stars twinkle in the suits, and the aces lie in the
 // arms of a galaxy.
 import letters from './letters/space.js';
 import { SOFT, back, both, hat, ribbon, shape, stamp, twoWay } from './kit.js';
@@ -59,12 +59,17 @@ const COURTS = {
     `<g class="k-cut">${both('<path d="M42 77.5C37 78.5 33 75 33 69.5C38 68 42.5 71.5 42 77.5Z"/><path class="k-line" style="stroke-width:1.4" d="M33.3 70.5L30.8 70M34.3 73.7L31.9 74.5"/>')}<path class="k-line" style="stroke-width:1.7" d="M41 81.5Q44 84.3 47 81.5"/></g><path d="M36.3 72h.1M51.7 72h.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></g>` +
     '<path class="k-edge" d="M44 81.5C63 81.5 81 85 81 90.5C81 97 63 101 44 101S7 97 7 90.5C7 85 25 81.5 44 81.5Z"/><g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.6" d="M20 85.5C35 88.5 53 88.5 68 85.5"/></g>' +
     `<g class="k-gold"><path class="k-edge" style="stroke-width:1.6" d="M16.5 92h.1M30 95h.1M44 96h.1M58 95h.1M71.5 92h.1"/><path d="M16.5 92h.1M30 95h.1M44 96h.1M58 95h.1M71.5 92h.1" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></g>${hat(12, 44, 56, 0.88)}`,
-  // an astronaut
+  // an astronaut, a walrus
   13: (put) =>
     '<path d="M13 119.5C12.5 106 19 98.5 30 95.5H58C69 98.5 75.5 106 75 119.5Z"/><rect class="k-edge" x="15.5" y="65" width="8" height="15" rx="3.5"/><rect class="k-edge" x="64.5" y="65" width="8" height="15" rx="3.5"/>' +
     '<rect class="k-edge" x="27.5" y="91" width="33" height="6.5" rx="3.2"/><circle class="k-edge" cx="44" cy="73" r="22"/>' +
-    '<g class="k-cut"><rect x="27" y="62" width="34" height="24" rx="11"/><rect x="33" y="102" width="22" height="17.5" rx="3"/><path class="k-line k-soft" style="stroke-width:1.7" d="M21 119C21 113 22.5 109 25.5 106M67 119C67 113 65.5 109 62.5 106"/></g>' +
-    '<path d="M36.5 73h.1M51.5 73h.1" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/><path d="M44 78.5C41.5 75.5 37 76 34 80C37.5 82.3 41.7 82 44 80C46.3 82 50.5 82.3 54 80C51 76 46.5 75.5 44 78.5Z"/><path class="k-line k-soft" style="stroke-width:1.9" d="M31.5 70.5C32.5 67.5 34.5 66 37.5 65.5"/>' +
+    '<g class="k-cut"><rect x="26.5" y="61.5" width="35" height="26" rx="11.5"/><rect x="33" y="102" width="22" height="17.5" rx="3"/><path class="k-line k-soft" style="stroke-width:1.7" d="M21 119C21 113 22.5 109 25.5 106M67 119C67 113 65.5 109 62.5 106"/></g>' +
+    // (he fills his helmet, and his tusks hang out of it)
+    '<path opacity=".45" d="M30 86C29 72 34 65 44 65S59 72 58 86Z"/><path d="M38 71.6h.1M50 71.6h.1" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' +
+    both(
+      '<path class="k-cut k-line" style="stroke-width:3.6" d="M36.6 84C36 90 37 95.6 39.4 99.4C41 95.6 41.6 90 41.2 84Z"/><path style="fill:#fffaf0" d="M36.6 84C36 90 37 95.6 39.4 99.4C41 95.6 41.6 90 41.2 84Z"/>'
+    ) +
+    `${both('<path class="k-edge" style="stroke-width:1.7" d="M44.6 76.6C40 74.6 33.4 76 32.2 80.6C31.2 85 35 88 39 87.6C42 87.4 44.6 85.4 44.6 82.6Z"/><path class="k-cut k-line" style="stroke-width:1.7" d="M36.4 80h.1M39.8 79.4h.1M37 83.4h.1M40.4 83h.1"/>')}<path class="k-cut" d="M40.8 75.4C40.8 73.6 47.2 73.6 47.2 75.4C47.2 77.4 45.4 78.6 44 78.6S40.8 77.4 40.8 75.4Z"/><path class="k-line k-soft" style="stroke-width:1.9" d="M30.5 70.5C31 67.5 32.8 65.4 35.6 64.8"/>` +
     `${put(44, 110.5, 13)}${hat(13, 44, 55.5, 0.86)}`,
 };
 
@@ -100,7 +105,7 @@ export default {
     // the arms of a galaxy, and stars along them
     ace: () =>
       `<g opacity=".55"><path d="${ARMS}"/><path class="k-line" style="stroke-width:1.7" d="${STARS}"/><path d="${BRIGHT_ONES}"/></g>`,
-    // a rocket, a visitor and an astronaut
+    // a rocket, a visitor and a walrus
     court: (rank, put) => COURTS[rank](put),
     // a galaxy
     back: (c) =>
