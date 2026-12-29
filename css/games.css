@@ -144,7 +144,7 @@
 .mini-hole {
   fill: color-mix(in srgb, var(--bg) 5%, black);
   stroke: var(--accent);
-  stroke-width: 7;
+  stroke-width: 5;
 }
 .mini-suit {
   fill: var(--card-ink);

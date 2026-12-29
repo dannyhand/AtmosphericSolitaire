@@ -422,7 +422,7 @@ export default {
   'black-hole.moving':
     'Toca una carta que no tenga nada encima. Va al agujero si tiene un punto más o uno menos que la que está ahí. Los palos no importan, y los ases y los reyes van unos sobre otros.',
   'black-hole.noDeck':
-    'Todas las cartas están en la mesa desde el principio, así que piensa por adelantado antes de empezar.',
+    'Todas las cartas están en la mesa desde el principio, así que planea varias jugadas antes de empezar.',
   'black-hole.points': '10 por cada carta que va al agujero.',
   'black-hole.tip': 'Un 9 solo puede ir después de un 8 o de un 10, así que no los gastes demasiado pronto.',
 

@@ -24,8 +24,9 @@ function draw(R) {
   // a card's outline
   const rect = (kind, { x, y }) =>
     `<rect class="mini-${kind}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${CW}" height="${CH}" rx="6"/>`;
+  // (as large as fits between the columns beside it)
   const hole = g.hole
-    ? `<circle class="mini-hole" cx="${g.hole.x + CW / 2}" cy="${(g.hole.y + CH / 2).toFixed(1)}" r="62"/>`
+    ? `<circle class="mini-hole" cx="${g.hole.x + CW / 2}" cy="${(g.hole.y + CH / 2).toFixed(1)}" r="45"/>`
     : '';
   const drawn = cards.map((card) => {
     if (card.covered) return '';
