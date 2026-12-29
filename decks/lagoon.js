@@ -1,5 +1,5 @@
 // Lagoon: the sun going down between palms, and all of it again in the water. The court is a
-// monkey with a banana, a mermaid and a pineapple, the feet of the suits are in the water,
+// monkey with a banana, a mermaid who is a manatee and a pineapple, the feet of the suits are in the water,
 // and ripples go around the aces.
 import letters from './letters/tropical.js';
 import { SOFT, around, back, both, hat, outline, ribbon, shape, slice, twoWay, within } from './kit.js';
@@ -39,10 +39,10 @@ const SCALES = [
   [37, 95.5],
   [43, 95.5],
   [49, 95.5],
-  [51, 101],
-  [51, 108],
-  [57, 109.5],
-  [63, 109],
+  [53, 101],
+  [53, 108],
+  [59, 109.5],
+  [65, 108.5],
 ]
   .map(([x, y]) => `M${x - 2.5} ${y}Q${x} ${y + 3.3} ${x + 2.5} ${y}`)
   .join('');
@@ -86,21 +86,17 @@ const COURTS = {
       [23, 104, 3],
       [17.5, 98.5, 2.9],
     ])}"/><g class="k-gold"><path class="k-edge" style="stroke-width:1.5" fill="currentColor" d="M11 83.5L14 82.5C15.5 91 20 99 28 104.5C27 107.5 23.5 108.5 20 107C12.5 103.5 9 94 11 83.5Z"/></g>${hat(11, 44, 64.5, 1.04, -3)}`,
-  // a mermaid
+  // a mermaid, as sailors saw one: a manatee
   12: (put) =>
-    '<path class="k-soft" d="M44 47C56 47 60 56 59.5 65C59.5 73 65 76 64 84C63 91 57 93 53 89C49 85 39 85 35 89C31 93 25 91 24 84C23 76 28.5 73 28.5 65C28 56 32 47 44 47Z"/>' +
-    `<path class="k-edge" d="M70 104C64.5 99.5 62.5 92.5 65.5 85.5C69 87.5 71.5 90 73 93.5C75.5 90 79 88 83.5 87.5C84 95 80 101.5 72.5 104Z"/><path class="k-edge" d="${TAIL}"/>` +
-    '<path class="k-edge" d="M41 72H47V76.5C51 77 54.5 78.5 55.5 81.5C56 85 52.5 89 50.5 94C47 96.5 41 96.5 37.5 94C35.5 89 32 85 32.5 81.5C33.5 78.5 37 77 41 76.5Z"/>' +
-    `${both(
-      `<path class="k-edge" style="stroke-width:1.6" d="${ribbon([
-        [34, 80.5, 2.4],
-        [28, 88, 2.2],
-        [31, 96.5, 1.9],
-        [36, 97.5, 1.6],
-      ])}"/>`
-    )}<circle class="k-edge" cx="44" cy="64" r="11"/>` +
-    `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.2" d="${SCALES}"/><path d="M34.5 62C36 57 39.5 54.5 45 54C44 58 40 61.5 34.5 62ZM46.5 54C50.5 55 52.8 58 53.5 62C49.5 61.5 47 58 46.5 54Z" opacity=".34"/>${both('<path class="k-line" style="stroke-width:1.9" d="M36.5 64.5Q39.6 68 42.5 64.5"/><path class="k-line" style="stroke-width:1.2" d="M36.7 65L35 66.3M38.3 66.3L37.5 68.2"/>')}<path class="k-line" style="stroke-width:1.5" d="M41.7 70.5Q44 72.3 46.3 70.5"/>${put(42.5, 104.5, 11.5)}</g>` +
-    `<g class="k-gold">${both('<path d="M39.5 88.5C35.5 88.5 34.3 85 36 82.5C37.5 80.8 41.5 80.8 43 82.5C44.5 85 43.5 88.5 39.5 88.5Z"/>')}</g>${hat(12, 44, 56, 0.72)}`,
+    `<path class="k-edge" d="M68.6 104.6C62.6 99 62.8 89.6 68.6 86C74.6 82.4 82.6 85.6 83.2 92.4C83.8 99 78.6 104.6 73 105.2Z"/><path class="k-edge" d="${TAIL}"/>` +
+    '<path class="k-edge" d="M35 74H53C58 77.6 59.4 83 57.6 88C56.4 91.6 53 93 51.4 95.4C47 98 41 98 36.6 95.4C35 93 31.6 91.6 30.4 88C28.6 83 30 77.6 35 74Z"/>' +
+    both(
+      '<path class="k-edge" d="M34 79.6C26.6 80 18.8 86.4 16.2 95C14.8 100.4 19 104 23.8 101.2C29.6 97.8 34 92.8 36.4 87.4Z"/><path class="k-cut k-line k-soft" style="stroke-width:1.4" d="M18.6 97.6L20 95M21.6 99.6L22.8 97.2"/>'
+    ) +
+    '<path class="k-edge" d="M44 51.6C51.6 51.6 56 56.4 56.4 63C56.8 69.6 52 73 44 73S31.2 69.6 31.6 63C32 56.4 36.4 51.6 44 51.6Z"/>' +
+    '<path class="k-edge" d="M44 63.8C50.4 62 58.6 64 60.8 69.4C62.8 75.2 57.4 80.6 50.6 79.8C48 79.6 45.6 78.4 44 76.8C42.4 78.4 40 79.6 37.4 79.8C30.6 80.6 25.2 75.2 27.2 69.4C29.4 64 37.6 62 44 63.8Z"/>' +
+    `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.2" d="${SCALES}"/>${both('<path class="k-line" style="stroke-width:1.8" d="M34.6 59.8Q36.8 62.4 39 59.8M34.8 60.4L33.2 61.6"/><path class="k-line" style="stroke-width:2.2" d="M40.4 68.4L41.4 67.2"/><path class="k-line k-soft" style="stroke-width:1.7" d="M31.4 70.4h.1M35.2 72h.1M31.8 74.8h.1M35.8 76.2h.1"/>')}<path class="k-line" style="stroke-width:1.6" d="M44 76.4V72.6"/>${put(42.3, 106.2, 11)}</g>` +
+    `<g class="k-gold"><path class="k-line" style="stroke-width:3.2" stroke-dasharray="0 4.1" d="M33.4 83.4Q44 93.4 54.6 83.4"/></g>${hat(12, 44, 57, 0.72)}`,
   // a pineapple
   13: (put) =>
     `${both('<path class="k-edge" d="M40 76C33 73 27 66 25.5 56.5C32 58 38 63 41.5 70Z"/><path class="k-edge" d="M42 76C35 69 32 58 34 47C40 52 44 60 45 72Z"/>')}<path class="k-edge" d="M44 78C39.5 68 39 52 44 40C49 52 48.5 68 44 78Z"/>` +
@@ -164,7 +160,7 @@ export default {
     // ripples
     ace: () =>
       `<g class="k-line" style="stroke-width:1.7"><g opacity=".75">${ripple(26.5, 3, 88, 20)}</g><g opacity=".5">${ripple(30.7, 4, 60, 58)}</g><g opacity=".32">${ripple(35, 5, 42, 6)}</g></g>`,
-    // a monkey, a mermaid and a pineapple
+    // a monkey, a manatee and a pineapple
     court: (rank, put) => COURTS[rank](put),
     // the sunset
     back: (c) =>

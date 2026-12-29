@@ -1,5 +1,5 @@
 // Glowshrooms: mushrooms that glow in the dark, on both sides of a mossy log. The court is
-// a snail, a fairy and an old mushroom, the suits have spots like a toadstool, and the
+// a snail, a koala who is a fairy and an old mushroom, the suits have spots like a toadstool, and the
 // aces lie in a fairy ring.
 import letters from './letters/fairy.js';
 import { SOFT, around, back, both, hat, round, shape, twoWay } from './kit.js';
@@ -74,13 +74,16 @@ const COURTS = {
     `<g class="k-cut"><path class="k-line" style="stroke-width:2.8" d="${WHORL}"/><path d="${DOTS}"/>${put(56, 87.5, 15)}` +
     '<path class="k-line" style="stroke-width:1.9" d="M16.5 92.5Q20 96.5 25 94.5"/><circle cx="11.5" cy="60.5" r="1.9"/><circle cx="28.5" cy="58" r="1.9"/><circle class="k-soft" cx="27.5" cy="89.5" r="2.3"/></g>' +
     hat(11, 58, 67, 0.95, 8),
-  // a fairy
+  // a fairy, who is a koala
   12: (put) =>
     `${both(FAIRY_WING)}<path class="k-line" style="stroke-width:2.8" d="M40.5 108L39.5 118.5M47.5 108L48.5 118.5"/>` +
     '<path class="k-line" style="stroke-width:3" d="M39 82C33.5 85.5 31 90 29.5 95.5M49 82C55 82.5 60 80.5 64.5 75.5"/><g class="k-gold"><path class="k-line" style="stroke-width:1.9" d="M60 81L71.5 62"/></g>' +
     '<path class="k-edge" d="M39 78H49C51.5 87 57 97 61.5 107.5C58 105.5 55.5 106.5 53.5 109.5C51 107 48.5 107.5 46.5 111C45 109 43 109 41.5 111C39.5 107.5 37 107 34.5 109.5C32.5 106.5 30 105.5 26.5 107.5C31 97 36.5 87 39 78Z"/>' +
-    '<path class="k-soft" d="M44 53C54 53 57.5 60 56.5 68C56 74 58.5 78 60.5 80.5C55 82 50 80 48 76H40C38 80 33 82 27.5 80.5C29.5 78 32 74 31.5 68C30.5 60 34 53 44 53Z"/><circle class="k-edge" cx="44" cy="67" r="9.7"/>' +
-    `<g class="k-cut"><path class="k-line" style="stroke-width:1.7" d="M37.5 68Q40 71 42.3 68M45.7 68Q48 71 50.5 68M38 68.7L36.3 69.7M50 68.7L51.7 69.7"/><path class="k-line" style="stroke-width:1.5" d="M42 72.7Q44 74.3 46 72.7"/><path class="k-line k-soft" style="stroke-width:1.6" d="M44 90V104M38 93L34.5 103M50 93L53.5 103"/></g>${put(73.5, 57.5, 13)}${hat(12, 44, 60.5, 0.72)}`,
+    both(
+      '<path class="k-edge" d="M36 57C34 52.6 28.6 52.2 25.8 55.4C22.8 55.6 21.4 58.6 22.6 61C21.4 64 23.4 67 26.4 67C28.6 69.6 33 69.4 35 66.6Z"/><path class="k-cut" opacity=".45" d="M33.6 59.4C32 56.8 28.6 57.2 27.6 59.6C26 60.8 26.4 63.2 28.2 64C29.8 65.8 32.6 65.4 33.4 63.4Z"/>'
+    ) +
+    '<path class="k-edge" d="M44 55.6C51.6 55.6 56 60.4 56 66.8C56 73.6 51 78 44 78S32 73.6 32 66.8C32 60.4 36.4 55.6 44 55.6Z"/>' +
+    `<g class="k-cut"><path d="M44 63.6C46.2 63.6 47.2 66 47.2 68.6C47.2 71 46 72.4 44 72.4S40.8 71 40.8 68.6C40.8 66 41.8 63.6 44 63.6Z"/>${both('<path class="k-line" style="stroke-width:1.7" d="M34.6 66.4Q36.8 69 39 66.4M34.8 67.2L33.4 68.4"/>')}<path class="k-line" style="stroke-width:1.4" d="M41.6 74.4Q44 76.2 46.4 74.4"/><path class="k-line k-soft" style="stroke-width:1.6" d="M44 90V104M38 93L34.5 103M50 93L53.5 103"/></g>${put(73.5, 57.5, 13)}${hat(12, 44, 60, 0.66)}`,
   // an old mushroom
   13: (put) =>
     `${both(LITTLE)}<path d="M30.5 86C32.5 97 30 105 25.5 112C23 116.5 25 119.5 29 119.5H59C63 119.5 65 116.5 62.5 112C58 105 55.5 97 57.5 86Z"/>` +
@@ -122,7 +125,7 @@ export default {
     // a fairy ring
     ace: () =>
       `<g opacity=".55">${around(10, (i) => `<path${i % 2 ? ' transform="translate(0 -6) scale(.8)"' : ''} d="M-6.5-29.5C-6.5-34-3.5-36.5 0-36.5S6.5-34 6.5-29.5C4.5-28.5-4.5-28.5-6.5-29.5ZM-1.7-28.3H1.7C1.6-26.5 1.9-25 2.5-23.8H-2.5C-1.9-25-1.6-26.5-1.7-28.3Z"/>`)}</g>`,
-    // a snail, a fairy and an old mushroom
+    // a snail, a koala and an old mushroom
     court: (rank, put) => COURTS[rank](put),
     // the log, and what grows on it
     back: (c) =>

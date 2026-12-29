@@ -1,5 +1,5 @@
 // Lilac: bushes in flower on both sides of the full moon. The court comes out at night: a
-// firefly, a luna moth and a garden gnome. The moon shines on one side of the suits, and
+// firefly, a luna moth and a garden gnome, who is a goat. The moon shines on one side of the suits, and
 // small flowers lie around the aces.
 import letters from './letters/moonlit.js';
 import { SOFT, back, both, hat, outline, round, shape, stamp, twoWay } from './kit.js';
@@ -50,12 +50,16 @@ const COURTS = {
     `${both(`${MOTH}<path class="k-line" style="stroke-width:1.7" d="${FEELER[0]}"/><path class="k-line" style="stroke-width:1.2" d="${FEELER[1]}"/>`)}` +
     `<g class="k-cut">${both('<circle cx="21" cy="75" r="4.3"/><path class="k-line k-soft" style="stroke-width:1.3" d="M9.5 65.5C20 64.5 31 69 38.5 76.5"/>')}${put(31, 97, 11)}${put(57, 97, 11)}</g>${both('<circle cx="21" cy="75" r="2"/>')}` +
     `<path class="k-edge" d="M44 78C48.5 78 50 84 49.5 91C49 99 47 106 44 109C41 106 39 99 38.5 91C38 84 39.5 78 44 78Z"/><circle class="k-edge" cx="44" cy="74" r="11.5"/><g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.2" d="M39.5 90.5H48.5M40 95.5H48M41 100.5H47"/>${both('<path class="k-line" style="stroke-width:2" d="M36 73Q39.3 76.5 42.3 73"/><path class="k-line" style="stroke-width:1.3" d="M36.2 73.5L34.5 75M38 75L37.2 77"/>')}<path class="k-line" style="stroke-width:1.6" d="M41.3 79.5Q44 81.8 46.7 79.5"/></g>${hat(12, 44, 65.5, 0.76)}`,
-  // a garden gnome
+  // a garden gnome, who is a goat
   13: (put) =>
     '<path class="k-edge" d="M26 92C17 96 13.5 106 13 119.5H75C74.5 106 71 96 62 92Z"/><path class="k-edge" d="M27 72C30 60 36 49 46.5 40.5C48.5 39 50.5 40.5 50 43C49.5 47 53 52 56 58C58.5 63 60.5 67.5 61 72Z"/>' +
-    '<path class="k-edge" d="M26.5 70H61.5C62 77 61.5 84 58 89H30C26.5 84 26 77 26.5 70Z"/>' +
-    '<path class="k-edge" d="M27 78C24 88 25 99 31 107C35 112 40 114.5 44 118C48 114.5 53 112 57 107C63 99 64 88 61 78C58 83 52 86.5 44 86.5S30 83 27 78Z"/>' +
-    `<g class="k-cut"><path class="k-line k-soft" style="stroke-width:1.3" d="M31 91C31 97 33 102 36.5 105.5M57 91C57 97 55 102 51.5 105.5"/><circle cx="35.5" cy="77" r="2.9"/><circle cx="52.5" cy="77" r="2.9"/>${put(44, 102.5, 13)}</g><path class="k-edge" style="stroke-width:1.8" d="M44 87C40 83.5 31.5 84 26.5 91C32.5 95 41 94 44 90.5C47 94 55.5 95 61.5 91C56.5 84 48 83.5 44 87Z"/><circle class="k-edge" style="stroke-width:1.8" cx="44" cy="83" r="5"/><circle cx="36.3" cy="76.3" r="1"/><circle cx="53.3" cy="76.3" r="1"/>${hat(13, 44, 72.5, 1.12)}`,
+    both(
+      '<path class="k-edge" d="M29 76.4C22 73.4 13.4 75 8.4 80.8C13.4 86.6 22.4 88 29.4 84.4Z"/><path class="k-cut k-soft" d="M26 79C21 77.6 16.4 78.4 13 81C17 83.4 21.6 84 26 82.4Z"/>'
+    ) +
+    '<path class="k-edge" d="M33.6 88C27 95 26.4 104 30 112L33.4 109.4L35.6 116.4L39.4 112.6L44 120L48.6 112.6L52.4 116.4L54.6 109.4L58 112C61.6 104 61 95 54.4 88Z"/>' +
+    '<path class="k-edge" d="M27 70H61C62 77 59.6 81.6 56.4 85.6C55.8 91.6 51.4 95.4 44 95.4S32.2 91.6 31.6 85.6C28.4 81.6 26 77 27 70Z"/>' +
+    `<g class="k-cut">${both('<circle cx="35" cy="78" r="3.6"/><path opacity=".4" d="M35.4 83C37.4 84.6 38.6 87 38.6 89.4C36.4 89.6 34 88 33.6 85.4Z"/><path d="M39.6 87.6C39.6 86.2 42 86.4 42.8 87.8C42.2 89 40 89 39.6 87.6Z"/>')}<path class="k-line" style="stroke-width:1.6" d="M44 88.8V90.4M39.6 90.6Q42 92.8 44 90.4Q46 92.8 48.4 90.6"/><path class="k-line k-soft" style="stroke-width:1.4" d="M31.6 97C31 100.4 31.2 103.4 32 106M56.4 97C57 100.4 56.8 103.4 56 106"/>${put(44, 103.4, 11)}</g>` +
+    `<path stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M33.3 78H36.7M51.3 78H54.7"/>${hat(13, 44, 72.5, 1.12)}`,
 };
 
 // ---------------- the back ----------------
@@ -131,7 +135,7 @@ export default {
     // small flowers
     ace: () =>
       `<path opacity=".7" d="${all(FLORET, 0, 31, 0, 1)}"/><path opacity=".42" d="${all(FLORET, 15.5, 33, 20, 0.64)}${all(FLORET, 29.5, 28.5, 0, 0.64)}"/><path opacity=".3" d="${all(LEAF, 21, 27.5, 20, 0.56)}"/><g class="k-cut"><path d="${WREATH.map((deg) => round(Math.sin((deg * Math.PI) / 180) * 31, -Math.cos((deg * Math.PI) / 180) * 31, 0.9)).join('')}"/></g>`,
-    // a firefly, a luna moth and a gnome
+    // a firefly, a luna moth and a goat
     court: (rank, put) => COURTS[rank](put),
     // the bushes
     back: (c) =>
