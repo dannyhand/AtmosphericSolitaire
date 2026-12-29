@@ -239,7 +239,8 @@ def menu():
     page.click('#dlg-options footer [data-help]')
     check(page.is_visible('#help-klondike'), '"How to play" in the options opens Help')
     page.click('#dlg-help [data-close]')
-    links = page.evaluate("[...document.querySelectorAll('a')].map((a) => [a.href, a.target, a.rel])")
+    links = page.evaluate("[...document.querySelectorAll('a:not(#btn-update-open)')].map((a) => [a.href, a.target, a.rel])")
+    # (the one for a new version of the app gets its address when there is one)
     check(links and all(href.startswith('https://') and target == '_blank' and rel == 'noopener' for href, target, rel in links), f'every link opens a page of its own {len(links)}')
     page.click('#dlg-options [data-close]')
 
@@ -1017,6 +1018,145 @@ def windows():
         done(page)
 
 
+# Stands in for the Android app around the game: Capacitor with the plugins that js/native.js uses, and what
+# MainActivity.java puts in the page. __calls is what the game asked of them, and __back() is the phone's Back.
+APP = """
+  const listeners = {}, calls = (window.__calls = []);
+  // note that this was called, and with what
+  const said = (name) => (...what) => { calls.push([name, ...what]); return Promise.resolve(); };
+  // the phone's Back button
+  window.__back = () => listeners.backButton({ canGoBack: true });
+  window.AtmosphericWindow = { setBackground: said('window') };
+  // (it says that this is an app, and keeps who wants to know about Back)
+  window.Capacitor = { isNativePlatform: () => true, Plugins: {
+    // (it keeps the function that wants to know)
+    App: { addListener: (what, fn) => (listeners[what] = fn), exitApp: said('exit') },
+    SystemBars: { setStyle: said('bars') }, Haptics: { impact: said('impact'), notification: said('notification') } } };
+"""
+
+
+def app():
+    """The Android app, with a stand-in for the phone: Back, leaving, new versions, the bars and vibration."""
+    releases, asked = [], []
+
+    def in_app(page):
+        """Put the stand-in in the page, and answer for GitHub."""
+        page.add_init_script(APP)
+
+        def answer(route):
+            """The releases as they are now, or no answer at all."""
+            asked.append(route.request.url)
+            route.abort() if releases is None else route.fulfill(json=releases)
+        page.route('https://api.github.com/**', answer)
+
+    def release(tag, *files, **more):
+        """A release as GitHub names it."""
+        return dict(tag_name=tag, html_url=f'https://github.com/x/releases/{tag}', draft=False, prerelease=False, assets=[dict(name=f) for f in files], **more)
+
+    def opened():
+        """The pop-ups that are open."""
+        return page.evaluate("[...document.querySelectorAll('dialog[open]')].map((d) => d.id)")
+
+    def back():
+        """The phone's Back button."""
+        page.evaluate('__back()')
+        page.wait_for_timeout(250)
+
+    page = open_page(before=in_app, settings={'theme': 'midnight', 'themeShuffle': False})
+    here = page.evaluate("document.querySelector('meta[name=version]').content")
+    calls = page.evaluate('__calls')
+    check(['bars', {'style': 'DARK'}] in calls and [c for c in calls if c[0] == 'window'], f"the bars and the window have the theme's colours {calls[-2:]}")
+    page.evaluate("game.pickTheme('daylight')")
+    page.wait_for_timeout(400)
+    check(page.evaluate("__calls.filter((c) => c[0] === 'bars').at(-1)[1].style") == 'LIGHT', 'and another theme changes them')
+    page.wait_for_timeout(2600)
+    check(len(asked) == 1 and not opened(), 'it looks for a new version when it starts, and says nothing when there is none')
+
+    page.click('#btn-stats')
+    page.click('#btn-reset')
+    back()
+    check(opened() == ['dlg-stats'], f'Back closes the pop-up on top {opened()}')
+    back()
+    check(not opened(), 'then the one below it')
+    page.click('#btn-options')
+    page.click('#dlg-options [data-help]')
+    page.wait_for_timeout(300)
+    was = opened()
+    back()
+    check(len(opened()) == len(was) - 1, f'also when that comes earlier in the page {was} {opened()}')
+    while opened():
+        back()
+    page.click('#btn-play')
+    at_table(page)
+    tap_deck(page)
+    page.wait_for_timeout(500)
+    check(page.evaluate("__calls.some((c) => c[0] === 'impact')"), 'the cards are felt through the phone')
+    back()
+    at_menu(page)
+    check(not opened(), 'Back at the table goes to the menu')
+    back()
+    check(opened() == ['dlg-exit'], 'and from there it asks before leaving')
+    back()
+    check(not opened() and not page.evaluate("__calls.some((c) => c[0] === 'exit')"), 'once more, and the game stays')
+    back()
+    page.click('#btn-exit')
+    check(page.evaluate("__calls.at(-1)[0]") == 'exit', 'Leave closes the app')
+    page.click('#dlg-exit [data-close]')
+
+    page.click('#btn-options')
+    page.click('#btn-update')
+    page.wait_for_timeout(300)
+    check(page.inner_text('#say') == 'You have the newest version', f"asked, it says that there's nothing new: {page.inner_text('#say')}")
+    page.wait_for_timeout(1600)
+    releases = None
+    page.click('#btn-update')
+    page.wait_for_timeout(300)
+    check(page.inner_text('#say') == 'Can’t look for updates right now', "or that there's no answer")
+    page.wait_for_timeout(1600)
+    releases = [release('v99.0.0', 'x-web.zip'), release('v98.0.0', 'x.apk') | dict(draft=True), release('v0.10.0', 'x.apk'), release('v0.9.0', 'x.apk'), release('odd', 'x.apk')]
+    page.click('#btn-update')
+    page.wait_for_selector('#dlg-update[open]')
+    check(page.inner_text('#update-text') == f'Version v0.10.0 is out. You have {here}.' and page.get_attribute('#btn-update-open', 'href').endswith('v0.10.0'), f"it finds the newest one that has the app: {page.inner_text('#update-text')}")
+    page.errors[:] = [e for e in page.errors if 'ERR_FAILED' not in e and 'Failed to load' not in e and 'api.github.com' not in e]  # (the answer that didn't come)
+    done(page)
+
+    for on in (True, False):
+        page = open_page(before=in_app, settings={'updateCheck': on})
+        page.wait_for_timeout(3200)
+        check(opened() == (['dlg-update'] if on else []), f"a new version {'is shown at the start' if on else 'is not looked for when that is switched off'}")
+        done(page)
+    # (the app is at https://localhost, as Capacitor has it)
+    saves = {}
+    for where, before in (('the website', lambda p: None), ('the app', in_app)):
+        page, files = browser.new_context().new_page(), []
+        before(page)
+        page.route('https://localhost/**', lambda route: (files.append(route.request.url), route.fulfill(path=ROOT / (route.request.url.split('/', 3)[3] or 'index.html')))[1])
+        page.goto('https://localhost/')
+        page.wait_for_timeout(7000)
+        saves[where] = any('offline.js' in f for f in files)
+        page.context.close()
+    check(saves == {'the website': True, 'the app': False}, f"only the website saves itself on the device, as the app has its files already {saves}")
+    # what players see of it, at every size
+    bad = []
+    for language in LANGUAGES:
+        page = open_page(before=in_app, settings={'updateCheck': False, 'language': language, 'reduceMotion': True})
+        for w, h in SIZES:
+            page.set_viewport_size({'width': w, 'height': h})
+            for dialog, opener in (('dlg-options', "document.getElementById('btn-options').click()"), ('dlg-exit', '__back()'), ('dlg-update', "document.getElementById('btn-update').click()")):
+                page.evaluate(opener)
+                page.wait_for_selector(f'#{dialog}[open]')
+                if dialog == 'dlg-options':
+                    page.evaluate("document.getElementById('btn-update').scrollIntoView({ block: 'center' })")
+                bad += [f'{language} {w}x{h} {dialog}: {what}' for what in page.evaluate(TOO_SMALL, f'#{dialog}') + page.evaluate("""(id) => {
+                  const r = document.getElementById(id).getBoundingClientRect();
+                  return r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1 ? ['off the screen'] : [];
+                }""", dialog)]
+                shoot(page, f'app-{language}-{w}x{h}-{dialog}')
+                page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+        done(page)
+    check(not bad, f'its pop-ups fit at every size, in every language {bad[:5] or ""}')
+
+
 def sizes():
     """The menu, the sheets, the pop-ups, the messages and the longest game there can be, at every size in every language."""
     for language, size in itertools.product(LANGUAGES, SIZES):
@@ -1206,7 +1346,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, reading, sizes, windows, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, app, reading, sizes, windows, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

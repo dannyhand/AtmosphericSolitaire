@@ -1,8 +1,13 @@
-# Makes a release when a tag with the game's version is pushed (README.md says how): it runs the tests that need no
-# browser, and puts AtmosphericSolitaire-v0.1.0-web.zip on the release. In that is a folder with all that belongs on the
-# website (tools/website.py).
+# Makes a release when a tag with the game's version is pushed (README.md says how). It runs the tests that need no
+# browser, and then puts on the release:
+#   AtmosphericSolitaire-v0.1.0-web.zip       a folder with all that belongs on the website (tools/website.py)
+#   AtmosphericSolitaire-v0.1.0-android.apk   the Android app (tools/android.py). It comes a few minutes later
+# The app for Google Play (.aab) isn't on the release: it's on the run's own page, under Artifacts, with the .apk.
 #
-# When it's started by hand (Actions > Release > Run workflow) there's no release: the zip is on that run's own page.
+# When it's started by hand (Actions > Release > Run workflow) there's no release, and everything is on that page.
+#
+# The app is signed with the key that Danny's other apps have too. The repo needs three secrets for that (Settings >
+# Secrets and variables > Actions): KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_PASSWORD. Without them only the app fails.
 name: Release
 
 on:
@@ -50,3 +55,47 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" out/*.zip --title "Atmospheric Solitaire $GITHUB_REF_NAME" --generate-notes ||
             gh release upload "$GITHUB_REF_NAME" out/*.zip --clobber
+
+  android:
+    needs: website
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - name: Are the secrets there?
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::The app can't be signed. Add KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_PASSWORD to this repo's Actions secrets, as in Lettersphere's, and run this job again."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # (it keeps what Gradle downloads for the next time)
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make the app
+        run: pip install --quiet pillow numpy && python3 tools/android.py out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/
+
+      - name: Put the .apk on the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" out/*.apk --clobber

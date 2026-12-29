@@ -23,6 +23,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
 | Code was added | `python3 tools/uncommented.py` |
+| Try the Android app on a phone before a release | `python3 tools/android.py out --test` |
 | Make the zip to upload without a release | `python3 tools/website.py` |
 
 ## What they need
@@ -37,6 +38,8 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 
 - **git**, for the sync and the zip.
 - **Apache**, only for `server.py` without `beta` or `live`: `sudo apt install apache2`.
+- **Java 21, numpy and two parts of Google's Android SDK**, only for `android.py`: the top of that file says
+  where they come from.
 - **npm and two more Python packages**, only for `make-letters.py` and `font-sheet.py`:
   `pip install fonttools brotli`.
 
@@ -90,7 +93,7 @@ and not to the themes. The sync puts these small ones in their place:
 |---|---|
 | `storage.js` | Its settings. The scenes only ask about less motion, so this passes on our own settings. |
 | `i18n.js` | Its texts. The scenes only ask for the themes' names, so this passes on our own `tr()`, which finds them in `themes/names/`. |
-| `native.js` | Its Android and desktop apps. We're a website only. |
+| `native.js` | Its Android and desktop apps. The themes only say their colours for a phone's bars, so this passes on our own `js/native.js`. |
 
 To add one, make a file here with the same name as Lettersphere's, holding only what
 the scenes use. The sync finds it by itself.
@@ -254,6 +257,25 @@ Puts all that belongs on the website into `AtmosphericSolitaire-v0.1.0-web.zip`,
 The tests ask it for the game's files as well, so a new kind of file that doesn't belong on the
 website has to be left out here, in `files()`.
 
+## android.py: the Android app
+
+```sh
+python3 tools/android.py out          # what the release makes: an .apk for GitHub and an .aab for Google Play
+python3 tools/android.py out --test   # only an .apk to try on a phone
+```
+
+Puts the game's files in a new Android project (Capacitor's), with our own screen from `native/android/`
+and the icons, and builds it. The first time takes a few minutes more, as Gradle has a lot to download.
+Nothing of the project stays, unless `--project` gives it a folder.
+
+The `--test` one is called "Solitaire test", and goes on a phone beside the real one, with saved games of
+its own. It's signed with a key made for it, in `~/.android/`: on another computer that's another key,
+and then the last test has to be removed from the phone before the next one goes on. Without the
+real key, which only GitHub has, the other two aren't signed.
+
+What the app does differently in the game is in `js/native.js`, and `python3 tests/play.py app` tries it, with a
+stand-in for the phone.
+
 ## proofread.mjs: the texts in every language
 
 ```sh
@@ -364,6 +386,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
 | `winning` | Finishing, the win show, the next game; a win while Help is open |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
+| `app` | The Android app, with a stand-in for the phone: Back, leaving, new versions, the phone's bars and vibration |
 | `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme; which themes have a banner of their own; and that the menu has no colours in Monochrome, and no light but red in Night Red |
 | `sizes` | The menu with its banner, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
 | `windows` | The menu in windows of all heights, in every language and with every kind of banner: a browser's bars take some of a phone's screen, and on a computer a window can be anything |

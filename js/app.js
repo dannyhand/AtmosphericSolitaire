@@ -14,6 +14,7 @@ import { openHelp } from './help.js';
 import { makeSelector, markTheme, openSelector } from './theme-selector.js';
 import * as Shuffle from './theme-shuffle.js';
 import { whenIdle } from './idle.js';
+import { Native, PLAY_BUILD } from './native.js';
 import { sound } from './sound.js';
 import { LANGUAGES, language, pickLanguage, tr, useLanguage } from './i18n.js';
 
@@ -400,6 +401,44 @@ languages.addEventListener('change', async () => {
 const { content: version } = document.querySelector('meta[name="version"]');
 document.querySelector('#dlg-options footer span').append(` ${version}${BETA ? ' beta' : ''}`);
 
+// ---------------- the Android app ----------------
+/** The phone's Back: close the pop-up on top, else go to the menu, and from there ask whether to leave. */
+function goBack() {
+  // (the one on top has the focus. It isn't always the last one in the page)
+  const open = document.activeElement?.closest('dialog[open]') ?? document.querySelector('dialog[open]');
+  if (open) open.close();
+  else if (turning) return;
+  else if (screen === 'table') toMenu();
+  else $('dlg-exit').showModal();
+}
+/** Look for a new version, and show it if there is one. asked: did the player ask? Then say so if there's none, too. */
+async function lookForUpdate(asked) {
+  let found;
+  try {
+    const { findUpdate } = await import('./updates.js');
+    found = await findUpdate(version);
+  } catch {
+    if (asked) say('say.noAnswer');
+    return;
+  }
+  if (!found) {
+    if (asked) say('say.newest');
+    return;
+  }
+  // (at the start, the player may be somewhere else by now: then it's for the next time)
+  if (!asked && !quiet()) return;
+  $('update-text').textContent = tr('update.text', { tag: found.tag, here: version });
+  $('btn-update-open').href = found.url; // (a link to another site opens in the phone's browser)
+  $('dlg-update').showModal();
+}
+if (Native.isApp) {
+  Native.onBack(goBack);
+  $('btn-exit').addEventListener('click', () => Native.exit());
+  $('updates').hidden = PLAY_BUILD;
+  $('btn-update').addEventListener('click', () => lookForUpdate(true));
+  $('btn-update-open').addEventListener('click', () => $('dlg-update').close());
+}
+
 // ---------------- go ----------------
 await useLanguage(pickLanguage(Settings.get('language')));
 languages.value = language();
@@ -420,7 +459,8 @@ prepareNext();
 const quiet = () => screen === 'menu' && !turning && !document.querySelector('dialog[open]');
 // The game is saved on the device (js/offline.js), once everything is here and it has been up for a moment. Only on the
 // website, as a change has to show at once where it's being worked on: to try it there, open the page with #saved.
-if (location.protocol === 'https:' || location.hash === '#saved') {
+// (The app has all of its files already.)
+if ((location.protocol === 'https:' && !Native.isApp) || location.hash === '#saved') {
   /** Begin with that. (If it can't be had just now, then the next time.) */
   const save = () =>
     import('./offline.js').then(
@@ -429,6 +469,8 @@ if (location.protocol === 'https:' || location.hash === '#saved') {
     );
   scenes.catch(() => {}).then(() => setTimeout(() => whenIdle(save), 2000));
 }
+
+if (Native.isApp && !PLAY_BUILD && Settings.get('updateCheck')) setTimeout(lookForUpdate, 2500);
 
 // for tests/ and tools/, only when the page is opened with #test
 if (location.hash === '#test') {

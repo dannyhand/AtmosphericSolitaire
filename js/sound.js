@@ -1,6 +1,7 @@
 // Card sounds and vibration. One sample does everything: "card-slide" by
 // bapttx (Freesound #843344, CC0), played from different points and at slightly
 // different pitches, so its snap lands when the card does.
+import { Native } from './native.js';
 import { Settings } from './storage.js';
 
 const SNAP = 0.259; // where the snap is in the sample, in seconds
@@ -66,5 +67,7 @@ export function sound(name, { gain = 1, vary = 0.08, throttle = 0 } = {}) {
 
 /** Vibrate (a name in BUZZ), on a phone that can. */
 export function buzz(name) {
-  if (Settings.get('vibration')) navigator.vibrate?.(BUZZ[name]);
+  if (!Settings.get('vibration')) return;
+  if (Native.isApp) Native.vibrate(name);
+  else navigator.vibrate?.(BUZZ[name]);
 }
