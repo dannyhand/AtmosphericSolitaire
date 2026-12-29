@@ -497,6 +497,93 @@ def shuffle():
     seen += page.evaluate(deals, size - len(seen))
     check(len(set(seen)) == size, f'and the round still has all {size} themes, each once')
     done(page)
+    own_themes(deals, size)
+
+
+def own_themes(deals, size):
+    """Theme Shuffle, with more than one game: each starts in Seaside, and its cards keep the theme they were dealt in.
+    deals: a script that deals so many, and gives their themes. size: how many themes there are for it.
+    """
+
+    def to_menu():
+        """Go to the menu, unless it's there already."""
+        if page.is_visible('#table'):
+            page.click('#btn-menu')
+        at_menu(page)
+
+    def pick(what):
+        """Tap this in the picker, and give the theme that it comes to there."""
+        if not page.is_visible('#dlg-games'):
+            to_menu()
+            page.click('#btn-games')
+        page.click(what)
+        page.wait_for_timeout(60)
+        return theme(page)
+
+    def go(game):
+        """To this game's table by the picker. The themes: in the picker, and at the table."""
+        there = pick(f'[data-pick={game}]')
+        page.click('#games-play')
+        at_table(page)
+        return [there, theme(page)]
+
+    def switch():
+        """Turn it on or off, on the menu, and give the theme then."""
+        page.keyboard.press('Escape')
+        to_menu()
+        page.click('#shuffle')
+        return theme(page)
+
+    # a new player, who tries a theme first
+    page = open_page(settings={'reduceMotion': True})
+    page.evaluate("game.pickTheme('daylight')")
+    check([theme(page), switch(), *go('klondike')] == ['daylight'] + ['seaside'] * 3, 'a new player who chose a theme, and turns it on again, starts in Seaside after all')
+    # a game that's new, and one that isn't any more
+    klondike = page.evaluate(deals, 1)[0]
+    page.keyboard.press('d')
+    before = cards(page)
+    check(klondike != 'seaside' and go('spider') == ['seaside'] * 2, "another game for the first time: in Seaside as soon as it's chosen, and in its first deal")
+    spider = page.evaluate(deals, 1)[0]
+    check(spider not in ('seaside', klondike), 'its next deal has the next theme')
+    check(go('klondike') == [klondike] * 2 and cards(page) == before, 'back at the game from before: it has its own theme again, and already in the picker')
+    page.reload()
+    at_table(page)
+    check(theme(page) == klondike and go('spider') == [spider] * 2, 'and so has the other one, also after loading the page again')
+    go('klondike')
+    check(pick('[data-row=spider] [data-value="2"]') == klondike, "but not the theme of cards that go, as they don't suit what's chosen")
+    page.click('#games-play')
+    at_table(page)
+    seen = ['seaside', klondike, spider, theme(page)] + page.evaluate(deals, size - 5)
+    spider = seen[-1]
+    looks = [pick(f'[data-pick={game}]') for game in ('golf', 'spider', 'golf')]
+    page.keyboard.press('Escape')
+    page.reload()
+    at_menu(page)
+    check(looks == ['seaside', spider, 'seaside'] and theme(page) == 'seaside' and go('golf') == ['seaside'] * 2, 'a game that was only chosen, and not dealt, is still new')
+    seen += page.evaluate(deals, 1)
+    golf = seen[-1]
+    check(len(set(seen)) == size, f'none of that takes anything from the round: {size} themes, each once, besides the new games')
+
+    # with it off, and on again
+    to_menu()
+    page.evaluate("game.pickTheme('daylight')")
+    check([theme(page), *go('klondike'), *go('tripeaks'), *go('freecell')] == ['daylight'] * 7, "turned off, every game is in the player's own theme, new ones too")
+    freecell, tripeaks = switch(), go('tripeaks')[0]
+    check('daylight' not in (freecell, tripeaks) and freecell != tripeaks, 'on again, cards that were dealt without it get a theme')
+    check([go(g) for g in ('klondike', 'golf', 'freecell', 'tripeaks')] == [[t] * 2 for t in (klondike, golf, freecell, tripeaks)], 'which they keep, and the others are in theirs')
+    check([switch(), pick('[data-pick=yukon]'), switch(), *go('yukon')] == ['daylight'] * 2 + ['seaside'] * 3, 'turned on at a new game, that one is in Seaside')
+
+    # up to v0.1.2 only the last deal's theme was kept, and every game had that one
+    go('golf')
+    page.keyboard.press('d')
+    before = cards(page)
+    go('klondike')
+    page.evaluate("""() => { const { worn, ...old } = JSON.parse(localStorage['atmospheric.shuffle']); localStorage['atmospheric.shuffle'] = JSON.stringify(old); }""")
+    page.reload()
+    at_table(page)
+    check(theme(page) == klondike and go('golf') == ['seaside'] * 2 and cards(page) == before, 'coming from an older version, the game on the table keeps its theme, and the others are in Seaside, with their cards')
+    check(go('klondike') == [klondike] * 2 and go('golf') == ['seaside'] * 2 and page.evaluate(deals, 1) != ['seaside'], 'until their next deal')
+    done(page)
 
 
 # Deals this many games: which of them can be won, and which are easy? (An easy one can be won, even if the

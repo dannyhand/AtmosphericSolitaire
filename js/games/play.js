@@ -123,6 +123,8 @@ export function choose(id) {
   R = GAMES[id];
   setGame(R);
   bringBack();
+  // (once the tap is over: it may choose something for this game too, that its cards don't suit)
+  setTimeout(() => page.gameChosen(!!S));
   // (not for every game that the player only passes by)
   clearTimeout(preparing);
   preparing = setTimeout(prepareDeals, 300);

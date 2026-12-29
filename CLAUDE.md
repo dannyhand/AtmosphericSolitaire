@@ -46,7 +46,7 @@ one changes or a new one is added.
 | `js/help.js` | Help: the overview of the games, the basics, and each game's rules |
 | `js/i18n.js`, `js/i18n/` | Every text, a file for each language, and how the code and the page ask for them |
 | `js/theme-selector.js` | The theme selector |
-| `js/theme-shuffle.js` | Theme Shuffle: which theme the next deal gets |
+| `js/theme-shuffle.js` | Theme Shuffle: which theme the next deal gets, and which each game's cards have |
 | `js/games/` | The games: a file for each with its rules, and what they share. **[GAMES.md](GAMES.md) says how it all works**, and how to add one |
 | `js/games/play.js` | The game being played, whichever it is: choosing one, moves, undo, hints, finishing, winning, statistics |
 | `js/games/table.js` | How the cards move, taps and drags |
@@ -135,8 +135,10 @@ one changes or a new one is added.
   phone's notch.
 - **Theme Shuffle** (the switch on the menu) is on until it's turned off, as in
   Lettersphere. Every deal gets another theme, and none comes back before all have been
-  seen; High contrast, Monochrome, Color-safe and Night Red are never in it. A new
-  player starts in Seaside, on or off (`DEFAULT_THEME` in `js/storage.js`; its colours
+  seen; High contrast, Monochrome, Color-safe and Night Red are never in it. A theme belongs
+  to the cards that were dealt in it: going back to a game brings its theme back too. And
+  each game starts in Seaside, from when it's first chosen until its second deal. A new
+  player starts there too, on or off (`DEFAULT_THEME` in `js/storage.js`; its colours
   are in `index.html` and `css/game.css` too, for the first moment). So **the theme on
   the screen isn't always the one in Settings**: ask `Shuffle.shown()`.
 

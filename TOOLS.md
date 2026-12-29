@@ -208,9 +208,9 @@ reef   their rain   now   screen 60 fps, 0% late   page 48 fps, 26% late   [61, 
 | `<-- look` | Worth a look. It doesn't have to be wrong. |
 
 The parts: `menu` (at rest, its card, the theme selector, turning to the table and back),
-`pages` (choosing a game, and Help), `deal`, `shuffle` (a deal that changes the theme), `play`
-(drawing and dragging), `saving` (dealing while the game saves itself, as on a first visit) and
-`win`. It plays Klondike: `games-speed.py` ([below](#toolsclaude))
+`pages` (choosing a game, and Help), `deal`, `shuffle` (a deal that changes the theme, and choosing
+games that do), `play` (drawing and dragging), `saving` (dealing while the game saves itself, as on
+a first visit) and `win`. It plays Klondike: `games-speed.py` ([below](#toolsclaude))
 does the same for the other games.
 
 Two runs of the same thing differ by a few frames per second. So run nothing else at the
@@ -326,7 +326,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `menu` | The menu, theme selector, options and their links, Daily Deal and statistics |
 | `languages` | The device's language or the chosen one; changing it changes every word at once; and no word is written anywhere but in `js/i18n/` |
 | `deals` | Winnable deals only, Baby Mode, both off; which deals stay when that changes; and a solver that doesn't answer, or fails |
-| `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while |
+| `shuffle` | Theme Shuffle: every theme once before any comes back, also after it was off for a while; each game starts in Seaside, and its cards keep the theme they were dealt in |
 | `decks` | The handmade decks: the backs are the same upside down, nothing sticks out of a card or from under the next one, no J or Q hangs too low, the 52 cards are put together in a moment, and nobody sees the automatic deck first |
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
 | `winning` | Finishing, the win show, the next game; a win while Help is open |
