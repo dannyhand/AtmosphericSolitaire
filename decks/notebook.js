@@ -1,5 +1,5 @@
 // Notebook: a spiral notebook with doodles on its cover. The court is drawn by a child,
-// a boy with a pencil, a girl with a flower and a king with a beard, on lined paper.
+// a dog with a pencil, a tiger with a flower and a monster with three eyes, on lined paper.
 import letters from './letters/scribbled.js';
 import { back, twoWay } from './kit.js';
 
@@ -22,7 +22,7 @@ const HATS = {
     'M30.5 58.5C30 49 41 45.5 48.5 47.5C54 49 57 53 57.5 57C48.5 59 39 59.5 30.5 58.5Z',
     'M51 48.5C54 43 60 39.5 67.5 39C66 45.5 61.5 50 55.5 51.5',
   ],
-  12: ['M32 58L30 46.5L37.5 52L43.5 41.5L50.5 51.5L57.5 45.5L56 58C48 56.5 40 56.5 32 58Z', ''],
+  12: ['M37 57L35.5 48.5L40.5 52L44 43L48.5 51.5L53.5 47.5L52.5 57C47.5 55.8 42 55.8 37 57Z', ''],
   13: ['M30.5 58.5L28 42.5L36.5 50L43.5 38.5L51 49.5L60 41.5L58 58C49 60 39.5 60 30.5 58.5Z', ''],
 };
 /** One of those, moved by dx and dy so that it's coloured in askew. */
@@ -31,23 +31,29 @@ const drawnHat = (rank) =>
 const CRAYON = 'class="k-line" style="stroke-width:2.1" opacity=".38"';
 
 const COURTS = {
-  // a boy with a pencil for a sword
+  // a dog with a pencil for a sword
   11: (put) =>
-    `${HEAD(67)}<path class="k-line" style="stroke-width:2.3" d="M38 80L50.5 79.5L53.5 99L35 99.5ZM37.5 82.5C31 85 25.5 89.5 20.5 95.5M51 82C57 81.5 61.5 79 65 74.5M40.5 99.5L38 115.5L31 116M48.5 99L51 115.5L58 115.5"/><path ${CRAYON} d="M39 83.5L49.5 81M38 88L42 86.5M50.5 87L52 86.5M37 93L39.5 92M50.5 91L52.5 90M36.5 97.5L41 96.5M48.5 97.5L52.5 95.5"/>` +
-    `<g transform="translate(66 71.5) rotate(14)"><path class="k-line" style="stroke-width:2" d="M-3 9.5L-3-19.5L0-27L3-19.5V9.5ZM-3-19.5H3M-3 5.5H3"/><path ${CRAYON} d="M0-17V3.5"/><path d="M-1.3-24L0-27L1.3-24Z"/></g>` +
-    `<circle cx="39.5" cy="66.5" r="1.9"/><circle cx="49" cy="66" r="1.9"/><path class="k-line" d="M38.5 71.5Q44 76.5 50 71"/>${put(44, 89.8, 11.5)}${drawnHat(11)}`,
-  // a girl with a flower
+    `<path class="k-line" style="stroke-width:2.2" d="M35.5 96C29 99.5 22.5 98 22 91.5C21.8 88.5 24.5 87.5 26 89.5"/>${HEAD(67)}<path class="k-line" style="stroke-width:2.3" d="M38 80L50.5 79.5L53.5 99L35 99.5ZM37.5 82.5C31 84 25.5 84.5 20.5 81.5M51 82C57 81.5 61.5 79 65 74.5M40.5 99.5L38 115.5L31 116M48.5 99L51 115.5L58 115.5"/><path ${CRAYON} d="M39 83.5L49.5 81M38 88L42 86.5M50.5 87L52 86.5M37 93L39.5 92M50.5 91L52.5 90M36.5 97.5L41 96.5M48.5 97.5L52.5 95.5"/>` +
+    // (his ears are coloured in)
+    '<path d="M34 59.5C28 59 23.5 65 23.8 72C24 77.5 28.5 79.5 31 75.5C32.8 72.5 33 66 34 59.5ZM54.5 59C60 58 65 63.5 65 70.5C65 76.5 60.5 79 57.8 75C56 72 55.6 65.5 54.5 59Z"/>' +
+    `<g transform="translate(67.5 73) rotate(16)"><path class="k-line" style="stroke-width:2" d="M-3 9.5L-3-19.5L0-27L3-19.5V9.5ZM-3-19.5H3M-3 5.5H3"/><path ${CRAYON} d="M0-17V3.5"/><path d="M-1.3-24L0-27L1.3-24Z"/></g>` +
+    `<circle cx="39.5" cy="64" r="1.9"/><circle cx="49" cy="63.6" r="1.9"/><path d="M41 68.3C43 67 46 67 47.6 68C47.6 70.4 45.8 71.8 44.3 71.8S41.2 70.6 41 68.3Z"/><path class="k-line" style="stroke-width:1.7" d="M44.3 71.8V73.6M39.4 73.6Q42 76 44.3 73.6Q46.8 76 49.4 73.2"/>${put(44, 89.8, 11.5)}${drawnHat(11)}`,
+  // a tiger with a flower
   12: (put) =>
-    '<path class="k-line" style="stroke-width:2.2" d="M33 63C28 67 31.5 72 28 76S30.5 84 25.5 87M36 75.5C32.5 78 35 82 32 85M55.5 63C60.5 67 56.5 72 60.5 76S57 82.5 61.5 85M52.5 76C55.5 78.5 53.5 81 56 83.5"/>' +
-    `${HEAD(67)}<path class="k-line" style="stroke-width:2.3" d="M42 80L26 108C38 110.5 51 110 62.5 107.5L47 80ZM40 84.5C33 87.5 27 88 20.5 93M49.5 84.5C57 88.5 64 89 69 86.5M39.5 110L38.5 118.5M50 109.5L51.5 118.5"/><path ${CRAYON} d="M39.5 88.5L47.5 85M34.5 98L38 96.5M53 91L51 92M31.5 104L38 101.5M56 97.5L53 99M33 107.5L42 107M47 108L60 103.5"/>` +
+    `<path class="k-line" style="stroke-width:2.3" d="M30 100C23 102.5 17 99.5 17.5 92.5"/><path class="k-line" style="stroke-width:1.7" d="M22.5 103.5L23.5 98.5M16 97.5L20.5 96.5"/><path class="k-line" style="stroke-width:2.2" d="M33.6 61L30.5 49L39 55M49.8 54.8L58 48.5L55.6 60.6"/>${HEAD(67)}` +
+    `<path class="k-line" style="stroke-width:2.3" d="M42 80L26 108C38 110.5 51 110 62.5 107.5L47 80ZM40 84.5C33 87.5 27 88 20.5 84.5M49.5 84.5C57 88.5 64 89 69 86.5M39.5 110L38.5 118.5M50 109.5L51.5 118.5"/><path ${CRAYON} d="M39.5 88.5L47.5 85M34.5 98L38 96.5M53 91L51 92M31.5 104L38 101.5M56 97.5L53 99M33 107.5L42 107M47 108L60 103.5"/>` +
     `<path class="k-line" style="stroke-width:1.9" d="M69 86.5L71.5 73M70.3 81C73.5 81 75.5 79.5 76.5 77"/><path class="k-soft" d="${[0, 1, 2, 3, 4].map((i) => `M${(68.3 + Math.sin(i * 1.257) * 5).toFixed(1)} ${(66 - Math.cos(i * 1.257) * 5).toFixed(1)}a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z`).join('')}"/><circle cx="71.5" cy="66" r="2.5"/>` +
-    `<circle cx="39.5" cy="66.5" r="1.9"/><circle cx="49" cy="66" r="1.9"/><path class="k-line" style="stroke-width:1.3" d="M37.2 64.7L35 63.7M38.4 63.4L37.2 61.3M51.3 64.2L53.5 63.2M50.1 62.9L51.3 60.8"/><path class="k-line" d="M39.5 71.5Q44 75.5 49 71"/>${put(44.5, 100, 13)}${drawnHat(12)}`,
-  // a king with a beard
+    // (stripes, and whiskers)
+    '<path class="k-line" style="stroke-width:2.1" d="M33 64.2L37 65M32.8 68.4L36.4 68.4M34 72.6L37.4 71.6M55.6 63.8L51.8 64.8M55.8 68L52.2 68.2M54.6 72.4L51.2 71.4"/><path class="k-line" style="stroke-width:1.2" d="M30 71L23.5 69.5M30.5 74L24 75.5M58.5 70.5L64 69M58 73.8L63.5 75.5"/>' +
+    `<circle cx="40.4" cy="65" r="1.9"/><circle cx="48.4" cy="64.8" r="1.9"/><path d="M42.4 69.2L46.6 69L44.5 71.8Z"/><path class="k-line" style="stroke-width:1.6" d="M44.5 71.8V73M40.6 73.4Q42.8 75.6 44.5 73Q46.4 75.6 48.6 73.2"/>${put(44.5, 100, 13)}${drawnHat(12)}`,
+  // a monster with three eyes
   13: (put) =>
-    `<path class="k-line" style="stroke-width:2.3" d="M34 83.5C27 92 22.5 104 20.5 117.5C36 119.5 53 119.5 67.5 117.5C66 104 61.5 92 54.5 83.5M29.5 91.5C24 90 19.5 86.5 16.5 81.5M59 91.5C65 91 69.5 89 73 85"/><path ${CRAYON} d="M29.5 97.5L35 93M26 106.5L33.5 100.5M24 114.5L35 106M33 116.5L38.5 112.5M52.5 95L57.5 91M54.5 101.5L61 96.5M52 110.5L63 102M52.5 117L65 108"/>` +
-    `<path class="k-line" style="stroke-width:2" d="M73.5 118L73 73M73 55.5L75.3 61.5L81.5 62L76.8 66.2L78.5 72.5L73 69L67.5 72.5L69.3 66L64.5 61.8L70.8 61.5Z"/>${HEAD(67)}` +
-    '<path d="M32 69.5C34.5 72 37 71.5 38 74.5H50.5C51.5 71.5 54 72 56.5 69.5C57 78 54.5 84 51 89.5L48 85L44.5 93L40.5 85L37 89.5C33.5 84 31.5 78 32 69.5Z"/><path class="k-cut k-line" style="stroke-width:1.7" d="M40 78Q44 81.5 48.5 77.5"/>' +
-    `<circle cx="39.5" cy="65.5" r="1.9"/><circle cx="49" cy="65" r="1.9"/>${put(44, 105.5, 15)}${drawnHat(13)}`,
+    '<path class="k-line" style="stroke-width:2.3" d="M31 60C23.5 69 19.5 87 20.5 105L23 110L27 105.5L31.5 111.5L36 106L40.5 112L45 106.5L49.5 112L54 106L58.5 111L62.5 105.5L66.5 109C68 88 64.5 69 57 60M32 110.5L31 117.5L25 118M54.5 110L56 117.5L62 117.5"/>' +
+    '<path class="k-line" style="stroke-width:2.3" d="M23.5 80C18 79 13.5 75 11.5 69.5M11.5 69.5L8 67M11.5 69.5L12 65M21 93C16 95.5 11.5 95.5 7.5 92.5M7.5 92.5L4.5 94.5M7.5 92.5L5.5 88.5M65.5 82C69 83.5 71.5 83 73.5 81"/>' +
+    `<path ${CRAYON} d="M26.5 76L31 71M24 86L31.5 78.5M23.5 95.5L30.5 88.5M25 104.5L32 97.5M57 70L60.5 74.5M57.5 79.5L63.5 87M59 91L65 98.5M54.5 102L58.5 107"/>` +
+    '<path class="k-line" style="stroke-width:2" d="M74 118L73.5 73M73.5 55.5L75.8 61.5L82 62L77.3 66.2L79 72.5L73.5 69L68 72.5L69.8 66L65 61.8L71.3 61.5Z"/>' +
+    '<path class="k-line" style="stroke-width:1.8" d="M39.4 66.5a4.6 4.8 0 1 0-9.2 .2a4.6 4.8 0 1 0 9.2-.2M49.2 65.4a4.8 5 0 1 0-9.6 .2a4.8 5 0 1 0 9.6-.2M58.6 66.8a4.5 4.7 0 1 0-9 .2a4.5 4.7 0 1 0 9-.2"/><circle cx="35.6" cy="67.4" r="1.9"/><circle cx="44.8" cy="66.6" r="1.9"/><circle cx="53.6" cy="67.6" r="1.9"/>' +
+    `<path d="M30.5 76.5C39 79.5 50 79.5 58 76C57.5 84 51.5 88 44.5 88S31.5 84 30.5 76.5Z"/><path class="k-cut" d="M33.5 77.6L36.6 82.4L39.4 78.8L42.6 83.4L45.6 79L48.8 83.2L51.4 78.4L54 81.6L55.6 77Z"/>${put(44, 97.2, 12.5)}${drawnHat(13)}`,
 };
 /** A line that goes round twice, as when a child draws a circle. */
 const RING = `M${Array.from({ length: 121 }, (_, i) => {
@@ -72,7 +78,7 @@ export default {
     pip: (suit) => `<path class="pip" d="${PIPS[suit]}"/>${MISSED}`,
     // a circle drawn by hand
     ace: () => `<path class="k-line" style="stroke-width:1.6" opacity=".5" d="${RING}"/>`,
-    // a boy, a girl and a king
+    // a dog, a tiger and a monster
     court: (rank, put) => COURTS[rank](put),
     // the cover: doodles in white pencil, a label, and the spiral along the edge
     back: (c) =>
