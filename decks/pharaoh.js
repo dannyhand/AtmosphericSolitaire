@@ -82,7 +82,7 @@ const COURTS = {
     hat(11, 43.8, 55.4, 0.76, -3),
   // a hippo, made of blue faience
   12: (put) =>
-    `<g class="k-soft">${papyrus(51, 57, 53, 0.86)}${papyrus(63, 50, 61, 1)}${papyrus(74, 61, 69, 0.78)}</g>${hat(12, 30.6, 73.4, 0.76, -20)}` +
+    `<g class="k-soft">${papyrus(51, 57, 53, 0.86)}${papyrus(63, 51, 61, 1)}${papyrus(74, 61, 69, 0.78)}</g>${hat(12, 30.6, 73.4, 0.76, -20)}` +
     `<circle class="k-edge" cx="22" cy="79.6" r="3.8"/><circle class="k-cut" cx="21.8" cy="79.4" r="1.6"/><path class="k-edge" d="${HIPPO}"/><circle class="k-edge" cx="40" cy="72.4" r="4.3"/><circle class="k-cut" cx="40" cy="72.4" r="1.8"/>` +
     `<g class="k-cut"><path class="k-line" style="stroke-width:1.9" d="M15.4 101.4Q20 106.4 27 103.4"/><path class="k-line k-soft" style="stroke-width:1.5" d="M40.4 112C41.6 109 42 106.6 41.8 104M62 112C61 109.4 60.8 107 61.4 104.4"/><ellipse cx="15.8" cy="91" rx="1.5" ry="1.9"/><ellipse cx="20.4" cy="89" rx="1.5" ry="1.9"/>${lotus(42.6, 92, 0.86)}${lotus(68.4, 91, 0.86)}${put(55.4, 93, 14.8)}<ellipse cx="28.6" cy="87" rx="4" ry="4.4"/><path class="k-line" style="stroke-width:1.5" d="M32.2 84L35 82M33 87L36.2 86.6M30 82.6L31.6 79.8"/></g><circle cx="27.8" cy="87.2" r="2.6"/><circle class="k-cut" cx="26.9" cy="86.2" r=".95"/>`,
   // the coffin, down to his crook and his flail
