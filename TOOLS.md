@@ -332,8 +332,9 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
 | `winning` | Finishing, the win show, the next game; a win while Help is open |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
-| `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme |
-| `sizes` | The menu, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
+| `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme; which themes have a banner of their own; and that the menu has no colours in Monochrome, and no light but red in Night Red |
+| `sizes` | The menu with its banner, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
+| `windows` | The menu in windows of all heights, in every language and with every kind of banner: a browser's bars take some of a phone's screen, and on a computer a window can be anything |
 | `play` | Random taps, drags, undos and reloads at every screen size, checked against the rules |
 | `themes` | Every theme shows its scene |
 
@@ -454,6 +455,8 @@ opens the game in a hidden browser: build new ones on that.
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in three browsers, at the top of a site and as the beta inside it? For before a release. |
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row, `--language es` for another language. |
 | `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? |
+| `every-theme.py out.png '#banner'` | A part of the page in every theme, side by side: whatever a CSS selector finds, on the menu, on the table (`--table`) or after pressing a button. For a change that has to look good in all of them. |
+| `windows.py out.png 375x553 --against main` | The menu in windows of any size, side by side, and how it was before. `tests/play.py windows` says whether it all fits; this is for whether it looks good. |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
 | `icon-sheet.py out.png` | The icon wherever players see it: as three browser engines and five other programs draw it, in the shapes phones cut, at its smallest, and in the tab of real windows. For after a change to it. |
 | `icon-holes.py` | After a change to the spade in the icon: works out the card's larger hole and where its waves stop, and writes that into both drawings |

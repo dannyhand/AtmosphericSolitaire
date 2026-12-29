@@ -23,6 +23,7 @@ export default {
   'menu.themes': 'Temas',
   'menu.stats': 'Estadísticas',
   'menu.options': 'Opciones',
+  'menu.lettersphere': 'Crucigramas en estos mundos',
 
   // ---------------- la mesa ----------------
   'bar.menu': 'Menú',
