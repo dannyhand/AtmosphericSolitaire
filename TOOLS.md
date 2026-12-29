@@ -10,6 +10,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | Is there anything new in Lettersphere? | `node tools/sync-themes.mjs --check` |
 | Which themes have no handmade deck yet? | `node tools/sync-themes.mjs --list` |
 | See the decks | `python3 tools/deck-sheet.py` |
+| A deck changed, and Lettersphere's Gallery should have it too | `node tools/export-cards.mjs ../Lettersphere` |
 | A deck needs another lettering | `python3 tools/make-letters.py` |
 | The icon was changed (`icon.svg` or `favicon.svg`) | `python3 tools/make-images.py icon` |
 | The game doesn't look like its link preview and screenshots any more | `python3 tools/make-images.py preview screenshots` |
@@ -127,6 +128,25 @@ python3 tools/deck-sheet.py seaside reef --row  # one picture for all, with a ro
 One picture for each deck, in front of its scene: the cards big and small, the ghost
 cards, and some columns as big as on a phone. It says where it saves them (`--out` for
 another folder). For drawing a deck: look at it after every change, up close too.
+
+## export-cards.mjs: the cards for Lettersphere's Gallery
+
+```sh
+node tools/export-cards.mjs ../Lettersphere           # every theme its Gallery has, into gallery/cards/
+node tools/export-cards.mjs ../Lettersphere --check   # is any of them out of date there?
+node tools/export-cards.mjs --out some-folder reef    # only these, anywhere
+```
+
+Makes a file of each theme's cards, `<id>-cards.js`: the back, and the ace, jack, queen and king
+of every suit. A file works by itself in any project, as the comment at its top says: it has no
+stylesheet, and imports nothing. (The game's cards share their code, letters and colours. The
+export writes all of it into the file, and makes attributes of the classes in `css/game.css`.)
+
+The files are never changed by hand. After changing a deck, run it again, and open a pull request
+in Lettersphere. A deck that uses a new class stops it, and so does one that has a `paper`, until
+it's drawn in `PAPERS` there.
+
+`python3 tools/Claude/export-matches.py` compares the exported cards with the game's own.
 
 ## make-letters.py: the decks' lettering
 
@@ -277,6 +297,7 @@ Takes a few seconds and needs no browser. It checks:
 - that `index.html` lists all the modules the game starts with, and that all it links to is there.
   If this fails after adding a module, add it there;
 - that the icon has nothing in it that only browsers can draw;
+- that `export-cards.mjs` can make a whole file of every theme's cards;
 - that `sw.js` finds every file of the game, to save it on the device. If this fails, a file is
   missing that some other one names, or `REST` in `js/offline.js` should name one;
 - that our styles and the scenes' share no names. If this fails after a sync,
@@ -482,6 +503,7 @@ opens the game in a hidden browser: build new ones on that.
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `deck-letters.py out.png tavern stone` | The ranks of decks, large and as small as on the narrowest phone: can they all be told apart? |
 | `deck-faults.py out.png museum` | When `tests/play.py decks` finds something: the backs, with what isn't the same upside down in magenta, and how near the court comes to the edges |
+| `export-matches.py` | Do the cards that `tools/export-cards.mjs` makes look the same as the game's, dot by dot? `--browser webkit` or `firefox` for the other engines. |
 | `suits-clear.py` | Does the suit on every jack, queen and king stand clear of the rest of the drawing? It measures them all in two minutes, or only the decks it's given. |
 | `colour-blind.py out.png table.png` | A picture as people with each kind of colour blindness see it: can the red suits still be told from the black ones? |
 | `deck-times.py` | How long putting on each deck takes on a slow phone, and how large its drawings are |

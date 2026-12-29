@@ -40,9 +40,11 @@ const COURTS = {
 //   paper              what the faces are printed on, over their colour: a CSS image
 // In them, "currentColor" is the suit's colour, and these classes give others: k-cut is
 // the card's own colour, k-gold is gold, k-soft is half see-through (css/game.css).
-/** A suit's symbol, this big, around x, y. place: where on the card that is (see `pip` above). */
+/** A suit's symbol, about 28 across around 0,0: the deck's own, or else the shared one. place: see `pip` above. */
+export const symbol = (art, suit, place) => art.pip?.(suit, place) ?? `<path class="pip" d="${PIPS[suit]}"/>`;
+/** That symbol, this big, around x, y. */
 const pip = (art, suit, x, y, size, place = 'middle') =>
-  `<g transform="translate(${x} ${y}) scale(${size / 30})">${art.pip?.(suit, place) ?? `<path class="pip" d="${PIPS[suit]}"/>`}</g>`;
+  `<g transform="translate(${x} ${y}) scale(${size / 30})">${symbol(art, suit, place)}</g>`;
 
 /** A drawing the size of a card. cls: its class, for css/game.css. */
 const svg = (cls, inner) => `<svg class="${cls}" viewBox="0 0 88 128" aria-hidden="true">${inner}</svg>`;
