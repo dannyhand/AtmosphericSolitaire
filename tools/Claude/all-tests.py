@@ -11,7 +11,7 @@ What each prints goes into a file of its own in that folder, and summary.txt say
 on, and the lines that begin with FAIL in its file say where to look.
 """
 import argparse, json, pathlib, subprocess, sys, time
-from game import ROOT, old_copy
+from game import ROOT, temporary
 
 # what there is to run: engine -> commands
 ENGINES = {'chromium': json.loads((ROOT / 'package.json').read_text(encoding='utf8'))['scripts']['test'].split(' && ')}
@@ -44,9 +44,11 @@ def run(engine, command):
     return not code
 
 
-# (by its number, as a branch's name could also be that of the one on GitHub)
+# (a copy that git knows, as one of the tests asks it which files belong to the game)
 commit = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', options.version], check=True, capture_output=True, text=True).stdout.strip()
-folder = old_copy(commit)
+folder = temporary() / 'game'
+subprocess.run(['git', 'clone', '-q', '--no-checkout', str(ROOT), str(folder)], check=True)
+subprocess.run(['git', '-C', str(folder), 'checkout', '-q', commit], check=True)
 say(f'the tests of {commit[:7]}')
 bad = [command for engine in options.only for command in ENGINES[engine] if not run(engine, command)]
 say(f'{len(bad)} of them failed' if bad else 'All good.')
