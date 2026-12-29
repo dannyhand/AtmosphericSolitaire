@@ -74,7 +74,8 @@ one changes or a new one is added.
   its own blue in every theme but High contrast, Monochrome, Color-safe and Night Red: those have
   colours of their own, and something from their cards beside the words (`css/game.css`). On a short
   screen the buttons are lower, and the menu's card takes what they leave. So when something on the
-  menu gets higher, so does `--others` there.
+  menu gets higher, so does `--others` there. On a phone on its side the menu has two columns. There
+  the banner is only a badge in the corner, so that the card has the room (it looked bad under it).
 - **Back can come at any moment.** The table has an entry in the browser's history,
   so Back goes to the menu, and loading the page again stays at the table. It can
   happen in the middle of a deal, a win or a turn: `Game.leave()` has to cope with

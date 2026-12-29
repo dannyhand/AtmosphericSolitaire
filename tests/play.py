@@ -952,7 +952,11 @@ FITS = '''() => { const bad = [], m = document.getElementById('menu');
   const arrow = b.querySelector('.go'), go = arrow.getBoundingClientRect();
   if (go.width && getComputedStyle(arrow).visibility === 'visible' && beside.some((r) => r.left < go.left && r.right > go.left - 5)) bad.push("the arrow isn't clear of what's beside it");
   for (const [what, r] of [['the title', h], ['the card', c], ['the buttons', n]]) if (r.bottom > at.top + 1 && r.right > at.left + 1 && r.left < at.right - 1) bad.push(`the banner is over ${what}`);
-  for (const el of b.querySelectorAll('b, small')) { const words = document.createRange(); words.selectNodeContents(el); const r = words.getBoundingClientRect(); if (!r.width) continue;
+  // on a phone on its side it's only a badge: round, large enough for a finger, without words, and clear of the card also when that sways
+  const badge = innerHeight <= 500 && innerWidth > innerHeight;
+  if (badge && (at.width < 48 || Math.abs(at.width - at.height) > 1 || b.querySelector('span').offsetWidth > 1)) bad.push(`the banner isn't a badge: ${at.width | 0}x${at.height | 0}`);
+  if (badge && c.left - c.width * 0.05 < at.right) bad.push('the card sways over the badge');
+  for (const el of badge ? [] : b.querySelectorAll('b, small')) { const words = document.createRange(); words.selectNodeContents(el); const r = words.getBoundingClientRect();
     if (r.top < at.top || r.bottom > at.bottom || r.right > Math.min(at.right, ...beside.map((o) => o.left)) - 5) bad.push(`"${el.textContent}" doesn't fit on the banner`);
     if (r.height > parseFloat(getComputedStyle(el).fontSize) * 1.8) bad.push(`"${el.textContent}" wraps on the banner`); }
   return bad; }'''
@@ -1021,6 +1025,9 @@ def sizes():
         # (the names of the themes that are out of view are measured too)
         page.add_style_tag(content='.tile { content-visibility: visible !important; }')
         bad = page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu')
+        # (also where it's only a badge)
+        if page.get_by_role('link', name='Lettersphere').count() != 1:
+            bad.append('a screen reader has no name for the banner')
         shoot(page, f'_{name}-menu')
         # (the banner has something else beside its words in these)
         for t in OWN_BANNERS:

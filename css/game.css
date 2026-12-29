@@ -781,7 +781,7 @@ button:disabled {
     display: none;
   }
 }
-@media (max-width: 339px), (max-width: 639px) and (max-height: 500px) {
+@media (max-width: 339px) {
   #banner {
     padding-right: 8px;
   }
@@ -1263,9 +1263,9 @@ input[role='switch']:checked::before {
 /* on a phone on its side: the menu in two halves, and sheets down the right */
 @media (max-height: 500px) and (orientation: landscape) {
   #menu {
-    --u: calc(min(22vw, 31dvh) / 44);
+    --u: calc(min(21vw, 40dvh) / 44);
     display: grid;
-    grid-template: auto auto auto / 1fr 1fr;
+    grid-template: auto auto / 1fr 1fr;
     align-content: center;
     justify-items: center;
     gap: 14px 20px;
@@ -1282,13 +1282,36 @@ input[role='switch']:checked::before {
     grid-row: 2;
   }
   #menu nav {
-    grid-area: 1 / 2 / 4 / 3;
+    grid-area: 1 / 2 / 3 / 3;
     align-self: center;
     width: min(100%, 360px);
   }
+  /* the banner is only a badge there, with its picture, in the corner. The card has the room */
   #banner {
-    grid-row: 3;
-    width: min(100%, 320px);
+    position: absolute;
+    bottom: max(20px, var(--safe-bottom));
+    left: max(20px, calc(8px + env(safe-area-inset-left, 0px)));
+    justify-content: center;
+    width: clamp(48px, min(9vw, 15dvh), 64px);
+    height: clamp(48px, min(9vw, 15dvh), 64px);
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+  #banner .window {
+    width: 82%;
+    height: 82%;
+  }
+  #banner :is(.beside, .go) {
+    display: none;
+  }
+  /* (its words are still there for a screen reader) */
+  #banner span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .sheet,
   #dlg-themes {
@@ -1298,12 +1321,6 @@ input[role='switch']:checked::before {
     margin: 0 0 0 auto;
     padding-right: env(safe-area-inset-right);
     border-radius: 20px 0 0 20px;
-  }
-}
-/* (a very small one only has room for the banner's name) */
-@media (max-width: 567px) and (max-height: 500px) and (orientation: landscape) {
-  #banner small {
-    display: none;
   }
 }
 /* on a big screen too, so the scene can be seen beside them */
