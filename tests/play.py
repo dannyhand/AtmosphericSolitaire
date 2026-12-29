@@ -949,7 +949,7 @@ FITS = '''() => { const bad = [], m = document.getElementById('menu');
   // the banner is clear of all of them, and its words of its edge, its arrow and what a theme has beside them
   const b = document.getElementById('banner'), at = b.getBoundingClientRect(), beside = [...b.querySelectorAll('.go, .beside > :not(.of-blue)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
   for (const [what, r] of [['the title', h], ['the card', c], ['the buttons', n]]) if (r.bottom > at.top + 1 && r.right > at.left + 1 && r.left < at.right - 1) bad.push(`the banner is over ${what}`);
-  for (const el of b.querySelectorAll('b, small')) { const words = document.createRange(); words.selectNodeContents(el); const r = words.getBoundingClientRect();
+  for (const el of b.querySelectorAll('b, small')) { const words = document.createRange(); words.selectNodeContents(el); const r = words.getBoundingClientRect(); if (!r.width) continue;
     if (r.top < at.top || r.bottom > at.bottom || r.right > Math.min(at.right, ...beside.map((o) => o.left)) - 5) bad.push(`"${el.textContent}" doesn't fit on the banner`);
     if (r.height > parseFloat(getComputedStyle(el).fontSize) * 1.8) bad.push(`"${el.textContent}" wraps on the banner`); }
   return bad; }'''
@@ -987,6 +987,24 @@ MESSAGES = '''async () => { const bad = [], say = document.getElementById('say')
     const r = say.getBoundingClientRect(), lines = r.height / parseFloat(getComputedStyle(say).lineHeight);
     if (r.left < 6 || r.right > innerWidth - 6 || r.bottom > bar.top || lines > 3 || say.scrollWidth > say.clientWidth + 1) bad.push(`"${say.textContent}" doesn't fit`); }
   return [...new Set(bad)]; }'''
+
+
+def windows():
+    """The menu in windows of all heights: a browser's bars take some of the screen, and on a computer a window can be anything."""
+    upright = [(w, h) for w in (256, 375, 412, 600, 1366) for h in range(540, 1121, 20)]
+    low = [(w, h) for w in (568, 667, 844, 1366) for h in range(320, 501, 20)]
+    for language in LANGUAGES:
+        page, bad = open_page(settings={'reduceMotion': True, 'language': language}), []
+        for w, h in upright + low:
+            page.set_viewport_size({'width': w, 'height': h})
+            page.wait_for_function('([w, h]) => innerWidth === w && innerHeight === h', arg=[w, h])
+            bad += [f'{w}x{h}: {what}' for what in page.evaluate(FITS)]
+            # (the card makes room for the rest, but mustn't get as small as a stamp)
+            card = page.evaluate("document.getElementById('menu-card').offsetWidth")
+            if card < 64:
+                bad.append(f'{w}x{h}: the card is only {card} px wide')
+        check(not bad, f'the menu fits in windows of {len(upright + low)} sizes in {language} {bad[:6] or ""}')
+        done(page)
 
 
 def sizes():
@@ -1035,7 +1053,8 @@ def sizes():
 
     if options.browser != 'chromium':
         return  # (only there can a phone's notch be made up)
-    for size, notch in (((390, 844), dict(top=47, bottom=34, left=0, right=0)), ((844, 390), dict(top=0, bottom=21, left=47, right=47))):
+    # (an iPhone, the same on its side, and a small one, where the banner is nearer to the edge)
+    for size, notch in (((390, 844), dict(top=47, bottom=34, left=0, right=0)), ((844, 390), dict(top=0, bottom=21, left=47, right=47)), ((812, 375), dict(top=0, bottom=21, left=50, right=50))):
         page = open_page(size, {'reduceMotion': True}, before=lambda p: p.context.new_cdp_session(p).send('Emulation.setSafeAreaInsetsOverride', {'insets': notch}))
         clear = '''(notch) => [...document.querySelectorAll('.screen:not([hidden]) :is(h1, button, label, a, .slot, #bar)')].filter((el) => {
           const r = el.getBoundingClientRect();
@@ -1132,8 +1151,10 @@ def reading():
         page.click(f'#btn-{what}')
         page.click(f'#dlg-{what} [data-close]')
     page.mouse.move(2, 2)  # (off the buttons, which have another colour under the mouse)
-    # (all of them open at once: Safari's engine doesn't keep up the colours of what isn't shown)
+    # (all of them open at once, and the menu's buttons too, which a phone leaves out while a sheet is open:
+    # Safari's engine doesn't keep up the colours of what isn't shown)
     page.evaluate("document.querySelectorAll('dialog').forEach((d) => d.showModal())")
+    page.add_style_tag(content='.choices { display: grid !important }')
     bad, banners = {}, {}
     for t in page.evaluate('game.THEMES.map(t => t.id)'):
         page.evaluate('id => game.pickTheme(id)', t)
@@ -1163,7 +1184,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, reading, sizes, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, reading, sizes, windows, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

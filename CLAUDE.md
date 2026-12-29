@@ -73,8 +73,8 @@ one changes or a new one is added.
 - **The banner on the menu** leads to Lettersphere. It's drawn in `index.html`, like that game's icon and in
   its own blue in every theme but High contrast, Monochrome, Color-safe and Night Red: those have
   colours of their own, and something from their cards beside the words (`css/game.css`). On a short
-  screen the menu's card makes room for it. So when something on the menu gets higher, so does
-  `--others` there.
+  screen the buttons are lower, and the menu's card takes what they leave. So when something on the
+  menu gets higher, so does `--others` there.
 - **Back can come at any moment.** The table has an entry in the browser's history,
   so Back goes to the menu, and loading the page again stays at the table. It can
   happen in the middle of a deal, a win or a turn: `Game.leave()` has to cope with
@@ -223,6 +223,7 @@ use, not a screen's real pixel count. Lettersphere is checked at the same ones.
 | 1920 x 1080 | desktop |
 
 `tests/play.py` and `tests/play-games.py` check all of them, and save pictures with `--pictures`.
+A browser's bars take some of these, so `tests/play.py windows` tries the menu at many heights in between.
 **Look at the pictures too**: a mirrored card and a dark smudge behind the title
 both passed every check. `tools/Claude/languages.py` puts every screen with words on it side by
 side, in all languages.
