@@ -16196,7 +16196,7 @@
   right: 0;
 }
 .bh-gloom:has(~ .bg-win) {
-  animation: bh-lift 4s ease-in-out backwards;
+  animation: bh-lift calc(4s - var(--i) * 0.16s) ease-in-out backwards;
   animation-delay: calc(var(--i) * 0.16s);
 }
 @keyframes bh-lift {
@@ -17686,6 +17686,7 @@
 }
 .bq-flap {
   visibility: hidden;
+  opacity: 0;
 }
 .bq-march > * {
   position: absolute;
