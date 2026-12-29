@@ -438,15 +438,19 @@ opens the game in a hidden browser: build new ones on that.
 
 | Script | What it's for |
 |---|---|
+| `all-tests.py /tmp/tests` | Every test there is, in all three browser engines, on a copy of the last commit, so that the files can be changed meanwhile. In the background, as it takes hours: `summary.txt` in that folder says how it goes. `--only webkit` for one engine. |
 | `play-through.py --touch` | Plays whole games like a person, from the picker to the win: with a finger or a mouse, with all the animations, and with what people do in between, such as leaving for the menu or turning the phone. A minute or two for each game. `--size 740x360` and `--browser webkit` for others. |
 | `monkey.py --rounds 10` | Taps, drags, keys and buttons in any order, as fast as they come, in all the games and pop-ups: is every card still where it belongs, and does the game never get stuck? `--slow 6` does it with a slowed-down processor. When something's wrong, it says what it did just before. |
+| `lost-taps.py russian --rounds 20` | Does every tap and drag do what it should, also when the device is busy? Hundreds of them, in every game or only these. When one does nothing, it shows what the browser saw: where the finger was, which cards lay there and how high, and whether the same works a moment later. For what the tests find only now and then. `--version main` for another version. |
 | `mistakes.mjs golf` | Would the tests notice a mistake in a game's rules? Makes one after another in a copy, and lists those that they don't notice. For after adding a game. |
 | `film.py deal run` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. `--help` lists the films there are, for every game. |
 | `games-speed.py spider` | `speed.py` for the other games. `--solver` says how long the solver takes on a slow phone. |
 | `odds.mjs golf` | How many of 1,000 random deals can be won, how many are easy, and how long the solver takes. For a new game, and for the table in `GAMES.md`. |
+| `tune.mjs forty-thieves` | Looks for better numbers in a game's `rate`, so that the solver wins more deals. For a new game, when `odds.mjs` says that it doesn't win many. |
 | `same-answers.mjs` | Does the solver still answer the same as on `main`: Daily Deals, hints and ways to win? For after a change to what the games share that should make no difference. |
 | `spare-deals.mjs golf` | Finds a game's own easy deals (`spares` in its file), which it has for when the solver has none to give |
 | `phone-page.mjs /tmp/phone` | A small copy of the game with one theme, which Claude can publish as a private page to try on a real phone |
+| `try-phone-page.py /tmp/phone` | Does that copy work, before it's published: in each language, all its pages, and every game to a win? |
 | `scenes-match.py ../Lettersphere` | After a sync: does every scene look here as it does there? |
 | `wins.py out.png meadow glacier` | After a sync: wins as they really go, with the scenes' own effects behind the cards |
 | `leaks.py` | Does the game use more and more memory the longer it's played, also when going from game to game? |
@@ -454,7 +458,10 @@ opens the game in a hidden browser: build new ones on that.
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched. And how long it takes the next time, when the game comes from the copy that it saved. |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in three browsers, at the top of a site and as the beta inside it? For before a release. |
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row, `--language es` for another language. |
-| `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? |
+| `tables.py out.png scorpion --moves 40` | The tables of any games at all ten sizes, also in the middle of a game, for a left hand (`--left`) or in other themes: for a new game, or when cards lie in other places |
+| `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? `--tight` lists the buttons whose words come close to their edges, at every size. |
+| `proofread.mjs --since main` | The new texts, or those of a game (`proofread.mjs canfield`), with all the languages below each other |
+| `same-words.py` | Do all the screens still say the same as on `main`, in every language, also to a screen reader? For after moving texts or parts of the page around. |
 | `every-theme.py out.png '#banner'` | A part of the page in every theme, side by side: whatever a CSS selector finds, on the menu, on the table (`--table`) or after pressing a button. For a change that has to look good in all of them. |
 | `windows.py out.png 375x553 --against main` | The menu in windows of any size, side by side, and how it was before. `tests/play.py windows` says whether it all fits; this is for whether it looks good. |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |
