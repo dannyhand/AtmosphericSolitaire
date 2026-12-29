@@ -306,7 +306,7 @@ body:has(#dlg-games[open]) #menu {
   white-space: nowrap;
 }
 .game-options button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--button);
   color: var(--accent-text);
 }
 #games-note {
@@ -328,7 +328,7 @@ body:has(#dlg-games[open]) #menu {
   min-height: 58px;
   padding: 8px 20px;
   border-radius: 18px;
-  background: var(--accent);
+  background: var(--button);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
   color: var(--accent-text);
   white-space: nowrap;
@@ -352,7 +352,7 @@ body:has(#dlg-games[open]) #menu {
   }
   #games-play:hover,
   .game-options button[aria-pressed='true']:hover {
-    background: color-mix(in srgb, var(--accent) 88%, var(--text)) !important;
+    background: var(--button-over) !important;
   }
 }
 /* on a phone on its side: two of them side by side, under a line with the title and Play */

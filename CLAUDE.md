@@ -54,7 +54,7 @@ one changes or a new one is added.
 | `js/games/hints.js` | What a hint shows, and keeping to a way to win |
 | `js/rules.js`, `js/solver.js`, `js/solver-jobs.js` | Klondike's own rules and scoring, and its own solver |
 | `js/win-show.js`, `js/sparks.js` | The win show; sparkles |
-| `js/deck-maker.js` | Works out each theme's card colours from the theme's own |
+| `js/deck-maker.js` | Works out each theme's card colours from the theme's own, and that of the main buttons (`--button`): its accent, deep enough for the words on it |
 | `js/card-art.js` | Draws the cards, the ghost cards and the backs' patterns |
 | `js/decks.js` | What's special about a theme's deck, and fetching the handmade ones |
 | `decks/` | The handmade decks, a file for each theme; `kit.js` is what they share, `letters/` their lettering |

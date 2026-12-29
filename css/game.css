@@ -11,6 +11,8 @@
   --accent: #1690a6;
   --accent-text: #ffffff;
   --accent-2: #ef8458;
+  --button: #008196; /* the main buttons: the accent, deep enough for the words on it (js/deck-maker.js) */
+  --button-over: #04788b;
   --glow: var(--accent-2); /* of a hint, and of a pair's cards */
   /* read by js/games/table.js, to fit the board between them */
   --bar-max: 60px;
@@ -188,7 +190,7 @@ noscript {
 }
 #menu nav .main {
   min-height: 64px;
-  background: var(--accent);
+  background: var(--button);
   color: var(--accent-text);
 }
 #menu nav .main b {
@@ -713,7 +715,7 @@ noscript {
   pointer-events: none;
 }
 .pill {
-  background: var(--accent);
+  background: var(--button);
   color: var(--accent-text);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
@@ -784,7 +786,7 @@ button:disabled {
   .pill:hover,
   .stack .main:hover,
   #menu nav .main:hover {
-    background: color-mix(in srgb, var(--accent) 88%, var(--text)) !important;
+    background: var(--button-over) !important;
   }
 }
 :focus-visible {
@@ -896,7 +898,7 @@ dialog > p:empty {
   font-weight: 600;
 }
 .stack .main {
-  background: var(--accent);
+  background: var(--button);
   color: var(--accent-text);
 }
 /* the options leave the top of the board in view, to see a theme on it */
@@ -1036,7 +1038,7 @@ input[role='switch']:checked::before {
   font-weight: 600;
 }
 #theme-kinds button[aria-current='true'] {
-  background: var(--accent);
+  background: var(--button);
   color: var(--accent-text);
 }
 #theme-list {

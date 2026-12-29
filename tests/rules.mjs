@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import * as R from '../js/rules.js';
 import { solveJob } from '../js/solver-jobs.js';
 import { THEMES } from '../themes/js/themes.js';
-import { artOf, backDrawing, deckColours, contrast } from '../js/deck-maker.js';
+import { artOf, backDrawing, buttonColours, deckColours, contrast } from '../js/deck-maker.js';
 import { DECKS, HANDMADE, loadDeck } from '../js/decks.js';
 import { faceSvg, ghostSvg, recycleSvg } from '../js/card-art.js';
 import { REST } from '../js/offline.js';
@@ -104,8 +104,28 @@ console.log(
   `decks: ${THEMES.length} themes can be read, with dark and light cards; ${HANDMADE.size} are handmade`
 );
 
-// index.html lists the modules that js/app.js needs before it can start
+/** What's in one of the game's files. */
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+
+// the words on the main buttons can be read, and the page starts with Seaside's
+for (const theme of THEMES) {
+  const words = theme.vars['accent-text'];
+  const { button, over } = buttonColours(theme);
+  for (const c of [button, over])
+    assert(
+      contrast(c, words) >= 4.5,
+      `${theme.id}: words on a button can't be read (${contrast(c, words).toFixed(2)})`
+    );
+  if (theme.id === 'seaside')
+    for (const line of [`--button: ${button};`, `--button-over: ${over};`])
+      assert(
+        read('css/game.css').includes(line),
+        `css/game.css starts with another colour than Seaside's ${line}`
+      );
+}
+console.log('buttons: their words can be read in every theme');
+
+// index.html lists the modules that js/app.js needs before it can start
 const needed = new Set();
 /** Add a module and all that it imports, and what those import. (Not the ones fetched later, by import().) */
 function follow(file) {

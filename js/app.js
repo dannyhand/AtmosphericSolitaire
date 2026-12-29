@@ -3,7 +3,7 @@
 import { BETA, Store, Settings } from './storage.js';
 import { THEMES, getTheme, applyTheme } from '../themes/js/themes.js';
 import { Motion } from '../themes/js/motion.js';
-import { applyDeck, artOf } from './deck-maker.js';
+import { applyButtons, applyDeck, artOf } from './deck-maker.js';
 import { HANDMADE, deckHere, loadDeck, waitForDeck } from './decks.js';
 import { drawArt, sizeBoard, dealing, isClear } from './games/table.js';
 import { titleOf } from './games/texts.js';
@@ -55,6 +55,7 @@ function keepLook() {
 async function showTheme(patience = 300) {
   const now = theme();
   applyTheme(now.id);
+  applyButtons(now);
   markTheme(now.id);
   $('shuffle').checked = Settings.get('themeShuffle');
   keepLook();
