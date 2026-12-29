@@ -243,9 +243,11 @@ let landing = 0; // ...the timer for when they're there...
 let landsAt = 0; // ...and when that is
 /**
  * Have cards that are on their way go over the others, for so many ms. Those that still are from the move before go on
- * doing so, but under these: what leaves last goes over everything.
+ * doing so, but under these: what leaves last goes over everything. (With less motion they're in their place at once. There
+ * a card that a new deal leaves where it was would be covered by those that it lies on.)
  */
 function lift(cards, ms) {
+  if (Motion.reduced) return;
   const higher = Math.max(0, ...lifted.values()) + 400;
   cards.forEach((c) => lifted.set(cardEls[c], higher));
   if (!lifted.size) return;

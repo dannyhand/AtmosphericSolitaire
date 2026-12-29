@@ -632,8 +632,27 @@ FAR = """() => {
 }"""
 
 
+# Is there a card under one that it lies on, right after a new deal? (With less motion, when every card is in its place at once)
+UNDER = """async () => {
+  const { Game } = game, bad = [];
+  // how high a card lies
+  const high = (c) => +game.board.cardEls[c].style.zIndex;
+  for (let n = 0; n < 12; n++) {
+    await Game.newGame('new');
+    for (const t of Game.S.tab) t.forEach((c, j) => j && high(c) < high(t[j - 1]) && bad.push(`card ${c} is under card ${t[j - 1]}`));
+  }
+  return bad.slice(0, 4);
+}"""
+
+
 def flying():
     """Cards on their way go over all the others: one that's let go where it can't stay, moved, drawn or taken back."""
+    for game in GAMES:
+        page = open_page(settings={'winnable': False})
+        deal(page, game)
+        bad = page.evaluate(UNDER)
+        check(not bad, f'{game}: with less motion, every card of a new deal lies on the ones below it at once {bad or ""}')
+        done(page)
     for n, game in enumerate(GAMES):
         rnd = random.Random(n)
         page = open_page(settings={'reduceMotion': False})

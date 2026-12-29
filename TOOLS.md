@@ -369,7 +369,7 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 | `aiming` | Cards let go not quite where they belong, and a finger that slips in a tap |
 | `passing`, `doubling` | A tap on a card that's on its way, and a double tap: which card is meant |
 | `holding` | A card that's held while a move is taken back, or while the phone turns |
-| `flying` | Cards on their way go over all the others: let go where they can't stay, moved, drawn or taken back |
+| `flying` | Cards on their way go over all the others: let go where they can't stay, moved, drawn or taken back. And with less motion, every card of a new deal lies on the ones below it at once |
 | `pairs`, `spider`, `canfield`, `hole` | What's special about the games with pairs, and about Spider, Canfield and Black Hole |
 | `keeping` | Each game keeps its place, its choices and its statistics while others are played; and games that share a place in the picker |
 | `hints` | What glows for a hint, and what's said when no win is sure, when nothing helps, and when a game can't be won any more |
