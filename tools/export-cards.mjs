@@ -2,7 +2,7 @@
 // Makes a file of each theme's cards that works by itself, in any project: the back, and the ace, jack, queen and
 // king of every suit. Lettersphere's Gallery shows them, and has links to download them.
 //
-//   node tools/export-cards.mjs ../Lettersphere            every theme that its Gallery has, into gallery/cards/
+//   node tools/export-cards.mjs ../Lettersphere            every theme, into gallery/cards/
 //   node tools/export-cards.mjs ../Lettersphere --check    is any of them out of date there? (exit code 1 if so)
 //   node tools/export-cards.mjs --out some-folder reef     only these, anywhere (all of them without a name)
 //
@@ -264,21 +264,14 @@ async function run() {
   };
   const check = option('--check');
   let out = option('--out', true);
-  /** Is this theme wanted there? */
-  let there = () => true;
   if (!out) {
-    const themes = path.join(args[0] ?? '', 'gallery', 'themes');
-    if (!args[0] || !fs.existsSync(themes)) {
+    if (!args[0] || !fs.existsSync(path.join(args[0], 'gallery'))) {
       console.error('Which folder is Lettersphere in? As in: node tools/export-cards.mjs ../Lettersphere');
       process.exit(2);
     }
     out = path.join(args.shift(), 'gallery', 'cards');
-    /** Only those that the Gallery has. */
-    there = (id) => fs.existsSync(path.join(themes, `${id}.js`));
   }
-  const themes = THEMES.filter(
-    (t) => HANDMADE.has(t.id) && there(t.id) && (!args.length || args.includes(t.id))
-  );
+  const themes = THEMES.filter((t) => HANDMADE.has(t.id) && (!args.length || args.includes(t.id)));
   if (!check) fs.mkdirSync(out, { recursive: true });
   let [changed, size] = [0, 0];
   for (const theme of themes) {

@@ -132,7 +132,7 @@ another folder). For drawing a deck: look at it after every change, up close too
 ## export-cards.mjs: the cards for Lettersphere's Gallery
 
 ```sh
-node tools/export-cards.mjs ../Lettersphere           # every theme its Gallery has, into gallery/cards/
+node tools/export-cards.mjs ../Lettersphere           # every theme, into gallery/cards/
 node tools/export-cards.mjs ../Lettersphere --check   # is any of them out of date there?
 node tools/export-cards.mjs --out some-folder reef    # only these, anywhere
 ```
