@@ -192,8 +192,9 @@ const LILY =
 export default {
   colours: {
     face: '#26114f',
-    ink: '#74eeaa',
-    red: '#ff86ad',
+    // (green and pink would look much the same to people who can't see green, so one is much lighter)
+    ink: '#86f5b8',
+    red: '#ff6299',
     back: '#43207f',
     line: '#ffc531',
     emblem: '#2fce7b',
