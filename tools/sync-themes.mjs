@@ -161,8 +161,8 @@ let css = `\n/* ---- style.css (for plain elements) ---- */\n${rules(plain)
   )
   .join('')}`;
 for (const f of sceneSheets) {
-  // `body.bg-on ...` rules restyle Lettersphere's own pages over a scene
-  css += `\n/* ---- ${f} ---- */\n${pick(bare(read(`css/${f}`)), (s) => !s.includes('body.bg-on'))}`;
+  // `body.bg-on ...` and `.screen[data-screen='play']` rules restyle Lettersphere's own pages over a scene
+  css += `\n/* ---- ${f} ---- */\n${pick(bare(read(`css/${f}`)), (s) => !/body\.bg-on|\.screen\[/.test(s))}`;
 }
 for (const f of sheets.filter((n) => n.startsWith('themes-'))) {
   // these restyle its pages too: only the scenes' own canvases (rt-) are wanted

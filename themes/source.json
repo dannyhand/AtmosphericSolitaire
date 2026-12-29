@@ -1,9 +1,9 @@
 {
   "about": "Made by tools/sync-themes.mjs. Which Lettersphere the files here came from.",
   "repo": "https://github.com/dannyhand/Lettersphere",
-  "version": "1.0.0",
-  "commit": "808c2882e6a30db1bdebd8b1371b68045105c8ff",
-  "date": "2026-12-28T16:10:25-06:00",
+  "version": "1.0.1",
+  "commit": "53a09ad6f7655166f589005be766b14b593415b0",
+  "date": "2026-12-28T23:01:25-06:00",
   "themes": [
     "daylight",
     "mint",
@@ -35,7 +35,6 @@
     "aurora",
     "storm",
     "lantern",
-    "temple",
     "swamp",
     "plumage",
     "autumn",
@@ -50,6 +49,7 @@
     "burrow",
     "needlework",
     "shortwave",
+    "lava-lamp",
     "midnight",
     "graphite",
     "plum",
@@ -68,8 +68,12 @@
     "campfire",
     "fireworks",
     "crystal-cave",
+    "temple",
     "museum",
     "embroidery",
+    "pharaoh",
+    "blanket-fort",
+    "haunted",
     "contrast",
     "mono",
     "color-safe",
@@ -83,6 +87,7 @@
     "newspaper",
     "blueprint",
     "prism",
-    "winter-lights"
+    "winter-lights",
+    "mardi-gras"
   ]
 }
