@@ -84,11 +84,14 @@ export function faceSvg(c, art = {}) {
 /** A card's name for screen readers, as in "7 of Hearts". */
 export const cardName = (c) => tr(`card.${suitOf(c)}`, { rank: RANKS[rankOf(c) - 1] });
 
-/** A foundation before its ace arrives: that ace's ghost. */
-export const ghostSvg = (suit, art = {}) =>
+/** A foundation before its first card arrives: that card's ghost. It's an ace, or in Canfield one of another rank. */
+export const ghostSvg = (suit, art = {}, rank = 1) =>
   svg(
     suit < 2 ? 'ghost-art red' : 'ghost-art',
-    `<rect class="fine" x="5" y="5" width="78" height="118" rx="5"/><g transform="translate(44 64)">${art.ace?.(suit) ?? RING}</g>${pip(art, suit, 44, 64, 38)}`
+    `<rect class="fine" x="5" y="5" width="78" height="118" rx="5"/>` +
+      (rank === 1
+        ? `<g transform="translate(44 64)">${art.ace?.(suit) ?? RING}</g>${pip(art, suit, 44, 64, 38)}`
+        : rankText(rank, art.letters) + pip(art, suit, 44, 76, 44))
   );
 /** The deck's place once it's empty: turn the drawn cards over again. */
 export const recycleSvg = (art = {}) =>

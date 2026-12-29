@@ -38,6 +38,7 @@ const values = {
   game: 'klondike', // the chosen game: its id, from js/games/index.js
   draw: 3, // Klondike: cards turned over at a time, 1 or 3
   suits: 1, // Spider: how many suits there are, 1, 2 or 4
+  relatives: {}, // where several games share a place in the picker, the one chosen there last: klondike -> double-klondike
   winnable: true, // only deals that can be won (the solver makes sure)
   baby: false, // Baby Mode: only easy deals
   lightCards: false, // light cards on dark themes too

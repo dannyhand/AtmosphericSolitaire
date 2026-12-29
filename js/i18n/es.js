@@ -93,6 +93,7 @@ export default {
 
   // ---------------- elegir un juego ----------------
   'games.help': 'Cómo jugar a {game}',
+  'games.kinds': 'Tipos de {game}',
   'games.inProgress': 'En curso: {what}',
   'games.later': 'Desde la próxima partida: {what}',
 
@@ -140,7 +141,7 @@ export default {
   'help.moving.text': 'Tócala, y va a donde encaja. O arrástrala tú hasta allí.',
   'help.deck.text': 'Tócalo para sacar más cartas. En cada juego funciona de otra manera.',
   'help.finish.text':
-    'Este botón aparece en {games} cuando solo quedan movimientos fáciles. Tócalo, y las cartas los hacen solas.',
+    'En los juegos de ordenar las cartas, este botón aparece cuando solo quedan movimientos fáciles. Tócalo, y las cartas los hacen solas.',
   'help.undo.text': 'Deshace tu último movimiento, luego el anterior, y así sucesivamente.',
   'help.hint.text':
     'Te enseña el siguiente movimiento para ganar. Si no encuentra la manera, lo dice y te enseña uno que ayuda. En {games} también te avisa cuando una partida ya no se puede ganar.',
@@ -174,6 +175,7 @@ export default {
   'how.which': 'Qué cartas',
   'how.empty': 'Columnas vacías',
   'how.hidden': 'Cartas tapadas',
+  'how.pile': 'El montón de 13',
   'how.deck': 'El mazo',
   'how.noDeck': 'Sin mazo',
   'how.draw': '1 carta o 3 cartas',
@@ -201,9 +203,26 @@ export default {
   'klondike.points':
     '10 por cada carta en una base, 5 por cada carta tapada que se destapa, y 5 por una carta del mazo que pones en una columna. Recuperar una carta de una base cuesta 15.',
   'klondike.tip': 'Destapa primero las cartas tapadas. Y no vacíes una columna hasta tener un rey para ella.',
-  'klondike.option': 'Cartas que salen del mazo',
   'klondike.option.1': '1 carta',
   'klondike.option.3': '3 cartas',
+
+  'double-klondike.name': 'Klondike doble',
+  'double-klondike.choice': 'Doble',
+  'double-klondike.about': 'Dos barajas y nueve columnas',
+  'double-klondike.intro':
+    'Klondike con dos barajas. Lleva más tiempo, pero es más tranquilo: casi todas las partidas se pueden ganar.',
+  'double-klondike.goal':
+    'Completa las ocho bases del as al rey, dos de cada palo. Son los sitios donde se ve un as tenue.',
+  'double-klondike.columns':
+    'Las cartas bajan de una en una, roja sobre negra y negra sobre roja. Las que están en orden pueden moverse juntas.',
+  'double-klondike.empty': 'Ahí solo puede ir un rey, con las cartas que tenga encima o sin ninguna.',
+  'double-klondike.hidden': 'Se destapan en cuanto no tienen nada encima.',
+  'double-klondike.deck':
+    'Tócalo para sacar la carta siguiente. Puedes usar la de arriba. Cuando el mazo se acabe, toca su sitio para volver a empezarlo, tantas veces como quieras.',
+  'double-klondike.back': 'La carta de arriba de una base puede volver a una columna, si te ayuda allí.',
+  'double-klondike.points':
+    '10 por cada carta en una base, 5 por cada carta tapada que se destapa, y 5 por una carta del mazo que pones en una columna. Recuperar una carta de una base cuesta 15.',
+  'double-klondike.tip': 'Las columnas de la derecha tienen más cartas tapadas, así que empieza por ahí.',
 
   'spider.name': 'Spider',
   'spider.about': 'Forma escaleras de un solo palo',
@@ -222,7 +241,6 @@ export default {
   'spider.points':
     '130 por una escalera completa, y 5 por cada carta tapada que se destapa. Al ganar, cada movimiento por debajo de 300 suma un punto más.',
   'spider.tip': 'Ordena por palos donde puedas, y usa las columnas vacías para arreglar las demás.',
-  'spider.option': 'Palos',
   'spider.option.1': '1 palo',
   'spider.option.2': '2 palos',
   'spider.option.4': '4 palos',
@@ -244,6 +262,25 @@ export default {
     '10 por cada carta en una base. Recuperar una cuesta 15. Al ganar, cada movimiento por debajo de 200 suma un punto más.',
   'freecell.tip': 'Busca primero los ases y los doses, y mantén libres las celdas todo el tiempo que puedas.',
 
+  'eight-off.name': 'Eight Off',
+  'eight-off.choice': 'Eight Off',
+  'eight-off.about': 'Ocho celdas, y un solo palo',
+  'eight-off.intro':
+    'El antepasado de FreeCell. Tiene el doble de celdas, pero las cartas solo van sobre otras de su mismo palo.',
+  'eight-off.goal':
+    'Completa las cuatro bases del as al rey, cada una con su palo. Son los sitios donde se ve un as tenue.',
+  'eight-off.columns':
+    'Las cartas bajan de una en una dentro del mismo palo, como un 5 de corazones sobre el 6 de corazones.',
+  'eight-off.cells':
+    'En cada una de las ocho cabe una carta, todo el tiempo que quieras. Cuatro están ocupadas al principio.',
+  'eight-off.together': 'Las cartas en orden pueden moverse juntas si hay sitio: una más que celdas vacías.',
+  'eight-off.empty': 'Ahí solo puede ir un rey, con las cartas que tenga encima o sin ninguna.',
+  'eight-off.noDeck': 'Todas las cartas están en la mesa desde el principio.',
+  'eight-off.back': 'La carta de arriba de una base puede volver a una columna, si te ayuda allí.',
+  'eight-off.points':
+    '10 por cada carta en una base. Recuperar una cuesta 15. Al ganar, cada movimiento por debajo de 200 suma un punto más.',
+  'eight-off.tip': 'Con tantas celdas es fácil llenarlas. Mantén vacías dos o tres.',
+
   'yukon.name': 'Yukon',
   'yukon.about': 'Klondike sin mazo',
   'yukon.intro':
@@ -261,6 +298,77 @@ export default {
   'yukon.points':
     '10 por cada carta en una base, y 5 por cada carta tapada que se destapa. Recuperar una carta de una base cuesta 15. Al ganar, cada movimiento por debajo de 200 suma un punto más.',
   'yukon.tip': 'Destapa las cartas tapadas cuanto antes. Los ases y los doses pueden estar entre ellas.',
+
+  'russian.name': 'Solitario ruso',
+  'russian.choice': 'Ruso',
+  'russian.about': 'Un Yukon más difícil, por palos',
+  'russian.intro': 'El primo difícil de Yukon. Cada carta solo puede ir sobre una: la siguiente de su palo.',
+  'russian.goal':
+    'Completa las cuatro bases del as al rey, cada una con su palo. Son los sitios donde se ve un as tenue.',
+  'russian.moving':
+    'Cualquier carta destapada se puede mover, y todo lo que tiene encima va con ella, en orden o no.',
+  'russian.columns':
+    'Va sobre la carta siguiente del mismo palo, como un 5 de corazones sobre el 6 de corazones.',
+  'russian.empty': 'Ahí solo puede ir un rey, con las cartas que tenga encima o sin ninguna.',
+  'russian.hidden': 'Se destapan en cuanto no tienen nada encima.',
+  'russian.noDeck': 'Todas las cartas están en la mesa desde el principio.',
+  'russian.back': 'La carta de arriba de una base puede volver a una columna, si te ayuda allí.',
+  'russian.points':
+    '10 por cada carta en una base, y 5 por cada carta tapada que se destapa. Recuperar una carta de una base cuesta 15. Al ganar, cada movimiento por debajo de 200 suma un punto más.',
+  'russian.tip':
+    'No hay muchos movimientos entre los que elegir, así que míralos todos. Uno que destapa una carta suele ser el mejor.',
+
+  'scorpion.name': 'Escorpión',
+  'scorpion.about': 'Cuatro escaleras, todo se mueve',
+  'scorpion.intro':
+    'Tiene las escaleras de Spider, y cualquier carta se puede mover, como en Yukon. Mira bien antes: un mal movimiento puede picar.',
+  'scorpion.goal':
+    'Forma cuatro escaleras del rey al as, cada una de un solo palo. Una escalera completa se va sola de la mesa.',
+  'scorpion.moving':
+    'Cualquier carta destapada se puede mover, y todo lo que tiene encima va con ella, en orden o no.',
+  'scorpion.columns':
+    'Solo va sobre la carta siguiente del mismo palo, como un 5 de corazones sobre el 6 de corazones, si esa no tiene nada encima.',
+  'scorpion.empty': 'Ahí puede ir cualquier carta, con todo lo que tenga encima.',
+  'scorpion.hidden': 'Se destapan en cuanto no tienen nada encima.',
+  'scorpion.deck': 'Solo tiene tres cartas. Tócalo cuando quieras, y van a las tres primeras columnas.',
+  'scorpion.points': '130 por una escalera completa, y 5 por cada carta tapada que se destapa.',
+  'scorpion.tip':
+    'Guarda el mazo hasta que no puedas seguir, porque sus cartas tapan el final de tres columnas.',
+
+  'forty-thieves.name': 'Cuarenta ladrones',
+  'forty-thieves.about': 'Dos barajas y mucha paciencia',
+  'forty-thieves.intro':
+    'Lento y para pensar, con dos barajas. Solo se recorren una vez, así que cada movimiento cuenta.',
+  'forty-thieves.goal':
+    'Completa las ocho bases del as al rey, dos de cada palo. Son los sitios donde se ve un as tenue.',
+  'forty-thieves.columns':
+    'Las cartas bajan de una en una dentro del mismo palo, como un 5 de corazones sobre el 6 de corazones. Las que están en orden pueden moverse juntas.',
+  'forty-thieves.empty': 'Ahí puede ir cualquier carta.',
+  'forty-thieves.deck':
+    'Tócalo para sacar la carta siguiente. Puedes usar la de arriba. El mazo solo se puede recorrer una vez.',
+  'forty-thieves.back': 'La carta de arriba de una base puede volver a una columna, si te ayuda allí.',
+  'forty-thieves.points':
+    '10 por cada carta en una base. Recuperar una cuesta 15. Al ganar, cada movimiento por debajo de 300 suma un punto más.',
+  'forty-thieves.tip':
+    'Una columna vacía vale mucho, así que despeja una pronto. Y no uses el mazo mientras quede algo que hacer en la mesa.',
+
+  'canfield.name': 'Canfield',
+  'canfield.about': 'Gasta un montón de 13 cartas',
+  'canfield.intro':
+    'Pequeño y rápido, con cuatro columnas cortas. El truco es gastar un montón de 13 cartas.',
+  'canfield.goal':
+    'Completa las cuatro bases, cada una con su palo. Una tiene su primera carta desde el principio, y las demás empiezan con el mismo valor. Después del rey viene el as.',
+  'canfield.columns':
+    'Las cartas bajan de una en una, roja sobre negra y negra sobre roja, y un rey va sobre un as. Las que están en orden pueden moverse juntas.',
+  'canfield.pile': 'Puedes usar la carta de arriba. Luego se destapa la siguiente.',
+  'canfield.empty':
+    'La carta de arriba del montón va ahí sola. Cuando el montón se acaba, puede ir cualquier carta.',
+  'canfield.deck':
+    'Tócalo para sacar las tres cartas siguientes. Puedes usar la de arriba. Cuando el mazo se acabe, toca su sitio para volver a empezarlo, tantas veces como quieras.',
+  'canfield.back': 'La carta de arriba de una base puede volver a una columna, si te ayuda allí.',
+  'canfield.points':
+    '10 por cada carta en una base, y 5 por cada carta tapada que se destapa. Recuperar una carta de una base cuesta 15.',
+  'canfield.tip': 'Usa las cartas del montón antes que las del mazo, que vuelven a salir.',
 
   'tripeaks.name': 'TriPeaks',
   'tripeaks.about': 'Despeja tres picos, paso a paso',
@@ -304,6 +412,18 @@ export default {
     '10 por una carta, 15 por la siguiente, luego 20, y así hasta que uses el mazo. Por eso las cadenas largas son las que más valen.',
   'golf.tip':
     'Puedes ver todas las cartas, así que piensa por adelantado. Una cadena puede subir, bajar y volver a subir.',
+
+  'black-hole.name': 'Agujero negro',
+  'black-hole.about': 'Todo acaba en un solo agujero',
+  'black-hole.intro':
+    'Todas las cartas están a la vista, y todas tienen que ir al agujero del centro, un punto más o uno menos cada vez.',
+  'black-hole.goal': 'Mete todas las cartas en el agujero.',
+  'black-hole.moving':
+    'Toca una carta que no tenga nada encima. Va al agujero si tiene un punto más o uno menos que la que está ahí. Los palos no importan, y los ases y los reyes van unos sobre otros.',
+  'black-hole.noDeck':
+    'Todas las cartas están en la mesa desde el principio, así que piensa por adelantado antes de empezar.',
+  'black-hole.points': '10 por cada carta que va al agujero.',
+  'black-hole.tip': 'Un 9 solo puede ir después de un 8 o de un 10, así que no los gastes demasiado pronto.',
 
   'monte-carlo.name': 'Montecarlo',
   'monte-carlo.about': 'Busca parejas que se toquen',

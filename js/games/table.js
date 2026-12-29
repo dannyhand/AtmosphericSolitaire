@@ -14,13 +14,14 @@ import { CW, CH, faceOf, top } from './kit.js';
 export { CW, CH };
 export const board = document.getElementById('board');
 export const cardEls = []; // by the card's number, with holes for the cards that this game doesn't have
-export const slotEls = {}; // the places of the piles: t0, t1... f0... c0... stock and waste
+export const slotEls = {}; // the places of the piles: t0, t1... f0... c0... stock, and the hole of Black Hole
 export let U = 1;
 export let positions = {}; // card -> { x, y }
 let R = null; // the rules of the game that the table is set for
 let S = null; // the game on it
 let art = {}; // the theme's own drawings, if it has any (js/decks.js)
 let space = null; // the room there is on the screen: see `fit` in arrange.js
+let begins = 1; // the rank that the foundations begin with, as their ghosts show it: the ace, but for Canfield
 let dealtAt = 0; // when the deal's animation ends
 let drag = null; // what's being held with a finger, and since where
 /** Are the cards still being dealt? */
@@ -56,10 +57,13 @@ export function setGame(rules) {
     slotEls[name] = el;
   };
   const g = layout();
-  g.found?.forEach((_, f) => slot(`f${f}`, R.ghosts === 'suits' ? `table.foundation.${f}` : 'table.done'));
+  if (g.hole) slot('hole');
+  g.found?.forEach((_, f) =>
+    slot(`f${f}`, R.ghosts === 'suits' ? `table.foundation.${f % 4}` : 'table.done')
+  );
   g.cell?.forEach((_, c) => slot(`c${c}`, 'table.cell'));
   if (g.stock) slot('stock', 'table.deck');
-  if (!R.bare) g.tab.forEach((_, t) => slot(`t${t}`));
+  if (!R.bare) g.tab.forEach((p, t) => p.bare || slot(`t${t}`));
   drawGhosts();
   placeSlots(g);
 }
@@ -74,7 +78,7 @@ function drawGhosts() {
   for (const name in slotEls) {
     if (name === 'stock') slotEls.stock.innerHTML = R.again ? recycleSvg(art) : '';
     if (name[0] === 'f' && R.ghosts)
-      slotEls[name].innerHTML = R.ghosts === 'crown' ? CROWN : ghostSvg(+name.slice(1), art);
+      slotEls[name].innerHTML = R.ghosts === 'crown' ? CROWN : ghostSvg(+name.slice(1) % 4, art, begins);
   }
 }
 /** Draw the faces and ghosts. drawings: the theme's own, if it has any (js/decks.js). */
@@ -151,7 +155,9 @@ export const isClear = () => board.classList.contains('empty');
  *   found, cell   more lists of { x, y }
  *   stock     the deck: { x, y }. With dx or dy it's spread out that much, a card at a time (or `each` cards)
  *   waste     the pile beside it: { x, y }, or a function (p, n) for the p-th of n cards side by side
- * A place can also have z, how much higher its cards lie, and `loose`, for cards tossed down by hand.
+ *   hole      where the hole of Black Hole is: { x, y }, under its pile
+ * A place can also have z, how much higher its cards lie, `loose`, for cards tossed down by hand, and `bare`, when nothing
+ * shows there once it's empty.
  */
 export const layout = () => R.layout({ ...space, left: Settings.get('leftHanded') });
 
@@ -229,6 +235,7 @@ function placeSlots(g) {
   g.cell?.forEach((p, i) => spot(`c${i}`, p));
   g.tab.forEach((p, i) => spot(`t${i}`, p));
   if (g.stock) spot('stock', g.stock);
+  if (g.hole) spot('hole', g.hole);
 }
 
 let lifted = new Map(); // the cards on their way, and how much higher they go than they'll lie...
@@ -268,6 +275,10 @@ export function render(state, { instant = false, deal = false, inTurn, step = 45
   letGo(); // (a move taken back with another finger, say: what's held may not lie there any more)
   if (!S || board.classList.contains('winning')) return;
   bringCards();
+  if (begins !== (S.base ?? 1)) {
+    begins = S.base ?? 1;
+    drawGhosts();
+  }
   board.classList.remove('empty');
   deal &&= !Motion.reduced;
   const g = layout();
@@ -307,7 +318,7 @@ function dealOut(g) {
   const order = [];
   const rows = Math.max(...S.tab.map((t) => t.length));
   for (let r = 0; r < rows; r++) for (const t of S.tab) if (r < t.length) order.push(t[r]);
-  order.push(...S.waste);
+  order.push(...S.found.flat(), ...S.waste);
   const STEP = Math.min(34, 952 / order.length); // (more cards go faster, so that nobody has to wait longer)
   const landed = order.length * STEP + FLY;
   // the ones to turn over at the end

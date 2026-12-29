@@ -290,18 +290,19 @@ For another language it needs to know the numbers as words: add them to `WORDS` 
 ### tests/games.mjs
 
 ```sh
-node tests/games.mjs                 # all of them, about a minute and a half
+node tests/games.mjs                 # all of them, about two minutes
 node tests/games.mjs spider golf     # only these games
 node tests/games.mjs --times 20      # with 20 times as many games and deals, which takes as much longer
 ```
 
 What `rules.mjs` is for Klondike, for every game, also without a browser. It checks:
 
-- positions made by hand, and 100,000 random moves, together with a referee: `tests/referee.mjs` has the
+- positions made by hand, and 150,000 random moves, together with a referee: `tests/referee.mjs` has the
   rules and the points of every game a second time, written down without looking at the first. It plays
   along, and both have to agree about everything;
 - that any saved game can be gone on with, and that one that's damaged in any way isn't;
-- that the solver's wins can be played, and it wins whatever a simple player does;
+- that the solver's wins can be played, it wins whatever a simple player does, and it never calls a deal lost
+  that can be won;
 - the deals: whole, winnable or easy as asked, the same Daily Deal every time, and what there is when the
   solver finds none or fails;
 - that hints win every deal that was made to be won, from its first move, and never go round in circles;
@@ -349,7 +350,7 @@ cards turn flat. Try a real iPhone by hand now and then.
 ### tests/play-games.py
 
 ```sh
-python3 tests/play-games.py                    # everything, about a quarter of an hour
+python3 tests/play-games.py                    # everything, about half an hour
 python3 tests/play-games.py picker helping     # only these parts
 python3 tests/play-games.py --games golf       # only these games
 ```
@@ -361,15 +362,15 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 |---|---|
 | `picker` | Choosing a game, at every screen size in every language, also with all of them in progress and the longest texts there can be |
 | `helping` | Help opens at the right game, from the menu, the picker and the table; its buttons and links; that nothing is cut off, at every size in every language |
-| `statistics` | A column for each choice there is for a game, at every size in every language |
+| `statistics` | A column for each kind there is of a game, at every size in every language |
 | `notch` | The picker, Help and every game's table are clear of a phone's notch |
 | `play` | Taps, drags, undos and reloads in every game at every size, checked against the rules |
 | `aiming` | Cards let go not quite where they belong, and a finger that slips in a tap |
 | `passing`, `doubling` | A tap on a card that's on its way, and a double tap: which card is meant |
 | `holding` | A card that's held while a move is taken back, or while the phone turns |
 | `flying` | Cards on their way go over all the others: let go where they can't stay, moved, drawn or taken back |
-| `pairs`, `spider` | What's special about the games with pairs, and about Spider |
-| `keeping` | Each game keeps its place, its choices and its statistics while others are played |
+| `pairs`, `spider`, `canfield`, `hole` | What's special about the games with pairs, and about Spider, Canfield and Black Hole |
+| `keeping` | Each game keeps its place, its choices and its statistics while others are played; and games that share a place in the picker |
 | `hints` | What glows for a hint, and what's said when no win is sure, when nothing helps, and when a game can't be won any more |
 | `solving`, `winning` | Every game played to its end by hints; the win show; the next deal |
 | `finishing` | The Finish button, and that the win counts when the game is left or closed in its last moment |
@@ -441,6 +442,8 @@ opens the game in a hidden browser: build new ones on that.
 | `mistakes.mjs golf` | Would the tests notice a mistake in a game's rules? Makes one after another in a copy, and lists those that they don't notice. For after adding a game. |
 | `film.py deal run` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. `--help` lists the films there are, for every game. |
 | `games-speed.py spider` | `speed.py` for the other games. `--solver` says how long the solver takes on a slow phone. |
+| `odds.mjs golf` | How many of 1,000 random deals can be won, how many are easy, and how long the solver takes. For a new game, and for the table in `GAMES.md`. |
+| `same-answers.mjs` | Does the solver still answer the same as on `main`: Daily Deals, hints and ways to win? For after a change to what the games share that should make no difference. |
 | `spare-deals.mjs golf` | Finds a game's own easy deals (`spares` in its file), which it has for when the solver has none to give |
 | `phone-page.mjs /tmp/phone` | A small copy of the game with one theme, which Claude can publish as a private page to try on a real phone |
 | `scenes-match.py ../Lettersphere` | After a sync: does every scene look here as it does there? |

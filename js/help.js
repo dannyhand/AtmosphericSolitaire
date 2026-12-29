@@ -44,7 +44,7 @@ const basics = () =>
   list([
     [tr('help.moving'), tr('help.moving.text')],
     [tr('how.deck'), tr('help.deck.text')],
-    [tr('bar.finish'), tr('help.finish.text', { games: namesOf((game) => game.finishPlan) })],
+    [tr('bar.finish'), tr('help.finish.text')],
   ]) +
   line('btn-undo', tr('bar.undo'), tr('help.undo.text')) +
   line('btn-hint', tr('bar.hint'), tr('help.hint.text', { games: namesOf((game) => game.sure) })) +

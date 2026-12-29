@@ -13,7 +13,7 @@ When something's wrong, it says what the monkey did just before.
 """
 import argparse, random, sys
 from playwright.sync_api import sync_playwright
-from game import SIZES, open_game
+from game import GAMES, SIZES, open_game
 
 # What's wrong with the game, now that it has had time to come to rest: a list, empty if all is well
 ORDER = """async () => {
@@ -62,14 +62,13 @@ PLAY_ON = """async (moves) => { const { hintFor } = await import(new URL('js/gam
     const { S, R } = Game, { move } = await hintFor(R, S);
     if (!move || S !== Game.S || Game.busy() || (move.draw ? R.whyNotDraw(S) : !R.legal(S, move.src, move.dst))) return;
     move.draw ? Game.drawFromDeck() : Game.move(move.src, move.dst); } }"""
-GAMES = ['klondike', 'spider', 'freecell', 'yukon', 'tripeaks', 'pyramid', 'golf', 'monte-carlo', 'aces-up']
 KEYS = ['z', 'z', 'z', 'h', 'd', 'd', 'n', '?', 'Escape', 'Enter', 'Tab', ' ']
 
 
 def round_of(browser, seed):
     """One round. Returns what went wrong."""
     rnd, did, problems = random.Random(seed), [], []
-    page = open_game(browser, size=rnd.choice(SIZES), settings={'game': GAMES[seed % 9], 'reduceMotion': seed % 5 == 4, 'autoFinish': seed % 2 == 0, 'themeShuffle': True})
+    page = open_game(browser, size=rnd.choice(SIZES), settings={'game': GAMES[seed % len(GAMES)], 'reduceMotion': seed % 5 == 4, 'autoFinish': seed % 2 == 0, 'themeShuffle': True})
     if options.slow > 1:
         page.context.new_cdp_session(page).send('Emulation.setCPUThrottlingRate', {'rate': options.slow})
     page.on('pageerror', lambda e: problems.append(f'an error: {e}'))

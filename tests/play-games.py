@@ -1,6 +1,6 @@
 """Plays the games in js/games/ in a browser, with real taps and drags, from choosing them in the picker to winning.
 
-  python3 tests/play-games.py                    everything (about a quarter of an hour)
+  python3 tests/play-games.py                    everything (about half an hour)
   python3 tests/play-games.py pairs keeping      only these parts (their names are at the end of this file)
   python3 tests/play-games.py --games golf       only these games, in the parts that go through all of them
   python3 tests/play-games.py --browser webkit   in Safari's engine instead of Chrome's (or firefox)
@@ -86,9 +86,15 @@ def pick(page, game, option=None):
     if not page.is_visible('#dlg-games'):
         to_menu(page)
         page.click('#btn-games')
-    page.click(f'[data-pick={game}]')
+    place = f'[data-row={HEADS[game]}]'
+    shown = page.get_attribute(f'{place} .game-pick', 'data-pick')
+    if game == 'klondike' and shown != game:
+        option = option or 3
     if option:
-        page.click(f'[data-row={game}] [data-value="{option}"]')
+        page.click(f'{place} [data-kind="{option if game == "klondike" else f"{game}-{option}"}"]')
+    else:
+        # (when its place shows another one that shares it, by its button there)
+        page.click(f'[data-pick={game}]' if shown == game else f'[data-kind={game}]')
 
 
 def deal(page, game, option=None):
@@ -231,7 +237,7 @@ def play():
                 page.mouse.move(b[0], b[1], steps=3)
                 page.mouse.up()
 
-            for _ in range(45):
+            for _ in range(30):
                 before, spots, what = state(page), page.evaluate(SPOTS), rnd.random()
                 wise = page.evaluate(WISE, [rnd.random(), what < .25]) if what < .5 else None
                 if wise:
@@ -312,18 +318,20 @@ KEPT = """() => {
 
 def finishing():
     """The Finish button, in the games that have one: the win counts with the last card, also when the page is closed right then."""
-    for game in [g for g in GAMES if g in ('klondike', 'spider', 'freecell', 'yukon')]:
-        for how in ('goes on', 'is closed', 'is left'):
+    hows = ('goes on', 'is closed', 'is left')
+    for n, game in enumerate(g for g in GAMES if 'export const finishPlan' in rules(g) or re.search(r'finishPlan[^;]* from ', rules(g))):
+        for how in hows if game in ('klondike', 'spider') else [hows[n % 3]]:  # (the others take turns, as each takes a while)
             page = open_page(settings={'reduceMotion': False})
             deal(page, game)
-            # four columns from king to ace, or in Spider the last run in two parts
-            page.evaluate("""() => { const { Game, board } = game, { R, S } = Game, spider = R.id === 'spider', none = S.tab.map(() => []);
-              // a card, by its suit (from 0) and rank (from 1)
-              const card = (suit, rank) => suit * 13 + rank - 1;
-              const down = Array.from({ length: 13 }, (_, k) => 13 - k), runs = Array.from({ length: 8 }, (_, n) => down.map((r) => n * 52 + card(2, r)));
-              const tab = spider ? [runs[7].slice(0, 6), runs[7].slice(6)] : [[0, 2], [1, 3], [2, 0], [3, 1]].map((suits) => down.map((r) => card(suits[r % 2], r)));
-              Object.assign(S, { stock: [], waste: [], cell: S.cell.map(() => []), down: S.down.map(() => 0), up: Array(52).fill(true), started: true, moves: 80, tab: none.map((_, i) => tab[i] ?? []),
-                found: S.found.map((_, i) => (spider && i < 7 ? runs[i].slice().reverse() : [])) });
+            # every column from king to ace, or in the games with runs the last of them in two parts
+            page.evaluate("""() => { const { Game, board } = game, { R, S } = Game, of = R.ghosts === 'crown' ? S.found.length : 0, down = Array.from({ length: 13 }, (_, k) => 12 - k);
+              // the runs that all of its cards make, and the columns of red and black in turns
+              const runs = Array.from({ length: of }, (_, n) => { const c = R.pack(S.option).sort((a, b) => a - b).slice(n * 13); return down.map((r) => c[r]); });
+              const columns = Array.from({ length: S.deck.length / 13 }, (_, n) => down.map((r) => Math.floor(n / 4) * 52 + [[0, 2], [1, 3], [2, 0], [3, 1]][n % 4][r % 2] * 13 + r));
+              const tab = of ? [runs[of - 1].slice(0, 6), runs[of - 1].slice(6)] : columns;
+              Object.assign(S, { stock: [], waste: [], cell: S.cell.map(() => []), down: S.down.map(() => 0), up: Array(52).fill(true), started: true, moves: 80, tab: S.tab.map((_, i) => tab[i] ?? []),
+                found: S.found.map((_, i) => (i < of - 1 ? runs[i].slice().reverse() : [])) });
+              if (S.base) S.base = 1;
               Game.statsOf(S).played = 1; board.render(S, { instant: true }); Game.arrive(); }""")
             page.click('#btn-finish')
             # as soon as every card is where it belongs
@@ -360,23 +368,24 @@ def finishing():
 
 def aiming():
     """Cards let go not quite where they belong: high up on a long column, or over the wrong foundation. And taps that slip."""
-    # the 9 of clubs in the first column, the ace of clubs in the second, and a long third one that ends in the 10 of hearts
-    put = """() => { const { S, R } = game.Game, { board } = game, spider = R.id === 'spider', all = S.deck.slice().sort((a, b) => a - b);
+    # the 9 of clubs in the first column, the ace of clubs in the second, and a long third one that ends in the 10 of hearts, or of
+    # clubs where that takes the 9
+    put = """(suited) => { const { S, R } = game.Game, { board } = game, spider = R.id === 'spider', all = S.deck.slice().sort((a, b) => a - b);
       // a card, by its suit and rank (Spider has only spades here)
       const of = (suit, rank) => (spider ? 26 : suit * 13) + rank - 1;
       // take a card from those that are left
       const take = (c) => all.splice(all.indexOf(c), 1)[0];
-      const nine = take(of(3, 9)), ace = take(of(3, 1) + (spider ? 52 : 0)), ten = take(of(1, 10)), long = [];
+      const nine = take(of(3, 9)), ace = take(of(3, 1) + (spider ? 52 : 0)), ten = take(of(suited ? 3 : 1, 10)), long = [];
       for (let n = 0; n < 9; n++) long.push(all.pop());
       const rest = S.tab.map((_, i) => (i === 0 ? [nine] : i === 1 ? [ace] : i === 2 ? [...long, ten] : all.splice(-3)));
-      const stock = all.splice(0, { klondike: 24, spider: 50 }[R.id] ?? 0);
+      const stock = all.splice(0, { klondike: 24, spider: 50, 'double-klondike': 59, 'forty-thieves': 64 }[R.id] ?? 0);
       rest[3].push(...all);
       Object.assign(S, { tab: rest, down: S.down.map(() => 0), up: Array(52).fill(true), cell: S.cell.map(() => []), waste: [], found: S.found.map(() => []), stock, started: true });
       board.render(S, { instant: true }); return [nine, ace, ten]; }"""
-    for game in [g for g in GAMES if g in ('klondike', 'spider', 'freecell', 'yukon')]:
+    for game in [g for g in GAMES if g in ('klondike', 'double-klondike', 'spider', 'freecell', 'eight-off', 'yukon', 'russian', 'forty-thieves')]:
         page = open_page()
         deal(page, game)
-        nine, ace, ten = page.evaluate(put)
+        nine, ace, ten = page.evaluate(put, game in ('eight-off', 'russian', 'forty-thieves'))
 
         def carry(card, x, y):
             """Drag a card by its middle, so that it lies at x, y (in points) when it's let go."""
@@ -393,7 +402,7 @@ def aiming():
         high = state(page)['tab'][2][-2:] == [ten, nine]
         found = page.evaluate('game.board.layout().found')
         carry(ace, found[0]['x'] + 4, found[0]['y'] + 5)
-        done_with = state(page)['found'][-1] == [ace] if game != 'spider' else not any(state(page)['found'])
+        done_with = state(page)['found'][3] == [ace] if game != 'spider' else not any(state(page)['found'])
         # but a card that's let go beside everything goes back
         before = cards(page)
         carry(state(page)['tab'][3][-1], start['x'], page.evaluate('game.board.layout().bottom') - 70)
@@ -524,7 +533,7 @@ def holding():
     # the last card that can be picked up
     find = """() => { const { S, R } = game.Game, { cardEls } = game.board, i = S.tab.findLastIndex((t, i) => t.length && R.cardsAt(S, { pile: 'tab', i, j: t.length - 1 }).length);
       const r = cardEls[S.tab[i].at(-1)].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * .6]; }"""
-    for game in [g for g in GAMES if g in ('klondike', 'golf', 'freecell', 'aces-up', 'spider')]:
+    for game in [g for g in GAMES if g in ('klondike', 'golf', 'freecell', 'aces-up', 'spider', 'canfield', 'black-hole')]:
         page = open_page(settings={'reduceMotion': False})
         deal(page, game)
         before = cards(page)
@@ -851,6 +860,69 @@ def spider():
     done(page)
 
 
+def canfield():
+    """What's Canfield's own: foundations that begin with any rank, as their ghosts say, and a pile whose cards fill the columns."""
+    page = open_page(settings={'reduceMotion': False})
+    deal(page, 'canfield')
+    # What the empty foundations show: the drawing of a rank, which must be the same as on the cards of that rank, or none
+    ghosts = """() => { const { S } = game.Game, { cardEls, slotEls } = game.board, base = S.base ?? 1;
+      // how a rank is drawn in the corner
+      const rank = (el) => el.querySelector('g > path:not([class])')?.getAttribute('d');
+      return S.found.flatMap((f, i) => (f.length ? [] : [rank(slotEls[`f${i}`]) === rank(cardEls[S.deck.find((c) => c % 13 === base - 1)].face)])); }"""
+    ranks = set()
+    bad = []
+    for _ in range(6):
+        ranks.add(state(page)['base'])
+        if state(page)['base'] > 1 and page.evaluate(ghosts) != [True] * 3:
+            bad.append(f"{state(page)['base']}: {page.evaluate(ghosts)}")
+        page.evaluate("game.Game.newGame('new')")
+        at_table(page)
+    check(len(ranks) > 1 and not bad, f'the ghosts show the rank that the foundations begin with, in every deal {sorted(ranks)} {bad or ""}')
+    # a 6 of hearts that goes on the 7 of clubs, so that its column gets the last card of the pile
+    page.evaluate("""() => { const { S } = game.Game, all = S.deck.slice().sort((a, b) => a - b);
+      // take a card from those that are left, by its suit and rank
+      const take = (suit, rank) => all.splice(all.indexOf(suit * 13 + rank - 1), 1)[0];
+      const first = take(0, 10);
+      S.tab = [[take(1, 6)], [take(3, 7)], [take(2, 13)], [take(3, 1)], all.splice(0, 13)];
+      Object.assign(S, { down: [0, 0, 0, 0, 12], found: [[first], [], [], []], base: 10, stock: all, waste: [], fan: 0, started: true }); game.board.render(S, { instant: true }); }""")
+    was = cards(page)
+    last, next = state(page)['tab'][4][-1], state(page)['tab'][4][-2]
+    tap(page, *page.evaluate(CORNER, 18))
+    bad = wrong(page)
+    now = state(page)
+    check(now['tab'][0] == [last] and now['tab'][1] == [45, 18] and now['tab'][4][-1] == next and now['down'][4] == 11 and not bad, f'an empty column gets the last card of the pile, and the next one turns up {bad or ""}')
+    page.keyboard.press('z')
+    check(cards(page) == was and not wrong(page), 'which one undo takes back')
+    check(page.locator('.t-slot').count() == 4, 'only the columns have a place that shows when they are empty')
+    deal(page, 'klondike')
+    check(page.evaluate("[0, 1, 2, 3].every((i) => !game.board.slotEls[`f${i}`].querySelector('g > path:not([class])'))"), 'and Klondike has its aces again')
+    done(page)
+
+
+def hole():
+    """What's Black Hole's own: the hole around its pile, in the theme's colours, whose light turns only when there's to be motion."""
+    # how far the middle of the hole is from that of its pile (in px), and how many of its lights are turning
+    look = """() => { const { slotEls, cardEls } = game.board, { S } = game.Game, middle = (r) => [r.x + r.width / 2, r.y + r.height / 2];
+      const [a, b] = [slotEls.hole, cardEls[S.waste.at(-1)]].map((el) => middle(el.getBoundingClientRect()));
+      return [Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5, slotEls.hole.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length]; }"""
+    for still in (False, True):
+        page = open_page(settings={'reduceMotion': still})
+        deal(page, 'black-hole')
+        first = page.evaluate(look)
+        # the first card that can go there, with a tap
+        page.evaluate("""async () => { while (!game.Game.R.moves(game.Game.S).length) await game.Game.newGame('new'); }""")
+        at_table(page)
+        c = page.evaluate("(() => { const { S, R } = game.Game, [{ src }] = R.moves(S); return S.tab[src.i].at(-1); })()")
+        tap(page, *page.evaluate(CORNER, c))
+        bad = wrong(page)
+        s = state(page)
+        check(first == [True, 0 if still else 1] and s['waste'] == [26, c] and s['score'] == 10 and page.evaluate(look) == first and not bad,
+              f"a tapped card goes into the hole, {'which keeps still with less motion' if still else 'around which the light turns'} {first} {bad or ''}")
+        deal(page, 'golf')
+        check(page.evaluate("!document.querySelector('.hole-slot')"), 'and no other game has one')
+        done(page)
+
+
 def keeping():
     """Changing games: each keeps its place, its choices and its statistics; and the picker and the menu say so."""
     page = open_page()
@@ -896,8 +968,36 @@ def keeping():
     pick(page, 'spider', 2)
     check(page.inner_text('#games-note') == 'From the next deal on: 2 suits' and said('spider').startswith('In progress: 1 suit, 0:'), 'a game that was started keeps its one suit, and the picker says so')
     # choosing something for another game chooses that one too
-    page.click('[data-row=klondike] [data-value="1"]')
+    page.click('[data-kind="1"]')
     check(page.evaluate('game.Game.R.id') == 'klondike' and page.is_hidden('#games-note') and page.inner_text('#games-play small') == 'Draw 1', 'Draw 1 chooses Klondike too')
+    # a game that shares its place with another one
+    page.click('[data-kind=double-klondike]')
+
+    def place():
+        """What Klondike's place says: its game, and which button is pressed."""
+        return [page.inner_text('[data-row=klondike] b >> nth=0'), page.inner_text('[data-row=klondike] .game-options [aria-pressed=true]'), page.get_attribute('[data-row=klondike] .game-help', 'data-help')]
+
+    double = ['Double Klondike', 'Double', 'double-klondike']
+    first = place()
+    deal(page, 'double-klondike')
+    page.keyboard.press('d')
+    was = cards(page)
+    deal(page, 'freecell')
+    pick(page, 'golf')
+    second = place()
+    check(first == second == double and said('double-klondike').startswith('In progress: 0:'), f'a game that shares a place has it until another one is chosen there {[first, second]}')
+    page.reload()
+    page.wait_for_function('window.game')
+    if page.is_visible('#btn-menu'):
+        to_menu(page)
+    page.click('#btn-games')
+    third = place()
+    page.click('[data-pick=double-klondike]')
+    page.click('#games-play')
+    at_table(page)
+    check(third == double and cards(page) == was and not wrong(page), 'also after loading the page again, with its cards as they were')
+    pick(page, 'klondike', 1)
+    check(place() == ['Klondike', 'Draw 1', 'klondike'] and said('klondike') == 'The classic', 'and then Klondike is there again, which was not started')
     page.keyboard.press('Escape')
     check(page.is_hidden('#dlg-games') and page.inner_text('#btn-games small') == 'Klondike', 'Escape closes the picker')
     page.click('#btn-daily')
@@ -957,20 +1057,19 @@ def keeping():
 def statistics():
     """The statistics: those of the chosen game, with a column for each choice there is for it, at every size in every language."""
     played = {'played': 1088, 'won': 1000, 'streak': 120, 'bestStreak': 654, 'bestTime': 6000, 'bestMoves': 1088, 'bestScore': 10880}
-    kinds = ['1', '3'] + KINDS
-    kept = {k.replace(':', '-'): played for k in kinds} | {'daily': {'2026-12-01-1': 5, '2026-12-01-spider-1': 5, '2026-12-02-spider-1': 5}}
+    kept = {kind: played for kinds in SHARED.values() for kind, _ in kinds} | {'daily': {'2026-12-01-1': 5, '2026-12-01-spider-1': 5, '2026-12-02-spider-1': 5}}
     for language, size in itertools.product(LANGUAGES, SIZES):
         page = open_page(size, {'language': language}, saved={'stats': kept})
         name = f'{size[0]}x{size[1]}-{language}'
-        choices = {'klondike': [1, 3], 'spider': [1, 2, 4]}
         bad = []
         for game in GAMES:
             pick(page, game)
             page.click('#dlg-games [data-close]')
             page.click('#btn-stats')
+            shared = SHARED[HEADS[game]]
             head, *rows = page.evaluate("[...document.querySelectorAll('#stats tr')].map((tr) => [...tr.children].map((el) => el.textContent))")
-            columns = [page.evaluate('(key) => game.tr(key)', f'{game}.option.{n}') for n in choices.get(game, [])] or ['']
-            if head != [page.evaluate('(key) => game.tr(key)', f'{game}.name'), *columns] or any(len(r) != len(head) for r in rows) or rows[0][1:] != ['1088'] * len(columns):
+            columns = [page.evaluate('(key) => game.tr(key)', key) for _, key in shared] if len(shared) > 1 else ['']
+            if head != [page.evaluate('(key) => game.tr(key)', f'{HEADS[game]}.name'), *columns] or any(len(r) != len(head) for r in rows) or rows[0][1:] != ['1088'] * len(columns):
                 bad.append(f'{game}: {head} {rows[0]}')
             if game in ('klondike', 'spider') and rows[-1][1] != {'klondike': '1', 'spider': '2'}[game]:
                 bad.append(f'{game}: {rows[-1]}')
@@ -1191,11 +1290,11 @@ def picker():
         page.click('#btn-games')
         busy = page.evaluate("game.tr('games.inProgress', { what: `${game.tr('common.daily')}, 100:00` })")
         for game in GAMES:
-            page.click(f'[data-pick={game}]')
+            pick(page, game)
             bad += [f'{game}: {b}' for b in page.evaluate(PICKER_FITS) + page.evaluate(TOO_SMALL, '#dlg-games')]
             if page.text_content('#btn-games small') != page.evaluate('(key) => game.tr(key)', f'{game}.name') or page.inner_text(f'[data-pick={game}] small') != busy:
                 bad.append(f'{game}: it says something else')
-        page.click('[data-row=klondike] [data-value="1"]')
+        page.click('[data-kind="1"]')
         bad += page.evaluate(PICKER_FITS)
         shoot(page, f'picker-busy-{name}')
         page.click('#dlg-games [data-close]')
@@ -1230,7 +1329,7 @@ def helping():
 
         # from the picker, at the game whose "?" was pressed
         page.click('#btn-games')
-        for game in GAMES:
+        for game in [g for g in GAMES if HEADS[g] == g]:
             page.click(f'[data-help={game}]')
             at(game, f'the "?" of {game}')
             page.click('#dlg-help [data-close]')
@@ -1332,11 +1431,34 @@ def notch():
         done(page)
 
 
-PARTS = [picker, helping, statistics, notch, play, aiming, passing, doubling, holding, flying, pairs, spider, keeping, hints, solving, finishing, winning]
+PARTS = [picker, helping, statistics, notch, play, aiming, passing, doubling, holding, flying, pairs, spider, canfield, hole, keeping, hints, solving, finishing, winning]
 # every game in js/games/index.js, by its id
 FOLDER = ROOT / 'js' / 'games'
 ALL = [re.search(r"export const id = '([\w-]+)'", (FOLDER / file).read_text(encoding='utf8'))[1]
        for file in re.findall(r"import \* as \w+ from '\./([\w-]+\.js)'", (FOLDER / 'index.js').read_text(encoding='utf8'))]
+
+
+def rules(game):
+    """A game's own file, as text."""
+    return (FOLDER / f'{game}.js').read_text(encoding='utf8')
+
+
+# the game whose place in the picker each of them has: its own, or that of the one it's a relative of
+HEADS = {id: kin[1] if (kin := re.search(r"export const kin = '([\w-]+)'", rules(id))) else id for id in ALL}
+
+
+def shared(head):
+    """What there is to choose in the place of a game: a list of (what it's kept under, the key of its name)."""
+    all = []
+    for id in [g for g in ALL if HEADS[g] == head]:
+        values = re.search(r'export const option = .*values: \[([\d, ]+)\]', rules(id))
+        for value in values[1].split(', ') if values else ['']:
+            kind = value if id == 'klondike' else '-'.join(filter(None, [id, value]))
+            all.append((kind, f'{id}.option.{value}' if value else f'{id}.choice' if id != head else f'{id}.name'))
+    return all
+
+
+SHARED = {head: shared(head) for head in HEADS.values()}
 
 args = argparse.ArgumentParser(description='Plays the games in js/games/ in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

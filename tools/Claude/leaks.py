@@ -77,7 +77,7 @@ def games(page):
             page.evaluate(ROUND)
         page.evaluate("game.Game.choose('klondike')")
         page.wait_for_timeout(3500)
-        left(page, f'after {n * 4} times all nine')
+        left(page, f'after {n * 4} times all of them')
 
 
 PARTS = {'deals': ('Deals in one theme', deals), 'themes': ('Deals that change the theme', lambda page: deals(page, True)), 'wins': ('Win shows', wins),

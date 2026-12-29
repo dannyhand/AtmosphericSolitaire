@@ -17,7 +17,7 @@ SCREENS = {
     'menu': ('klondike', False, ''),
     'menu-busy': ('monte-carlo', True, ''),
     'games': ('klondike', False, "press('btn-games')"),
-    'games-busy': ('spider', True, "press('btn-games'); document.querySelector('[data-row=spider] [data-value=\"1\"]').click()"),
+    'games-busy': ('spider', True, "press('btn-games'); document.querySelector('[data-kind=spider-1]').click()"),
     'help': ('klondike', False, "press('btn-help'); scroll('help-body', 0)"),
     'help-rules': ('freecell', False, "press('btn-help')"),
     'help-end': ('klondike', False, "press('btn-help'); scroll('help-body', 1e6)"),

@@ -11,7 +11,7 @@ one changes or a new one is added.
 
 ## The project
 
-- Nine kinds of solitaire, from Klondike to Aces Up, in front of living, animated
+- Sixteen kinds of solitaire, from Klondike to Aces Up, in front of living, animated
   scenes, in English and Spanish. Plain HTML, CSS and ES modules: no framework and
   no build step. A web browser version only for now.
 - It's Danny's own game, with the themes of another one of his,
@@ -80,6 +80,10 @@ one changes or a new one is added.
   of its own, as `keptAs()` in `js/games/play.js` says. Its moves are kept with it, as a few numbers each,
   and made again from the deal on, so that they can still be taken back (`pastOf` in `js/games/kit.js`).
   The statistics are apart too, also for each choice there is for a game (Draw 1 and Draw 3, or Spider's suits).
+- **Three of them share a place** with the one they're like: Double Klondike with Klondike, Eight Off with FreeCell, and
+  Russian Solitaire with Yukon (`kin` in their files). In the picker they're one more button beside Draw 1 and Draw 3, and in
+  the statistics one more column. For everything else they're games of their own, with their own file, saved game, Daily
+  Deal and section in Help. A place shows the game that was chosen there last.
 - **Every word that players see is in `js/i18n/`**, and nowhere else. The code asks for it with
   `tr('menu.play')`, and what stands in `index.html` is marked with `data-i18n`: `js/i18n.js`
   explains it. The rules of the games know no language: what they have to say is a text's key.

@@ -1,4 +1,4 @@
-// A referee: the rules of all nine games a second time, written from what Help tells the players (js/i18n/en-US.js) and
+// A referee: the rules of all the games a second time, written from what Help tells the players (js/i18n/en-US.js) and
 // from how these games are played everywhere, without a look at js/games/. tests/games.mjs plays thousands of games and
 // lets both of them decide about everything. So a mistake in one of them shows, as the other hasn't made the same one.
 //
@@ -8,8 +8,8 @@
 // It sees a game as a table: { columns, hidden, deck, pile, cells, done, score, chain, paid }. Each pile is a list of cards,
 // with the top one last. hidden: how many cards of each column lie face down. pile: the cards turned over from the deck.
 // done: the places for cards that are done with. chain: how many moves there were in a row without the deck. paid: what has
-// earned its points already. A place on it is { pile, i, j } as in the game: 'tab' (a column, from its card j on), 'found',
-// 'cell' or 'waste'.
+// earned its points already. (Canfield has `first` too: the rank that its foundations begin with. Its pile of 13 is a fifth
+// column.) A place on it is { pile, i, j } as in the game: 'tab' (a column, from its card j on), 'found', 'cell' or 'waste'.
 
 // ---------------- cards ----------------
 /** What a card is: its rank (1 for an ace to 13), its suit (diamonds, hearts, spades or clubs) and whether it's red. */
@@ -28,7 +28,10 @@ const oneLower = (a, b) => look(a).rank + 1 === look(b).rank;
 const inTurns = (a, b) => oneLower(a, b) && look(a).red !== look(b).red;
 /** Is it one lower, and of the same suit? */
 const inSuit = (a, b) => oneLower(a, b) && look(a).suit === look(b).suit;
-/** Does each of these cards lie on the one before it as it should? how: one of the three above. */
+/** Is it red on black or black on red, and one lower or a king on an ace? */
+const inTurnsRound = (a, b) =>
+  look(a).red !== look(b).red && (oneLower(a, b) || (look(a).rank === 13 && look(b).rank === 1));
+/** Does each of these cards lie on the one before it as it should? how: one of the four above. */
 const inOrder = (cards, how) => cards.every((card, k) => k === 0 || how(card, cards[k - 1]));
 /** Is one of these two a step up or down from the other? The ace is next to the 2, and to the king. */
 const isStep = (a, b) => {
@@ -83,9 +86,17 @@ function once(t, what, points) {
 const dealRow = (t) => t.columns.forEach((column) => t.deck.length && column.push(t.deck.pop()));
 
 // ---------------- what several games share ----------------
-/** May these cards go on foundation i? One at a time, from ace to king, each in its own suit. */
-const isNext = (t, cards, i) =>
-  cards.length === 1 && look(cards[0]).suit === SUITS[i] && look(cards[0]).rank === t.done[i].length + 1;
+/**
+ * May these cards go on foundation i? One at a time, from ace to king, each in its own suit. With two decks there are two for
+ * each suit. In Canfield they all begin with the same other rank, and an ace comes after a king.
+ */
+function isNext(t, cards, i) {
+  if (cards.length !== 1 || t.done[i].length === 13) return false;
+  const { rank, suit } = look(cards[0]);
+  let due = t.first ?? 1;
+  for (let k = 0; k < t.done[i].length; k++) due = due === 13 ? 1 : due + 1;
+  return rank === due && suit === [...SUITS, ...SUITS][i];
+}
 /** Is every card on its foundation? */
 const allSorted = (t) => t.done.every((pile) => pile.length === 13);
 /** Points for a move in a game with foundations: 10 for a card that gets there the first time, and 15 off for taking one back. */
@@ -94,8 +105,10 @@ const forFoundation = (t, from, to, card) =>
 
 /** Say which suits a move has completed. */
 const newSuits = (before, after) =>
-  SUITS.flatMap((_, i) =>
-    before.done[i].length < 13 && after.done[i].length === 13 ? [[`say.suit.${i}`]] : []
+  after.done.flatMap((pile, i) =>
+    before.done[i].length < 13 && pile.length === 13
+      ? [[`say.suit.${SUITS.indexOf(look(pile[0]).suit)}`]]
+      : []
   );
 /** Say how many of something are still to go (after) when a move has made them fewer, but not when it was the last. */
 function toGo(text, before, after) {
@@ -126,8 +139,9 @@ const isClear = (t) => t.columns.flat().length === 0;
 
 // ---------------- the games ----------------
 // What each has: deal (a new table from a deck), may (may these cards go from here to there?), points (for a move that turned
-// up so many cards and completed so many runs), won, and with a deck mayDraw and draw. pairs: do two cards go together? news:
-// what's said about a move, from the tables before and after it, as the key of a text and what to fill in.
+// up so many cards and completed so many runs), won, and with a deck mayDraw and draw. pairs: do two cards go together? runs:
+// do complete ones leave the table? follow: what else follows from a move by itself. news: what's said about a move, from the
+// tables before and after it, as the key of a text and what to fill in.
 const GAMES = {
   /** Seven columns, four foundations, and a deck that goes through as often as you like. */
   klondike: (perDraw) => ({
@@ -135,7 +149,7 @@ const GAMES = {
     deal: (cards) => deal(cards, [1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 6], { done: 4 }),
     /** One card to its foundation. Cards in order go on one that's higher and of the other colour, and a king to an empty column. */
     may(t, cards, from, to) {
-      if (to.pile === 'found') return isNext(t, cards, to.i);
+      if (to.pile === 'found') return from.pile !== 'found' && isNext(t, cards, to.i);
       if (to.pile !== 'tab' || !inOrder(cards, inTurns)) return false;
       const under = last(t.columns[to.i]);
       return under === undefined ? look(cards[0]).rank === 13 : inTurns(cards[0], under);
@@ -159,8 +173,17 @@ const GAMES = {
     won: allSorted,
     news: newSuits,
   }),
+  /** Klondike with two decks: nine columns, eight foundations, and one card at a time from the deck. */
+  'double-klondike': () => ({
+    ...GAMES.klondike(1),
+    /** One to nine cards in a column, with the last one of each face up. */
+    deal: (cards) => deal(cards, [1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4, 5, 6, 7, 8], { done: 8 }),
+    /** (There's only ever one to see.) */
+    side: () => null,
+  }),
   /** Ten columns, eight runs to complete, and a deck that gives each column a card. */
   spider: () => ({
+    runs: true,
     /** 54 cards, with the last one of each column face up. */
     deal: (cards) => deal(cards, [6, 6, 6, 6, 5, 5, 5, 5, 5, 5], [5, 5, 5, 5, 4, 4, 4, 4, 4, 4], { done: 8 }),
     /** Cards in order and of one suit go on any card that's one higher, and to an empty column. */
@@ -200,6 +223,29 @@ const GAMES = {
     won: allSorted,
     news: newSuits,
   }),
+  /** FreeCell with eight cells, but in suit, and with only kings for an empty column. */
+  'eight-off': () => ({
+    /** Six cards in each of the eight columns, and the last four in cells. */
+    deal(cards) {
+      const t = deal(cards, Array(8).fill(6), Array(8).fill(0), { cells: 8, done: 4 });
+      while (hasDeck(t)) t.cells.find((cell) => cell.length === 0).push(t.deck.pop());
+      return t;
+    },
+    /** Cards in order go together if there are enough empty cells: one more than there are of those. */
+    may(t, cards, from, to) {
+      const empty = t.cells.filter((cell) => cell.length === 0).length;
+      if (cards.length > empty + 1 || !inOrder(cards, inSuit)) return false;
+      if (to.pile === 'found') return isNext(t, cards, to.i);
+      if (to.pile === 'cell') return cards.length === 1 && t.cells[to.i].length === 0;
+      const under = last(listAt(t, to));
+      return (
+        to.pile === 'tab' && (under === undefined ? look(cards[0]).rank === 13 : inSuit(cards[0], under))
+      );
+    },
+    points: forFoundation,
+    won: allSorted,
+    news: newSuits,
+  }),
   /** Klondike without a deck, in which any card that's face up moves with all that lies on it. */
   yukon: () => ({
     /** One card in the first column, and five face up in all the others, on one more hidden card in each. */
@@ -216,6 +262,83 @@ const GAMES = {
     points: (t, from, to, card, turned) => 5 * turned + forFoundation(t, from, to, card),
     won: allSorted,
     news: newSuits,
+  }),
+  /** Yukon, but a card only goes on the next one of its own suit. */
+  russian: () => ({
+    ...GAMES.yukon(),
+    /** Any cards that lie on each other, to the next one of the first one's suit. A king goes to an empty column. */
+    may(t, cards, from, to) {
+      if (to.pile === 'found') return isNext(t, cards, to.i);
+      if (to.pile !== 'tab') return false;
+      const under = last(t.columns[to.i]);
+      return under === undefined ? look(cards[0]).rank === 13 : inSuit(cards[0], under);
+    },
+  }),
+  /** Seven columns, four runs to complete, and any card that's face up moves with all that lies on it. */
+  scorpion: () => ({
+    runs: true,
+    /** Seven cards in each column. In the first four of them, three lie face down. */
+    deal: (cards) => deal(cards, Array(7).fill(7), [3, 3, 3, 3, 0, 0, 0], { done: 4 }),
+    /** Onto the next card of the same suit, or to an empty column. */
+    may(t, cards, from, to) {
+      if (from.pile !== 'tab' || to.pile !== 'tab') return false;
+      const under = last(t.columns[to.i]);
+      return under === undefined || inSuit(cards[0], under);
+    },
+    /** 5 for a hidden card that turns up, and 130 for a complete run. */
+    points: (t, from, to, card, turned, runs) => 5 * turned + 130 * runs,
+    /** (Whenever one likes.) */
+    mayDraw: hasDeck,
+    /** (It has three cards, so they go to the first three columns.) */
+    draw: dealRow,
+    /** Are all four runs complete? */
+    won: (t) => t.done.every((run) => run.length === 13),
+    /** (Three of them, after the first.) */
+    news: (before, after) => toGo('say.runs', 4 - filled(before.done), 4 - filled(after.done)),
+  }),
+  /** Two decks, ten columns with every card face up, eight foundations, and a deck that goes through once. */
+  'forty-thieves': () => ({
+    /** Four cards in each column. */
+    deal: (cards) => deal(cards, Array(10).fill(4), Array(10).fill(0), { done: 8 }),
+    /** Cards in order and of one suit go together, on the next one of that suit or to an empty column. */
+    may(t, cards, from, to) {
+      if (to.pile === 'found') return from.pile !== 'found' && isNext(t, cards, to.i);
+      if (to.pile !== 'tab' || !inOrder(cards, inSuit)) return false;
+      const under = last(t.columns[to.i]);
+      return under === undefined || inSuit(cards[0], under);
+    },
+    points: forFoundation,
+    mayDraw: hasDeck,
+    draw: turnOver,
+    won: allSorted,
+    news: newSuits,
+  }),
+  /** Four columns, a pile of 13 cards, and foundations that begin with any rank. Three cards at a time from the deck. */
+  canfield: () => ({
+    ...GAMES.klondike(3),
+    /** The first card begins a foundation. Then one in each column, and 13 in the pile, with only the last one face up. */
+    deal(cards) {
+      const rest = [...cards];
+      const card = rest.pop();
+      const t = deal(rest, [1, 1, 1, 1, 13], [0, 0, 0, 0, 12], { done: 4 });
+      t.done[SUITS.indexOf(look(card).suit)].push(card);
+      return { ...t, first: look(card).rank };
+    },
+    /** As in Klondike, but a king goes on an ace, and any card to an empty column. None go to the pile. */
+    may(t, cards, from, to) {
+      if (to.pile === 'found') return isNext(t, cards, to.i);
+      if (to.pile !== 'tab' || to.i === 4 || !inOrder(cards, inTurnsRound)) return false;
+      const under = last(t.columns[to.i]);
+      return under === undefined || inTurnsRound(cards[0], under);
+    },
+    /** 5 for a hidden card that turns up, besides those for foundations. */
+    points: (t, from, to, card, turned) => 5 * turned + forFoundation(t, from, to, card),
+    /** The pile's top card goes to an empty column. */
+    follow(t) {
+      const [pile] = t.columns.slice(4);
+      for (const column of t.columns.slice(0, 4))
+        if (column.length === 0 && pile.length > 0) column.push(pile.pop());
+    },
   }),
   /** Three peaks, from which cards go to the pile one step up or down at a time. */
   tripeaks: () => ({
@@ -293,6 +416,22 @@ const GAMES = {
     news: (before, after) =>
       filled(after.columns) > 3 ? [] : toGo('say.columns', filled(before.columns), filled(after.columns)),
   }),
+  /** Cards that go into a hole one step up or down at a time, beginning with the ace of spades. There's no deck. */
+  'black-hole': () => ({
+    /** The ace of spades lies in the hole, and the others in 17 groups of three, all of them face up. */
+    deal(cards) {
+      // is it the ace of spades?
+      const isFirst = (card) => look(card).rank === 1 && look(card).suit === 'spades';
+      const rest = cards.filter((card) => !isFirst(card));
+      return { ...deal(rest, Array(17).fill(3), Array(17).fill(0)), pile: cards.filter(isFirst) };
+    },
+    /** A card that nothing lies on goes there, when it's a step up or down. */
+    may: (t, cards, from, to) =>
+      from.pile === 'tab' && to.pile === 'waste' && cards.length === 1 && isStep(cards[0], last(t.pile)),
+    /** 10 for every card. */
+    points: () => 10,
+    won: isClear,
+  }),
   /** A square of cards, from which pairs of the same rank go that touch. The deck closes the gaps. */
   'monte-carlo': () => ({
     pairs: true,
@@ -347,7 +486,7 @@ const GAMES = {
   }),
 };
 
-/** The complete runs that are on the table (in Spider) leave it. Says how many. */
+/** The complete runs that are on the table (in Spider and Scorpion) leave it. Says how many. */
 function takeRuns(t) {
   let n = 0;
   t.columns.forEach((column, i) => {
@@ -372,7 +511,8 @@ export function referee(id, option) {
   const game = GAMES[id](option);
   /** What follows from a move by itself: { turned, runs }. */
   const follow = (t) => {
-    const runs = id === 'spider' ? takeRuns(t) : 0;
+    const runs = game.runs ? takeRuns(t) : 0;
+    game.follow?.(t);
     return { turned: (game.turnUp ?? turnUp)(t), runs };
   };
   return {

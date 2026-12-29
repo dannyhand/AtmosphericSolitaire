@@ -2,8 +2,8 @@
 // turns over to show one of its faces, and what the buttons say.
 import { faceSvg } from './card-art.js';
 import { chosenFor, stats, inProgress, waiting, today, R, S } from './games/play.js';
-import { KINDS, kindOf } from './games/index.js';
-import { choiceOf, nameOf } from './games/texts.js';
+import { familyOf, headOf, kindOf } from './games/index.js';
+import { choiceOf, kindName, nameOf } from './games/texts.js';
 import { language, tr } from './i18n.js';
 import { sound } from './sound.js';
 import { Motion } from '../themes/js/motion.js';
@@ -101,7 +101,7 @@ export function updateMenu() {
   $('btn-daily').children[1].textContent = won ? tr('menu.dailyWon', { date }) : date;
 }
 
-/** The statistics of the chosen game: a column for each choice there is for it, like Draw 1 and Draw 3. */
+/** The statistics of the chosen game: a column for each kind there is of it, like Draw 1, Draw 3 and Double. */
 export function drawStats() {
   // a best result, or a dash when there's none yet
   const best = (v, show = String) => (v == null ? '–' : show(v));
@@ -118,10 +118,11 @@ export function drawStats() {
     // (they're kept under the date and the kind, as in 2027-01-31-spider-2)
     ['daily', (s, kind) => Object.keys(stats.daily).filter((k) => k.slice(11) === kind).length],
   ];
-  const kinds = KINDS.filter((k) => k.R === R);
-  const names = kinds.map(({ option }) => `<th scope="col">${choiceOf(R, option)}</th>`);
+  const kinds = familyOf(R);
+  // (when there's only one, its name stands there already)
+  const names = kinds.map((k) => `<th scope="col">${kinds.length > 1 ? kindName(k.R, k.option) : ''}</th>`);
   $('stats').innerHTML =
-    `<tr><th><b>${nameOf(R)}</b></th>${names.join('')}</tr>` +
+    `<tr><th><b>${nameOf(headOf(R))}</b></th>${names.join('')}</tr>` +
     ROWS.map(
       ([row, value]) =>
         `<tr><th scope="row">${tr(`stats.${row}`)}</th>${kinds.map(({ kind }) => `<td>${value(stats[kind], kind)}</td>`).join('')}</tr>`

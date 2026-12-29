@@ -78,15 +78,22 @@ function checkGame(R, S, kind) {
     `${kind}: a cell holds one card`
   );
   assert(Number.isInteger(S.score) && S.score >= 0, `${kind}: a score is a number, and not below zero`);
-  if (['klondike', 'freecell', 'yukon'].includes(R.id))
+  // (in Canfield they begin with any rank)
+  if (R.ghosts === 'suits')
     S.found.forEach((f, i) =>
-      f.forEach((c, k) => assert.equal(c, i * 13 + k, `${kind}: foundations run up in suit`))
-    );
-  if (R.id === 'spider')
-    for (const f of S.found) {
-      assert([0, 13].includes(f.length), 'spider: only complete runs leave the table');
       f.forEach((c, k) =>
-        assert(K.rankOf(c) === k + 1 && K.suitOf(c) === K.suitOf(f[0]), 'spider: a run is of one suit')
+        assert.equal(
+          K.faceOf(c),
+          (i % 4) * 13 + (((S.base ?? 1) - 1 + k) % 13),
+          `${kind}: foundations run up in suit`
+        )
+      )
+    );
+  if (R.ghosts === 'crown')
+    for (const f of S.found) {
+      assert([0, 13].includes(f.length), `${kind}: only complete runs leave the table`);
+      f.forEach((c, k) =>
+        assert(K.rankOf(c) === k + 1 && K.suitOf(c) === K.suitOf(f[0]), `${kind}: a run is of one suit`)
       );
     }
 }
@@ -127,6 +134,7 @@ const tableOf = (R, S) => ({
   score: S.score,
   chain: S.streak,
   paid: [],
+  first: S.base,
 });
 /** Do both of them say the same about every move there could be? Returns those that are allowed. */
 function compareMoves(R, S, judge, table, kind) {
@@ -183,9 +191,14 @@ const set = (R, piles, option) => {
 /** A tap on a foundation takes its card back to a column that it fits on, but not a king to an empty one. */
 function backFromFoundation(R) {
   const spades = pile('1s 2s 3s 4s 5s 6s 7s 8s 9s 10s 11s 12s 13s');
-  // the foundation as far as this card, and a red king in the first column
+  const places = R.newState(R.pack()).found;
+  // the foundation as far as this card, and a king that it fits on in the first column
   const at = (rank) =>
-    set(R, { tab: [pile('13h')], found: [[], [], spades.slice(0, rank), []], up: Array(52).fill(true) });
+    set(R, {
+      tab: [pile(IN_SUIT.includes(R.id) ? '13s' : '13h')],
+      found: places.map((_, i) => (i === 2 ? spades.slice(0, rank) : [])),
+      up: Array(52).fill(true),
+    });
   assert.deepEqual(R.autoTarget(at(12), { pile: 'found', i: 2 }), { pile: 'tab', i: 0 });
   assert.equal(
     R.autoTarget(at(13), { pile: 'found', i: 2 }),
@@ -203,39 +216,91 @@ function finishes(R, S, can = true) {
   }
   assert.equal(R.isWon(S), can);
 }
-/** When the rest goes by itself, in the games with foundations: with four columns in order, say, and nothing hidden. */
+const IN_SUIT = ['eight-off', 'russian', 'forty-thieves']; // where cards go down in suit, and not red on black
+/** When the rest goes by itself, in the games with foundations: with every column in order, say, and nothing hidden. */
 function finishInOrder(R) {
-  // from the kings down to the aces, red and black in turns
+  // from the kings down to the aces, red and black in turns or in suit, of one deck or two
   const columns = [
     [0, 2],
     [1, 3],
     [2, 0],
     [3, 1],
-  ].map((suits) => K.places(13, (k) => suits[k % 2] * 13 + 12 - k));
+  ].flatMap((suits) =>
+    K.places(R.pack().length / 52, (copy) =>
+      K.places(13, (k) => copy * 52 + suits[IN_SUIT.includes(R.id) ? 0 : k % 2] * 13 + 12 - k)
+    )
+  );
   // the same with other columns, and something else changed
   const but = (tab, more) => set(R, { tab, up: Array(52).fill(true), ...more }, R.option?.first);
   finishes(R, but(columns));
+  // (the ace is under a 2, in both decks when there are two)
+  const under = (c) => [...c.slice(0, 5), c[12], ...c.slice(5, 12)];
+  finishes(R, but(columns.map((c, i) => (i < R.pack().length / 52 ? under(c) : c))), false);
   const [first, ...others] = columns;
-  finishes(R, but([first.slice(0, 5).concat(first[12], first.slice(5, 12)), ...others]), false); // (the ace is under a 2)
-  if (R.id === 'freecell')
-    finishes(R, but([first.slice(0, -1), ...others], { cell: [[first[12]], [], [], []] }));
-  if (R.id === 'yukon') finishes(R, but(columns, { down: [1, 0, 0, 0, 0, 0, 0] }), false);
-  if (R.id !== 'klondike') return;
-  const up = Array(52).fill(true);
-  up[first[0]] = false;
-  finishes(R, but(columns, { up }), false);
-  // the first column's 3, 2 and ace are in the deck: the ace has to come up first (three are turned over at a time)
+  const { cell } = R.newState(R.pack(), R.option?.first);
+  if (cell.length)
+    finishes(
+      R,
+      but([first.slice(0, -1), ...others], { cell: cell.map((_, i) => (i ? [] : first.slice(-1))) })
+    );
+  if (R.id !== 'klondike') finishes(R, but(columns, { down: columns.map((_, i) => (i ? 0 : 1)) }), false);
+  if (!R.drawCards) return;
+  if (R.id === 'klondike') {
+    const up = Array(52).fill(true);
+    up[first[0]] = false;
+    finishes(R, but(columns, { up }), false);
+  }
+  // the first column's 3, 2 and ace are in the deck: the ace has to come up first when three are turned over at a time
   const low = first.slice(10);
   const left = [first.slice(0, 10), ...others];
-  finishes(R, but(left, { stock: low.slice().reverse() }));
   finishes(R, but(left, { waste: low }));
-  finishes(R, but(left, { stock: low }), false);
+  finishes(R, but(left, { stock: low.slice().reverse() }), !!R.again);
+  finishes(R, but(left, { stock: low }), R.id === 'double-klondike');
 }
 const BY_HAND = {
   /** What a tap does on a foundation, and finishing. */
   klondike(R) {
     backFromFoundation(R);
     finishInOrder(R);
+  },
+  /** Two foundations for each suit, a deck that goes round, and which cards the solver knows of in it. */
+  'double-klondike'(R) {
+    backFromFoundation(R);
+    finishInOrder(R);
+    const S = set(R, {
+      tab: [pile('1s'), [card('2s', 1)], pile('4h 3s 2h')],
+      found: K.places(8, (i) => (i === 6 ? [card('1s', 1)] : [])),
+      stock: pile('9d 13c 5h'),
+      waste: pile('8d'),
+      down: [0, 0, 1, 0, 0, 0, 0, 0, 0],
+    });
+    // the place of card j of column i
+    const at = (i, j = 0) => ({ pile: 'tab', i, j });
+    assert.deepEqual(R.autoTarget(S, at(0)), { pile: 'found', i: 2 }, 'an ace begins the other foundation');
+    assert.deepEqual(R.autoTarget(S, at(1)), { pile: 'found', i: 6 }, 'and a 2 goes where its ace is');
+    const two = { ...S, tab: [pile('6h'), pile('5s'), pile('6d'), pile('6h'), [], [], [], [], []] };
+    assert.deepEqual(R.autoTarget(two, at(1)), { pile: 'tab', i: 2 }, 'a tap goes to the next column along');
+    assert.deepEqual(R.cardsAt(S, at(2, 0)), [], 'a hidden card stays');
+    assert.equal(R.cardsAt(S, at(2, 1)).length, 2, 'cards in order move together');
+    // (after the 8 come the 5, the king and the 9)
+    const T = { ...S, tab: [pile('10s'), pile('6c'), ...K.places(7, () => [])] };
+    assert.deepEqual(
+      R.ways(T)
+        .filter(({ src }) => src.pile === 'waste')
+        .map(({ draws, dst }) => [draws, dst.i]),
+      [
+        [1, 1],
+        [2, 2],
+        [3, 0],
+      ],
+      'the solver knows which cards come out of the deck, and when'
+    );
+    for (let n = 0; n < 3; n++) R.drawCards(S);
+    assert(!S.stock.length && !R.whyNotDraw(S), 'the deck can be used again when it is empty');
+    R.drawCards(S);
+    assert.deepEqual([S.stock, S.waste], [pile('9d 13c 5h 8d'), []], 'and goes round in the same order');
+    R.drawCards(S, 7);
+    assert.deepEqual([S.stock, S.waste], [pile('9d 13c'), pile('8d 5h')], 'also seven times at once');
   },
   /** Runs that the deck completes, a deck that can always be used in the end, and what moves together. */
   spider(R) {
@@ -319,6 +384,36 @@ const BY_HAND = {
       'it says how many can move only of cards that lie in order'
     );
   },
+  /** How many cards there is room for, and what an empty column takes. */
+  'eight-off'(R) {
+    backFromFoundation(R);
+    finishInOrder(R);
+    const S = R.newState(R.pack());
+    assert.deepEqual(
+      S.cell.map((c) => c.length),
+      [1, 1, 1, 1, 0, 0, 0, 0],
+      'four cells are taken at the start'
+    );
+    const run = pile('9s 8s 7s 6s 5s 4s');
+    // so many cells with a card, and an empty column
+    const with4 = (n, more = pile('10s')) =>
+      set(R, {
+        tab: [run, more, ...K.places(5, () => pile('2d'))],
+        cell: K.places(8, (i) => (i < n ? [card('13d')] : [])),
+      });
+    assert.equal(R.room(with4(4), false), 5, 'one more than there are empty cells');
+    assert.equal(R.room(with4(8), false), 1, 'and an empty column makes no difference');
+    const [src, dst] = [
+      { pile: 'tab', i: 0, j: 0 },
+      { pile: 'tab', i: 1 },
+    ];
+    assert(R.legal(with4(3), src, dst) && !R.legal(with4(4), src, dst), 'six cards need five cells');
+    assert(!R.legal(with4(3, pile('10c')), src, dst), 'in suit, and not only in colour');
+    assert(!R.legal(with4(0), src, { pile: 'tab', i: 7 }), 'a 9 stays out of an empty column');
+    const king = { pile: 'cell', i: 0 };
+    assert(R.legal(with4(1), king, { pile: 'tab', i: 7 }), 'and a king may go there');
+    assert.deepEqual(R.autoTarget(with4(1), king), { pile: 'tab', i: 7 });
+  },
   /** What comes along, and what turns up. */
   yukon(R) {
     backFromFoundation(R);
@@ -335,6 +430,107 @@ const BY_HAND = {
     assert(!R.legal(S, { pile: 'tab', i: 0, j: 0 }, { pile: 'tab', i: 2 }), 'but not a hidden one');
     R.moveCards(S, { pile: 'tab', i: 0, j: 1 }, { pile: 'tab', i: 2 });
     assert.deepEqual(R.settle(S).turned, pile('2c'), 'the hidden card turns up');
+  },
+  /** The same as in Yukon, but in suit. */
+  russian(R) {
+    backFromFoundation(R);
+    finishInOrder(R);
+    const S = set(R, { tab: [pile('4s 9d'), pile('5s'), pile('5d'), pile('5c')] });
+    const from = { pile: 'tab', i: 0, j: 0 };
+    assert.deepEqual(
+      [1, 2, 3, 4].map((i) => R.legal(S, from, { pile: 'tab', i })),
+      [true, false, false, false],
+      'only onto the next one of its suit'
+    );
+    assert.equal(R.newState(R.pack()).game, 'russian', "and it's kept as a game of its own");
+  },
+  /** What moves, the deck, and games that are lost. */
+  scorpion(R) {
+    const S = R.newState(R.pack());
+    assert.deepEqual([S.stock.length, S.down], [3, [3, 3, 3, 3, 0, 0, 0]]);
+    const [a, b, c] = S.stock.slice().reverse();
+    R.drawCards(S);
+    assert.deepEqual([0, 1, 2, 3].map((i) => K.top(S.tab[i])).slice(0, 3), [a, b, c]);
+    assert.deepEqual(
+      S.tab.map((t) => t.length),
+      [8, 8, 8, 7, 7, 7, 7]
+    );
+    assert.deepEqual(R.whyNotDraw(S), ['say.deckEmpty']);
+    const from = { pile: 'tab', i: 0, j: 1 };
+    const T = set(R, { tab: [pile('2c 4s 9d'), pile('5s'), pile('5c'), []], down: [1, 0, 0, 0, 0, 0, 0] });
+    assert.deepEqual(R.autoTarget(T, from), { pile: 'tab', i: 1 }, 'a card takes along what lies on it');
+    assert(!R.legal(T, from, { pile: 'tab', i: 2 }), 'only onto the next one of its suit');
+    const other = { pile: 'tab', i: 0, j: 2 };
+    assert.deepEqual(R.autoTarget(T, other), { pile: 'tab', i: 3 }, 'or else any of them to an empty column');
+    // a run that the deck completes
+    const run = pile('13s 12s 11s 10s 9s 8s 7s 6s 5s 4s 3s 2s');
+    const nearly = set(R, { tab: [pile('9h'), run], stock: pile('5d 1s 6c') });
+    R.drawCards(nearly);
+    assert.equal(R.settle(nearly).gone.length, 13, 'a run that the deck completes leaves the table too');
+    // the last run, in three parts, goes by itself, but not with one of them out of order
+    const all = [0, 1, 3].map((suit) => K.places(13, (k) => suit * 13 + k));
+    const parts = [run.slice(0, 5), run.slice(5, 9), run.slice(9).concat(card('1s'))];
+    finishes(R, set(R, { tab: parts, found: [...all, []] }));
+    finishes(R, set(R, { tab: [[...parts[0], ...parts[2]], parts[1]], found: [...all, []] }), false);
+  },
+  /** One deck and another, runs that move together, and a deck that goes through only once. */
+  'forty-thieves'(R) {
+    backFromFoundation(R);
+    finishInOrder(R);
+    const run = pile('9s 8s 7s 6s 5s');
+    const S = set(R, {
+      tab: [pile('2d 9s 8s 7s 6s 5s'), pile('10s'), pile('10c'), [], [card('1h', 1)]],
+      found: K.places(8, (i) => (i === 1 ? pile('1h') : [])),
+      stock: pile('2h'),
+    });
+    const from = { pile: 'tab', i: 0, j: 1 };
+    assert.deepEqual(R.cardsAt(S, from), run, 'cards in order move together, however many');
+    assert.deepEqual(R.cardsAt(S, { ...from, j: 0 }), [], 'and no others');
+    assert(R.legal(S, from, { pile: 'tab', i: 1 }) && !R.legal(S, from, { pile: 'tab', i: 2 }));
+    assert(R.legal(S, from, { pile: 'tab', i: 3 }), 'any of them may go to an empty column');
+    assert.deepEqual(R.autoTarget(S, { pile: 'tab', i: 4, j: 0 }), { pile: 'found', i: 5 });
+    R.drawCards(S);
+    assert.deepEqual(R.whyNotDraw(S), ['say.deckEmpty'], 'the deck goes through only once');
+    assert.deepEqual(R.autoTarget(S, { pile: 'waste', i: 0 }), { pile: 'found', i: 1 });
+  },
+  /** Foundations that begin with any rank, the pile, and kings on aces. */
+  canfield(R) {
+    const S = R.newState([...pile('1c 2c 3c 4c 5c 6c 7c 8c 9c 10c 11c 12c 13c'), ...R.pack().slice(0, 39)]);
+    const first = card('13s'); // (it's the last one of the deck)
+    assert.deepEqual([S.base, S.found[2]], [13, [first]], 'the first card begins a foundation');
+    assert.deepEqual([S.tab[4].length, S.down[4]], [13, 12], 'the pile has 13 cards, and one that shows');
+    // (kings, and then an ace)
+    const made = (piles) => Object.assign(set(R, piles), { base: 13 });
+    // the place of card j of column i
+    const at = (i, j = 0) => ({ pile: 'tab', i, j });
+    const T = made({ tab: [pile('1h'), pile('13c 12h'), pile('7d'), pile('13s'), pile('2d 5h 9h')] });
+    assert.deepEqual(R.autoTarget(T, at(3)), { pile: 'found', i: 2 });
+    assert(!R.legal(T, at(0), { pile: 'found', i: 1 }), 'an ace waits for its king');
+    T.found = [[], pile('13h'), [], []];
+    assert(R.legal(T, at(0), { pile: 'found', i: 1 }), 'and comes after it');
+    assert.deepEqual(R.autoTarget(T, at(1)), { pile: 'tab', i: 0 }, 'a king goes on an ace');
+    assert(!R.legal(T, at(2), at(4)), 'nothing goes on the pile');
+    assert.deepEqual(
+      [R.cardsAt(T, at(4, 1)), R.cardsAt(T, at(4, 2))],
+      [[], pile('9h')],
+      'only its last card moves'
+    );
+    T.down[4] = 2;
+    R.moveCards(T, at(1), at(0));
+    assert.deepEqual(R.settle(T).turned, pile('5h'), 'the next card of the pile turns up');
+    assert.deepEqual([T.tab[1], T.tab[4], T.down[4]], [pile('9h'), pile('2d 5h'), 1], 'and fills a column');
+    const last = made({ tab: [[], pile('7d'), pile('3s'), pile('4s'), []], waste: pile('9c') });
+    assert(R.legal(last, at(1), at(0)) && R.legal(last, { pile: 'waste', i: 0 }, at(0)));
+    assert.deepEqual(R.settle(last).turned, [], 'without a pile, an empty column takes any card');
+    // the rest goes by itself from the kings on, once the pile is used up: all four suits, in order, round the corner
+    const columns = [0, 1, 2, 3].map((suit) => K.places(13, (k) => suit * 13 + ((11 - k + 13) % 13)));
+    const plan = R.finishPlan(made({ tab: [...columns, []] }));
+    assert.equal(plan?.length, 52, 'the rest goes by itself');
+    const [a, b, c, d] = columns;
+    assert.equal(R.finishPlan(made({ tab: [a, b, c, d.slice(0, 12), d.slice(12)] })), null, 'without a pile');
+    const three = d.slice(10); // (its ace, its king...: they come up the wrong way round, so only one of them can go)
+    assert.equal(R.finishPlan(made({ tab: [a, b, c, d.slice(0, 10), []], stock: three })), null);
+    assert(R.finishPlan(made({ tab: [a, b, c, d.slice(0, 10), []], stock: three.slice().reverse() })));
   },
   /** What lies face up, and what can go. */
   tripeaks(R) {
@@ -379,6 +575,16 @@ const BY_HAND = {
       'a king goes on an ace, and a 3 does not'
     );
     assert(!R.legal(S, { pile: 'tab', i: 2, j: 0 }, { pile: 'waste' }), 'nor does another ace');
+  },
+  /** What goes into the hole. */
+  'black-hole'(R) {
+    const S = R.newState(R.pack());
+    assert.deepEqual([S.waste, S.tab.length, S.tab.flat().length], [pile('1s'), 17, 51]);
+    const T = set(R, { tab: [pile('2h 13d'), pile('2c'), pile('3h')], waste: pile('1s') });
+    // may the card at this place go into the hole?
+    const goes = (i, j = 0) => R.legal(T, { pile: 'tab', i, j }, { pile: 'waste' });
+    assert(goes(0, 1) && goes(1) && !goes(2), 'a king or a 2 goes on the ace, and a 3 does not');
+    assert(!goes(0), 'nor does a card with another on it');
   },
   /** Which places touch, and how the gaps close. */
   'monte-carlo'(R) {
@@ -498,17 +704,23 @@ for (const { R, option, kind, seen } of positions) {
     const useful = allMoves(R, S).filter(
       ({ src, dst }) => dst.pile !== 'tab' || S.tab[dst.i].length || src.j
     );
-    const over = !useful.length && !!R.whyNotDraw(S);
+    const over = !useful.length && !(R.drawCards && !R.whyNotDraw(S));
     assert.equal(!R.moves(S).length, over, `${kind}: it knows when there are no moves left`);
     if (!R.sure || R.moves(S)[0]?.dst?.pile === 'found') continue; // (a king goes before anything else)
+    // (one empty column is as good as another, and none is of any use for a card that lies where it belongs)
+    const same = (a, b) =>
+      K.samePlace(a, b) || (a.pile === 'tab' && b.pile === 'tab' && !S.tab[a.i].length && !S.tab[b.i].length);
+    // does this card lie on the next one of its suit?
+    const settled = ({ pile, i, j }) => pile === 'tab' && j > 0 && K.inSuit(S.tab[i][j], S.tab[i][j - 1]);
     for (const { src, dst } of useful)
       assert(
-        R.moves(S).some(
-          (m) =>
-            m.src &&
-            ((K.samePlace(m.src, src) && K.samePlace(m.dst, dst)) ||
-              (K.samePlace(m.src, dst) && K.samePlace(m.dst, src)))
-        ),
+        (R.id === 'scorpion' && settled(src)) ||
+          R.moves(S).some(
+            (m) =>
+              m.src &&
+              ((K.samePlace(m.src, src) && (m.src.j ?? 0) === (src.j ?? 0) && same(m.dst, dst)) ||
+                (K.samePlace(m.src, dst) && K.samePlace(m.dst, src)))
+          ),
         `${kind}: the solver knows of every move`
       );
   }
@@ -591,7 +803,8 @@ console.log(`saved games: they can be gone on with, and ${refused} that are dama
 for (const { R, option, kind } of kinds) {
   if (R.jobs) continue; // (Klondike's own is tested in tests/rules.mjs)
   let won = 0;
-  for (let n = 0; n < 12 * TIMES; n++) {
+  // (in some of them there are few that can be won, so there it takes more)
+  for (let n = 0; n < 12 * TIMES || (won < 3 && n < 100); n++) {
     let S = R.newState(K.shuffled(R.pack(option), 9000 + n), option);
     const path = solve(R, S, 6000);
     if (!path) continue;
@@ -611,7 +824,7 @@ for (const { R, option, kind } of kinds) {
     for (const move of R.finishPlan?.(S) ?? []) make(move, 'finishing by itself is');
     assert(R.isWon(S), `${kind}: and it wins`);
   }
-  assert(won, `${kind}: the solver finds a way to win one deal in 12`);
+  assert(won > 2, `${kind}: the solver finds ways to win: ${won}`);
   // whatever a simple player wins with the same moves, the solver can win too. (If it says that there's no way, it
   // takes two different positions for the same one: see keyOf in js/games/kit.js.)
   for (let n = 0, easy = 0; n < 1000 && easy < 60; n++) {
@@ -625,7 +838,22 @@ for (const { R, option, kind } of kinds) {
     );
   }
 }
-console.log('solver: what it plays is allowed, and wins, and it wins whatever a simple player does');
+// in some games it looks ahead in the deck (`ways` in their files). It must never say that a game is lost which can be won by
+// the same moves one by one
+let could = 0;
+for (const { R, option, kind } of kinds) {
+  if (!R.ways) continue;
+  for (let n = 0; n < 60 * TIMES; n++) {
+    const S = R.newState(K.shuffled(R.pack(option), 30000 + n), option);
+    const { win } = search({ ...R, ways: undefined }, S, 4000);
+    if (!win) continue;
+    could++;
+    assert(!search(R, S, 20000).lost, `${kind}: deal ${30000 + n} can be won, and the solver says it can't`);
+  }
+}
+console.log(
+  `solver: what it plays is allowed, and wins, and it wins whatever a simple player does${could ? `. ${could} times it could have been wrong about a lost game, and wasn't` : ''}`
+);
 
 // ---------------- deals ----------------
 for (const { R, option, kind } of kinds) {
@@ -876,10 +1104,65 @@ const uses = (R) => {
   for (; S.stock.length; n++) R.drawCards(S);
   return n;
 };
-const { klondike, spider, freecell, yukon, tripeaks, golf, pyramid } = GAMES;
+/** How many cards the deck turns over at a time. */
+function drawn(R) {
+  const S = R.newState(R.pack());
+  R.drawCards(S);
+  return S.waste.length;
+}
+const { klondike, spider, freecell, yukon, tripeaks, golf, pyramid, russian, scorpion, canfield } = GAMES;
+const [double, eightOff, forty] = ['double-klondike', 'eight-off', 'forty-thieves'].map((id) => GAMES[id]);
+const hole = GAMES['black-hole'];
 const CHAIN = [10, 15, 20, 10];
-// what's written, whether it's true
+/** What's written about a game with foundations, whether it's true. */
+const sorting = (R) => [
+  ['10 for each card on a foundation', points(R, 'tab', 'found') === 10],
+  ['costs 15', points(R, 'found', 'tab') === -15],
+];
+// the same for all of them
 const FACTS = {
+  'double-klondike': [
+    ...sorting(double),
+    ['eight foundations', double.newState(double.pack()).found.length === 8],
+    ['5 for each hidden card that turns up', points(double, 'tab', 'tab', { turned: 1 }) === 5],
+    ['5 for a card of the deck that you place in a column', points(double, 'waste', 'tab') === 5],
+    ['the next card', drawn(double) === 1],
+    ['as often as you like', double.again],
+  ],
+  'eight-off': [
+    ...sorting(eightOff),
+    ['Each of the eight', eightOff.newState(eightOff.pack()).cell.length === 8],
+    ['Four are taken', eightOff.newState(eightOff.pack()).cell.filter((c) => c.length).length === 4],
+    ['one more than there are empty cells', eightOff.room(eightOff.newState(eightOff.pack())) === 5],
+    ['each move under 200', eightOff.par === 200],
+  ],
+  russian: [
+    ...sorting(russian),
+    ['5 for each hidden card that turns up', points(russian, 'tab', 'tab', { turned: 1 }) === 5],
+    ['each move under 200', russian.par === 200],
+  ],
+  scorpion: [
+    ['four runs', scorpion.newState(scorpion.pack()).found.length === 4],
+    ['130 for a complete run', points(scorpion, 'tab', 'tab', { gone: Array(13).fill(0) }) === 130],
+    ['5 for each hidden card that turns up', points(scorpion, 'tab', 'tab', { turned: 1 }) === 5],
+    ['only three cards', scorpion.newState(scorpion.pack()).stock.length === 3 && uses(scorpion) === 1],
+  ],
+  'forty-thieves': [
+    ...sorting(forty),
+    ['eight foundations', forty.newState(forty.pack()).found.length === 8],
+    ['the next card', drawn(forty) === 1],
+    ['only once', !forty.again],
+    ['each move under 300', forty.par === 300],
+  ],
+  canfield: [
+    ...sorting(canfield),
+    ['four foundations', canfield.newState(canfield.pack()).found.length === 4],
+    ['The pile of 13', canfield.newState(canfield.pack()).tab[4].length === 13],
+    ['5 for each hidden card that turns up', points(canfield, 'tab', 'tab', { turned: 1 }) === 5],
+    ['the next three cards', drawn(canfield) === 3],
+    ['as often as you like', canfield.again],
+  ],
+  'black-hole': [['10 for each card', points(hole, 'tab', 'waste') === 10]],
   klondike: [
     ['10 for each card on a foundation', points(klondike, 'tab', 'found') === 10],
     ['5 for each hidden card that turns up', points(klondike, 'tab', 'tab', { turned: 1 }) === 5],

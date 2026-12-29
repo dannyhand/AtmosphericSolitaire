@@ -47,7 +47,8 @@ for (const file of [
 // and these are put together there
 for (const R of Object.values(GAMES)) {
   const own = ['name', 'about', 'intro', ...R.how];
-  if (R.option) own.push('option', ...R.option.values.map((value) => `option.${value}`));
+  if (R.option) own.push(...R.option.values.map((value) => `option.${value}`));
+  if (R.kin) own.push('choice'); // (what it's called beside the game whose place it shares)
   for (const key of own) ask(`${R.id}.${key}`, `js/games/${R.id}.js`);
   for (const point of R.how) ask(`how.${point}`, `js/games/${R.id}.js`);
 }
@@ -118,8 +119,9 @@ for (const tag of list('js/i18n')) {
       holes(last) === holes(meant),
       `${where} should fill in ${holes(meant) || 'nothing'}, like the English`
     );
+    // (a name is a name, like Eight Off)
     check(
-      numbersIn(last, tag) === numbersIn(meant, 'en-US'),
+      /\.(name|choice)$/.test(key) || numbersIn(last, tag) === numbersIn(meant, 'en-US'),
       `${where} has other numbers than the English: ${numbersIn(last, tag)}, not ${numbersIn(meant, 'en-US')}`
     );
     check(!/[.?!…]$/.test(meant) || last.at(-1) === meant.at(-1), `${where} should end with ${meant.at(-1)}`);

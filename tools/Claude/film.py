@@ -13,7 +13,7 @@ With --against there are three rows: that version, this one, and what differs be
 import argparse, pathlib, tempfile
 from PIL import ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
-from game import PHONE, ROOT, a_game, old_copy, open_game, picture, sheet, to_table
+from game import GAMES, PHONE, ROOT, a_game, old_copy, open_game, picture, sheet, to_table
 
 # Gives the page's animations the same clock as the rest of it (Playwright's clock leaves them out), and
 # makes chance the same every time. __still() puts them all where they are at this moment.
@@ -81,7 +81,7 @@ FILMS = {
 # Making it ready changes S, a new game on the table.
 OTHERS = {
     **{f'{game}-deal': (f'{game} dealt', game, '', "game.Game.newGame('again')", DEAL)
-       for game in ('spider', 'freecell', 'yukon', 'tripeaks', 'pyramid', 'golf', 'monte-carlo', 'aces-up')},
+       for game in GAMES if game != 'klondike'},
     'row': ('a row of cards from the deck, in Spider', 'spider', '', 'game.Game.drawFromDeck()', [0, 60, 120, 200, 280, 360, 450, 550, 700, 900]),
     'run': ('a complete run leaves the table, in Spider', 'spider',
             # (a run from king to 2 in the third column, on a hidden card, and its ace at the end of the eighth)
