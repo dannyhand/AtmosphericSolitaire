@@ -54,6 +54,13 @@ const SWAPS = [
   [/\bsome\(/g, 'every('],
 ];
 
+/** The games that use a game's rules: itself, and those whose files take something from its own. */
+const usersOf = (id) =>
+  Object.keys(GAMES).filter(
+    (other) =>
+      other === id || fs.readFileSync(`${ROOT}js/games/${other}.js`, 'utf8').includes(`from './${id}.js'`)
+  );
+
 /** All the mistakes that could be made in a part of a file: a list of { file, line, was, now }. */
 function mistakesIn([file, from, to]) {
   const lines = fs.readFileSync(ROOT + file, 'utf8').split('\n');
@@ -102,7 +109,7 @@ async function noticed(folder, id, { file, line, now }) {
   fs.writeFileSync(there, lines.join('\n'));
   const found =
     (id === 'klondike' && (await run(folder, 'tests/rules.mjs'))) ||
-    (await run(folder, 'tests/games.mjs', ...(id === 'kit' ? [] : [id])));
+    (await run(folder, 'tests/games.mjs', ...(id === 'kit' ? [] : usersOf(id))));
   fs.writeFileSync(there, right);
   return !!found;
 }

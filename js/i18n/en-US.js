@@ -87,6 +87,7 @@ export default {
 
   // ---------------- choosing a game ----------------
   'games.help': 'How to play {game}',
+  'games.kinds': 'Kinds of {game}', // (for screen readers: of the buttons that choose one)
   'games.inProgress': 'In progress: {what}',
   'games.later': 'From the next deal on: {what}',
 
@@ -134,7 +135,7 @@ export default {
   'help.moving.text': 'Tap it, and it goes where it fits. Or drag it there yourself.',
   'help.deck.text': 'Tap it for more cards. How it works is different from game to game.',
   'help.finish.text':
-    'This button comes up in {games} when only easy moves are left. Tap it, and the cards make them by themselves.',
+    'In the games where you sort the cards, this button comes up when only easy moves are left. Tap it, and the cards make them by themselves.',
   'help.undo.text': 'Takes back your last move, then the one before it, and so on.',
   'help.hint.text':
     'Shows you the next move of a way to win. If it can’t find one, it says so, and shows a move that still helps. In {games} it also tells you when a game can’t be won any more.',
@@ -170,6 +171,7 @@ export default {
   'how.which': 'Which cards',
   'how.empty': 'Empty columns',
   'how.hidden': 'Hidden cards',
+  'how.pile': 'The pile of 13',
   'how.deck': 'The deck',
   'how.noDeck': 'No deck',
   'how.draw': 'Draw 1 or Draw 3',
@@ -196,9 +198,26 @@ export default {
   'klondike.points':
     '10 for each card on a foundation, 5 for each hidden card that turns up, and 5 for a card of the deck that you place in a column. Taking a card back from a foundation costs 15.',
   'klondike.tip': 'Turn up hidden cards first. And don’t empty a column until you have a king for it.',
-  'klondike.option': 'Cards to draw',
   'klondike.option.1': 'Draw 1',
   'klondike.option.3': 'Draw 3',
+
+  'double-klondike.name': 'Double Klondike',
+  'double-klondike.choice': 'Double',
+  'double-klondike.about': 'Two decks, nine columns',
+  'double-klondike.intro':
+    'Klondike with two decks. It takes longer, but it’s gentler: nearly every deal can be won.',
+  'double-klondike.goal':
+    'Build the eight foundations up from ace to king, two in each suit. They’re the places with a faint ace.',
+  'double-klondike.columns':
+    'Cards go down one by one, red on black and black on red. Cards that lie in order can move together.',
+  'double-klondike.empty': 'Only a king can go there, alone or with the cards on it.',
+  'double-klondike.hidden': 'They turn up as soon as nothing lies on them.',
+  'double-klondike.deck':
+    'Tap it to turn over the next card. You can use the top one. When the deck is empty, tap its place to go through it again, as often as you like.',
+  'double-klondike.back': 'The top card of a foundation can go back to a column, if it helps you there.',
+  'double-klondike.points':
+    '10 for each card on a foundation, 5 for each hidden card that turns up, and 5 for a card of the deck that you place in a column. Taking a card back from a foundation costs 15.',
+  'double-klondike.tip': 'The columns on the right have the most hidden cards, so start there.',
 
   'spider.name': 'Spider',
   'spider.about': 'Build long runs in one suit',
@@ -217,7 +236,6 @@ export default {
   'spider.points':
     '130 for a complete run, and 5 for each hidden card that turns up. When you win, each move under 300 earns one more.',
   'spider.tip': 'Build in one suit where you can, and use empty columns to sort out the others.',
-  'spider.option': 'Suits',
   'spider.option.1': '1 suit',
   'spider.option.2': '2 suits',
   'spider.option.4': '4 suits',
@@ -238,6 +256,25 @@ export default {
     '10 for each card on a foundation. Taking one back costs 15. When you win, each move under 200 earns one more.',
   'freecell.tip': 'Look for the aces and twos first, and keep the cells free for as long as you can.',
 
+  'eight-off.name': 'Eight Off',
+  'eight-off.choice': 'Eight Off',
+  'eight-off.about': 'Eight cells, runs in one suit',
+  'eight-off.intro':
+    'FreeCell’s ancestor. It has twice as many cells, but cards only go on others of their own suit.',
+  'eight-off.goal':
+    'Build the four foundations up from ace to king, each in its own suit. They’re the places with a faint ace.',
+  'eight-off.columns': 'Cards go down one by one in the same suit, like a 5 of hearts on the 6 of hearts.',
+  'eight-off.cells':
+    'Each of the eight holds one card, for as long as you like. Four are taken at the start.',
+  'eight-off.together':
+    'Cards that lie in order can move together if there’s room: one more than there are empty cells.',
+  'eight-off.empty': 'Only a king can go there, alone or with the cards on it.',
+  'eight-off.noDeck': 'All the cards are on the table from the start.',
+  'eight-off.back': 'The top card of a foundation can go back to a column, if it helps you there.',
+  'eight-off.points':
+    '10 for each card on a foundation. Taking one back costs 15. When you win, each move under 200 earns one more.',
+  'eight-off.tip': 'With so many cells it’s easy to fill them up. Keep two or three of them empty.',
+
   'yukon.name': 'Yukon',
   'yukon.about': 'Klondike without a deck',
   'yukon.intro':
@@ -254,6 +291,74 @@ export default {
   'yukon.points':
     '10 for each card on a foundation, and 5 for each hidden card that turns up. Taking a card back from a foundation costs 15. When you win, each move under 200 earns one more.',
   'yukon.tip': 'Turn up the hidden cards as soon as you can. The aces and twos may be among them.',
+
+  'russian.name': 'Russian Solitaire',
+  'russian.choice': 'Russian',
+  'russian.about': 'A harder Yukon, all in one suit',
+  'russian.intro': 'Yukon’s hard cousin. Each card has only one that it can go on: the next one of its suit.',
+  'russian.goal':
+    'Build the four foundations up from ace to king, each in its own suit. They’re the places with a faint ace.',
+  'russian.moving': 'Any card that’s face up can move, and everything on it comes along, in order or not.',
+  'russian.columns':
+    'It goes on the next higher card of the same suit, like a 5 of hearts on the 6 of hearts.',
+  'russian.empty': 'Only a king can go there, alone or with the cards on it.',
+  'russian.hidden': 'They turn up as soon as nothing lies on them.',
+  'russian.noDeck': 'All the cards are on the table from the start.',
+  'russian.back': 'The top card of a foundation can go back to a column, if it helps you there.',
+  'russian.points':
+    '10 for each card on a foundation, and 5 for each hidden card that turns up. Taking a card back from a foundation costs 15. When you win, each move under 200 earns one more.',
+  'russian.tip':
+    'There aren’t many moves to choose from, so look at them all. One that turns up a hidden card is often the best.',
+
+  'scorpion.name': 'Scorpion',
+  'scorpion.about': 'Move any card, build four runs',
+  'scorpion.intro':
+    'It has the runs of Spider, and any card can move, as in Yukon. Look well first: a wrong move can sting.',
+  'scorpion.goal':
+    'Build four runs from king down to ace, each in one suit. A complete run leaves the table by itself.',
+  'scorpion.moving': 'Any card that’s face up can move, and everything on it comes along, in order or not.',
+  'scorpion.columns':
+    'It only goes on the next higher card of the same suit, like a 5 of hearts on the 6 of hearts, when nothing lies on that one.',
+  'scorpion.empty': 'Any card can go there, with all that lies on it.',
+  'scorpion.hidden': 'They turn up as soon as nothing lies on them.',
+  'scorpion.deck':
+    'It has only three cards. Tap it whenever you like, and they go to the first three columns.',
+  'scorpion.points': '130 for a complete run, and 5 for each hidden card that turns up.',
+  'scorpion.tip': 'Keep the deck until you’re stuck, as its cards cover the ends of three columns.',
+
+  'forty-thieves.name': 'Forty Thieves',
+  'forty-thieves.about': 'Two decks, and a lot of patience',
+  'forty-thieves.intro':
+    'Slow and thoughtful, with two decks of cards. You go through them only once, so every move counts.',
+  'forty-thieves.goal':
+    'Build the eight foundations up from ace to king, two in each suit. They’re the places with a faint ace.',
+  'forty-thieves.columns':
+    'Cards go down one by one in the same suit, like a 5 of hearts on the 6 of hearts. Cards that lie in order can move together.',
+  'forty-thieves.empty': 'Any card can go there.',
+  'forty-thieves.deck':
+    'Tap it to turn over the next card. You can use the top one. The deck goes through only once.',
+  'forty-thieves.back': 'The top card of a foundation can go back to a column, if it helps you there.',
+  'forty-thieves.points':
+    '10 for each card on a foundation. Taking one back costs 15. When you win, each move under 300 earns one more.',
+  'forty-thieves.tip':
+    'An empty column is worth a lot, so clear one early. And don’t use the deck while there’s still something to do on the table.',
+
+  'canfield.name': 'Canfield',
+  'canfield.about': 'Use up a pile of 13 cards',
+  'canfield.intro': 'Small and quick, with four short columns. The trick is to use up a pile of 13 cards.',
+  'canfield.goal':
+    'Build the four foundations up, each in its own suit. One has its first card from the start, and the others begin with the same rank. After a king comes the ace.',
+  'canfield.columns':
+    'Cards go down one by one, red on black and black on red, and a king goes on an ace. Cards that lie in order can move together.',
+  'canfield.pile': 'You can use its top card. Then the next one turns up.',
+  'canfield.empty':
+    'The top card of the pile goes there by itself. When the pile is used up, any card can go there.',
+  'canfield.deck':
+    'Tap it to turn over the next three cards. You can use the top one. When the deck is empty, tap its place to go through it again, as often as you like.',
+  'canfield.back': 'The top card of a foundation can go back to a column, if it helps you there.',
+  'canfield.points':
+    '10 for each card on a foundation, and 5 for each hidden card that turns up. Taking a card back from a foundation costs 15.',
+  'canfield.tip': 'Use the cards of the pile before those of the deck, which come around again.',
 
   'tripeaks.name': 'TriPeaks',
   'tripeaks.about': 'Clear three peaks, step by step',
@@ -293,6 +398,17 @@ export default {
   'golf.points':
     '10 for a card, 15 for the next, then 20, and so on, until you use the deck. So long chains count the most.',
   'golf.tip': 'You can see all the cards, so look ahead. A chain can go up, down and up again.',
+
+  'black-hole.name': 'Black Hole',
+  'black-hole.about': 'Everything goes into one hole',
+  'black-hole.intro':
+    'Every card is in view, and all of them have to go into the hole in the middle, one step up or down at a time.',
+  'black-hole.goal': 'Get every card into the hole.',
+  'black-hole.moving':
+    'Tap a card that nothing lies on. It goes into the hole if it’s one higher or one lower than the card there. Suits don’t matter, and aces and kings go on each other.',
+  'black-hole.noDeck': 'All the cards are on the table from the start, so look ahead before you begin.',
+  'black-hole.points': '10 for each card that goes into the hole.',
+  'black-hole.tip': 'A 9 can only go after an 8 or a 10, so don’t use those up too soon.',
 
   'monte-carlo.name': 'Monte Carlo',
   'monte-carlo.about': 'Find pairs that touch',

@@ -13,9 +13,7 @@ A game takes one or two minutes. tests/play-games.py is quicker, and tries more 
 """
 import argparse, math, pathlib, random, sys, time
 from playwright.sync_api import sync_playwright
-from game import PHONE, open_game
-
-KINDS = ['klondike-1', 'klondike-3', 'spider-1', 'spider-2', 'spider-4', 'freecell', 'yukon', 'tripeaks', 'pyramid', 'golf', 'monte-carlo', 'aces-up']
+from game import KINDS, PHONE, open_game, pick
 
 # The next move of a way to win, as something to do with a finger: { from, to, taps, want }. taps: does a tap make this very move?
 # want: where every card should be then. The spots are where a card can be seen: in a column, that's a strip above the next one
@@ -100,15 +98,12 @@ class Hand:
 
 def play(browser, kind):
     """Play one game to its end. Returns what went wrong."""
-    game, _, option = kind.rpartition('-') if kind[-1].isdigit() else (kind, '', '')
     problems, rnd = [], random.Random(options.seed)
     page = open_game(browser, size=options.size, settings={'themeShuffle': True}, **({'has_touch': True} if options.touch else {}))
     page.on('pageerror', lambda e: problems.append(f'an error: {e}'))
     hand = Hand(page, options.touch)
     page.click('#btn-games')
-    page.click(f'[data-pick={game}]')
-    if option:
-        page.click(f'[data-row={game}] [data-value="{option}"]')
+    pick(page, kind)
     page.click('#games-play')
 
     def at_table():
@@ -227,7 +222,7 @@ def play(browser, kind):
             rest()
         except Exception as e:
             problems.append(f'at the end: {str(e).splitlines()[0]}')
-    print(f"{'ok  ' if not problems else 'FAIL'} {kind:12s} {time.time() - began:4.0f} s  {said if not problems else ''}  {extras}", flush=True)
+    print(f"{'ok  ' if not problems else 'FAIL'} {kind:16s} {time.time() - began:4.0f} s  {said if not problems else ''}  {extras}", flush=True)
     for problem in problems[:4]:
         print('      ', problem, flush=True)
     page.context.close()

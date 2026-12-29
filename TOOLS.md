@@ -14,11 +14,11 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | The icon was changed (`icon.svg` or `favicon.svg`) | `python3 tools/make-images.py icon` |
 | The game doesn't look like its link preview and screenshots any more | `python3 tools/make-images.py preview screenshots` |
 | Something in the game changed | `npm test`, or only the tests for what changed: `node tests/rules.mjs` and `python3 tests/play.py` for the page, themes and decks, `node tests/games.mjs` and `python3 tests/play-games.py` for the games, the picker and Help |
-| How cards are tapped, dragged or moved changed, or before a release | `python3 tools/Claude/play-through.py --touch` and `python3 tools/Claude/monkey.py`, which play for longer |
+| How cards are tapped, dragged or moved changed, or before a release | `python3 tools/Claude/play-through.py --touch`, `python3 tools/Claude/monkey.py` and `python3 tools/Claude/lost-taps.py`, which play for longer |
 | How the game is saved and updated changed (`sw.js`, `js/offline.js`) | `python3 tests/offline.py` |
 | The server's settings changed (`.htaccess`) | `python3 tests/server.py` |
 | A version was uploaded | `python3 tests/server.py beta`, or `live` for the game itself |
-| A text changed, or a language was added | `node tests/texts.mjs`, then `python3 tools/Claude/languages.py out.png` to see how it looks |
+| A text changed, or a language was added | `node tools/proofread.mjs --since main` to read it in every language, `node tests/texts.mjs`, then `python3 tools/Claude/languages.py out.png` to see how it looks |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
 | Code was added | `python3 tools/uncommented.py` |
@@ -234,6 +234,17 @@ Puts all that belongs on the website into `AtmosphericSolitaire-v0.1.0-web.zip`,
 The tests ask it for the game's files as well, so a new kind of file that doesn't belong on the
 website has to be left out here, in `files()`.
 
+## proofread.mjs: the texts in every language
+
+```sh
+node tools/proofread.mjs --since main     # what's new or has changed, compared with main as it was last fetched
+node tools/proofread.mjs canfield say     # those that belong to these: the part of a text's key before the first dot
+node tools/proofread.mjs                  # all of them
+```
+
+Prints each text of the game with all the languages below each other, for somebody who speaks them to read over.
+They're in `js/i18n/`, and `js/i18n.js` says how they work.
+
 ## uncommented.py: functions without a comment
 
 ```sh
@@ -290,18 +301,19 @@ For another language it needs to know the numbers as words: add them to `WORDS` 
 ### tests/games.mjs
 
 ```sh
-node tests/games.mjs                 # all of them, about a minute and a half
+node tests/games.mjs                 # all of them, about two minutes
 node tests/games.mjs spider golf     # only these games
 node tests/games.mjs --times 20      # with 20 times as many games and deals, which takes as much longer
 ```
 
 What `rules.mjs` is for Klondike, for every game, also without a browser. It checks:
 
-- positions made by hand, and 100,000 random moves, together with a referee: `tests/referee.mjs` has the
+- positions made by hand, and 150,000 random moves, together with a referee: `tests/referee.mjs` has the
   rules and the points of every game a second time, written down without looking at the first. It plays
   along, and both have to agree about everything;
 - that any saved game can be gone on with, and that one that's damaged in any way isn't;
-- that the solver's wins can be played, and it wins whatever a simple player does;
+- that the solver's wins can be played, it wins whatever a simple player does, it never calls a deal lost
+  that can be won, and it never takes two positions for the same that aren't;
 - the deals: whole, winnable or easy as asked, the same Daily Deal every time, and what there is when the
   solver finds none or fails;
 - that hints win every deal that was made to be won, from its first move, and never go round in circles;
@@ -350,7 +362,7 @@ cards turn flat. Try a real iPhone by hand now and then.
 ### tests/play-games.py
 
 ```sh
-python3 tests/play-games.py                    # everything, about a quarter of an hour
+python3 tests/play-games.py                    # everything, about half an hour
 python3 tests/play-games.py picker helping     # only these parts
 python3 tests/play-games.py --games golf       # only these games
 ```
@@ -362,15 +374,15 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 |---|---|
 | `picker` | Choosing a game, at every screen size in every language, also with all of them in progress and the longest texts there can be |
 | `helping` | Help opens at the right game, from the menu, the picker and the table; its buttons and links; that nothing is cut off, at every size in every language |
-| `statistics` | A column for each choice there is for a game, at every size in every language |
+| `statistics` | A column for each kind there is of a game, at every size in every language |
 | `notch` | The picker, Help and every game's table are clear of a phone's notch |
 | `play` | Taps, drags, undos and reloads in every game at every size, checked against the rules |
 | `aiming` | Cards let go not quite where they belong, and a finger that slips in a tap |
 | `passing`, `doubling` | A tap on a card that's on its way, and a double tap: which card is meant |
 | `holding` | A card that's held while a move is taken back, or while the phone turns |
-| `flying` | Cards on their way go over all the others: let go where they can't stay, moved, drawn or taken back |
-| `pairs`, `spider` | What's special about the games with pairs, and about Spider |
-| `keeping` | Each game keeps its place, its choices and its statistics while others are played |
+| `flying` | Cards on their way go over all the others: let go where they can't stay, moved, drawn or taken back. And with less motion, every card of a new deal lies on the ones below it at once |
+| `pairs`, `spider`, `canfield`, `hole` | What's special about the games with pairs, and about Spider, Canfield and Black Hole |
+| `keeping` | Each game keeps its place, its choices and its statistics while others are played; and games that share a place in the picker |
 | `hints` | What glows for a hint, and what's said when no win is sure, when nothing helps, and when a game can't be won any more |
 | `solving`, `winning` | Every game played to its end by hints; the win show; the next deal |
 | `finishing` | The Finish button, and that the win counts when the game is left or closed in its last moment |
@@ -437,13 +449,19 @@ opens the game in a hidden browser: build new ones on that.
 
 | Script | What it's for |
 |---|---|
+| `all-tests.py /tmp/tests` | Every test there is, in all three browser engines, on a copy of the last commit, so that the files can be changed meanwhile. In the background, as it takes hours: `summary.txt` in that folder says how it goes. `--only webkit` for one engine. |
 | `play-through.py --touch` | Plays whole games like a person, from the picker to the win: with a finger or a mouse, with all the animations, and with what people do in between, such as leaving for the menu or turning the phone. A minute or two for each game. `--size 740x360` and `--browser webkit` for others. |
 | `monkey.py --rounds 10` | Taps, drags, keys and buttons in any order, as fast as they come, in all the games and pop-ups: is every card still where it belongs, and does the game never get stuck? `--slow 6` does it with a slowed-down processor. When something's wrong, it says what it did just before. |
+| `lost-taps.py russian --rounds 20` | Does every tap and drag do what it should, also when the device is busy? Hundreds of them, in every game or only these. When one does nothing, it shows what the browser saw: where the finger was, which cards lay there and how high, and whether the same works a moment later. For what the tests find only now and then. `--version main` for another version. |
 | `mistakes.mjs golf` | Would the tests notice a mistake in a game's rules? Makes one after another in a copy, and lists those that they don't notice. For after adding a game. |
 | `film.py deal run` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. `--help` lists the films there are, for every game. |
 | `games-speed.py spider` | `speed.py` for the other games. `--solver` says how long the solver takes on a slow phone. |
+| `odds.mjs golf` | How many of 1,000 random deals can be won, how many are easy, and how long the solver takes. For a new game, and for the table in `GAMES.md`. |
+| `tune.mjs forty-thieves` | Looks for better numbers in a game's `rate`, so that the solver wins more deals. For a new game, when `odds.mjs` says that it doesn't win many. |
+| `same-answers.mjs` | Does the solver still answer the same as on `main`: Daily Deals, hints and ways to win? For after a change to what the games share that should make no difference. |
 | `spare-deals.mjs golf` | Finds a game's own easy deals (`spares` in its file), which it has for when the solver has none to give |
 | `phone-page.mjs /tmp/phone` | A small copy of the game with one theme, which Claude can publish as a private page to try on a real phone |
+| `try-phone-page.py /tmp/phone` | Does that copy work, before it's published: in each language, all its pages, and every game to a win? |
 | `scenes-match.py ../Lettersphere` | After a sync: does every scene look here as it does there? |
 | `wins.py out.png meadow glacier` | After a sync: wins as they really go, with the scenes' own effects behind the cards |
 | `leaks.py` | Does the game use more and more memory the longer it's played, also when going from game to game? |
@@ -451,7 +469,9 @@ opens the game in a hidden browser: build new ones on that.
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched. And how long it takes the next time, when the game comes from the copy that it saved. |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in three browsers, at the top of a site and as the beta inside it? For before a release. |
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row, `--language es` for another language. |
-| `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? |
+| `tables.py out.png scorpion --moves 40` | The tables of any games at all ten sizes, also in the middle of a game, for a left hand (`--left`) or in other themes: for a new game, or when cards lie in other places |
+| `languages.py out.png --size 256x560` | Every screen that has words on it, with a row for each language and the longest numbers there can be: do they fit, and do they look right? `--tight` lists the buttons whose words come close to their edges, at every size. |
+| `same-words.py` | Do all the screens still say the same as on `main`, in every language, also to a screen reader? For after moving texts or parts of the page around. |
 | `every-theme.py out.png '#banner'` | A part of the page in every theme, side by side: whatever a CSS selector finds, on the menu, on the table (`--table`) or after pressing a button. For a change that has to look good in all of them. |
 | `windows.py out.png 375x553 --against main` | The menu in windows of any size, side by side, and how it was before. `tests/play.py windows` says whether it all fits; this is for whether it looks good. |
 | `deck-sizes.py pics aurora lantern` | These decks on the table at each of the ten sizes, with the longest column and the whole court. `--light` for light cards. |

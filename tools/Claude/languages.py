@@ -5,19 +5,21 @@
     python3 tools/Claude/languages.py out.png --size 256x560       at another size
     python3 tools/Claude/languages.py out.png --screens menu,bar   only these (their names are in SCREENS below)
     python3 tools/Claude/languages.py out.png --only es            in one language
+    python3 tools/Claude/languages.py --tight                      without a picture: a list of the buttons whose words come close to
+                                                                   their edges, at every size (or only at one, with --size)
 
 There's a row for each language, and where a game is in progress, its numbers are the longest there can be.
 """
-import argparse, json, pathlib, re
+import argparse, json, pathlib, re, sys
 from playwright.sync_api import sync_playwright
-from game import PHONE, ROOT, open_game, picture, sheet, to_table
+from game import PHONE, ROOT, SIZES, open_game, picture, sheet, to_table
 
 # each screen: the game that's chosen, whether they're all in progress, and what to do to get there from the menu
 SCREENS = {
     'menu': ('klondike', False, ''),
     'menu-busy': ('monte-carlo', True, ''),
     'games': ('klondike', False, "press('btn-games')"),
-    'games-busy': ('spider', True, "press('btn-games'); document.querySelector('[data-row=spider] [data-value=\"1\"]').click()"),
+    'games-busy': ('spider', True, "press('btn-games'); document.querySelector('[data-kind=spider-1]').click()"),
     'help': ('klondike', False, "press('btn-help'); scroll('help-body', 0)"),
     'help-rules': ('freecell', False, "press('btn-help')"),
     'help-end': ('klondike', False, "press('btn-help'); scroll('help-body', 1e6)"),
@@ -42,32 +44,81 @@ const scroll = (id, to) => document.getElementById(id).scrollTo(0, to);
 KEPT = """async () => { const { GAMES } = await import(new URL('js/games/index.js', location.href)), long = { started: true, daily: '2020-01-01', time: 6000, moves: 1088, score: 10880 };
   return Object.values(GAMES).map((R) => { const option = R.option?.values.at(-1) ?? null; return [R.id === 'klondike' ? 'game' : `game.${R.id}`, { ...R.newState(R.pack(option), option), ...long }]; }); }"""
 
+# The buttons and other places on the open screen where the words come nearer than 4 px to the edge, or that are too full to keep
+# their padding: [its name, its words, how many px are left]
+TIGHT = """() => {
+  const tight = [], screen = document.querySelector('dialog[open]') ?? document.querySelector('.screen:not([hidden])');
+  for (const el of screen.querySelectorAll('button, label, .tile, #say')) {
+    const box = el.getBoundingClientRect(), css = getComputedStyle(el), range = document.createRange(), edges = [];
+    if (!box.width || el.closest('[hidden]')) continue;
+    // (nobody sees where a line of the options ends, for one)
+    if (!parseFloat(css.paddingLeft) && !parseFloat(css.borderLeftWidth) && css.backgroundColor === 'rgba(0, 0, 0, 0)') continue;
+    // from where to where its words go
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      if (!walk.currentNode.data.trim() || walk.currentNode.parentElement.closest('option')) continue;
+      range.selectNodeContents(walk.currentNode);
+      const at = range.getBoundingClientRect();
+      if (at.width) edges.push([at.left, at.right]);
+    }
+    if (!edges.length) continue;
+    const left = Math.min(...edges.map((e) => e[0])) - box.left, right = box.right - Math.max(...edges.map((e) => e[1]));
+    if (Math.min(left, right) < 4 || left < parseFloat(css.paddingLeft) - 1 || right < parseFloat(css.paddingRight) - 1)
+      tight.push([el.id || el.dataset.pick || el.dataset.kind || el.className || el.tagName, el.textContent.trim().replace(/\\s+/g, ' ').slice(0, 40), +Math.min(left, right).toFixed(1)]);
+  }
+  return tight;
+}"""
+
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-args.add_argument('out', type=pathlib.Path)
-args.add_argument('--size', type=lambda s: tuple(int(x) for x in s.split('x')), default=PHONE)
+args.add_argument('out', type=pathlib.Path, nargs='?')
+args.add_argument('--tight', action='store_true')
+args.add_argument('--size', type=lambda s: tuple(int(x) for x in s.split('x')))
 args.add_argument('--screens', type=lambda s: s.split(','), default=list(SCREENS))
 args.add_argument('--only', help='a language, by its tag')
 args.add_argument('--theme', default='seaside')
 args.add_argument('--high', type=int, default=620, help='how high each picture is, in px')
 options = args.parse_args()
+if bool(options.out) == options.tight:
+    args.error('where should the picture go? For example, to out.png')
 LANGUAGES = re.findall(r"'?([\w-]+)'?: '", re.search(r'LANGUAGES = \{(.*?)\}', (ROOT / 'js' / 'i18n.js').read_text(encoding='utf8'))[1])
 
 
-def shoot(browser, language, name, kept):
-    """A picture of one of the screens in a language."""
+def get_to(browser, language, name, kept, size):
+    """One of the screens in a language: a page that shows it."""
     chosen, busy, how = SCREENS[name]
     settings = {'language': language, 'theme': options.theme, 'game': chosen, 'reduceMotion': True}
     # (the games in progress are put where the page keeps them, before it starts)
     start = lambda page: busy and page.add_init_script('for (const [key, kept] of %s) localStorage.setItem(`atmospheric.${key}`, JSON.stringify(kept));' % json.dumps(kept))
-    page = open_game(browser, size=options.size, settings=settings, before=start, device_scale_factor=2 if options.size[0] < 500 else 1)
+    page = open_game(browser, size=size, settings=settings, before=start, device_scale_factor=2 if size[0] < 500 else 1)
     if name in AT_TABLE:
         to_table(page)
     if how:
         page.evaluate(f'() => {{ {HELPERS} {how} }}')
-    page.wait_for_timeout(900)
+    page.wait_for_timeout(200 if options.tight else 900)
+    return page
+
+
+def shoot(browser, language, name, kept):
+    """A picture of one of the screens in a language."""
+    page = get_to(browser, language, name, kept, options.size or PHONE)
     im = picture(page)
     page.context.close()
     return im
+
+
+def look(browser, languages, kept):
+    """Print where words have little room, on all the screens: once for each place, with the sizes where that's so."""
+    found = {}
+    for size in [options.size] if options.size else SIZES:
+        for language in languages:
+            for name in options.screens:
+                page = get_to(browser, language, name, kept, size)
+                for what, words, left in page.evaluate(TIGHT):
+                    found.setdefault((what, words), []).append(f'{size[0]}x{size[1]} ({left} px)')
+                page.context.close()
+    for (what, words), where in found.items():
+        print(f'{what}: "{words}"\n    {", ".join(dict.fromkeys(where))}')
+    print(f'{len(found)} places where words have little room')
 
 
 with sync_playwright() as playwright:
@@ -75,7 +126,11 @@ with sync_playwright() as playwright:
     page = open_game(chromium)
     kept = page.evaluate(KEPT)
     page.context.close()
-    rows = [[(f'{language} {name}', shoot(chromium, language, name, kept)) for name in options.screens] for language in ([options.only] if options.only else LANGUAGES)]
+    languages = [options.only] if options.only else LANGUAGES
+    if options.tight:
+        look(chromium, languages, kept)
+        sys.exit()
+    rows = [[(f'{language} {name}', shoot(chromium, language, name, kept)) for name in options.screens] for language in languages]
     chromium.close()
 sheet(rows, high=options.high).save(options.out)
 print(options.out)

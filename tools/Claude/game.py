@@ -1,13 +1,16 @@
 """What the tools in this folder share: a copy of the game on a local server, opened in a hidden browser,
 and a way to put pictures side by side.
 """
-import atexit, functools, http.server, io, json, pathlib, shutil, subprocess, tarfile, tempfile, threading
+import atexit, functools, http.server, io, json, pathlib, re, shutil, subprocess, tarfile, tempfile, threading
 from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PHONE = (412, 883)  # an Android phone: our main size
 # all those we check
 SIZES = [(256, 560), (280, 653), (390, 844), PHONE, (740, 360), (768, 1024), (820, 1180), (1024, 768), (1280, 800), (1920, 1080)]
+# every game by its id, in the order of js/games/index.js (their files are called after them), and every kind there is of them
+GAMES = re.findall(r"import \* as \w+ from '\./([\w-]+)\.js'", (ROOT / 'js' / 'games' / 'index.js').read_text(encoding='utf8'))
+KINDS = [f'{game}{choice}' for game in GAMES for choice in {'klondike': ['-1', '-3'], 'spider': ['-1', '-2', '-4']}.get(game, [''])]
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -72,6 +75,12 @@ def open_game(browser, root=ROOT, size=PHONE, settings=None, game=None, before=N
     page.goto(f'{serve(root)}#test')
     page.wait_for_function('window.game')
     return page
+
+
+def pick(page, kind):
+    """Choose a kind of game (one of KINDS) in the picker, which is open."""
+    button = page.locator(f'[data-kind="{kind.removeprefix("klondike-")}"]')
+    (button if button.count() else page.locator(f'[data-pick={kind}]')).click()
 
 
 def to_table(page):

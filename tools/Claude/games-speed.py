@@ -11,7 +11,7 @@ Klondike is in it to compare with.
 """
 import argparse, ast, collections, json, math, pathlib, statistics, time, types
 from playwright.sync_api import sync_playwright
-from game import PHONE, ROOT, serve
+from game import GAMES, PHONE, ROOT, serve
 
 # speed.py's way to measure: its functions and constants, without running it
 SOURCE = ast.parse((ROOT / 'tools' / 'speed.py').read_text())
@@ -27,8 +27,6 @@ def named(node):
 speed = types.ModuleType('speed')
 speed.__dict__.update(collections=collections, statistics=statistics)
 exec(compile(ast.Module([n for n in SOURCE.body if named(n) in KEPT], []), 'speed.py', 'exec'), speed.__dict__)
-
-GAMES = ['klondike', 'spider', 'freecell', 'yukon', 'tripeaks', 'pyramid', 'golf', 'monte-carlo', 'aces-up']
 
 
 def open_table(browser, game, theme, slow=True):
@@ -85,7 +83,7 @@ def parts(page, game):
           game.Game.move({ pile: 'tab', i: 1, j: 1 }, { pile: 'tab', i: 0 }); })()'''), 1400
     elif game == 'monte-carlo':
         yield 'the gaps close', call('''(() => { const { S } = game.Game; for (const i of [2, 3, 11, 12]) { S.found[0] = [...S.found[0], ...S.tab[i]]; S.tab[i] = []; } game.Game.drawFromDeck(); })()'''), 1500
-    elif game not in ('freecell', 'yukon'):
+    elif page.evaluate('!!game.Game.R.drawCards'):
         yield 'using the deck', call('game.Game.drawFromDeck()'), 700
     yield 'dragging a card', drag, 0
     if game in ('klondike', 'spider'):
@@ -108,7 +106,7 @@ def solver(browser):
             took = page.evaluate('''async ([[id, option], job, times]) => { const { doJob } = await import(new URL('js/games/jobs.js', location.href)); const all = [];
               for (let n = 0; n < times; n++) { const t = performance.now(); doJob(job, id, option, `2027-01-0${n + 1}`); all.push(performance.now() - t); } return all.sort((a, b) => a - b); }''', [kind, job, times])
             out.append(f'{job} {statistics.median(took):5.0f} ms (longest {took[-1]:5.0f})')
-        print(f'  {kind[2]:14s}{"   ".join(out)}', flush=True)
+        print(f'  {kind[2]:16s}{"   ".join(out)}', flush=True)
     page.context.close()
 
 
@@ -130,7 +128,7 @@ with sync_playwright() as playwright:
         for game in options.games or GAMES:
             page = open_table(chromium, game, theme)
             for what, during, ms in parts(page, game):
-                print(f'  {theme:12s}{game:13s}{what:23s}{speed.told([speed.frames(page, ms, during)])}', flush=True)
+                print(f'  {theme:12s}{game:16s}{what:23s}{speed.told([speed.frames(page, ms, during)])}', flush=True)
                 page.wait_for_timeout(900)
             page.context.close()
     chromium.close()
