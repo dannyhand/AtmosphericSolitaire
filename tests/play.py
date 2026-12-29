@@ -8,7 +8,8 @@
 Needs Playwright and its browsers: pip install playwright && playwright install
 TOOLS.md says more.
 """
-import argparse, functools, http.server, itertools, json, pathlib, random, re, sys, threading
+import argparse, functools, http.server, io, itertools, json, pathlib, random, re, sys, threading
+from PIL import Image
 from playwright.sync_api import sync_playwright
 from fits import TOO_SMALL
 
@@ -1147,6 +1148,12 @@ FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), {
 def reading():
     """Every text of the menu, the pop-ups, the picker and Help, in every theme's colours."""
     page = open_page(settings={'reduceMotion': True})
+    # (what these two themes are for: a colour there is a mistake, and so is any light but red)
+    for t, what, wrong in (('mono', 'no colours', lambda c: max(c) - min(c) > 4), ('night-red', 'no light but red', lambda c: max(c[1:]) > c[0] * 0.6 + 6)):
+        page.evaluate('id => game.pickTheme(id)', t)
+        page.wait_for_timeout(700)
+        dots = sum(n for n, c in Image.open(io.BytesIO(page.screenshot())).convert('RGB').getcolors(1 << 24) if wrong(c))
+        check(not dots, f'the menu has {what} in {t} ({dots} dots)')
     for what in ('games', 'help', 'stats', 'options'):  # (some of them are only filled when they're opened)
         page.click(f'#btn-{what}')
         page.click(f'#dlg-{what} [data-close]')
