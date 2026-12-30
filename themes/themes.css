@@ -36,6 +36,12 @@
 .bg-drift {
   will-change: transform;
 }
+.bg-stays {
+  will-change: transform;
+}
+#bg svg.bg-stays {
+  overflow: clip visible;
+}
 .bg-shape > svg,
 .bg-drift > svg {
   width: 100%;
@@ -11210,6 +11216,7 @@
   }
 }
 .br-mug {
+  will-change: transform; 
   transform-origin: 50% 97.5%;
 }
 .br-mug > svg {
@@ -11505,6 +11512,7 @@
 }
 .br-jolt,
 .br-die {
+  will-change: transform; 
   transform-origin: 50% 90%;
 }
 .br-jolt:has(~ .bg-win) {
@@ -12443,6 +12451,7 @@
     linear-gradient(150deg, #ecd6b0, #dfc294);
 }
 .bb-stamp {
+  will-change: transform; 
   transform: rotate(var(--turn));
 }
 .bb-window {
@@ -12640,6 +12649,9 @@
   75% {
     transform: rotate(calc(var(--turn) + 3deg));
   }
+}
+.bb-star {
+  will-change: opacity; 
 }
 .bb-desk:has(> .bg-win) .bb-star {
   animation: bb-away 4s both;
@@ -13419,6 +13431,9 @@
   to {
     transform: translateX(var(--far));
   }
+}
+.bb-hammer {
+  will-change: transform; 
 }
 .bb-piano:has(.bg-win) .bb-hammer {
   animation:
@@ -14324,6 +14339,10 @@
     transform: rotate(var(--a));
   }
 }
+.bz-bird > *,
+.bz-hare {
+  will-change: transform; 
+}
 .bz-bird:has(~ .bg-win) {
   animation: bz-takeoff 4.1s both;
 }
@@ -15205,6 +15224,14 @@
 .bu-glad {
   opacity: 0;
 }
+.bu-hips,
+.bu-hips .bu-joint,
+.bu-hung .bu-wing,
+.bu-hung > svg,
+.bu-guard,
+.bu-guard > svg {
+  will-change: transform; 
+}
 .bu-behind:not(:empty) ~ .bu-hips,
 .bu-behind:not(:empty) ~ .bu-hips .bu-joint {
   animation: bu-dance 2s ease-in-out infinite;
@@ -15675,6 +15702,12 @@
   72% {
     transform: rotate(16deg);
   }
+}
+.bt-gives-way,
+.bt-heart,
+.bt-perch .bt-bird,
+.bt-perch .bt-bird > * {
+  will-change: transform; 
 }
 .bt-behind:not(:empty) ~ .bt-gives-way {
   animation: bt-fold 4s ease-in-out both;
@@ -16191,6 +16224,7 @@
   inset: 0;
 }
 .bh-gloom {
+  will-change: opacity; 
   position: absolute;
   left: 0;
   right: 0;
@@ -16354,6 +16388,7 @@
 }
 /* ---- backgrounds-fort.css ---- */
 .bk-spot {
+  will-change: opacity;
   position: absolute;
   overflow: hidden;
   border-radius: 50%;
@@ -16537,6 +16572,7 @@
   }
 }
 .bk-gloom {
+  will-change: opacity; 
   position: absolute;
   inset: 0;
 }
@@ -16583,6 +16619,9 @@
   92% {
     opacity: 0;
   }
+}
+.bk-toy {
+  will-change: transform; 
 }
 .bk-toy:has(~ .bg-win) {
   animation: bk-joy 0.29s cubic-bezier(0.3, 0, 0.5, 1) var(--t) 12 alternate;
@@ -17044,6 +17083,14 @@
   100% {
     opacity: 0;
   }
+}
+.bo-hall,
+.bo-loners {
+  will-change: opacity; 
+}
+.bo-door,
+.bo-pumpkin {
+  will-change: transform;
 }
 .bo-hall:has(~ .bg-win) {
   animation: bo-hall 3.95s linear both;
@@ -17526,6 +17573,9 @@
     transform: translate(var(--dx), var(--by));
   }
 }
+.ba-front {
+  will-change: transform; 
+}
 .ba-front:has(~ .bg-win) {
   animation: ba-rattle 0.13s linear 0.1s 11 alternate;
 }
@@ -17752,6 +17802,12 @@
   to {
     transform: translate3d(var(--drift), var(--to), 0) rotate(var(--turn));
   }
+}
+.bq-king,
+.bq-king .bq-piece,
+.bq-watcher,
+.bq-crowd {
+  will-change: transform;
 }
 .bq-behind:not(:empty) ~ .bq-king {
   animation: bq-fly 4s ease-in-out;
