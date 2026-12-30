@@ -8,7 +8,7 @@
 
 tests/play.py tries the rest of the page, with Klondike. Needs the same: pip install playwright && playwright install
 """
-import argparse, functools, http.server, itertools, json, math, pathlib, random, re, sys, threading, time
+import argparse, datetime, functools, http.server, itertools, json, math, pathlib, random, re, sys, threading, time
 from playwright.sync_api import TimeoutError, sync_playwright
 from fits import TOO_SMALL
 
@@ -1344,7 +1344,7 @@ PICKER_FITS = '''() => {
 
 def picker():
     """The picker at every size in every language, also with a game in progress in each of its rows, and long texts everywhere."""
-    long = {'started': True, 'won': False, 'daily': '2020-01-01', 'time': 6000, 'moves': 1088, 'score': 1088}
+    long = {'started': True, 'won': False, 'daily': str(datetime.date.today()), 'time': 6000, 'moves': 1088, 'score': 1088}
     for language, size in itertools.product(LANGUAGES, SIZES):
         name = f'{size[0]}x{size[1]}-{language}'
         page = open_page(size, {'language': language})

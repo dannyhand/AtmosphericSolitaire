@@ -91,18 +91,21 @@ export async function takeDeal(kind, R, option) {
   return deck ?? spareDeck(R, option); // (the solver failed)
 }
 
-/** Today's date, as in 2027-01-31. */
-export function today() {
-  const d = new Date();
+/** A day's date, as in 2027-01-31. */
+export function dateOf(d) {
   // with a zero in front if it needs one
   const two = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
 const dailies = new Map(); // date and game -> that Daily Deal, on its way
-/** Today's deal of a game: { date, deck }. The same for everyone, and always winnable. No deck: the solver failed. */
-export function dailyDeal(R, option) {
-  const date = today();
+/** Today's date. */
+export const today = () => dateOf(new Date());
+/**
+ * The deal of a day (today's, or that of an earlier date) for a game: { date, deck }. The same for everyone, and always
+ * winnable. No deck: the solver failed.
+ */
+export function dailyDeal(R, option, date = today()) {
   const key = `${date} ${kindOf(R, option)}`;
   if (!dailies.has(key)) dailies.set(key, findDaily(R, option, date, key));
   return dailies.get(key);
@@ -110,7 +113,7 @@ export function dailyDeal(R, option) {
 /** Find it: from the last time it was worked out, or by asking the solver. */
 async function findDaily(R, option, date, key) {
   const kind = kindOf(R, option);
-  // what's kept of this date: { date, and each game's deck under its kind }
+  // what's kept of this date: { date, and each game's deck under its kind }. (Only today's are kept)
   const saved = () => {
     const d = Store.get('daily', null);
     return d?.date === date ? d : { date };
@@ -119,7 +122,7 @@ async function findDaily(R, option, date, key) {
   // (if the solver fails, it's asked once more now, and then again the next time)
   const find = () => ask('daily', R.id, option, date);
   const deck = (await find()) ?? (await find());
-  if (deck) Store.set('daily', { ...saved(), [kind]: deck });
-  else dailies.delete(key);
+  if (!deck) dailies.delete(key);
+  else if (date === today()) Store.set('daily', { ...saved(), [kind]: deck });
   return { date, deck };
 }

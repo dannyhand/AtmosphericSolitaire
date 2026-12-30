@@ -91,6 +91,7 @@
     <link rel="modulepreload" href="js/app.js" />
     <link rel="modulepreload" href="decks/kit.js" />
     <link rel="modulepreload" href="js/backup.js" />
+    <link rel="modulepreload" href="js/calendar.js" />
     <link rel="modulepreload" href="js/card-art.js" />
     <link rel="modulepreload" href="js/deck-maker.js" />
     <link rel="modulepreload" href="js/decks.js" />
@@ -165,7 +166,17 @@
               <b>?</b>
             </button>
           </div>
-          <button id="btn-daily"><b data-i18n="common.daily"></b><small></small></button>
+          <div class="games-line">
+            <button id="btn-daily"><b data-i18n="common.daily"></b><small></small></button>
+            <button id="btn-calendar" data-i18n-attr="aria-label:menu.calendar;title:menu.calendar">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM4 10h16M8 3v4M16 3v4"
+                />
+                <path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" stroke-width="2.4" />
+              </svg>
+            </button>
+          </div>
           <label
             ><b data-i18n="menu.shuffle"></b><!-- (it keeps to the player's favorites) --><svg
               id="shuffle-heart"
@@ -406,6 +417,31 @@
       <!-- (what the hearts on the tiles are called, with the theme's name) -->
       <span id="themes-favorite" data-i18n="themes.favorite" hidden></span>
       <div id="theme-list"></div>
+    </dialog>
+
+    <!-- the Daily Deals of every day (js/calendar.js) -->
+    <dialog id="dlg-calendar" class="sheet" aria-labelledby="calendar-title">
+      <header>
+        <h2 id="calendar-title" tabindex="-1" autofocus></h2>
+        <button id="month-back" data-i18n-attr="aria-label:calendar.back;title:calendar.back">
+          <svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" /></svg>
+        </button>
+        <button id="month-on" data-i18n-attr="aria-label:calendar.on;title:calendar.on">
+          <svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+        </button>
+        <button data-close data-i18n-attr="aria-label:common.close;title:common.close">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <p id="calendar-about">
+        <b id="calendar-game"></b><span id="calendar-row"></span><span id="calendar-most"></span>
+      </p>
+      <div id="weekdays" aria-hidden="true"></div>
+      <div id="days"></div>
+      <footer>
+        <p><b id="day-date"></b><span id="day-how"></span></p>
+        <button id="day-play" class="main"></button>
+      </footer>
     </dialog>
 
     <dialog id="dlg-stats" class="sheet" aria-labelledby="stats-title">

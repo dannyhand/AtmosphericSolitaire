@@ -232,7 +232,7 @@ def menu(root, theme, other):
 
 
 def pages(root, theme, other):
-    """The page for choosing a game, and Help."""
+    """The page for choosing a game, Help, and the calendar."""
     with game(root, theme, 'menu') as page:
         if not page.query_selector('#btn-games'):
             return print('  (this version has neither)')
@@ -243,6 +243,11 @@ def pages(root, theme, other):
         page.evaluate("document.getElementById('dlg-help').close()")
         page.wait_for_timeout(300)
         yield 'opening Help again', frames(page, 700, lambda: tap(page, '[data-help=yukon]'))
+        if page.query_selector('#btn-calendar'):
+            page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+            page.wait_for_timeout(300)
+            yield 'opening the calendar', frames(page, 700, lambda: tap(page, '#btn-calendar'))
+            yield 'another month', frames(page, 700, lambda: tap(page, '#month-back'))
 
 
 def deal(root, theme, other):

@@ -43,6 +43,7 @@ one changes or a new one is added.
 | `index.html`, `css/` | The page and its styles: `game.css`, `games.css` for what's special about some games and for choosing one, and `help.css` |
 | `js/app.js` | Starts the game; the theme on the screen; going between the menu and the table; buttons, pop-ups, options |
 | `js/menu.js` | The menu's card and what its buttons say; the statistics table |
+| `js/calendar.js` | The calendar of the Daily Deals: the days won, those of earlier days, and how many days in a row |
 | `js/game-picker.js` | The page for choosing a game |
 | `js/help.js` | Help: the overview of the games, the basics, and each game's rules |
 | `js/i18n.js`, `js/i18n/` | Every text, a file for each language, and how the code and the page ask for them |
@@ -109,6 +110,10 @@ one changes or a new one is added.
   works out the next one ahead, in a worker, and if it isn't ready in time an easy one stands
   in: `takeDeal()` in `js/games/deals.js`. If it finds none, the game has some of its own
   (`spares` in its file): it's never just any deal. Baby Mode has only easy ones.
+- **The calendar keeps nothing of its own**: a day was won if the statistics have a score for it (`stats.daily`, under its date
+  and the kind of game), and any day's Daily Deal is worked out from its date, the same for everybody. So **what a Daily Deal
+  is made from can never change** (the text that `daily` in `js/games/jobs.js` makes a seed of, the shuffling, and which decks the
+  solver finds winnable): players would get other cards for the same day. The days in a row count a win in any game, and one won later closes the gap.
 - **A deal that wasn't started yet is swapped** when it doesn't suit the options any more: one that
   may not be winnable, say, when "Winnable deals only" is turned on. But a Daily Deal and the same
   deal again stay, as the player asked for those: `suits()` in `js/games/play.js`.
@@ -346,7 +351,7 @@ makes them, `desktop/` is what's ours in them, and `TOOLS.md` says more.
 - **Another kind of solitaire** needs one file in `js/games/`, a line in its `index.js`, and its
   texts in `js/i18n/`: [GAMES.md](GAMES.md#a-games-own-file) says what's in it. The picker, Help,
   the statistics and the tests find it there.
-- **For any other card game**, nearly as they are: the page and its styles, `app.js`, `menu.js`,
+- **For any other card game**, nearly as they are: the page and its styles, `app.js`, `menu.js`, `calendar.js`,
   `game-picker.js`, `help.js`, `theme-selector.js`, `theme-shuffle.js`, `deck-maker.js`,
   `card-art.js`, `decks.js`, `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`,
   `offline.js` with `sw.js`, `i18n.js` with `i18n/`, `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `arrange.js` and
@@ -362,7 +367,6 @@ makes them, `desktop/` is what's ours in them, and `TOOLS.md` says more.
 
 What Danny wants next (30 December 2026), when he says so. Strike off what's done:
 
-- A calendar for the Daily Deals: the days that were won, earlier ones to play after all, and how many days in a row.
 - Playing without touch or a mouse: the arrow keys and a controller. (Lettersphere has `js/controller.js`.)
 - A relaxed mode, without the clock, the score and the moves.
 - Something to collect: a win in a theme keeps its jack, queen and king, in a scrapbook.

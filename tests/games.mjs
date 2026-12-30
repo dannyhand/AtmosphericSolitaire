@@ -3,6 +3,7 @@
 //   node tests/games.mjs                 all of them
 //   node tests/games.mjs spider golf     only these
 //   node tests/games.mjs --times 20      with 20 times as many games and deals, which takes as much longer
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GAMES, KINDS, kindOf, optionOf, rulesOf } from '../js/games/index.js';
@@ -909,6 +910,38 @@ console.log(
 );
 
 // ---------------- deals ----------------
+// Players can go back to any day's Daily Deal in the calendar, so those never change. This is what the decks of three days come to
+const DAILY_DAYS = ['2026-01-05', '2026-06-15', '2026-12-30'];
+const DAILY_DECKS = {
+  1: '485c0305',
+  3: 'e70d83ab',
+  'double-klondike': '1bd60765',
+  'spider-1': '02aea2d3',
+  'spider-2': '28051a0b',
+  'spider-4': 'cb54153d',
+  freecell: 'f452e62c',
+  'eight-off': '63e2f4f1',
+  yukon: 'c69ff887',
+  russian: 'bbd0a5cd',
+  scorpion: 'c30341ab',
+  'forty-thieves': 'def704e9',
+  canfield: '0423cfca',
+  tripeaks: 'ae07042a',
+  pyramid: '391329cf',
+  golf: 'a7f0463e',
+  'black-hole': '5fae0274',
+  'monte-carlo': '05278531',
+  'aces-up': 'b7fcc0b6',
+};
+for (const { R, option, kind } of kinds) {
+  const decks = DAILY_DAYS.map((date) => doJob('daily', R.id, option, date));
+  const found = createHash('sha1').update(JSON.stringify(decks)).digest('hex').slice(0, 8);
+  assert.equal(
+    found,
+    DAILY_DECKS[kind],
+    `${kind}: its Daily Deals aren't the ones that players had. (For a new game, or if there's no way around it, put ${found} in DAILY_DECKS)`
+  );
+}
 for (const { R, option, kind } of kinds) {
   const pack = R.pack(option).sort((a, b) => a - b);
   for (const job of ['winnable', 'easy']) {

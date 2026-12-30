@@ -77,13 +77,16 @@ card.addEventListener('click', () => {
 /** Seconds as minutes and seconds, as in 1:05. */
 export const minutes = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
-/** Is today's Daily Deal on the table? */
-export const onDaily = () => waiting() && S.daily === today();
+/** A date like 2027-01-31 as short as it gets: "Jan 31". */
+export const shortDate = (date) =>
+  new Date(`${date}T12:00`).toLocaleDateString(language(), { month: 'short', day: 'numeric' });
 
-/** What a game on the table is, and how long it has taken, as in "Draw 3, 1:05". rules: its rules. */
+/** What a game on the table is, and how long it has taken, as in "Draw 3, 1:05". rules: its rules. An earlier day's deal has its date. */
 export function gameSays(rules, game) {
   // (Klondike has kept its number of cards as `draw` since before there were other games)
-  const what = game.daily ? tr('common.daily') : choiceOf(rules, game.option ?? game.draw);
+  const option = game.option ?? game.draw;
+  const old = game.daily && game.daily !== today();
+  const what = old ? shortDate(game.daily) : game.daily ? tr('common.daily') : choiceOf(rules, option);
   return [what, game.started && minutes(game.time)].filter(Boolean).join(', ');
 }
 /** What the Play button says now: [Play or Continue, what is played]. */
@@ -96,7 +99,7 @@ export function updateMenu() {
   const [play, more] = $('btn-play').children;
   [play.textContent, more.textContent] = playSays();
   $('btn-games').children[1].textContent = nameOf(R);
-  const date = new Date().toLocaleDateString(language(), { month: 'short', day: 'numeric' });
+  const date = shortDate(today());
   const won = stats.daily[`${today()}-${kindOf(R, chosenFor())}`] !== undefined;
   $('btn-daily').children[1].textContent = won ? tr('menu.dailyWon', { date }) : date;
 }

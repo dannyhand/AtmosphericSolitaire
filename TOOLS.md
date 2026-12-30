@@ -252,7 +252,7 @@ reef   their rain   now   screen 60 fps, 0% late   page 48 fps, 26% late   [61, 
 | `<-- look` | Worth a look. It doesn't have to be wrong. |
 
 The parts: `menu` (at rest, its card, the theme selector, turning to the table and back),
-`pages` (choosing a game, and Help), `deal`, `shuffle` (a deal that changes the theme, and choosing
+`pages` (choosing a game, Help, and the calendar), `deal`, `shuffle` (a deal that changes the theme, and choosing
 games that do), `play` (drawing and dragging), `saving` (dealing while the game saves itself, as on
 a first visit) and `win`. It plays Klondike: `games-speed.py` ([below](#toolsclaude))
 does the same for the other games.
@@ -405,7 +405,7 @@ What `rules.mjs` is for Klondike, for every game, also without a browser. It che
 - that any saved game can be gone on with, and that one that's damaged in any way isn't;
 - that the solver's wins can be played, it wins whatever a simple player does, it never calls a deal lost
   that can be won, and it never takes two positions for the same that aren't;
-- the deals: whole, winnable or easy as asked, the same Daily Deal every time, and what there is when the
+- the deals: whole, winnable or easy as asked, the same Daily Deal every time (and still those that players had: `DAILY_DECKS`), and what there is when the
   solver finds none or fails;
 - that hints win every deal that was made to be won, from its first move, and never go round in circles;
 - that every game has instructions, and that the numbers in them (in English) are what the rules do;
@@ -436,6 +436,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
 | `favorites` | The hearts in the theme selector: showing only those themes, and Theme Shuffle with only those |
 | `backup` | Saving to a file, loading it on another device, saying no, files that are something else or full of nonsense, and no room |
+| `calendar` | The calendar of the Daily Deals: the days won, days in a row, going through the months, playing an earlier day's, and weeks that begin on Monday |
 | `app` | The Android app, with a stand-in for the phone: Back, leaving, new versions, the phone's bars and vibration |
 | `desktop` | The desktop apps, with a stand-in for their window: links, full screen, new versions for each system, and no vibration |
 | `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme; which themes have a banner of their own; and that the menu has no colours in Monochrome, and no light but red in Night Red |

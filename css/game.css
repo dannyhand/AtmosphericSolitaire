@@ -212,7 +212,7 @@ noscript {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
 }
-#menu nav #btn-help {
+#menu nav :is(#btn-help, #btn-calendar) {
   justify-content: center;
   aspect-ratio: 1;
   padding: 0;
@@ -828,6 +828,7 @@ button:disabled {
     text-decoration: underline;
   }
   .pill:hover,
+  #day-play:hover,
   .stack .main:hover,
   #menu nav .main:hover {
     background: var(--button-over) !important;
@@ -1253,6 +1254,137 @@ input[role='switch']:checked::before {
   outline-offset: 2px;
 }
 
+/* ---------------- the calendar of the Daily Deals ---------------- */
+#dlg-calendar {
+  --high: min(62%, 560px); /* (the menu's card goes above it) */
+  height: var(--high);
+  max-height: var(--high);
+}
+#dlg-calendar[open] {
+  display: flex;
+  flex-direction: column;
+}
+#calendar-about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  padding: 0 20px 6px;
+  font-size: 15px;
+}
+#calendar-about b {
+  flex: 1 0 auto;
+  font-weight: 600;
+}
+#calendar-about span:empty {
+  display: none;
+}
+#weekdays,
+#days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 0 14px;
+}
+#weekdays {
+  padding-block: 2px;
+  color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+/* (always room for six weeks, so that nothing moves from month to month) */
+#days {
+  flex: 1;
+  grid-template-rows: repeat(6, minmax(24px, 1fr));
+  max-height: 384px;
+  touch-action: pan-y;
+}
+#days button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none !important;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#days span {
+  display: grid;
+  place-items: center;
+  height: min(40px, 100% - 2px);
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+#days :disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#days .done span {
+  background: var(--button);
+  color: var(--accent-text);
+}
+/* today, until it's won */
+#days [aria-current]:not(.done) span {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+#days [aria-pressed='true'] span {
+  outline: 2.5px solid var(--text);
+  outline-offset: -1px;
+}
+/* won in another game: below the number, or beside it where the days are too low for that */
+#days .dotted::after {
+  content: '';
+  position: absolute;
+  bottom: calc(50% - 16px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--button);
+}
+@media (max-height: 700px) {
+  #days .dotted::after {
+    bottom: auto;
+    top: calc(50% - 11px);
+    left: calc(50% + 9px);
+    width: 5px;
+    height: 5px;
+  }
+}
+#dlg-calendar footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px calc(12px + env(safe-area-inset-bottom));
+}
+#dlg-calendar footer p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.25;
+}
+#dlg-calendar footer :is(b, span) {
+  display: block;
+}
+#dlg-calendar footer b {
+  font-weight: 650;
+}
+#dlg-calendar footer span {
+  font-size: 15px;
+}
+#day-play {
+  flex: none;
+  min-width: 104px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--button);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 /* ---------------- statistics ---------------- */
 #stats {
   width: 100%;
@@ -1367,7 +1499,7 @@ input[role='switch']:checked::before {
 /* The neon themes glow, as in Lettersphere: the main buttons and the title in the theme's colour, and the
    hint's light bulb in its second one. (Faint copies of a shape, blurred, that never change: an animated
    glow would be slow.) */
-[data-theme^='neon'] :is(#menu nav .main, .stack .main, .pill, #games-play) {
+[data-theme^='neon'] :is(#menu nav .main, .stack .main, .pill, #games-play, #day-play) {
   box-shadow:
     0 0 10px color-mix(in srgb, var(--accent) 75%, transparent),
     0 0 22px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -1404,6 +1536,9 @@ input[role='switch']:checked::before {
   }
   body:has(#dlg-options[open]) #menu {
     bottom: 62%;
+  }
+  body:has(#dlg-calendar[open]) #menu {
+    bottom: min(62%, 560px);
   }
 }
 
@@ -1524,7 +1659,7 @@ input[role='switch']:checked::before {
     clip-path: inset(50%);
   }
   .sheet,
-  #dlg-themes {
+  :is(#dlg-themes, #dlg-calendar) {
     width: 52%;
     height: 100%;
     max-height: none;
@@ -1537,7 +1672,7 @@ input[role='switch']:checked::before {
 /* on a big screen too, so the scene can be seen beside them */
 @media (min-width: 900px) and (min-height: 501px) {
   .sheet,
-  #dlg-themes {
+  :is(#dlg-themes, #dlg-calendar) {
     width: 400px;
     height: 100%;
     max-height: none;
@@ -1651,6 +1786,29 @@ input[role='switch']:checked::before {
   }
   #banner small {
     font-size: 17px;
+  }
+}
+/* the calendar on a very narrow screen, where its lines wrap */
+@media (max-width: 339px) {
+  #dlg-calendar footer {
+    gap: 8px;
+    padding: 2px 14px calc(8px + env(safe-area-inset-bottom));
+  }
+  #day-play {
+    min-width: 84px;
+    min-height: 44px;
+    max-width: 50%;
+    padding: 0 10px;
+    line-height: 1.15;
+  }
+}
+@media (max-width: 339px) and (max-height: 640px) {
+  #dlg-calendar {
+    --high: 72%;
+  }
+  body:has(#dlg-calendar[open]) #menu {
+    --u: calc(8dvh / 44);
+    bottom: 72%;
   }
 }
 @media (max-width: 339px) {
