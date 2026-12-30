@@ -73,6 +73,7 @@ export default {
   'theme.pharaoh': "Paraon",
   'theme.blanket-fort': "Kutang Kumot",
   'theme.haunted': "Minumulto",
+  'theme.night-walk': "Lakad sa Gabi",
   'theme.contrast': "High contrast",
   'theme.mono': "Monochrome",
   'theme.color-safe': "Kulay para sa Lahat",

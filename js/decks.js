@@ -98,6 +98,7 @@ export const HANDMADE = new Set([
   'blanket-fort',
   'haunted',
   'mardi-gras',
+  'night-walk',
 ]);
 
 const PATTERN_FOR = {

@@ -31,6 +31,65 @@ export function wavy(r, deep, n, steps = n * 8) {
   return `${d}Z`;
 }
 
+// ---------------- pixel art ----------------
+/**
+ * The pixels of a drawing in as few rectangles as is easy, as [x, y, width, height]. `is` says of a character
+ * whether it's one of these, and `hides` whether something is painted over it later: a rectangle may lie under those.
+ */
+function blocks(rows, is, hides = () => false) {
+  const list = [];
+  // those that end at the row above, by where they start and how wide they are
+  let above = new Map();
+  rows.forEach((row, y) => {
+    const now = new Map();
+    for (let x = 0; x < row.length; x++) {
+      if (!is(row[x])) continue;
+      let wide = 1;
+      for (let n = 1; is(row[x + n]) || hides(row[x + n]); n++) if (is(row[x + n])) wide = n + 1;
+      const key = `${x} ${wide}`;
+      let block = above.get(key);
+      if (block) block[3]++;
+      else list.push((block = [x, y, wide, 1]));
+      now.set(key, block);
+      x += wide - 1;
+    }
+    above = now;
+  });
+  return list;
+}
+/**
+ * A picture from rows of characters, each a pixel of 1 x 1: `paints` says how each character is painted (as SVG
+ * attributes), and any other is a hole. `solid` when no paint lets anything through: then it takes fewer shapes.
+ */
+export function pixels(rows, paints, solid = false) {
+  const order = Object.keys(paints);
+  return order
+    .map((ch, i) => {
+      const later = new Set(solid ? order.slice(i + 1) : []);
+      const d = blocks(
+        rows,
+        (c) => c === ch,
+        (c) => later.has(c)
+      )
+        // (a little over the next one, so no light shows between them)
+        .map(([x, y, w, h]) => `M${x} ${y}h${w + 0.04}v${h + 0.04}h-${w + 0.04}z`)
+        .join('');
+      return d && `<path ${paints[ch]} d="${d}"/>`;
+    })
+    .join('');
+}
+/** The path of one kind of pixel (#), `size` big, with the first at x, y. */
+export function dots(rows, size, x = 0, y = 0) {
+  // a number, as short as it can be written
+  const f = (v) => +v.toFixed(2);
+  return blocks(rows, (c) => c === '#')
+    .map(
+      ([i, j, w, h]) =>
+        `M${f(x + i * size)} ${f(y + j * size)}h${f(w * size)}v${f((h + 0.03) * size)}h${f(-w * size)}z`
+    )
+    .join('');
+}
+
 // ---------------- suits ----------------
 // each a list of four: diamonds, hearts, spades, clubs, about 28 across around 0,0
 /** Plump ones with round corners. */

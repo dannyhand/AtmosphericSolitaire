@@ -73,6 +73,7 @@ export default {
   'theme.pharaoh': "Pharaoh",
   'theme.blanket-fort': "Blanket Fort",
   'theme.haunted': "Haunted",
+  'theme.night-walk': "Night Walk",
   'theme.contrast': "High contrast",
   'theme.mono': "Monochrome",
   'theme.color-safe': "Color-safe",

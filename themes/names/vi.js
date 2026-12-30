@@ -73,6 +73,7 @@ export default {
   'theme.pharaoh': "Pharaoh",
   'theme.blanket-fort': "Lều chăn",
   'theme.haunted': "Nhà ma",
+  'theme.night-walk': "Dạo đêm",
   'theme.contrast': "Tương phản cao",
   'theme.mono': "Đơn sắc",
   'theme.color-safe': "Màu dễ phân biệt",
