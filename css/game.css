@@ -1113,6 +1113,7 @@ input[role='switch']:checked::before {
   background: var(--surface-2);
   font-size: 15px;
   font-weight: 600;
+  line-height: 1.1; /* (Filipino needs two lines for one of them) */
 }
 #theme-kinds button[aria-current='true'] {
   background: var(--button);
@@ -1836,6 +1837,11 @@ input[role='switch']:checked::before {
   }
 }
 @media (max-width: 339px) {
+  /* (its buttons leave little room, and the groups come right below it) */
+  #dlg-themes h2 {
+    font-size: clamp(18px, 7.4vw, 22px);
+    white-space: nowrap;
+  }
   #theme-kinds {
     gap: 3px;
     padding: 0 10px 10px;

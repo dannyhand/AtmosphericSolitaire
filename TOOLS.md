@@ -84,7 +84,6 @@ themselves. The scenes' stylesheets become one file, `themes/themes.css`: withou
 the parts that style Lettersphere's own pages, but with what `style.css` says about
 plain elements, which the scenes rely on (round line ends, for one).
 The themes' names come along in every language that Lettersphere has, as `themes/names/es.js` and so on.
-Those in a language that only this game has are in `tools/theme-names/`: a new theme needs a name there, and the sync says when one is missing.
 `themes/source.json` notes the version and commit it all came from.
 
 **If it stops**, nothing has been changed, and it says why. The likely reason is
@@ -331,6 +330,7 @@ left out in it, as in `website.py`.
 node tools/proofread.mjs --since main     # what's new or has changed, compared with main as it was last fetched
 node tools/proofread.mjs canfield say     # those that belong to these: the part of a text's key before the first dot
 node tools/proofread.mjs                  # all of them
+node tools/proofread.mjs --list fil       # a numbered list in one language, below the English, to send to somebody who speaks it
 ```
 
 Prints each text of the game with all the languages below each other, for somebody who speaks them to read over.

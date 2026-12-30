@@ -104,8 +104,6 @@ one changes or a new one is added.
   they're about. Change them together with what the rules do. `tests/games.mjs` checks the
   numbers in the English, and `tests/texts.mjs` that the other languages have the same.
 - **The language** is the one chosen in the options, or else the device's, or else English.
-  Filipino and Vietnamese came first in this game: until Lettersphere has them, the themes' names in those are in `tools/theme-names/`,
-  and the sync puts them with the others. **A new theme needs a name there too** (`tests/texts.mjs` says so).
   Outfit has no Vietnamese letters, so that has Lexend, which looks much like it (`:lang(vi)` in `css/game.css`).
   Changing it changes the page at once. So a text that the code writes by itself, and doesn't
   mark with `data-i18n`, has to be written again then: see `languages` in `js/app.js`.
@@ -199,7 +197,7 @@ one changes or a new one is added.
   ask `Motion.reduced`.
 - **Text for players** is short and plain, and goes into the file of every language. Always a whole
   sentence, never a piece of one, as other languages put their words in another order. Where
-  Lettersphere has a Spanish word for something (`js/i18n/es.js` there), use the same one.
+  Lettersphere has a word for something in another language (`js/i18n/` there), use the same one.
 - Comments say why, and stay true.
 - Format with Prettier (the settings are Lettersphere's):
   `npx prettier@3 --write js css tests tools decks index.html sw.js manifest.webmanifest`.

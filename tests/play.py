@@ -155,7 +155,7 @@ def longest(date=None):
     for c in column:
         up[c] = True
     return dict(stock=rest[6:], waste=[], found=[[], [], [], []], tab=tab, up=up, fan=0, draw=3, daily=date or str(datetime.date.today()),
-                deck=list(range(52)), seed=1, moves=1088, time=6000, score=1085, paid={}, started=True, won=False)
+                deck=list(range(52)), seed=1, moves=1089, time=6000, score=1085, paid={}, started=True, won=False)
 
 
 # what must be true of a game, and of where its cards are on the screen
@@ -362,7 +362,7 @@ def languages():
 
     # changed in the options, everything changes at once: the page is the same as one that was opened in that language
     game = nearly_won()
-    for tag, games_there, options_there in (('es', 'Juegos', 'Opciones'), ('fil', 'Mga Laro', 'Mga Opsiyon'), ('vi', 'Trò chơi', 'Tùy chọn')):
+    for tag, games_there, options_there in (('es', 'Juegos', 'Opciones'), ('fil', 'Mga Laro', 'Mga Opsyon'), ('vi', 'Trò chơi', 'Tùy chọn')):
         page = open_page(settings=still, game=game)
         english = all_words(page)
         page.click('#btn-options')
@@ -986,6 +986,9 @@ SHEET_FITS = '''id => { const d = document.getElementById(id), r = d.getBounding
     const c = el.getBoundingClientRect();
     if (d.classList.contains('sheet') && c.width && c.bottom > r.top + 1 && c.right > r.left + 1) bad.push(`${id} covers ${el.id || el.tagName}`);
   }
+  // (the groups of themes stay below the title, at a fixed height)
+  const kinds = d.querySelector('#theme-kinds:not([hidden])');
+  if (kinds && d.querySelector('h2').getBoundingClientRect().bottom > kinds.getBoundingClientRect().top + 1) bad.push(`${id}: the groups cover the title`);
   for (const el of d.querySelectorAll('h2, p, #theme-kinds, .row, select, button, th, td')) if (el.scrollWidth > el.clientWidth + 1) bad.push(`${id}: "${el.textContent.trim().slice(0, 20)}" runs over`);
   return bad; }'''
 
@@ -1005,12 +1008,12 @@ FILL = '''() => { const { tr } = game;
   const write = (where, text) => (document.querySelector(where).textContent = text);
   write('#backup-text', tr('backup.text', { date: new Date(2026, 8, 28).toLocaleDateString(document.documentElement.lang, { dateStyle: 'long' }) })); write('#backup-won', tr('backup.won', { there: 1088, here: 1088 }));
   write('#new-note', tr('new.loss')); write('#dlg-new [data-close]', tr('new.keep'));
-  write('#won-note', [tr('won.daily'), tr('won.score', { points: 10880, time: '100:00', n: 1088 }), tr('won.count', { game: `${tr('spider.name')}, ${tr('spider.option.4')}`, n: 120, played: 1000 })].join(' ')); }'''
+  write('#won-note', [tr('won.daily'), tr('won.score', { points: 10880, time: '100:00', n: 1089 }), tr('won.count', { game: `${tr('spider.name')}, ${tr('spider.option.4')}`, n: 129, played: 1000 })].join(' ')); }'''
 
 # The short messages, each in its turn, that don't fit over the bar
 MESSAGES = '''async () => { const bad = [], say = document.getElementById('say'), bar = document.getElementById('bar').getBoundingClientRect();
   const { default: texts } = await import(new URL('js/i18n/en-US.js', location.href));
-  for (const key in texts) for (const n of key.startsWith('say.') ? [1, 2, 13] : []) { say.textContent = game.tr(key, { n });
+  for (const key in texts) for (const n of key.startsWith('say.') ? [1, 2, 14] : []) { say.textContent = game.tr(key, { n });
     const r = say.getBoundingClientRect(), lines = r.height / parseFloat(getComputedStyle(say).lineHeight);
     if (r.left < 6 || r.right > innerWidth - 6 || r.bottom > bar.top || lines > 3 || say.scrollWidth > say.clientWidth + 1) bad.push(`"${say.textContent}" doesn't fit`); }
   return [...new Set(bad)]; }'''
@@ -1490,7 +1493,7 @@ def on_date(date, stats=None, **more):
 FULL_CALENDAR = '''async () => { const { KINDS } = await import('./js/games/index.js'), { titleOf } = await import('./js/games/texts.js'), { tr } = game;
   // write a text in the element with this id
   const put = (id, text) => (document.getElementById(id).textContent = text), title = KINDS.map(({ R, option }) => titleOf(R, option)).sort((a, b) => b.length - a.length)[0];
-  put('calendar-game', title); put('calendar-row', tr('calendar.row', { n: 288 })); put('calendar-most', tr('calendar.most', { n: 365 })); put('day-how', tr('calendar.other', { game: title })); put('day-play', tr('calendar.again')); }'''
+  put('calendar-game', title); put('calendar-row', tr('calendar.row', { n: 289 })); put('calendar-most', tr('calendar.most', { n: 365 })); put('day-how', tr('calendar.other', { game: title })); put('day-play', tr('calendar.again')); }'''
 ALL_DAYS = '''() => { const d = document.getElementById('dlg-calendar'), bad = [], end = d.querySelector('footer').getBoundingClientRect();
   if (d.scrollHeight > d.clientHeight + 1) bad.push(`the calendar is ${d.scrollHeight - d.clientHeight}px too high`);
   for (const el of d.querySelectorAll('#days button')) { const r = el.getBoundingClientRect(); if (r.height < 24 || r.width < 30 || r.bottom > end.top + 1) bad.push(`the calendar's day ${el.textContent} has no room: ${r.width | 0}x${r.height | 0}`); }

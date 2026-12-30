@@ -103,9 +103,9 @@ for (const tag of list('js/i18n')) {
     check(names[key], `themes/names/${tag}.js has no ${key}: run tools/sync-themes.mjs`);
   for (const key of Object.keys(texts))
     check(key in ENGLISH, `${file} has ${key}, which the English doesn't`);
-  // the forms that its numbers need (up to 5,000: Spanish has one for round millions). Filipino has two, but its words are
-  // the same in both, so `other` does for them all: js/i18n.js falls back on it
-  const plurals = new Intl.PluralRules(tag === 'fil' ? 'vi' : tag);
+  // the forms that its numbers need (up to 5,000: Spanish has one for round millions). In Filipino `one` is for
+  // many numbers, so there both forms have to name it
+  const plurals = new Intl.PluralRules(tag);
   const needed = [...new Set(Array.from({ length: 5000 }, (_, n) => plurals.select(n)))];
 
   for (const [key, english] of Object.entries(ENGLISH)) {
@@ -126,6 +126,8 @@ for (const tag of list('js/i18n')) {
       holes(last) === holes(meant),
       `${where} should fill in ${holes(meant) || 'nothing'}, like the English`
     );
+    if (typeof text === 'object' && plurals.select(2) === 'one')
+      check(holes(text.one) === holes(meant), `${where} should fill in ${holes(meant)} in "one" too`);
     // (a name is a name, like Eight Off)
     check(
       /\.(name|choice)$/.test(key) || numbersIn(last, tag) === numbersIn(meant, 'en-US'),

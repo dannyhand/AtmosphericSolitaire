@@ -161,7 +161,7 @@ Klondike, Spider, FreeCell at iba pa, sa harap ng payapa at buhay na tanawin.
 
 Labing-anim na uri ng solitaire, sa harap ng mga buhay at gumagalaw na tanawin. Maglaro sa tabi ng siga, sa bahura, sa ilalim ng aurora, o sa tahimik na gubat kung saan tumitingala ang mga usa paminsan-minsan.
 
-May sariling mga baraha ang bawat isa sa 84 na tema, iginuhit para sa lugar na iyon: isang alimangong may sombrerong may balahibo sa dalampasigan, isang usang may korona sa gubat, isang natutulog na buwan sa hatinggabi. Kapag naka-on ang Paiba-ibang Tema, dinadala ka ng bawat bagong laro sa ibang lugar. Lagyan ng puso ang mga gusto mo, at puwedeng iyon lang ang lumabas.
+May sariling mga baraha ang bawat isa sa 84 na tema, iginuhit para sa lugar na iyon: isang alimangong may sombrerong may balahibo sa dalampasigan, isang usang may korona sa gubat, isang natutulog na buwan sa hatinggabi. Kapag naka-on ang Halo-halong Tema, dinadala ka ng bawat bagong laro sa ibang lugar. Lagyan ng puso ang mga gusto mo, at puwedeng iyon lang ang lumabas.
 
 ANG MGA LARO
 
@@ -185,7 +185,7 @@ Ubusin ang nasa mesa:
 GINAWA PARA MAG-RELAX
 
 • Maipapanalo ang bawat laro. (Puwede mo itong i-off, kung gusto mong umasa sa suwerte.)
-• Mga pahiwatig na nagpapakita ng daan sa panalo, at undo hanggang sa simula
+• Mga hint na nagpapakita ng daan sa panalo, at undo hanggang sa simula
 • Baby Mode, para sa madadaling laro lang
 • Isang Laro ng Araw sa bawat uri, na pareho para sa lahat, at kalendaryo para malaro ang mga nalaktawan mong araw
 • Hinihintay ka ng bawat laro kung saan ka tumigil

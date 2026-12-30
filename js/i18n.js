@@ -13,8 +13,8 @@
 // The themes' names are in themes/names/, where the sync puts them (tools/sync-themes.mjs).
 //
 // Another language needs a file in js/i18n/ with its tag for a name (like fr.js), one with the themes' names, and a
-// line in LANGUAGES. `node tests/texts.mjs` says what's missing in it. As long as Lettersphere doesn't have that language,
-// the themes' names come from tools/theme-names/. And the font needs all of its letters: Outfit has those of most
+// line in LANGUAGES. `node tests/texts.mjs` says what's missing in it. The themes'
+// names come from Lettersphere, so that needs the language first. And the font needs all of its letters: Outfit has those of most
 // languages of Western Europe and of Filipino, but not of Vietnamese, which has a font of its own (`:lang(vi)` in css/game.css).
 import TEXTS from './i18n/en-US.js';
 import NAMES from '../themes/names/en-US.js';

@@ -6,9 +6,10 @@
 //
 // Mga salita sa laro: card = baraha, deck = deck, pile = tumpok, foundation = foundation, cell = cell, column = column,
 // suit = suit, run = hilera, hidden card = nakataob na baraha, turn up = bumukas, a deal o a game = laro, move = galaw,
-// Daily Deal = Laro ng Araw, Theme Shuffle = Paiba-ibang Tema. Ingles ang tawag sa mga baraha (king, hearts), gaya ng nakasanayan.
+// Daily Deal = Laro ng Araw, Theme Shuffle = Halo-halong Tema. Ingles ang tawag sa mga baraha (king, hearts), gaya ng nakasanayan.
 //
-// Hindi nagbabago ang mga salita ayon sa bilang, kaya sapat na ang `other`.
+// Dalawa ang anyo ng may bilang: `one` ang sa mga numerong hindi sinusundan ng “na” (5 galaw), at `other` ang sa mga nagtatapos sa
+// 4, 6 o 9 (4 na galaw). Kaya hindi lang para sa isa ang `one`, at dapat nasa parehong anyo ang {n}.
 export default {
   // ---------------- sa iba’t ibang lugar ----------------
   'common.help': 'Tulong',
@@ -22,19 +23,19 @@ export default {
   'menu.games': 'Mga Laro',
   'menu.dailyWon': '{date}, panalo',
   'menu.calendar': 'Kalendaryo ng mga Laro ng Araw',
-  'menu.shuffle': 'Paiba-ibang Tema',
+  'menu.shuffle': 'Halo-halong Tema',
   'menu.themes': 'Mga Tema',
   'menu.stats': 'Istatistika',
-  'menu.options': 'Mga Opsiyon',
+  'menu.options': 'Mga Opsyon',
   'menu.moreGames': 'Iba pang laro sa mundong ito',
 
   // ---------------- ang mesa ----------------
   'bar.menu': 'Menu',
   'bar.new': 'Bagong laro',
   'bar.undo': 'I-undo',
-  'bar.hint': 'Pahiwatig',
+  'bar.hint': 'Hint',
   'bar.finish': 'Tapusin',
-  'bar.moves': { other: '{n} galaw' }, // (kaunti lang ang espasyo)
+  'bar.moves': { one: '{n} galaw', other: '{n} na galaw' }, // (kaunti lang ang espasyo)
   // para sa mga screen reader: ang mga baraha at ang mga puwesto nila, ayon sa suit: diamonds, hearts, spades at clubs
   'table.board': 'Mesa ng solitaire',
   'table.deck': 'Deck',
@@ -62,15 +63,18 @@ export default {
   'say.fillColumns': 'Lagyan muna ang mga bakanteng column',
   'say.pairFirst': 'Kumuha muna ng isang pares',
   'say.noGaps': 'Walang puwang na isasara',
-  'say.canMove': { other: '{n} baraha lang ang maililipat ngayon' },
+  'say.canMove': {
+    one: '{n} baraha lang ang maililipat ngayon',
+    other: '{n} na baraha lang ang maililipat ngayon',
+  },
   'say.suit.0': 'Kumpleto na ang diamonds',
   'say.suit.1': 'Kumpleto na ang hearts',
   'say.suit.2': 'Kumpleto na ang spades',
   'say.suit.3': 'Kumpleto na ang clubs',
-  'say.runs': { other: '{n} hilera na lang' },
-  'say.peaks': { other: '{n} tuktok na lang' },
-  'say.columns': { other: '{n} column na lang' },
-  'say.shuffleOff': 'Naka-off na ang Paiba-ibang Tema',
+  'say.runs': { one: '{n} hilera na lang', other: '{n} na hilera na lang' },
+  'say.peaks': { one: '{n} tuktok na lang', other: '{n} na tuktok na lang' },
+  'say.columns': { one: '{n} column na lang', other: '{n} na column na lang' },
+  'say.shuffleOff': 'Naka-off na ang Halo-halong Tema',
   'say.noLanguage': 'Hindi ma-load ang wikang iyon ngayon',
 
   // ---------------- mga pop-up ----------------
@@ -82,8 +86,11 @@ export default {
   'won.title': 'Panalo ka!',
   'won.daily': 'Laro ng Araw.',
   'won.dailyOf': 'Laro ng Araw, {date}.',
-  'won.score': { other: '{points} puntos sa {time} at {n} galaw.' },
-  'won.count': { other: '{game}: {n} panalo sa {played}.' },
+  'won.score': {
+    one: '{points} puntos sa {time} at {n} galaw.',
+    other: '{points} puntos sa {time} at {n} na galaw.',
+  },
+  'won.count': { one: '{game}: {n} panalo sa {played}.', other: '{game}: {n} na panalo sa {played}.' },
   'won.watch': 'Panoorin ang mga baraha',
   'daily.title': 'Simulan ang Laro ng Araw?',
   'daily.loss': 'Bibilangin na talo ang larong hindi mo pa tapos.',
@@ -93,7 +100,7 @@ export default {
   // ---------------- ang kalendaryo ng mga Laro ng Araw ----------------
   'calendar.back': 'Nakaraang buwan',
   'calendar.on': 'Susunod na buwan',
-  'calendar.row': { other: '{n} araw na sunod-sunod' },
+  'calendar.row': { one: '{n} araw na sunod-sunod', other: '{n} na araw na sunod-sunod' },
   'calendar.most': 'Pinakamahaba: {n}',
   'calendar.noRow': 'Manalo ng isa para magsimula',
   // (tungkol sa napiling araw)
@@ -110,7 +117,7 @@ export default {
   'games.inProgress': 'Hindi pa tapos: {what}',
   'games.later': 'Mula sa susunod na laro: {what}',
 
-  // ---------------- mga tema, istatistika at opsiyon ----------------
+  // ---------------- mga tema, istatistika at opsyon ----------------
   'themes.any': 'Pumili para sa akin',
   'themes.favorites': 'Mga Paborito',
   'themes.favorite': 'Paborito',
@@ -149,7 +156,7 @@ export default {
   'options.loadFrom': 'Mag-load ng file',
   'backup.title': 'I-load ang backup na ito?',
   'backup.text':
-    'Mula ito noong {date}. Papalitan nito ang mga laro, istatistika at opsiyon sa device na ito.',
+    'Mula ito noong {date}. Papalitan nito ang mga laro, istatistika at opsyon sa device na ito.',
   'backup.won': 'Mga panalo: {there} sa backup, {here} sa device na ito.',
   'backup.yes': 'I-load ang backup',
   'backup.no': 'Kanselahin',
@@ -201,13 +208,13 @@ export default {
     'Binubuksan ang page na ito sa mga patakaran ng nilalaro mo. Nakahinto muna ang orasan habang nagbabasa ka.',
   'help.keys': 'Sa keyboard',
   'help.keys.text':
-    'Binabawi ng Z ang isang galaw, nagbibigay ng pahiwatig ang H, ginagamit ng D ang deck, para sa bagong laro ang N, at binubuksan ng ? ang page na ito.',
+    'Binabawi ng Z ang isang galaw, nagbibigay ng hint ang H, ginagamit ng D ang deck, para sa bagong laro ang N, at binubuksan ng ? ang page na ito.',
   'help.keys.full': 'Pinupuno ng F11 ang buong screen, o ibinabalik ito sa window.', // (nasa mga app lang para sa Windows at Linux)
   'help.deals': 'Pamimigay ng baraha',
   'help.winnable.text':
-    'Hangga’t naka-on ito sa Mga Opsiyon, maipapanalo ang bawat laro. Kapag wala ito, bahala na ang suwerte.',
+    'Hangga’t naka-on ito sa Mga Opsyon, maipapanalo ang bawat laro. Kapag wala ito, bahala na ang suwerte.',
   'help.baby': 'Baby Mode',
-  'help.baby.text': 'Nasa Mga Opsiyon din ito. Madadaling laro lang ang ibinibigay nito.',
+  'help.baby.text': 'Nasa Mga Opsyon din ito. Madadaling laro lang ang ibinibigay nito.',
   'help.daily.text':
     'May bago ang bawat laro araw-araw, na pareho para sa lahat. Palagi itong maipapanalo. Nasa kalendaryo sa tabi nito ang sa mga nakaraang araw, at ipinapakita rin nito kung ilang araw kang sunod-sunod na nanalo.',
   'help.stats.text':

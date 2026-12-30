@@ -18,7 +18,7 @@ export default {
   // ---------------- màn hình chính ----------------
   'menu.card': 'Lật lá bài',
   'menu.play': 'Chơi',
-  'menu.continue': 'Chơi tiếp',
+  'menu.continue': 'Tiếp tục',
   'menu.games': 'Trò chơi',
   'menu.dailyWon': '{date}, đã thắng',
   'menu.calendar': 'Lịch các ván mỗi ngày',
@@ -29,7 +29,7 @@ export default {
   'menu.moreGames': 'Thêm trò chơi cùng thế giới này',
 
   // ---------------- bàn chơi ----------------
-  'bar.menu': 'Màn hình chính',
+  'bar.menu': 'Menu',
   'bar.new': 'Ván mới',
   'bar.undo': 'Hoàn tác',
   'bar.hint': 'Gợi ý',
@@ -152,7 +152,7 @@ export default {
   'backup.won': 'Số ván thắng: {there} trong bản sao lưu, {here} trên thiết bị này.',
   'backup.yes': 'Khôi phục bản sao lưu',
   'backup.no': 'Hủy',
-  'say.backup.saved': 'Đã lưu bản sao',
+  'say.backup.saved': 'Đã lưu bản sao lưu',
   'say.backup.downloads': 'Bản sao lưu nằm trong mục tải xuống',
   'say.backup.loaded': 'Đã khôi phục bản sao lưu',
   'say.backup.wrong': 'Tệp đó không phải bản sao lưu của trò chơi này',
