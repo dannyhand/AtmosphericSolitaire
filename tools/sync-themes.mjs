@@ -224,6 +224,24 @@ for (const f of fs.readdirSync(path.join(src, 'js', 'i18n')).filter((f) => f.end
     `// Made by tools/sync-themes.mjs from Lettersphere's js/i18n/${f}. Don't edit.\nexport default {\n${lines.join('')}};\n`
   );
 }
+// and in the languages that only this game has, from here
+const EXTRA = path.join(ROOT, 'tools', 'theme-names');
+for (const f of fs.readdirSync(EXTRA).filter((f) => f.endsWith('.js'))) {
+  if (files.has(`names/${f}`)) {
+    console.log(`! Lettersphere has js/i18n/${f} now, so tools/theme-names/${f} can go.`);
+    continue;
+  }
+  const texts = (await import(pathToFileURL(path.join(EXTRA, f)).href)).default;
+  const nameless = NAMED.filter((key) => !texts[key]);
+  if (nameless.length) console.log(`! No name in tools/theme-names/${f} for: ${nameless.join(', ')}`);
+  const lines = NAMED.filter((key) => texts[key]).map(
+    (key) => `  '${key}': ${JSON.stringify(texts[key])},\n`
+  );
+  files.set(
+    `names/${f}`,
+    `// Made by tools/sync-themes.mjs from tools/theme-names/${f}. Don't edit.\nexport default {\n${lines.join('')}};\n`
+  );
+}
 files.set(
   'themes.css',
   `/* Made by tools/sync-themes.mjs from Lettersphere's stylesheets. Don't edit. */\n${css.replace(/\n{2,}/g, '\n')}`

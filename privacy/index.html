@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- What the game keeps, and what it sends: nothing. Google Play wants a page like this, and the options link to it. When
-   the game ever sends anything, say so here first, in both languages, and change the date. The answers for Google in
+   the game ever sends anything, say so here first, in every language, and change the date. The answers for Google in
    tools/play-store.md have to say the same. -->
 <html lang="en">
   <head>
@@ -20,6 +20,17 @@
         src: url('../fonts/outfit.woff2') format('woff2');
         font-weight: 100 900;
         font-display: swap;
+      }
+      /* (Outfit has no Vietnamese letters: see css/game.css) */
+      @font-face {
+        font-family: Lexend;
+        src: url('../fonts/lexend.woff2') format('woff2');
+        font-weight: 400 900;
+        font-display: swap;
+        size-adjust: 94%;
+      }
+      :lang(vi) {
+        font-family: Lexend, system-ui, sans-serif;
       }
       :root {
         --back: #fbf2e2;
@@ -78,6 +89,10 @@
         justify-content: space-between;
         gap: 4px 16px;
       }
+      .top span a {
+        display: inline-block;
+        margin-right: 12px;
+      }
       .date {
         color: var(--quiet);
       }
@@ -98,7 +113,13 @@
   <body>
     <main>
       <section>
-        <div class="top"><a href="../">Atmospheric Solitaire</a><a href="#es" lang="es">Español</a></div>
+        <div class="top">
+          <a href="../">Atmospheric Solitaire</a>
+          <span
+            ><a href="#es" lang="es">Español</a> <a href="#fil" lang="fil">Filipino</a>
+            <a href="#vi" lang="vi">Tiếng Việt</a></span
+          >
+        </div>
         <h1>Privacy Policy</h1>
         <p class="date">Since December 30, 2026</p>
         <p class="short">
@@ -206,6 +227,120 @@
         <p>
           Escribe a <a href="mailto:Lettersphere@moist.biz">Lettersphere@moist.biz</a>, que es también la
           dirección del otro juego del autor. Si esta página cambia, la nueva estará aquí, con otra fecha.
+        </p>
+      </section>
+      <section id="fil" lang="fil">
+        <h1>Patakaran sa Privacy</h1>
+        <p class="date">Mula noong Disyembre 30, 2026</p>
+        <p class="short">
+          Walang kinokolekta ang laro tungkol sa iyo. Walang ad, walang account, walang pagsubaybay at walang
+          cookies. Nananatili sa device mo ang mga laro mo.
+        </p>
+        <p>
+          Para ito sa Atmospheric Solitaire sa atmosolitaire.com at sa mga app nito para sa Android, Windows,
+          macOS at Linux. Gawa ito ni Danny Hand (<a href="https://dannyhand.us">dannyhand.us</a>), at
+          puwedeng basahin ng kahit sino ang
+          <a href="https://github.com/dannyhand/AtmosphericSolitaire">source code</a> nito.
+        </p>
+        <h2>Ang nananatili sa device mo</h2>
+        <p>
+          Sine-save ng laro sa device mo ang mga opsiyon mo, ang mga larong hindi mo pa tapos at ang
+          istatistika mo, at hindi nito ipinapadala ang mga ito kahit saan. Para burahin ang mga ito, burahin
+          ang data ng laro sa browser mo o sa mga setting ng telepono mo, o alisin ang app.
+        </p>
+        <p>
+          Gamit ang Backup sa mga opsiyon, puwede mong i-save ang lahat ng ito sa isang file. Ikaw ang pipili
+          kung saan ito mapupunta, at walang ibang makakakuha nito mula sa laro.
+        </p>
+        <p>
+          Kung naka-on ang pag-backup sa mga setting ng telepono mo, puwedeng magtago ang Android ng kopya ng
+          data ng isang app sa Google account mo. Hindi ito nakikita ng gumawa ng laro.
+        </p>
+        <h2>Kailan gumagamit ng internet ang laro</h2>
+        <ul>
+          <li>
+            <b>Ang app mula sa Google Play</b> ay hindi gumagamit nito. Puwedeng sabihin ng Google sa gumawa
+            kung ilan ang nag-install ng isang app, at kung nag-crash ito, pero hindi kung sino sila. Sakop
+            iyon ng sariling patakaran sa privacy ng Google.
+          </li>
+          <li>
+            <b>Ang mga app mula sa GitHub</b> ay nagtatanong sa GitHub kung may mas bagong bersiyon kapag
+            binuksan. Puwede mo itong i-off sa mga opsiyon. Nakikita noon ng GitHub ang internet address mo,
+            gaya ng ginagawa ng bawat website.
+          </li>
+          <li>
+            <b>Ang website</b> ang nagpapadala sa iyo ng laro. Nagtatago ang server nito ng mga karaniwang log
+            sa maikling panahon (ang internet address, ang uri ng browser, kung ano ang hiningi at kailan),
+            para ayusin ang mga problema at panatilihin itong ligtas. Hindi ginagamit ang mga ito para alamin
+            kung sino ang sinuman.
+          </li>
+          <li>
+            <b>Ang mga link</b> sa ibang site ay bumubukas lang kapag tinap mo. May sariling patakaran sa
+            privacy ang mga site na iyon.
+          </li>
+        </ul>
+        <h2>Mga bata</h2>
+        <p>Walang hinihingi ang laro kahit kanino, kaya wala rin itong alam tungkol sa mga bata.</p>
+        <h2>Mga tanong at pagbabago</h2>
+        <p>
+          Sumulat sa <a href="mailto:Lettersphere@moist.biz">Lettersphere@moist.biz</a>, na siya ring address
+          para sa isa pang laro ng gumawa. Kung magbago ang page na ito, narito ang bago, na may bagong petsa.
+        </p>
+      </section>
+      <section id="vi" lang="vi">
+        <h1>Chính sách quyền riêng tư</h1>
+        <p class="date">Từ ngày 30 tháng 12 năm 2026</p>
+        <p class="short">
+          Trò chơi không thu thập gì về bạn. Không có quảng cáo, không tài khoản, không theo dõi và không
+          cookie. Các ván của bạn nằm lại trên thiết bị của bạn.
+        </p>
+        <p>
+          Trang này dành cho Atmospheric Solitaire tại atmosolitaire.com và các ứng dụng của nó cho Android,
+          Windows, macOS và Linux. Trò chơi do Danny Hand làm (<a href="https://dannyhand.us">dannyhand.us</a
+          >), và ai cũng có thể đọc
+          <a href="https://github.com/dannyhand/AtmosphericSolitaire">mã nguồn</a> của nó.
+        </p>
+        <h2>Những gì nằm lại trên thiết bị của bạn</h2>
+        <p>
+          Trò chơi lưu các tùy chọn, các ván đang chơi và thống kê của bạn trên thiết bị, và không gửi chúng
+          đi đâu cả. Để xóa, hãy xóa dữ liệu của trò chơi trong trình duyệt hoặc trong phần cài đặt của điện
+          thoại, hoặc gỡ ứng dụng.
+        </p>
+        <p>
+          Với mục Sao lưu trong phần tùy chọn, bạn có thể lưu tất cả vào một tệp. Bạn chọn nơi để tệp đó, và
+          trò chơi không đưa nó cho ai khác.
+        </p>
+        <p>
+          Nếu điện thoại của bạn đang bật sao lưu, Android có thể giữ một bản sao dữ liệu của ứng dụng trong
+          tài khoản Google của bạn. Người làm trò chơi không xem được bản sao đó.
+        </p>
+        <h2>Khi nào trò chơi dùng internet</h2>
+        <ul>
+          <li>
+            <b>Ứng dụng từ Google Play</b> không dùng internet. Google có thể cho người làm biết bao nhiêu
+            người cài một ứng dụng, và rằng nó bị lỗi, nhưng không cho biết họ là ai. Việc đó theo chính sách
+            quyền riêng tư của chính Google.
+          </li>
+          <li>
+            <b>Các ứng dụng từ GitHub</b> hỏi GitHub xem có phiên bản mới hơn không khi mở. Bạn có thể tắt
+            việc này trong phần tùy chọn. Khi đó GitHub thấy địa chỉ internet của bạn, như mọi trang web khác.
+          </li>
+          <li>
+            <b>Trang web</b> gửi trò chơi cho bạn. Máy chủ của nó giữ nhật ký thông thường trong thời gian
+            ngắn (địa chỉ internet, loại trình duyệt, đã yêu cầu gì và lúc nào), để sửa lỗi và giữ an toàn.
+            Chúng không được dùng để tìm xem ai là ai.
+          </li>
+          <li>
+            <b>Các liên kết</b> đến trang khác chỉ mở khi bạn chạm vào. Những trang đó có chính sách quyền
+            riêng tư riêng.
+          </li>
+        </ul>
+        <h2>Trẻ em</h2>
+        <p>Trò chơi không hỏi ai điều gì, nên cũng không biết gì về trẻ em.</p>
+        <h2>Câu hỏi và thay đổi</h2>
+        <p>
+          Hãy viết đến <a href="mailto:Lettersphere@moist.biz">Lettersphere@moist.biz</a>, cũng là địa chỉ cho
+          trò chơi khác của người làm. Nếu trang này thay đổi, bản mới sẽ ở đây, với ngày mới.
         </p>
       </section>
     </main>

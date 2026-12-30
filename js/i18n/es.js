@@ -69,7 +69,7 @@ export default {
   'say.suit.2': 'Picas completas',
   'say.suit.3': 'Tréboles completos',
   'say.runs': { one: 'Falta una escalera', other: 'Faltan {n} escaleras' },
-  'say.peaks': { one: 'Queda un pico', other: 'Quedan dos picos' },
+  'say.peaks': { one: 'Queda un pico', other: 'Quedan {n} picos' },
   'say.columns': { one: 'Queda una columna', other: 'Quedan {n} columnas' },
   'say.shuffleOff': 'Temas al azar desactivado',
   'say.noLanguage': 'Ahora no se puede cargar ese idioma',

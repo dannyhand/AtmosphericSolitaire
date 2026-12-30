@@ -77,9 +77,12 @@ card.addEventListener('click', () => {
 /** Seconds as minutes and seconds, as in 1:05. */
 export const minutes = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
-/** A date like 2027-01-31 as short as it gets: "Jan 31". */
+/** A date like 2027-01-31 as short as it gets: "Jan 31", or 31/1 in Vietnamese, where months have no names but numbers. */
 export const shortDate = (date) =>
-  new Date(`${date}T12:00`).toLocaleDateString(language(), { month: 'short', day: 'numeric' });
+  new Date(`${date}T12:00`).toLocaleDateString(language(), {
+    month: language() === 'vi' ? 'numeric' : 'short',
+    day: 'numeric',
+  });
 
 /** What a game on the table is, and how long it has taken, as in "Draw 3, 1:05". rules: its rules. An earlier day's deal has its date. */
 export function gameSays(rules, game) {

@@ -12,7 +12,7 @@ one changes or a new one is added.
 ## The project
 
 - Sixteen kinds of solitaire, from Klondike to Aces Up, in front of living, animated
-  scenes, in English and Spanish. Plain HTML, CSS and ES modules: no framework and
+  scenes, in English, Spanish, Filipino and Vietnamese. Plain HTML, CSS and ES modules: no framework and
   no build step. It's a website, and apps for Android, Windows, macOS and Linux made of the same files: see
   [The Android app](#the-android-app) and [The desktop apps](#the-desktop-apps).
 - It's Danny's own game, with the themes of another one of his,
@@ -69,7 +69,7 @@ one changes or a new one is added.
 | `icon.svg`, `favicon.svg` | The icon (Seaside's beach, behind a spade cut out of a card), and a simpler one for a browser's tab. They're written so plainly that every program can draw them, not only browsers: `icon.svg` says how. `tools/make-images.py` makes `favicon.ico` and the pictures in `img/` from them |
 | `sw.js`, `js/offline.js` | The copy of the game on the player's device, to play it without a connection, and how a new version gets there |
 | `manifest.webmanifest` | What phones and computers need to install it as an app: its name there is Solitaire |
-| `privacy/` | The privacy page, in both languages. Google wants one, with a link in the game (in the options). **If the game ever sends anything anywhere, change it first** |
+| `privacy/` | The privacy page, in every language. Google wants one, with a link in the game (in the options). **If the game ever sends anything anywhere, change it first** |
 | `.htaccess`, `robots.txt`, `sitemap.xml` | For the web server, and for search engines: see [On the server](#on-the-server) |
 | `.github/workflows/release.yml` | Makes a release with the zip for the website and all the apps, when a version's tag is pushed |
 | `img/link-preview.jpg`, `img/screenshots/` | The picture that goes with a shared link, and those that show the game before it's installed. `tools/make-images.py` makes them too |
@@ -104,6 +104,9 @@ one changes or a new one is added.
   they're about. Change them together with what the rules do. `tests/games.mjs` checks the
   numbers in the English, and `tests/texts.mjs` that the other languages have the same.
 - **The language** is the one chosen in the options, or else the device's, or else English.
+  Filipino and Vietnamese came first in this game: until Lettersphere has them, the themes' names in those are in `tools/theme-names/`,
+  and the sync puts them with the others. **A new theme needs a name there too** (`tests/texts.mjs` says so).
+  Outfit has no Vietnamese letters, so that has Lexend, which looks much like it (`:lang(vi)` in `css/game.css`).
   Changing it changes the page at once. So a text that the code writes by itself, and doesn't
   mark with `data-i18n`, has to be written again then: see `languages` in `js/app.js`.
 - **Every deal can be won**, unless the player turns "Winnable deals only" off. The solver

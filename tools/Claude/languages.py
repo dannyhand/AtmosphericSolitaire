@@ -31,6 +31,8 @@ SCREENS = {
     'options-end': ('klondike', False, "press('btn-options'); scroll('dlg-options', 1e6)"),
     'new': ('klondike', True, "press('btn-new')"),
     'daily': ('klondike', True, "press('btn-daily')"),
+    'calendar': ('klondike', False, "press('btn-calendar')"),
+    'backup': ('klondike', False, "document.getElementById('dlg-backup').showModal()"),
     'won': ('spider', True, "document.getElementById('won-note').textContent = `${game.tr('won.daily')} ${game.tr('won.score', { points: 10880, time: '100:00', n: 1088 })} ${game.tr('won.count', { game: `${game.tr('spider.name')}, ${game.tr('spider.option.4')}`, n: 120, played: 1000 })}`; document.getElementById('dlg-won').showModal()"),
     'reset': ('klondike', False, "document.getElementById('dlg-reset').showModal()"),
     'bar': ('freecell', True, "const say = document.getElementById('say'); say.textContent = game.tr('say.canMove', { n: 12 }); say.style.opacity = 1"),
