@@ -11,6 +11,7 @@ import * as Game from './games/play.js';
 import { drawMenuCard, drawStats, minutes, onDaily, runMenu, updateMenu } from './menu.js';
 import { openPicker } from './game-picker.js';
 import { openHelp } from './help.js';
+import { readBackup, saveBackup, useBackup, wonHere } from './backup.js';
 import { makeSelector, markTheme, openSelector } from './theme-selector.js';
 import * as Shuffle from './theme-shuffle.js';
 import { whenIdle } from './idle.js';
@@ -48,6 +49,12 @@ function keepLook() {
   const { id, vars } = theme();
   Store.set('look', { bg: vars.bg, deck: HANDMADE.has(id) && id, language: language() });
 }
+/** Say how Theme Shuffle is set: its switch on the menu, with a heart when it keeps to the favorites, and the one for that. */
+function showShuffle() {
+  $('shuffle').checked = Settings.get('themeShuffle');
+  $('shuffle-heart').toggleAttribute('hidden', !Shuffle.isPicky());
+  $('shuffle-favorites').checked = Settings.get('onlyFavorites');
+}
 /**
  * Dress everything in the theme: the page, the scene, the cards and the menu's card. A handmade
  * deck that isn't here yet gets a moment to come (ms), so the automatic one isn't seen first. If
@@ -58,7 +65,7 @@ async function showTheme(patience = 300) {
   applyTheme(now.id);
   applyButtons(now);
   markTheme(now.id);
-  $('shuffle').checked = Settings.get('themeShuffle');
+  showShuffle();
   keepLook();
   showScene();
   if (!deckHere(now.id) && patience) await waitForDeck(now.id, patience);
@@ -99,6 +106,20 @@ $('shuffle').addEventListener('change', (e) => {
   Shuffle.turn(e.target.checked);
   showTheme();
   prepareNext();
+});
+/** A theme got a heart, or lost it: that may change what the next deal is in. */
+function heartsChanged() {
+  showShuffle();
+  prepareNext();
+}
+// "Shuffle only these", with the favorites in the theme selector. (It turns Theme Shuffle on too, or nothing would happen)
+$('shuffle-favorites').addEventListener('change', (e) => {
+  Settings.set('onlyFavorites', e.target.checked);
+  if (e.target.checked && !Settings.get('themeShuffle')) {
+    Shuffle.turn(true);
+    showTheme();
+  }
+  heartsChanged();
 });
 /** Less motion was turned on or off, here or on the device. */
 function motionChanged() {
@@ -397,6 +418,40 @@ languages.addEventListener('change', async () => {
   $('help-body').replaceChildren();
 });
 
+// ---------------- the backup (js/backup.js) ----------------
+// save it, and say where it is
+$('btn-save').addEventListener('click', async () => {
+  try {
+    const message = await saveBackup(version);
+    if (message) say(message);
+  } catch {
+    say('say.backup.failed');
+  }
+});
+let backup = null; // the one that was read, while the player is asked
+$('btn-load').addEventListener('click', () => $('backup-file').click());
+// a file was chosen: say what's in it, and ask before it takes the place of what's here
+$('backup-file').addEventListener('change', async ({ target }) => {
+  const [file] = target.files;
+  if (!file) return;
+  backup = await readBackup(file).catch(() => null);
+  target.value = ''; // (or the same file couldn't be chosen again)
+  if (!backup) return say('say.backup.wrong');
+  const date = backup.saved?.toLocaleDateString(language(), { dateStyle: 'long' }) ?? '–';
+  $('backup-text').textContent = tr('backup.text', { date });
+  $('backup-won').textContent = tr('backup.won', { there: backup.won, here: wonHere() });
+  $('dlg-backup').showModal();
+});
+// yes, load it
+$('btn-backup-yes').addEventListener('click', () => {
+  try {
+    useBackup(backup);
+  } catch {
+    $('dlg-backup').close();
+    say('say.backup.noRoom');
+  }
+});
+
 // the version, from the top of index.html. (The beta says that it is one, as nothing else tells the two apart)
 const { content: version } = document.querySelector('meta[name="version"]');
 document.querySelector('#dlg-options footer span').append(` ${version}${BETA ? ' beta' : ''}`);
@@ -443,7 +498,7 @@ if (Native.isApp) {
 // ---------------- go ----------------
 await useLanguage(pickLanguage(Settings.get('language')));
 languages.value = language();
-makeSelector(pickTheme);
+makeSelector(pickTheme, heartsChanged);
 await showTheme(500);
 Game.start(page);
 addEventListener('resize', sizeBoard);
@@ -471,11 +526,16 @@ if ((location.protocol === 'https:' && !Native.isApp) || location.hash === '#sav
   scenes.catch(() => {}).then(() => setTimeout(() => whenIdle(save), 2000));
 }
 
+// (a backup was just loaded: js/backup.js)
+if (Store.get('loaded', false)) {
+  Store.set('loaded', false);
+  say('say.backup.loaded');
+}
 if (Native.isApp && !PLAY_BUILD && Settings.get('updateCheck')) setTimeout(lookForUpdate, 2500);
 
 // for tests/ and tools/, only when the page is opened with #test
 if (location.hash === '#test') {
   const board = await import('./games/table.js');
   await scenes;
-  window.game = { Game, Settings, Shuffle, THEMES, HANDMADE, pickTheme, dealing, board, tr };
+  window.game = { Game, Settings, Shuffle, THEMES, HANDMADE, pickTheme, showShuffle, dealing, board, tr };
 }

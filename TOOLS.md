@@ -434,6 +434,8 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `leaving` | Going back in the middle of a deal, a turn, finishing and a win |
 | `winning` | Finishing, the win show, the next game; a win while Help is open |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
+| `favorites` | The hearts in the theme selector: showing only those themes, and Theme Shuffle with only those |
+| `backup` | Saving to a file, loading it on another device, saying no, files that are something else or full of nonsense, and no room |
 | `app` | The Android app, with a stand-in for the phone: Back, leaving, new versions, the phone's bars and vibration |
 | `desktop` | The desktop apps, with a stand-in for their window: links, full screen, new versions for each system, and no vibration |
 | `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme; which themes have a banner of their own; and that the menu has no colours in Monochrome, and no light but red in Night Red |

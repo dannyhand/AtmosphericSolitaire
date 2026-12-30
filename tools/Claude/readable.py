@@ -45,7 +45,7 @@ SCREENS = {
 # Everything stands still while it's measured (what fades is at its end; and all of the theme selector's tiles are there,
 # as those that come into being move the others)...
 STILL = '''*, *::before, *::after { transition: none !important; animation-play-state: paused !important; caret-color: transparent !important; }
-.tile { content-visibility: visible !important; }'''
+:is(.view, .heart) { content-visibility: visible !important; }'''
 # ...its letters are drawn thicker, so that even the thinnest shows its real colour somewhere...
 THICK = '*, *::before, *::after { -webkit-text-stroke: 1px currentcolor !important; }'
 # ...and then they go, but not the shadows behind them (which got thicker as well).

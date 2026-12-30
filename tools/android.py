@@ -24,7 +24,7 @@ ROOT = website.ROOT
 ID = 'us.dannyhand.solitaire'  # (it can never change: a phone would take it for another app)
 NAME = 'Solitaire'  # under the icon, as in manifest.webmanifest
 FIRST = '#fbf2e2'  # the game's colour in its first moment: Seaside's (index.html)
-PLUGINS = ['app', 'haptics']  # (js/native.js uses these)
+PLUGINS = ['app', 'filesystem', 'haptics', 'share']  # (js/native.js uses these)
 
 
 def run(*command, cwd, show=False):

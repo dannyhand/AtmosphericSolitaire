@@ -1,6 +1,7 @@
 // The theme selector: a tile for every theme, with a picture of its scene
 // (img/themes/, made by tools/theme-previews.py) and its deck. Picking one shows
-// it at once behind the selector, on the scene and the menu's card.
+// it at once behind the selector, on the scene and the menu's card. Each tile has a
+// heart, for the player's favorites, and the heart at the top shows only those.
 import { Settings } from './storage.js';
 import { THEMES, MODES } from '../themes/js/themes.js';
 import { artOf, deckColours, backDrawing } from './deck-maker.js';
@@ -8,12 +9,15 @@ import { HANDMADE, loadDeck } from './decks.js';
 import { faceSvg } from './card-art.js';
 import { whenIdle } from './idle.js';
 import { tr } from './i18n.js';
+import { favorites, like } from './theme-shuffle.js';
 
 /** The element with this id. */
 const $ = (id) => document.getElementById(id);
 const ACE = 26; // of spades
 const tiles = new Map();
 let current = null; // the id of the theme on the screen
+const HEART =
+  '<svg viewBox="0 0 24 24"><path d="M12 20.3S3.6 15.5 3.6 9.3A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.4 2.8c0 6.2-8.4 11-8.4 11Z"/></svg>';
 
 /** An element with a text on it (its key), which changes with the language: see js/i18n.js. */
 function named(tag, key) {
@@ -30,7 +34,9 @@ function makeTile(theme, pick) {
   tile.dataset.theme = theme.id;
   tile.style.setProperty('--tile-bg', theme.vars.bg);
   tile.innerHTML = `<span class="view"><img alt="" loading="lazy" decoding="async" width="180" height="240"><i></i><i></i></span>`;
-  tile.append(named('span', `theme.${theme.id}`));
+  const name = named('span', `theme.${theme.id}`);
+  name.id = `name-${theme.id}`;
+  tile.append(name);
   const img = tile.querySelector('img');
   // (a new theme may not have a picture yet: its colour shows instead)
   img.onerror = () => img.remove();
@@ -40,12 +46,65 @@ function makeTile(theme, pick) {
   return tile;
 }
 
-/** Fill the selector: the kinds of themes and their tiles. pick(id) is called when one is chosen. */
-export function makeSelector(pick) {
+/** The heart on a theme's tile. changed() is called after a tap on it. */
+function makeHeart({ id }, changed) {
+  const heart = document.createElement('button');
+  heart.className = 'heart';
+  heart.innerHTML = HEART;
+  // (for a screen reader it's called "Favorite Forest")
+  heart.setAttribute('aria-labelledby', `themes-favorite name-${id}`);
+  heart.setAttribute('aria-pressed', favorites().includes(id));
+  // a tap gives the theme a heart, or takes it away
+  heart.addEventListener('click', () => {
+    const on = heart.getAttribute('aria-pressed') !== 'true';
+    heart.setAttribute('aria-pressed', on);
+    like(id, on);
+    changed();
+  });
+  return heart;
+}
+
+/** A theme's place in the list: its tile, with its heart over it. */
+function makePlace(theme, pick, changed) {
+  const place = document.createElement('div');
+  place.className = 'place';
+  place.append(makeTile(theme, pick), makeHeart(theme, changed));
+  return place;
+}
+
+let onlyThose = false; // are only the favorites showing?
+/** Show only the favorites, or all of the themes. (One that loses its heart meanwhile stays, in case that was a mistake.) */
+function showFavorites(on) {
+  onlyThose = on;
+  const hearts = favorites();
+  for (const [id, tile] of tiles) tile.parentElement.hidden = on && !hearts.includes(id);
+  $('theme-list').classList.toggle('favorites', on);
+  $('theme-kinds').hidden = on;
+  $('only-favorites').hidden = !on || !hearts.length;
+  $('no-favorites').hidden = !on || !!hearts.length;
+  $('theme-hearts').setAttribute('aria-pressed', on);
+  const title = $('themes-title');
+  title.dataset.i18n = on ? 'themes.favorites' : 'menu.themes';
+  title.textContent = tr(title.dataset.i18n);
+}
+
+/**
+ * Fill the selector: the kinds of themes and their tiles. pick(id) is called when one is chosen, and changed() when a
+ * theme got a heart or lost it.
+ */
+export function makeSelector(pick, changed) {
+  $('theme-hearts').innerHTML = HEART;
+  // the heart at the top: only the favorites, or all of them again
+  $('theme-hearts').addEventListener('click', () => {
+    showFavorites(!onlyThose);
+    $('dlg-themes').scrollTop = 0;
+    if (!onlyThose) show('center');
+    markKind();
+  });
   for (const { id } of MODES) {
     const section = document.createElement('section');
     section.innerHTML = '<div class="tiles"></div>';
-    section.lastChild.append(...THEMES.filter((t) => t.mode === id).map((t) => makeTile(t, pick)));
+    section.lastChild.append(...THEMES.filter((t) => t.mode === id).map((t) => makePlace(t, pick, changed)));
     section.prepend(named('h3', `themes.mode.${id}`));
     const jump = named('button', `themes.mode.${id}`);
     jump.addEventListener('click', () => section.scrollIntoView({ block: 'start' }));
@@ -53,10 +112,11 @@ export function makeSelector(pick) {
     $('theme-kinds').append(jump);
     $('theme-list').append(section);
   }
-  // any of the others, for who can't choose
+  // any of the others (that are showing), for who can't choose
   $('theme-any').addEventListener('click', () => {
-    const others = THEMES.filter((t) => t.id !== current);
-    pick(others[Math.floor(Math.random() * others.length)].id);
+    const others = [...tiles].filter(([id, tile]) => id !== current && !tile.parentElement.hidden);
+    if (!others.length) return;
+    pick(others[Math.floor(Math.random() * others.length)][0]);
     show('nearest');
   });
   $('dlg-themes').addEventListener('scroll', markKind, { passive: true });
@@ -145,6 +205,7 @@ function drawAhead() {
 // ---------------- using it ----------------
 /** Light up the kind that's being looked at. */
 function markKind() {
+  if (onlyThose) return;
   const box = $('dlg-themes');
   const sections = [...$('theme-list').children];
   const line = box.getBoundingClientRect().top + 130;
@@ -169,6 +230,7 @@ export function markTheme(id) {
 /** Open it at the current theme. */
 export function openSelector() {
   drawDecks();
+  if (onlyThose) showFavorites(false);
   $('dlg-themes').showModal();
   show('center');
   tiles.get(current).focus({ preventScroll: true, focusVisible: false });
