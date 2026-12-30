@@ -25,9 +25,6 @@ ID = 'us.dannyhand.solitaire'  # (it can never change: a phone would take it for
 NAME = 'Solitaire'  # under the icon, as in manifest.webmanifest
 FIRST = '#fbf2e2'  # the game's colour in its first moment: Seaside's (index.html)
 PLUGINS = ['app', 'haptics']  # (js/native.js uses these)
-# What's on the website that the app has no use for: what's for the server and search engines, sw.js (the files are in the
-# app already), and pictures that only browsers and other sites ask for
-NOT_IN_APP = re.compile(r'\.htaccess|robots\.txt|sitemap\.xml|LICENSE|sw\.js|icon\.svg|img/(screenshots/.*|link-preview\.jpg|icon-.*|apple-touch-icon\.png)')
 
 
 def run(*command, cwd, show=False):
@@ -70,12 +67,7 @@ def version():
 
 def project(folder, app_id, name):
     """Make the Android project, with the game in it."""
-    www = folder / 'www'
-    for file in website.files():
-        if not NOT_IN_APP.fullmatch(file):
-            (www / file).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / file, www / file)
-    print(f"the game: {sum(f.stat().st_size for f in www.rglob('*') if f.is_file()) / 1e6:.1f} MB", flush=True)
+    run('node', ROOT / 'tools/app-files.mjs', folder / 'www', cwd=folder, show=True)
     (folder / 'package.json').write_text('{ "name": "app", "version": "1.0.0", "private": true }')
     run('npm', 'install', '@capacitor/core@^8', '@capacitor/android@^8', '@capacitor/cli@^8', *(f'@capacitor/{p}@^8' for p in PLUGINS), cwd=folder)
     # (a test can be looked into from a computer, with chrome://inspect)

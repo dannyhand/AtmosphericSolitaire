@@ -2,12 +2,16 @@
 # browser, and then puts on the release:
 #   AtmosphericSolitaire-v0.1.0-web.zip       a folder with all that belongs on the website (tools/website.py)
 #   AtmosphericSolitaire-v0.1.0-android.apk   the Android app (tools/android.py). It comes a few minutes later
+#   AtmosphericSolitaire-v0.1.0-windows-…, -macos-… and -linux-…   the desktop apps: installers, and a zip for each that
+#                                             needs no installing (tools/desktop.py). They come last. When one of the
+#                                             three fails, the others are still made
 # The app for Google Play (.aab) isn't on the release: it's on the run's own page, under Artifacts, with the .apk.
 #
 # When it's started by hand (Actions > Release > Run workflow) there's no release, and everything is on that page.
 #
-# The app is signed with the key that Danny's other apps have too. The repo needs three secrets for that (Settings >
-# Secrets and variables > Actions): KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_PASSWORD. Without them only the app fails.
+# The Android app is signed with the key that Danny's other apps have too. The repo needs three secrets for that (Settings >
+# Secrets and variables > Actions): KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_PASSWORD. Without them only that app fails. The desktop apps
+# aren't signed.
 name: Release
 
 on:
@@ -99,3 +103,63 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release upload "$GITHUB_REF_NAME" out/*.apk --clobber
+
+  desktop:
+    needs: website
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # (an older one, so that the app also works on Linux systems that aren't new)
+          - system: linux
+            os: ubuntu-22.04
+          - system: windows
+            os: windows-latest
+          - system: macos
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          # (one app for both kinds of Mac)
+          targets: ${{ matrix.system == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      # (it keeps what Rust has built for the next time)
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+
+      # The second line is what plays the sounds: the .AppImage takes it along
+      - name: What Tauri needs on Linux
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf file \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio gstreamer1.0-tools
+
+      - name: Make the app
+        run: python tools/desktop.py out
+
+      - name: Test which links it opens
+        run: cargo test --release ${{ matrix.system == 'macos' && '--target aarch64-apple-darwin' || '' }} --manifest-path desktop/src-tauri/Cargo.toml
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.system }}
+          path: out/
+
+      - name: Put it on the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" out/* --clobber

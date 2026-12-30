@@ -13,8 +13,8 @@ one changes or a new one is added.
 
 - Sixteen kinds of solitaire, from Klondike to Aces Up, in front of living, animated
   scenes, in English and Spanish. Plain HTML, CSS and ES modules: no framework and
-  no build step. It's a website, and an Android app made of the same files: see
-  [The Android app](#the-android-app).
+  no build step. It's a website, and apps for Android, Windows, macOS and Linux made of the same files: see
+  [The Android app](#the-android-app) and [The desktop apps](#the-desktop-apps).
 - It's Danny's own game, with the themes of another one of his,
   [Lettersphere](https://github.com/dannyhand/Lettersphere). That's still changing,
   often in another Claude session at the same time: read it from here, but don't
@@ -59,7 +59,8 @@ one changes or a new one is added.
 | `js/card-art.js` | Draws the cards, the ghost cards and the backs' patterns |
 | `js/decks.js` | What's special about a theme's deck, and fetching the handmade ones |
 | `decks/` | The handmade decks, a file for each theme; `kit.js` is what they share, `letters/` their lettering |
-| `js/native.js`, `js/updates.js`, `native/android/` | What only the Android app does; looking for a new version of it; its screen, in Java |
+| `js/native.js`, `js/updates.js` | What only the apps do; looking for a new version of them |
+| `native/android/`, `desktop/` | The Android app's screen, in Java; the desktop apps' window, in Rust |
 | `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
 | `themes/` | Lettersphere's scenes, and the themes' names in each language. Made by a tool: see below |
 | `img/themes/` | The theme selector's pictures. Made by a tool too |
@@ -67,7 +68,7 @@ one changes or a new one is added.
 | `sw.js`, `js/offline.js` | The copy of the game on the player's device, to play it without a connection, and how a new version gets there |
 | `manifest.webmanifest` | What phones and computers need to install it as an app: its name there is Solitaire |
 | `.htaccess`, `robots.txt`, `sitemap.xml` | For the web server, and for search engines: see [On the server](#on-the-server) |
-| `.github/workflows/release.yml` | Makes a release with the zip for the website and the Android app, when a version's tag is pushed |
+| `.github/workflows/release.yml` | Makes a release with the zip for the website and all the apps, when a version's tag is pushed |
 | `img/link-preview.jpg`, `img/screenshots/` | The picture that goes with a shared link, and those that show the game before it's installed. `tools/make-images.py` makes them too |
 
 - **Two screens, one scene.** `#menu` and `#table` take turns over the scene
@@ -309,6 +310,23 @@ No Android project is kept in the repo.
 - `tests/play.py app` tries all of that in a browser with a stand-in for the phone. It can't show what a real one does:
   `tools/android.py out --test` makes an app that Danny can put on his beside the real one.
 - A plugin that the game gets goes in `PLUGINS` in `tools/android.py`.
+- **A new file or folder that isn't part of the game** has to be left out in `tools/app-files.mjs` (for all the apps) and
+  `tools/website.py`.
+
+## The desktop apps
+
+For Windows, macOS and Linux, again as Lettersphere has them: the game's files in a window of Tauri's. `tools/desktop.py`
+makes them, `desktop/` is what's ours in them, and `TOOLS.md` says more.
+
+- **`Native.isApp` is true there too.** `Native.isDesktop` tells them from the Android app, and `Native.platform` says which it is.
+- **A page can't open a link or fill the screen by itself there**: `desktop/shim.js` asks the program to
+  (`desktop/src-tauri/src/main.rs`). A link to another site needs nothing special in the game, as the shim sees every click.
+- **They look for new versions on GitHub**, like the `.apk`: `js/updates.js` knows a system's files by the `-windows`, `-macos`
+  or `-linux` in their names, so don't change those.
+- **The ID, `us.dannyhand.solitaire`, can never change here either**: the saved games are kept under it.
+- They use the web view of the system: Edge's on Windows, and Safari's engine on macOS and Linux. So `tests/play.py --browser webkit`
+  counts for two of the three.
+- They aren't signed, so Windows and macOS warn when one is opened for the first time. `desktop/PORTABLE.txt` tells players what to do.
 
 ## Making another game from it
 
@@ -323,7 +341,7 @@ No Android project is kept in the repo.
 - Give a game with a page of its own another `PREFIX` in `js/storage.js`: games at one address
   share one localStorage. And an icon of its own: draw another `icon.svg` and
   `favicon.svg`, and run `tools/make-images.py`. Its name is at the top of `index.html`, in
-  `manifest.webmanifest`, `tools/website.py`, `tools/android.py` (with the app's ID) and `release.yml`, and its address at the top of
+  `manifest.webmanifest`, `tools/website.py`, `tools/android.py` (with the app's ID), `tools/desktop.py`, `desktop/` (also with the ID) and `release.yml`, and its address at the top of
   `index.html`, in `.htaccess`, `robots.txt`, `sitemap.xml` and `tests/server.py`. And think about
   where the banner on its menu should lead (`index.html`).
 

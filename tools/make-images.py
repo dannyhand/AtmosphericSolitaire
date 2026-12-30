@@ -1,8 +1,9 @@
-"""Makes the pictures that stand for the game outside of it. All of them are in img/, but favicon.ico.
+"""Makes the pictures that stand for the game outside of it. All of them are in img/, but favicon.ico and the
+desktop apps' icons.
 
   python3 tools/make-images.py                all of them, in half a minute
   python3 tools/make-images.py icon           the icon in every size, from its two drawings: icon.svg, and favicon.svg
-                                              for a browser's tab
+                                              for a browser's tab. The desktop apps' too (desktop/src-tauri/icons/)
   python3 tools/make-images.py preview        link-preview.jpg, which goes with a link that's shared
   python3 tools/make-images.py screenshots    screenshots/, for the page that asks whether to install the game
 
@@ -43,13 +44,15 @@ def save(im, name, **how):
 ROUND = ' rx="112"'  # what gives icon.svg its round corners
 SIZES = (192, 512)   # that phones and computers ask for, for an app
 APPLE = 180          # an iPhone's
+WINDOWS = (256, 64, 48, 32, 24, 16)  # all in icon.ico
+MAC = (1024, 512, 256, 128, 64, 32)  # and in icon.icns
 TAB = (16, 32, 48)   # all in favicon.ico: a tab on a screen with 1, 2 and 3 dots to a px
 
 
-def drawn(page, svg, size):
-    """A drawing as a picture, this many dots wide and high."""
+def drawn(page, svg, size, margin=0, shadow='none'):
+    """A drawing as a picture, this many dots wide and high. margin: of those, how many stay empty around it."""
     page.set_viewport_size({'width': size, 'height': size})
-    page.set_content(f'<style>body {{ margin: 0 }} svg {{ display: block; width: 100vw; height: 100vh }}</style>{svg}')
+    page.set_content(f'<style>body {{ margin: {margin}px }} svg {{ display: block; width: {size - 2 * margin}px; height: {size - 2 * margin}px; filter: {shadow} }}</style>{svg}')
     return shot(page, omit_background=True)
 
 
@@ -66,6 +69,16 @@ def icon(browser, address):
     save(drawn(page, square, APPLE).convert('RGB'), 'img/apple-touch-icon.png')
     small, *more = [drawn(page, tab, size) for size in sorted(TAB, reverse=True)]
     save(small, 'favicon.ico', append_images=more, sizes=[(size, size) for size in TAB])
+
+    # the desktop apps: Linux and Windows (the plainer drawing where it's small)
+    icons = 'desktop/src-tauri/icons'
+    for name, size in (('32x32', 32), ('128x128', 128), ('128x128@2x', 256)):
+        save(drawn(page, tab if size < 64 else whole, size).convert('RGBA'), f'{icons}/{name}.png')
+    large, *more = [drawn(page, tab if size < 64 else whole, size).convert('RGBA') for size in WINDOWS]
+    save(large, f'{icons}/icon.ico', append_images=more, sizes=[(size, size) for size in WINDOWS])
+    # On a Mac, icons have a margin and a shadow of their own. Without them, ours would be larger than the others there
+    large, *more = [drawn(page, tab if size < 64 else whole, size, round(size * 100 / 1024), f'drop-shadow(0 {size / 85:.2f}px {size / 73:.2f}px rgb(0 0 0 / .3))').convert('RGBA') for size in MAC]
+    save(large, f'{icons}/icon.icns', append_images=more)
 
 
 # ---------------- the link preview ----------------

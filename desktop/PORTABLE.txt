@@ -1,0 +1,28 @@
+Atmospheric Solitaire, the version that needs no installing
+https://atmosolitaire.com
+https://github.com/dannyhand/AtmosphericSolitaire
+
+Unzip it anywhere (a USB stick is fine), and run:
+
+  Windows  "Atmospheric Solitaire.exe"
+           It needs Microsoft Edge WebView2, which Windows 10 and 11 already have.
+           If Windows warns about an unknown app: More info > Run anyway.
+
+  macOS    "Atmospheric Solitaire.app"
+           Apple hasn't checked this app, so your Mac asks the first time: try to
+           open it, then go to System Settings > Privacy & Security, and choose
+           Open Anyway. If it says that the app is damaged, run this in Terminal:
+             xattr -cr "/path/to/Atmospheric Solitaire.app"
+
+  Linux    ./atmospheric-solitaire
+           It needs WebKitGTK 4.1, and GStreamer's plugins for the sounds:
+             Debian and Ubuntu: sudo apt install libwebkit2gtk-4.1-0
+                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+             Fedora: sudo dnf install webkit2gtk4.1
+                 gstreamer1-plugins-base gstreamer1-plugins-good
+           The .AppImage on the release's page has everything in it.
+
+Your games and statistics are kept on this computer, in your user folder, and not
+beside the program.
+
+F11 switches full screen, and back.

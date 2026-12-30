@@ -401,7 +401,7 @@ languages.addEventListener('change', async () => {
 const { content: version } = document.querySelector('meta[name="version"]');
 document.querySelector('#dlg-options footer span').append(` ${version}${BETA ? ' beta' : ''}`);
 
-// ---------------- the Android app ----------------
+// ---------------- the apps ----------------
 /** The phone's Back: close the pop-up on top, else go to the menu, and from there ask whether to leave. */
 function goBack() {
   // (the one on top has the focus. It isn't always the last one in the page)
@@ -416,7 +416,7 @@ async function lookForUpdate(asked) {
   let found;
   try {
     const { findUpdate } = await import('./updates.js');
-    found = await findUpdate(version);
+    found = await findUpdate(version, Native.platform);
   } catch {
     if (asked) say('say.noAnswer');
     return;
@@ -428,13 +428,14 @@ async function lookForUpdate(asked) {
   // (at the start, the player may be somewhere else by now: then it's for the next time)
   if (!asked && !quiet()) return;
   $('update-text').textContent = tr('update.text', { tag: found.tag, here: version });
-  $('btn-update-open').href = found.url; // (a link to another site opens in the phone's browser)
+  $('btn-update-open').href = found.url; // (in the apps, a link to another site opens in the browser)
   $('dlg-update').showModal();
 }
 if (Native.isApp) {
   Native.onBack(goBack);
   $('btn-exit').addEventListener('click', () => Native.exit());
   $('updates').hidden = PLAY_BUILD;
+  document.querySelector('.row:has([data-setting="vibration"])').hidden = Native.isDesktop; // (no computer can)
   $('btn-update').addEventListener('click', () => lookForUpdate(true));
   $('btn-update-open').addEventListener('click', () => $('dlg-update').close());
 }

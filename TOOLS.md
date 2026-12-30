@@ -24,6 +24,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | It might be slower now | `python3 tools/speed.py --against main` |
 | Code was added | `python3 tools/uncommented.py` |
 | Try the Android app on a phone before a release | `python3 tools/android.py out --test` |
+| Try the desktop app on this computer | `python3 tools/desktop.py --run` |
 | Make the zip to upload without a release | `python3 tools/website.py` |
 
 ## What they need
@@ -40,6 +41,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 - **Apache**, only for `server.py` without `beta` or `live`: `sudo apt install apache2`.
 - **Java 21, numpy and two parts of Google's Android SDK**, only for `android.py`: the top of that file says
   where they come from.
+- **Rust, and what [Tauri asks for](https://tauri.app/start/prerequisites/)**, only for `desktop.py`.
 - **npm and two more Python packages**, only for `make-letters.py` and `font-sheet.py`:
   `pip install fonttools brotli`.
 
@@ -187,6 +189,7 @@ clear in a browser's tab. After a change to one of them:
 | `img/apple-touch-icon.png` (180 px) | `icon.svg` | An iPhone's home screen |
 | `img/icon-maskable-192.png`, `-512.png` | `icon.svg` | Android's home screen |
 | `img/icon-192.png`, `-512.png` | `icon.svg` | Everywhere else, with round corners |
+| `desktop/src-tauri/icons/` | `icon.svg`, and `favicon.svg` where it's small | The desktop apps |
 
 Phones cut their own shape out of the middle three, a circle for example, so those fill the whole
 square. That's why only the card reaches into the corners of `icon.svg`, and why all of the spade is
@@ -275,6 +278,33 @@ real key, which only GitHub has, the other two aren't signed.
 
 What the app does differently in the game is in `js/native.js`, and `python3 tests/play.py app` tries it, with a
 stand-in for the phone.
+
+## desktop.py: the Windows, macOS and Linux apps
+
+```sh
+python3 tools/desktop.py out      # the installers and a portable zip, for the kind of computer it runs on
+python3 tools/desktop.py --run    # only the program itself, and starts it
+```
+
+The game's files in a window of Tauri's, which uses the web view that the system has. `desktop/` holds what's ours in it:
+the window's settings (`src-tauri/tauri.conf.json`), the little that the program does itself (`src-tauri/src/main.rs`),
+and `shim.js`, which goes in the page and asks the program to open links and to fill the screen. Each system's app can only
+be made on that system, so the release has GitHub do it on all three. To try that without a release, start the workflow by hand
+on the branch (Actions > Release > Run workflow): the apps are then on the run's page. The first time takes some ten minutes,
+as Rust builds everything the window needs.
+
+`python3 tests/play.py desktop` tries what's different in the game, with a stand-in for the window, and
+`tools/Claude/desktop-look.py` the real app, on Linux.
+
+## app-files.mjs: the game's files for the apps
+
+```sh
+node tools/app-files.mjs some-folder              # for Android
+node tools/app-files.mjs some-folder --desktop    # with desktop/shim.js in the page
+```
+
+`android.py` and `desktop.py` run it. It empties the folder first. **A new file or folder that isn't part of the game** has to be
+left out in it, as in `website.py`.
 
 ## proofread.mjs: the texts in every language
 
@@ -387,6 +417,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `winning` | Finishing, the win show, the next game; a win while Help is open |
 | `loading` | The first moments on a slow line, without the scenes, with less motion; sound |
 | `app` | The Android app, with a stand-in for the phone: Back, leaving, new versions, the phone's bars and vibration |
+| `desktop` | The desktop apps, with a stand-in for their window: links, full screen, new versions for each system, and no vibration |
 | `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme; which themes have a banner of their own; and that the menu has no colours in Monochrome, and no light but red in Night Red |
 | `sizes` | The menu with its banner, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
 | `windows` | The menu in windows of all heights, in every language and with every kind of banner: a browser's bars take some of a phone's screen, and on a computer a window can be anything |
@@ -497,6 +528,7 @@ opens the game in a hidden browser: build new ones on that.
 | `play-through.py --touch` | Plays whole games like a person, from the picker to the win: with a finger or a mouse, with all the animations, and with what people do in between, such as leaving for the menu or turning the phone. A minute or two for each game. `--size 740x360` and `--browser webkit` for others. |
 | `monkey.py --rounds 10` | Taps, drags, keys and buttons in any order, as fast as they come, in all the games and pop-ups: is every card still where it belongs, and does the game never get stuck? `--slow 6` does it with a slowed-down processor. When something's wrong, it says what it did just before. |
 | `lost-taps.py russian --rounds 20` | Does every tap and drag do what it should, also when the device is busy? Hundreds of them, in every game or only these. When one does nothing, it shows what the browser saw: where the finger was, which cards lay there and how high, and whether the same works a moment later. For what the tests find only now and then. `--version main` for another version. |
+| `desktop-look.py some.AppImage look.png` | The real desktop app, on Linux: opens it on a screen that isn't there, plays a little, and says whether there was sound and which link it opened, with pictures. |
 | `mistakes.mjs golf` | Would the tests notice a mistake in a game's rules? Makes one after another in a copy, and lists those that they don't notice. For after adding a game. |
 | `film.py deal run` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. `--help` lists the films there are, for every game. |
 | `games-speed.py spider` | `speed.py` for the other games. `--solver` says how long the solver takes on a slow phone. |

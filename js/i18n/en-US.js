@@ -118,7 +118,7 @@ export default {
   'options.reduceMotion': 'Less motion',
   'options.motionNote': 'Your device asks for less motion.',
   'options.howToPlay': 'How to play',
-  // (these are only in the Android app)
+  // (these are only in the apps)
   'options.updateCheck': 'Look for updates at the start',
   'options.updateNow': 'Look for updates now',
   'say.newest': 'You have the newest version',
@@ -159,6 +159,7 @@ export default {
   'help.keys': 'On a keyboard',
   'help.keys.text':
     'Z takes back a move, H gives a hint, D uses the deck, N is for a new game, and ? opens this page.',
+  'help.keys.full': 'F11 fills the whole screen, or goes back to a window.', // (only in the apps for Windows and Linux)
   'help.deals': 'Deals',
   'help.winnable.text':
     'As long as this is on in the Options, every deal can be won. Without it, you take your chances.',

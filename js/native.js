@@ -1,8 +1,10 @@
-// What only the Android app does. In a browser nothing here does anything, so the same files are the website and the app.
+// What only the apps do: the Android one, and those for Windows, macOS and Linux. In a browser nothing here does anything,
+// so the same files are the website and the apps.
 //
-// The app is the game's files inside Capacitor, which puts window.Capacitor in the page before the page's own scripts
+// The Android app is the game's files inside Capacitor, which puts window.Capacitor in the page before the page's own scripts
 // run. The game has no bundler, so the plugins are asked for by name. tools/android.py makes the app and says which
-// plugins are in it.
+// plugins are in it. The desktop apps are the same files in a window of Tauri's (desktop/), where desktop/shim.js puts
+// window.AtmosphericDesktop in the page.
 
 /**
  * Is this the app from Google Play? tools/android.py makes this true in that one. It gets its new versions from there,
@@ -10,9 +12,9 @@
  */
 export const PLAY_BUILD = false;
 
-const { Capacitor } = globalThis;
+const { Capacitor, AtmosphericDesktop } = globalThis;
 /** One of the app's plugins, or null when it isn't there. */
-const plugin = (name) => Capacitor.Plugins?.[name] ?? Capacitor.registerPlugin?.(name) ?? null;
+const plugin = (name) => Capacitor?.Plugins?.[name] ?? Capacitor?.registerPlugin?.(name) ?? null;
 
 let colour = ''; // of the window, behind the phone's bars
 /** Paint the window in that colour. (MainActivity.java puts AtmosphericWindow in the page.) */
@@ -29,8 +31,14 @@ const HAPTICS = {
 };
 
 export const Native = {
-  /** Is this the app, and not the website? */
-  isApp: !!Capacitor?.isNativePlatform?.(),
+  /** Is this one of the apps, and not the website? */
+  isApp: !!AtmosphericDesktop || !!Capacitor?.isNativePlatform?.(),
+
+  /** Is it one for the desktop? */
+  isDesktop: !!AtmosphericDesktop,
+
+  /** What it's for: android, windows, macos or linux. (In a browser: web.) */
+  platform: AtmosphericDesktop?.platform ?? Capacitor?.getPlatform?.() ?? 'web',
 
   /**
    * The theme's kind (light or dark) and its colour, for the bars at the top and the bottom of the phone. The game is
@@ -38,7 +46,7 @@ export const Native = {
    * is older than Chromium 140 the game stays clear of the bars, and what's behind them is the app's window.
    */
   setBarStyle(scheme, background) {
-    if (!this.isApp) return;
+    if (!this.isApp || this.isDesktop) return;
     colour = background;
     paintWindow();
     // (Capacitor paints the window its own colour when it changes the bars, so ours has to follow)
@@ -52,7 +60,7 @@ export const Native = {
     plugin('App')?.addListener('backButton', fn);
   },
 
-  /** Close the app. */
+  /** Close the Android app. (The others have a window to close.) */
   exit() {
     plugin('App')?.exitApp();
   },
@@ -66,7 +74,7 @@ export const Native = {
   },
 };
 
-if (Native.isApp) {
+if (Native.isApp && !Native.isDesktop) {
   // (the first time can be too early: Android may not have given the page its object yet)
   addEventListener('load', paintWindow);
   document.addEventListener('visibilitychange', () => document.hidden || paintWindow());
