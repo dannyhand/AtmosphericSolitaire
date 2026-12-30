@@ -151,6 +151,32 @@ for (const tag of list('js/i18n')) {
     `${LANGUAGES[tag]}: ${Object.keys(texts).length} texts, and the names of ${THEMES.length} themes`
   );
 }
+
+// The texts for Google Play: "### Its name (how long it may be)", and then the text, in each language
+const store = read('tools/play-store.md');
+const fields = [...store.matchAll(/^### (.+) \((\d+)\)\n\n([\s\S]+?)\n(?=\n#)/gm)];
+for (const [, what, most, text] of fields)
+  check(
+    [...text].length <= most,
+    `tools/play-store.md: ${what} has ${[...text].length} letters, ${most} at most`
+  );
+for (const [, name, about] of store.matchAll(/^- ((?:feature-|phone-|tablet-)\w+): (.+)$/gm))
+  check(about.length <= 140, `tools/play-store.md: ${name} has ${about.length} letters, 140 at most`);
+const long = fields.filter(([, what]) => what === 'Full description').map(([, , , text]) => text);
+check(long.length === 2, 'tools/play-store.md should have a full description in both languages');
+for (const [n, texts] of [ENGLISH, await textsIn('js/i18n/es.js')].entries()) {
+  for (const id in GAMES)
+    check(
+      long[n]?.toLowerCase().includes(texts[`${id}.name`].toLowerCase()),
+      `tools/play-store.md doesn't name ${texts[`${id}.name`]}`
+    );
+  check(
+    long[n]?.includes(` ${THEMES.length} `),
+    `tools/play-store.md should say that there are ${THEMES.length} themes`
+  );
+}
+check(Object.keys(GAMES).length === 16, 'tools/play-store.md says that there are sixteen games');
+
 if (problems.length) {
   console.log(`\n${problems.length} problems:\n  ${problems.join('\n  ')}`);
   process.exit(1);

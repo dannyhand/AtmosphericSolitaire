@@ -24,6 +24,7 @@ export default {
   'menu.stats': 'Estadísticas',
   'menu.options': 'Opciones',
   'menu.lettersphere': 'Crucigramas en estos mundos',
+  'menu.moreGames': 'Más juegos en estos mundos', // (en la app de Google Play)
 
   // ---------------- la mesa ----------------
   'bar.menu': 'Menú',
@@ -125,6 +126,7 @@ export default {
   'options.reduceMotion': 'Menos movimiento',
   'options.motionNote': 'Tu dispositivo pide menos movimiento.',
   'options.howToPlay': 'Cómo jugar',
+  'options.privacy': 'Privacidad',
   // (solo en las apps)
   'options.updateCheck': 'Buscar actualizaciones al abrir',
   'options.updateNow': 'Buscar actualizaciones ahora',

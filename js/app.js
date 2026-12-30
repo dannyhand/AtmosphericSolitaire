@@ -441,6 +441,8 @@ if (Native.isApp) {
 }
 
 // ---------------- go ----------------
+// (Google counts a small banner for another game as an ad. A way to more games in the main menu is none, if it says so)
+if (PLAY_BUILD) document.querySelector('#banner small').dataset.i18n = 'menu.moreGames';
 await useLanguage(pickLanguage(Settings.get('language')));
 languages.value = language();
 makeSelector(pickTheme);
