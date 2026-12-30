@@ -10,6 +10,7 @@ import { faceSvg } from './card-art.js';
 import { whenIdle } from './idle.js';
 import { tr } from './i18n.js';
 import { favorites, like } from './theme-shuffle.js';
+import { Motion } from '../themes/js/motion.js';
 
 /** The element with this id. */
 const $ = (id) => document.getElementById(id);
@@ -72,10 +73,9 @@ function makePlace(theme, pick, changed) {
   return place;
 }
 
-let onlyThose = false; // are only the favorites showing?
+let onlyThose = false; // are only the favorites showing, or on their way?
 /** Show only the favorites, or all of the themes. (One that loses its heart meanwhile stays, in case that was a mistake.) */
 function showFavorites(on) {
-  onlyThose = on;
   const hearts = favorites();
   for (const [id, tile] of tiles) tile.parentElement.hidden = on && !hearts.includes(id);
   $('theme-list').classList.toggle('favorites', on);
@@ -88,6 +88,49 @@ function showFavorites(on) {
   title.textContent = tr(title.dataset.i18n);
 }
 
+let slides = []; // what's moving while one makes way for the other
+let was = null; // where the player was among all of the themes: { top, theme }
+/** Stop that, wherever it is. */
+function stopSlides() {
+  slides.forEach((slide) => slide.cancel());
+  slides = [];
+}
+/**
+ * Go to the favorites, or back to all of the themes: one slides away and the other comes in, as if the favorites lay to
+ * the right. Going back, the player is where they were, unless another theme was chosen meanwhile.
+ */
+async function goTo(on) {
+  const box = $('dlg-themes');
+  onlyThose = on;
+  if (on && !$('theme-kinds').hidden) was = { top: box.scrollTop, theme: current };
+  $('theme-hearts').setAttribute('aria-pressed', on);
+  /** Move everything but the buttons at the top, over this many px. Says when it's done, or false if it was stopped. */
+  const slide = (from, to, ms, easing) => {
+    // (of the row over the list only what's in it: its background hides the tiles that have scrolled under it)
+    const rows = [...$('theme-kinds').children, ...$('only-favorites').children];
+    const parts = [$('themes-title'), ...rows, $('no-favorites'), $('theme-list')];
+    const steps = [from, to].map((x) => ({ opacity: x ? 0 : 1, translate: `${x}px 0` }));
+    const now = parts.map((part) => part.animate(steps, { duration: ms, easing, fill: 'forwards' }));
+    slides.push(...now);
+    return Promise.all(now.map((s) => s.finished)).catch(() => false);
+  };
+  stopSlides();
+  const side = on ? 1 : -1;
+  if (!Motion.reduced && !(await slide(0, -30 * side, 90, 'ease-in'))) return;
+  showFavorites(on);
+  box.scrollTop = on || was?.theme !== current ? 0 : was.top;
+  if (!on && was?.theme !== current) show('center');
+  markKind();
+  stopSlides();
+  if (!Motion.reduced && (await slide(30 * side, 0, 200, 'cubic-bezier(0.2, 0.8, 0.3, 1)'))) stopSlides();
+}
+/** The player goes back (the phone's button, or Esc): from the favorites to all of the themes. Says whether there was that to do. */
+export function backToThemes() {
+  if (!onlyThose) return false;
+  goTo(false);
+  return true;
+}
+
 /**
  * Fill the selector: the kinds of themes and their tiles. pick(id) is called when one is chosen, and changed() when a
  * theme got a heart or lost it.
@@ -95,12 +138,9 @@ function showFavorites(on) {
 export function makeSelector(pick, changed) {
   $('theme-hearts').innerHTML = HEART;
   // the heart at the top: only the favorites, or all of them again
-  $('theme-hearts').addEventListener('click', () => {
-    showFavorites(!onlyThose);
-    $('dlg-themes').scrollTop = 0;
-    if (!onlyThose) show('center');
-    markKind();
-  });
+  $('theme-hearts').addEventListener('click', () => goTo(!onlyThose));
+  // Esc, or a browser's own way back
+  $('dlg-themes').addEventListener('cancel', (e) => backToThemes() && e.preventDefault());
   for (const { id } of MODES) {
     const section = document.createElement('section');
     section.innerHTML = '<div class="tiles"></div>';
@@ -230,7 +270,9 @@ export function markTheme(id) {
 /** Open it at the current theme. */
 export function openSelector() {
   drawDecks();
-  if (onlyThose) showFavorites(false);
+  stopSlides();
+  if ($('theme-kinds').hidden) showFavorites(false);
+  onlyThose = false;
   $('dlg-themes').showModal();
   show('center');
   tiles.get(current).focus({ preventScroll: true, focusVisible: false });

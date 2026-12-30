@@ -12,7 +12,7 @@ import { drawMenuCard, drawStats, minutes, onDaily, runMenu, updateMenu } from '
 import { openPicker } from './game-picker.js';
 import { openHelp } from './help.js';
 import { readBackup, saveBackup, useBackup, wonHere } from './backup.js';
-import { makeSelector, markTheme, openSelector } from './theme-selector.js';
+import { backToThemes, makeSelector, markTheme, openSelector } from './theme-selector.js';
 import * as Shuffle from './theme-shuffle.js';
 import { whenIdle } from './idle.js';
 import { Native, PLAY_BUILD } from './native.js';
@@ -457,10 +457,11 @@ const { content: version } = document.querySelector('meta[name="version"]');
 document.querySelector('#dlg-options footer span').append(` ${version}${BETA ? ' beta' : ''}`);
 
 // ---------------- the apps ----------------
-/** The phone's Back: close the pop-up on top, else go to the menu, and from there ask whether to leave. */
+/** The phone's Back: from the favorites to all of the themes, or close the pop-up on top, else go to the menu, and from there ask whether to leave. */
 function goBack() {
   // (the one on top has the focus. It isn't always the last one in the page)
   const open = document.activeElement?.closest('dialog[open]') ?? document.querySelector('dialog[open]');
+  if (open?.id === 'dlg-themes' && backToThemes()) return;
   if (open) open.close();
   else if (turning) return;
   else if (screen === 'table') toMenu();

@@ -1065,6 +1065,8 @@ input[role='switch']:checked::before {
 /* ---------------- the theme selector ---------------- */
 #dlg-themes {
   width: min(720px, 100%);
+  height: 56%; /* (as high with a few favorites as with all of the themes, so that the buttons at the top stay in place) */
+  overflow-x: hidden;
 }
 #theme-kinds {
   position: sticky;
