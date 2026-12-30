@@ -8,7 +8,7 @@
 Needs Playwright and its browsers: pip install playwright && playwright install
 TOOLS.md says more.
 """
-import argparse, functools, http.server, io, itertools, json, pathlib, random, re, sys, threading
+import argparse, datetime, functools, http.server, io, itertools, json, pathlib, random, re, sys, threading
 from PIL import Image
 from playwright.sync_api import sync_playwright
 from fits import TOO_SMALL
@@ -138,8 +138,9 @@ def nearly_won():
                 deck=list(range(52)), seed=1, moves=60, time=100, score=100, paid={}, started=True, won=False)
 
 
-def longest():
-    """The longest column there can be: six hidden cards, then a king down to an ace. And the longest numbers."""
+def longest(date=None):
+    """The longest column there can be: six hidden cards, then a king down to an ace. And the longest numbers. It's a Daily Deal: of this
+    date, or else of today, as those have the longest name."""
     column = [(0 if r % 2 else 2) * 13 + r for r in range(12, -1, -1)]
     rest = [c for c in range(52) if c not in column]
     up = [False] * 52
@@ -152,7 +153,7 @@ def longest():
         up[t[-1]] = True
     for c in column:
         up[c] = True
-    return dict(stock=rest[6:], waste=[], found=[[], [], [], []], tab=tab, up=up, fan=0, draw=3, daily='2020-01-01',
+    return dict(stock=rest[6:], waste=[], found=[[], [], [], []], tab=tab, up=up, fan=0, draw=3, daily=date or str(datetime.date.today()),
                 deck=list(range(52)), seed=1, moves=1088, time=6000, score=1085, paid={}, started=True, won=False)
 
 
@@ -1594,7 +1595,7 @@ def sizes():
     """The menu, the sheets, the pop-ups, the messages and the longest game there can be, at every size in every language."""
     for language, size in itertools.product(LANGUAGES, SIZES):
         name = f'{size[0]}x{size[1]}-{language}'
-        page = open_page(size, {'reduceMotion': True, 'language': language}, game=longest(), **on_date('2026-09-30', {'daily': {'2026-08-30-golf': 5, '2026-08-31-3': 5}}))
+        page = open_page(size, {'reduceMotion': True, 'language': language}, game=longest('2026-09-30'), **on_date('2026-09-30', {'daily': {'2026-08-30-golf': 5, '2026-08-31-3': 5}}))
         # (the names of the themes that are out of view are measured too)
         page.add_style_tag(content=':is(.view, .heart) { content-visibility: visible !important; }')
         bad = page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu')
