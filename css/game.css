@@ -1906,4 +1906,17 @@ input[role='switch']:checked::before {
   :is(:lang(fil), :lang(vi)) :is(#menu nav, #games-play) small {
     font-size: clamp(12px, 4.7vw, 13px);
   }
+  /* (with the word for month before its number, this takes three lines) */
+  #calendar-title:lang(vi) {
+    font-size: 18px;
+  }
+}
+/* ...and on a small phone on its side, where the buttons have half of the screen */
+@media (max-width: 599px) and (max-height: 500px) and (orientation: landscape) {
+  :is(:lang(fil), :lang(vi)) #menu nav b {
+    font-size: 18px;
+  }
+  :is(:lang(fil), :lang(vi)) #menu nav small {
+    font-size: 13px;
+  }
 }

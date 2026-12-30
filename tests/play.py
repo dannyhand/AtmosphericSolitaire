@@ -1175,7 +1175,7 @@ def app():
         page.click('#btn-options')
         check(not page.is_visible('#updates') and page.get_attribute('.footer-links a:last-child', 'href') == 'https://atmosolitaire.com/privacy/', f"{language}: Google Play's app has nothing about updates, and a link to the privacy page")
         done(page)
-    check(not asked and said == {'en-US': 'More games in the same worlds', 'es': 'Más juegos en estos mundos'}, f'it asks GitHub nothing, and its banner leads to more games {said}')
+    check(not asked and said == {'en-US': 'More games in the same worlds', 'es': 'Más juegos en estos mundos', 'fil': 'Iba pang laro sa mundong ito', 'vi': 'Thêm trò chơi cùng thế giới này'}, f'it asks GitHub nothing, and its banner leads to more games {said}')
     # (the app is at https://localhost, as Capacitor has it)
     saves = {}
     for where, before in (('the website', lambda p: None), ('the app', in_app)):
