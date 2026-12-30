@@ -1,4 +1,4 @@
-package us.dannyhand.atmosphericsolitaire;
+package us.dannyhand.solitaire;
 
 import android.content.res.Configuration;
 import android.graphics.Color;

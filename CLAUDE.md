@@ -298,7 +298,7 @@ No Android project is kept in the repo.
   phone's bars get the theme's colours, and its own vibrations are used.
 - **There are two apps.** The `.apk` on GitHub looks for new versions there (`js/updates.js`). The `.aab` is for Google
   Play, which has new versions of its own: `PLAY_BUILD` is true in that one, and it doesn't mention GitHub's.
-- **The app's ID, `us.dannyhand.atmosphericsolitaire`, and its key can never change**: phones would take it for another app.
+- **The app's ID, `us.dannyhand.solitaire`, and its key can never change**: phones would take it for another app.
 - **Its number for Android comes from the version** (v0.2.5 is 205), so every release needs a higher version, and no part
   of it goes over 99.
 - **The game lies behind the phone's bars**, so whatever touches the edge of the screen keeps clear with

@@ -8,7 +8,7 @@ Solitaire in front of living, animated scenes: sixteen kinds of it, from Klondik
 
 **Play it at [atmosolitaire.com](https://atmosolitaire.com)**
 
-For Android: get the newest `.apk` from [Releases](https://github.com/dannyhand/AtmosphericSolitaire/releases), or [add it to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22us.dannyhand.atmosphericsolitaire%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fdannyhand%2FAtmosphericSolitaire%22%2C%22author%22%3A%22dannyhand%22%2C%22name%22%3A%22Atmospheric%20Solitaire%22%7D).
+For Android: get the newest `.apk` from [Releases](https://github.com/dannyhand/AtmosphericSolitaire/releases), or [add it to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22us.dannyhand.solitaire%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fdannyhand%2FAtmosphericSolitaire%22%2C%22author%22%3A%22dannyhand%22%2C%22name%22%3A%22Atmospheric%20Solitaire%22%7D).
 
 The scenes come from [Lettersphere](https://github.com/dannyhand/Lettersphere).
 
