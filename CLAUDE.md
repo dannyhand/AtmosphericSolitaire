@@ -326,6 +326,9 @@ makes them, `desktop/` is what's ours in them, and `TOOLS.md` says more.
 - **The ID, `us.dannyhand.solitaire`, can never change here either**: the saved games are kept under it.
 - They use the web view of the system: Edge's on Windows, and Safari's engine on macOS and Linux. So `tests/play.py --browser webkit`
   counts for two of the three.
+- The sounds need GStreamer on Linux: the packages ask for it, and the `.AppImage` has it inside.
+- The `.AppImage` can't look for new versions through a proxy: the network library of Ubuntu 22.04, which it's made on, crashes there
+  (all else works). A newer Ubuntu in `release.yml` would mend that, but then the app wouldn't start on older systems.
 - They aren't signed, so Windows and macOS warn when one is opened for the first time. `desktop/PORTABLE.txt` tells players what to do.
 
 ## Making another game from it

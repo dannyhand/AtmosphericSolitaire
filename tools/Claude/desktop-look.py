@@ -28,7 +28,7 @@ press 590 755 2
 press 590 405 7; xdotool key d; sleep 1; pactl list sink-inputs short >"$OUT/sound.txt"
 xdotool key h; sleep 3; shot 2-hint
 xdotool key F11; sleep 3; shot 3-full; xdotool key F11; sleep 2
-xdotool windowclose $ID; sleep 3
+xdotool key alt+F4; sleep 3
 start; shot 4-again
 '''
 
