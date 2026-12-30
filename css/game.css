@@ -1170,7 +1170,7 @@ input[role='switch']:checked::before {
   stroke: #fff;
   stroke-width: 2.4;
 }
-:is(.heart, #theme-hearts)[aria-pressed='true'] path,
+#theme-hearts[aria-pressed='true'] path,
 #shuffle-heart path {
   fill: currentColor;
 }

@@ -1253,6 +1253,10 @@ def favorites():
     check(theme(page) == 'seaside' and page.is_checked('#shuffle'), 'a heart chooses nothing')
     page.click('#theme-hearts')
     check(sorted(page.evaluate(showing)) == sorted(mine) and page.inner_text('#themes-title') == 'Favorites', 'the heart at the top shows only those')
+    # is a heart full, and empty without one? Whatever the colours of the theme on the screen
+    full = """(ids) => ids.every((id) => { game.pickTheme(id);
+      return ['reef', 'lagoon'].map((t) => getComputedStyle(document.querySelector(`.place:has([data-theme=${t}]) .heart path`)).fill).join() === 'rgb(255, 255, 255),none'; })"""
+    check(page.evaluate(full, ['daylight', 'forest', 'contrast', 'mono', 'night-red', 'seaside']), 'a heart is white when a theme has one, in light themes and dark ones')
     page.click('#only-favorites')
     page.click('.place:has([data-theme=reef]) .heart')
     check('reef' in page.evaluate(showing), 'one that loses its heart stays until the next time')
