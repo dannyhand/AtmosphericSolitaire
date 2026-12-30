@@ -259,7 +259,7 @@ Every theme has an automatic deck, until it's given its own: `decks/<theme id>.j
 id added to `HANDMADE` in `js/decks.js`. All have one now, and `node tools/sync-themes.mjs --list`
 names any new ones. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
 `decks/kit.js` has what they share, such as `both()` for a character's two sides, `ribbon()` for a
-tail, `slice()` for a suit in stripes and `within()` for a pattern on one. `seaside.js` is a good one
+tail, `slice()` for a suit in stripes, `within()` for a pattern on one, and `pixels()` and `dots()` for pixel art (`tools/Claude/pixel_art.py` helps to draw that). `seaside.js` is a good one
 to start from.
 
 What they have in common, so that they're one family:

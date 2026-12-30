@@ -1,39 +1,6 @@
 // Alleycat, in pixel art like its scene: an orange cat in front of a brick wall, twice,
 // as on a court card. The court is a kitten, a queen and a tomcat.
-import { back } from './kit.js';
-
-/** Rows of characters as paths, one for each kind of character in `paints`: { '#': 'its attributes' }. Spaces and dots are empty. */
-function pixels(rows, paints) {
-  return Object.entries(paints)
-    .map(([ch, attributes]) => {
-      let d = '';
-      rows.forEach((row, y) => {
-        for (let x = 0; x < row.length; x++) {
-          if (row[x] !== ch) continue;
-          let n = 1;
-          while (row[x + n] === ch) n++;
-          // (a little over the next one, so no light shows between them)
-          d += `M${x} ${y}h${n + 0.04}v1.04h-${n + 0.04}z`;
-          x += n - 1;
-        }
-      });
-      return d && `<path ${attributes} d="${d}"/>`;
-    })
-    .join('');
-}
-/** The path of one kind of pixel, `size` big, with the first at x, y. */
-function dots(rows, size, x = 0, y = 0) {
-  // a number, as short as it can be written
-  const f = (v) => +v.toFixed(2);
-  return rows
-    .flatMap((row, j) =>
-      [...row.matchAll(/#+/g)].map(
-        (m) =>
-          `M${f(x + m.index * size)} ${f(y + j * size)}h${f(m[0].length * size)}v${f(size * 1.03)}h${f(-m[0].length * size)}z`
-      )
-    )
-    .join('');
-}
+import { back, dots, pixels } from './kit.js';
 
 // ---------------- ranks and suits ----------------
 const RANKS = {
@@ -315,7 +282,7 @@ export default {
     back: (c) =>
       back(
         c,
-        `<g transform="translate(4.96 4.96) scale(2)">${pixels(wall(), { b: 'fill="#33254f"', l: 'fill="#3f2f60"', j: 'fill="#22183a"', n: 'fill="#ff4f9a"', o: 'fill="#f2913d"', d: 'fill="#c4622a"', p: 'fill="#ff9db0"', w: 'fill="#fff3e0"', e: 'fill="#57e6c9"', k: 'fill="#1d1430"', c: 'fill="#2fbfb4"', C: 'fill="#7df0e2"', g: 'fill="#ffcf5c"' })}</g>`
+        `<g transform="translate(4.96 4.96) scale(2)">${pixels(wall(), { b: 'fill="#33254f"', l: 'fill="#3f2f60"', j: 'fill="#22183a"', n: 'fill="#ff4f9a"', o: 'fill="#f2913d"', d: 'fill="#c4622a"', p: 'fill="#ff9db0"', w: 'fill="#fff3e0"', e: 'fill="#57e6c9"', k: 'fill="#1d1430"', c: 'fill="#2fbfb4"', C: 'fill="#7df0e2"', g: 'fill="#ffcf5c"' }, true)}</g>`
       ),
   },
 };
