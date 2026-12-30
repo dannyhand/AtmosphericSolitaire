@@ -145,7 +145,7 @@ export default {
     'En los juegos de ordenar las cartas, este botón aparece cuando solo quedan movimientos fáciles. Tócalo, y las cartas los hacen solas.',
   'help.undo.text': 'Deshace tu último movimiento, luego el anterior, y así sucesivamente.',
   'help.hint.text':
-    'Te enseña el siguiente movimiento para ganar. Si no encuentra la manera, lo dice y te enseña uno que ayuda. En {games} también te avisa cuando una partida ya no se puede ganar.',
+    'Te enseña el siguiente movimiento para ganar. Si no encuentra la manera, lo dice y te enseña uno que ayuda. Brilla hasta que tomes una carta o uses el mazo. En {games} también te avisa cuando una partida ya no se puede ganar.',
   'help.new.text':
     'Reparte otras cartas, o las mismas otra vez. La partida que estabas jugando cuenta entonces como perdida.',
   'help.menu.text': 'Aquí puedes ir a otro juego. Cada uno te espera tal como lo dejaste.',

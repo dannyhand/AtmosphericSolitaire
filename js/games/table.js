@@ -139,6 +139,7 @@ export function sizeBoard() {
 /** Take the cards off the table, until the next deal. */
 export function clearBoard() {
   letGo(); // (a card may still be held, by a player who went to the menu with another finger)
+  endHint();
   S = null;
   slotEls.stock?.classList.remove('spent');
   board.classList.add('empty');
@@ -388,7 +389,7 @@ export function sparkColours() {
   return ['--accent', '--accent-2'].map((k) => v.getPropertyValue(k).trim());
 }
 
-/** Make cards or a place glow for a moment: a hint, or a card that can't go anywhere. */
+/** Make cards or a button glow for a moment: a card that can't go anywhere, say. */
 export function flash(...els) {
   for (const el of els) {
     if (!el) continue;
@@ -399,7 +400,23 @@ export function flash(...els) {
     el.glowing = setTimeout(() => el.classList.remove('flash'), 1100);
   }
 }
-/** What a place shows: its top card, or the place itself when it's empty. (For flash.) */
+let pointing = 0; // the timer for a hint's goal
+/**
+ * Show a hint: light up the cards to move, and a moment later the place they go to (if there is one). They stay lit, and
+ * flash now and then (css/game.css), until endHint.
+ */
+export function showHint(cards, goal) {
+  endHint();
+  void board.offsetWidth; // (so that the same hint flashes from the start again)
+  cards.forEach((el) => el.classList.add('pointed'));
+  if (goal) pointing = setTimeout(() => goal.classList.add('pointed'), 250);
+}
+/** The hint isn't needed any more: a card was picked up, or the cards have changed. */
+export function endHint() {
+  clearTimeout(pointing);
+  board.querySelectorAll('.pointed').forEach((el) => el.classList.remove('pointed'));
+}
+/** What a place shows: its top card, or the place itself when it's empty. (For showHint.) */
 export function elementAt(state, { pile, i = 0 }) {
   if (pile === 'waste') return cardEls[top(state.waste)];
   const names = { tab: 't', found: 'f', cell: 'c' };
@@ -481,6 +498,7 @@ export function listen(on) {
     if (!el || isDouble(e)) return; // (a tap beside the cards is no tap, so the next one counts)
     const held = on.pick(+el.dataset.c);
     if (!held) return on.stuck?.(+el.dataset.c);
+    endHint();
     drag = { ...held, x: e.clientX, y: e.clientY, id: e.pointerId, time: e.timeStamp };
     Object.assign(drag, { dx: 0, dy: 0, moved: false, far: 0 });
     drag.from = held.cards.map((c) => ({ ...positions[c] }));

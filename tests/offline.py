@@ -150,7 +150,7 @@ def play_a_little(page, how):
     page.wait_for_selector('#board:not(.empty)')
     page.wait_for_timeout(2500)
     page.click('#btn-hint')
-    page.wait_for_selector('.flash', timeout=20000)
+    page.wait_for_selector('.pointed', timeout=20000)
     page.click('#btn-menu')
     page.wait_for_function("!document.getElementById('menu').hidden && !document.body.classList.contains('turning')")
     page.click('#btn-themes')

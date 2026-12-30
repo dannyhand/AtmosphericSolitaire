@@ -196,7 +196,7 @@ def animations():
     page.wait_for_timeout(400)
     check(cards(page) == [first['stock'], [], first['found'], first['tab']], 'undo puts them back')
     page.click('#btn-hint')
-    page.wait_for_selector('.flash', timeout=20000)
+    page.wait_for_selector('.pointed', timeout=20000)
     check(True, 'a hint glows')
 
     page.keyboard.press('n')

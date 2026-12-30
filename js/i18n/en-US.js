@@ -138,7 +138,7 @@ export default {
     'In the games where you sort the cards, this button comes up when only easy moves are left. Tap it, and the cards make them by themselves.',
   'help.undo.text': 'Takes back your last move, then the one before it, and so on.',
   'help.hint.text':
-    'Shows you the next move of a way to win. If it can’t find one, it says so, and shows a move that still helps. In {games} it also tells you when a game can’t be won any more.',
+    'Shows you the next move of a way to win. If it can’t find one, it says so, and shows a move that still helps. It glows until you pick up a card or use the deck. In {games} it also tells you when a game can’t be won any more.',
   'help.new.text':
     'Deals other cards, or the same ones again. The game you were playing then counts as a loss.',
   'help.menu.text': 'Here you can go to another game. Each of them waits for you just as you left it.',
