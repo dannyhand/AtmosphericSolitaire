@@ -63,7 +63,7 @@ export default {
   'say.suit.2': 'Spades complete',
   'say.suit.3': 'Clubs complete',
   'say.runs': { one: 'One run to go', other: '{n} runs to go' },
-  'say.peaks': { one: 'One peak to go', other: 'Two peaks to go' },
+  'say.peaks': { one: 'One peak to go', other: '{n} peaks to go' },
   'say.columns': { one: 'One column to go', other: '{n} columns to go' },
   'say.shuffleOff': 'Theme Shuffle turned off',
   'say.noLanguage': 'That language can’t be loaded now',

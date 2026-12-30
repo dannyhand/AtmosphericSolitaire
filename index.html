@@ -45,7 +45,7 @@
         "operatingSystem": "Any web browser",
         "gamePlatform": "Web browser",
         "playMode": "SinglePlayer",
-        "inLanguage": ["en", "es"],
+        "inLanguage": ["en", "es", "fil", "vi"],
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "author": { "@type": "Person", "name": "Danny Hand", "url": "https://dannyhand.us/" }
@@ -69,6 +69,15 @@
         const files = look.deck ? [`decks/${look.deck}`] : [];
         if (look.language) files.push(`js/i18n/${look.language}`, `themes/names/${look.language}`);
         for (const file of files) import(`./${file}.js`).catch(() => {});
+        // (the font for Vietnamese)
+        const font = {
+          rel: 'preload',
+          href: 'fonts/lexend.woff2',
+          as: 'font',
+          type: 'font/woff2',
+          crossOrigin: '',
+        };
+        if (look.language === 'vi') document.head.append(Object.assign(document.createElement('link'), font));
       }
     </script>
     <!-- the icon, which tools/make-images.py makes in every size. (The .ico has three of them, but with all three
@@ -579,6 +588,8 @@
     <noscript>
       Atmospheric Solitaire needs JavaScript to play.
       <span lang="es">Atmospheric Solitaire necesita JavaScript para jugar.</span>
+      <span lang="fil">Kailangan ng Atmospheric Solitaire ang JavaScript para makapaglaro.</span>
+      <span lang="vi">Atmospheric Solitaire cần JavaScript để chơi.</span>
     </noscript>
     <script type="module" src="js/app.js"></script>
   </body>

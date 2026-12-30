@@ -1344,7 +1344,7 @@ PICKER_FITS = '''() => {
 
 def picker():
     """The picker at every size in every language, also with a game in progress in each of its rows, and long texts everywhere."""
-    long = {'started': True, 'won': False, 'daily': str(datetime.date.today()), 'time': 6000, 'moves': 1088, 'score': 1088}
+    long = {'started': True, 'won': False, 'daily': str(datetime.date.today()), 'time': 6000, 'moves': 1089, 'score': 1088}
     for language, size in itertools.product(LANGUAGES, SIZES):
         name = f'{size[0]}x{size[1]}-{language}'
         page = open_page(size, {'language': language})
@@ -1535,7 +1535,11 @@ args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ 
 args.add_argument('--games', default=','.join(ALL), help='only these, with commas between')
 args.add_argument('--browser', default='chromium', choices=['chromium', 'firefox', 'webkit'])
 args.add_argument('--pictures', type=pathlib.Path, metavar='DIR', help='also save pictures here')
+args.add_argument('--languages', help='only in these, for what is tried in all of them: their tags, with commas between')
+args.add_argument('--sizes', help='only at these, for what is tried at all of them, as in 256x560,740x360')
 options = args.parse_args()
+LANGUAGES = options.languages.split(',') if options.languages else LANGUAGES
+SIZES = [tuple(map(int, size.split('x'))) for size in options.sizes.split(',')] if options.sizes else SIZES
 unknown = [n for n in options.parts if n not in [p.__name__ for p in PARTS]]
 if unknown:
     args.error(f"no part called {', '.join(unknown)}")

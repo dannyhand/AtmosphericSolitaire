@@ -25,6 +25,22 @@
   font-weight: 100 900;
   font-display: block;
 }
+/* Outfit has no Vietnamese letters. Lexend looks much like it, and is a little wider */
+@font-face {
+  font-family: Lexend;
+  src: url('../fonts/lexend.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: block;
+  size-adjust: 94%;
+}
+/* ...but the numbers are still Outfit's, as Lexend's aren't all as wide as each other: the clock would tremble */
+@font-face {
+  font-family: Numbers;
+  src: url('../fonts/outfit.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+  unicode-range: U+30-3A;
+}
 * {
   box-sizing: border-box;
 }
@@ -35,11 +51,19 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+:root:lang(vi) {
+  --font: Numbers, Lexend;
+}
+/* (the names of the games always look the same) */
+#menu h1,
+#banner b {
+  font-family: Outfit, system-ui, sans-serif;
+}
 body {
   background: var(--bg);
   color: var(--text);
   font:
-    400 16px/1.4 Outfit,
+    400 16px/1.4 var(--font, Outfit),
     system-ui,
     sans-serif;
   -webkit-tap-highlight-color: transparent;
@@ -1089,6 +1113,7 @@ input[role='switch']:checked::before {
   background: var(--surface-2);
   font-size: 15px;
   font-weight: 600;
+  line-height: 1.1; /* (Filipino needs two lines for one of them) */
 }
 #theme-kinds button[aria-current='true'] {
   background: var(--button);
@@ -1804,14 +1829,19 @@ input[role='switch']:checked::before {
 }
 @media (max-width: 339px) and (max-height: 640px) {
   #dlg-calendar {
-    --high: 72%;
+    --high: 73%;
   }
   body:has(#dlg-calendar[open]) #menu {
     --u: calc(8dvh / 44);
-    bottom: 72%;
+    bottom: 73%;
   }
 }
 @media (max-width: 339px) {
+  /* (its buttons leave little room, and the groups come right below it) */
+  #dlg-themes h2 {
+    font-size: clamp(18px, 7.4vw, 22px);
+    white-space: nowrap;
+  }
   #theme-kinds {
     gap: 3px;
     padding: 0 10px 10px;
@@ -1862,11 +1892,37 @@ input[role='switch']:checked::before {
   #stats {
     font-size: 15px;
   }
+  /* (Filipino has the longest words) */
+  #stats:lang(fil) th:first-child {
+    font-size: clamp(12px, 4.7vw, 13px);
+  }
   /* (three columns, for Spider) */
   #stats:has(th:nth-child(4)) {
     font-size: 13px;
   }
   #stats:has(th:nth-child(4)) :is(th + th, td) {
     padding-left: 7px;
+  }
+}
+/* The narrowest screens of all, where the words for the Daily Deal are too long for its button in these two languages */
+@media (max-width: 339px) {
+  :is(:lang(fil), :lang(vi)) :is(#menu nav, #games-play) b {
+    font-size: clamp(16px, calc(16px + (100vw - 256px) * 0.15), 20px);
+  }
+  :is(:lang(fil), :lang(vi)) :is(#menu nav, #games-play) small {
+    font-size: clamp(12px, 4.7vw, 13px);
+  }
+  /* (with the word for month before its number, this takes three lines) */
+  #calendar-title:lang(vi) {
+    font-size: 18px;
+  }
+}
+/* ...and on a small phone on its side, where the buttons have half of the screen */
+@media (max-width: 599px) and (max-height: 500px) and (orientation: landscape) {
+  :is(:lang(fil), :lang(vi)) #menu nav b {
+    font-size: 18px;
+  }
+  :is(:lang(fil), :lang(vi)) #menu nav small {
+    font-size: 13px;
   }
 }

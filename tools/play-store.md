@@ -58,7 +58,7 @@ FOR EVERY EYE AND HAND
 • The deck on the left or on the right
 • Less motion, for a calmer screen
 • Upright or on its side, on phones and tablets
-• In English and Spanish
+• In English, Spanish, Filipino and Vietnamese
 
 NOTHING IN THE WAY
 
@@ -129,7 +129,7 @@ PARA TODOS LOS OJOS Y TODAS LAS MANOS
 • El mazo a la izquierda o a la derecha
 • Menos movimiento, para una pantalla más tranquila
 • En vertical o en horizontal, en teléfonos y tabletas
-• En inglés y español
+• En inglés, español, filipino y vietnamita
 
 NADA EN MEDIO
 
@@ -146,6 +146,148 @@ Espera de corazón que lo disfrutes.
 ### Release notes (500)
 
 La primera versión en Google Play: dieciséis solitarios ante 84 escenas llenas de vida, cada una con su propia baraja.
+
+## Filipino (fil)
+
+### App name (30)
+
+Atmospheric Solitaire
+
+### Short description (80)
+
+Klondike, Spider, FreeCell at iba pa, sa harap ng payapa at buhay na tanawin.
+
+### Full description (4000)
+
+Labing-anim na uri ng solitaire, sa harap ng mga buhay at gumagalaw na tanawin. Maglaro sa tabi ng siga, sa bahura, sa ilalim ng aurora, o sa tahimik na gubat kung saan tumitingala ang mga usa paminsan-minsan.
+
+May sariling mga baraha ang bawat isa sa 84 na tema, iginuhit para sa lugar na iyon: isang alimangong may sombrerong may balahibo sa dalampasigan, isang usang may korona sa gubat, isang natutulog na buwan sa hatinggabi. Kapag naka-on ang Halo-halong Tema, dinadala ka ng bawat bagong laro sa ibang lugar. Lagyan ng puso ang mga gusto mo, at puwedeng iyon lang ang lumabas.
+
+ANG MGA LARO
+
+Pagsunod-sunurin ang mga baraha:
+• Klondike (Draw 1 o Draw 3) at Double Klondike
+• Spider, na may isa, dalawa o apat na suit
+• FreeCell at Eight Off
+• Yukon at Russian Solitaire
+• Scorpion
+• Forty Thieves
+• Canfield
+
+Ubusin ang nasa mesa:
+• TriPeaks
+• Pyramid
+• Golf
+• Black Hole
+• Monte Carlo
+• Aces Up
+
+GINAWA PARA MAG-RELAX
+
+• Maipapanalo ang bawat laro. (Puwede mo itong i-off, kung gusto mong umasa sa suwerte.)
+• Mga hint na nagpapakita ng daan sa panalo, at undo hanggang sa simula
+• Baby Mode, para sa madadaling laro lang
+• Isang Laro ng Araw sa bawat uri, na pareho para sa lahat, at kalendaryo para malaro ang mga nalaktawan mong araw
+• Hinihintay ka ng bawat laro kung saan ka tumigil
+• Istatistika para sa bawat laro
+• Backup file, para itago ang mga laro mo o dalhin sa ibang device
+• Mga patakaran ng lahat ng labing-anim, na may mga larawan ng mesa
+
+PARA SA BAWAT MATA AT KAMAY
+
+• Mga temang may mataas na contrast, walang kulay, at para sa may color blindness, at isang pula para sa madilim na silid
+• Madidilim na baraha sa madidilim na tema, o mapuputi kung mas gusto mo
+• Deck sa kaliwa o sa kanan
+• Mas kaunting paggalaw, para sa mas payapang screen
+• Patayo o pahiga, sa mga telepono at tablet
+• Sa Ingles, Espanyol, Filipino at Vietnamese
+
+WALANG SAGABAL
+
+• Walang ad
+• Walang binibili
+• Walang account
+• Nalalaro kahit walang internet
+• Walang kinokolekta tungkol sa iyo
+
+Gawa ng iisang tao, si Danny Hand, ang Atmospheric Solitaire, at bukas ang source code nito para basahin ng kahit sino. Galing ang mga tanawin sa kanyang laro ng mga salita, ang Lettersphere.
+
+Taos-puso siyang umaasa na magugustuhan mo ito.
+
+### Release notes (500)
+
+Ang unang bersiyon sa Google Play: labing-anim na uri ng solitaire sa harap ng 84 na buhay na tanawin, na may sariling mga baraha ang bawat isa.
+
+## Vietnamese (vi)
+
+### App name (30)
+
+Atmospheric Solitaire
+
+### Short description (80)
+
+Klondike, Spider, FreeCell và nhiều nữa, trước những khung cảnh sống động.
+
+### Full description (4000)
+
+Mười sáu trò solitaire, chơi trước những khung cảnh sống động. Hãy chơi bên lửa trại, trên rạn san hô, dưới ánh cực quang, hay trong khu rừng yên tĩnh nơi bầy hươu thỉnh thoảng ngẩng đầu nhìn.
+
+Mỗi chủ đề trong số 84 chủ đề có một bộ bài riêng, vẽ cho chính nơi đó: chú cua đội mũ lông chim trên bãi biển, chú hươu đội vương miện trong rừng, vầng trăng ngủ lúc nửa đêm. Khi bật Chủ đề ngẫu nhiên, mỗi ván mới đưa bạn đến một nơi khác. Hãy tặng trái tim cho những chủ đề bạn yêu thích, và trò chơi có thể chỉ dùng những chủ đề đó.
+
+CÁC TRÒ CHƠI
+
+Xếp bài theo thứ tự:
+• Klondike (lật 1 lá hoặc 3 lá) và Klondike đôi
+• Spider, với một, hai hoặc bốn chất
+• FreeCell và Eight Off
+• Yukon và Solitaire Nga
+• Bọ cạp
+• Bốn mươi tên cướp
+• Canfield
+
+Dọn sạch bàn:
+• TriPeaks
+• Kim tự tháp
+• Golf
+• Hố đen
+• Monte Carlo
+• Aces Up
+
+LÀM RA ĐỂ THƯ GIÃN
+
+• Ván nào cũng có thể thắng. (Bạn có thể tắt điều này, nếu thích thử vận may.)
+• Gợi ý chỉ cho bạn một cách để thắng, và hoàn tác bao nhiêu nước cũng được
+• Chế độ em bé, chỉ có ván dễ
+• Mỗi trò có một ván mỗi ngày, giống nhau cho mọi người, và tờ lịch để chơi bù những ngày bạn bỏ lỡ
+• Mỗi trò vẫn chờ bạn y như lúc bạn rời đi
+• Thống kê cho từng trò
+• Tệp sao lưu, để giữ các ván của bạn hoặc mang sang thiết bị khác
+• Luật của cả mười sáu trò, có hình bàn chơi
+
+CHO MỌI ĐÔI MẮT VÀ BÀN TAY
+
+• Các chủ đề tương phản cao, đơn sắc, cho người mù màu, và màu đỏ cho phòng tối
+• Bài tối trên chủ đề tối, hoặc bài sáng nếu bạn thích hơn
+• Chồng rút ở bên trái hoặc bên phải
+• Bớt chuyển động, cho màn hình êm dịu hơn
+• Màn hình dọc hoặc ngang, trên điện thoại và máy tính bảng
+• Bằng tiếng Anh, tiếng Tây Ban Nha, tiếng Filipino và tiếng Việt
+
+KHÔNG CÓ GÌ CẢN TRỞ
+
+• Không quảng cáo
+• Không mua hàng
+• Không tài khoản
+• Chơi được khi không có mạng
+• Không thu thập gì về bạn
+
+Atmospheric Solitaire do một người làm ra, Danny Hand, và mã nguồn của nó mở cho mọi người đọc. Các khung cảnh đến từ trò chơi ô chữ của anh, Lettersphere.
+
+Anh chân thành mong bạn thích trò chơi này.
+
+### Release notes (500)
+
+Phiên bản đầu tiên trên Google Play: mười sáu trò solitaire trước 84 khung cảnh sống động, mỗi nơi có một bộ bài riêng.
 
 ## What the pictures show (140)
 

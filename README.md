@@ -4,7 +4,7 @@
 
 <h1 align="center">Atmospheric Solitaire</h1>
 
-Solitaire in front of living, animated scenes: sixteen kinds of it, from Klondike, Spider and FreeCell to Forty Thieves, Canfield and Black Hole. It's in English and Spanish, runs in a web browser, can be installed as an app, and plays without a connection. It's plain HTML, CSS and JavaScript, with no build step.
+Solitaire in front of living, animated scenes: sixteen kinds of it, from Klondike, Spider and FreeCell to Forty Thieves, Canfield and Black Hole. It's in English, Spanish, Filipino and Vietnamese, runs in a web browser, can be installed as an app, and plays without a connection. It's plain HTML, CSS and JavaScript, with no build step.
 
 **Play it at [atmosolitaire.com](https://atmosolitaire.com)**
 
@@ -59,5 +59,5 @@ The desktop apps are the same files in a [Tauri](https://tauri.app/) window (`de
 ## Credits
 
 - Card sound: ["card-slide" by bapttx](https://freesound.org/s/843344/) (Freesound), CC0 1.0
-- Font: [Outfit](https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License (`fonts/outfit-LICENSE.txt`)
+- Font: [Outfit](https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License (`fonts/outfit-LICENSE.txt`), and [Lexend](https://github.com/googlefonts/lexend) for Vietnamese (`fonts/lexend-LICENSE.txt`)
 - Lettering on the cards, drawn from fonts with the same license: Fredoka, Philosopher, Abril Fatface, Lilita One, Josefin Sans, Bree Serif, Architects Daughter, Quicksand, Merienda, Sansita, Mystery Quest, Righteous, Cinzel, Oxanium, Nunito, Kanit, Alfa Slab One, Milonga, Gochi Hand, Rakkas, Shrikhand, Ribeye, Spicy Rice, Bigshot One, Almendra, Piedra, Limelight, Ranchers, Gugi, Galindo, Jersey 25, Germania One, Racing Sans One, Tilt Neon, Saira Stencil One, Bungee Inline, Rozha One, K2D, Oleo Script, Grandstander, Cherry Bomb One, Corben, Caveat Brush, Arima, Foldit, Amarante, Bubblegum Sans, Federo, Overlock, Titan One, Yeseva One, Galada, Caesar Dressing, Anton, Lemon, Rye, New Rocker, Cabin Sketch, Carter One, Skranji, Courier Prime, Aldrich, Itim, Stardos Stencil, Kaushan Script, Atkinson Hyperlegible, Spartan, Overpass, Comfortaa, Sriracha, Rammetto One, Marko One, Chelsea Market, Dosis, Old Standard TT, Gorditas, Caprasimo, Aladin, DynaPuff, Creepster and Ceviche One (all on [Google Fonts](https://fonts.google.com))

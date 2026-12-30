@@ -31,9 +31,11 @@ SCREENS = {
     'options-end': ('klondike', False, "press('btn-options'); scroll('dlg-options', 1e6)"),
     'new': ('klondike', True, "press('btn-new')"),
     'daily': ('klondike', True, "press('btn-daily')"),
-    'won': ('spider', True, "document.getElementById('won-note').textContent = `${game.tr('won.daily')} ${game.tr('won.score', { points: 10880, time: '100:00', n: 1088 })} ${game.tr('won.count', { game: `${game.tr('spider.name')}, ${game.tr('spider.option.4')}`, n: 120, played: 1000 })}`; document.getElementById('dlg-won').showModal()"),
+    'calendar': ('klondike', False, "press('btn-calendar')"),
+    'backup': ('klondike', False, "document.getElementById('dlg-backup').showModal()"),
+    'won': ('spider', True, "document.getElementById('won-note').textContent = `${game.tr('won.daily')} ${game.tr('won.score', { points: 10880, time: '100:00', n: 1089 })} ${game.tr('won.count', { game: `${game.tr('spider.name')}, ${game.tr('spider.option.4')}`, n: 129, played: 1000 })}`; document.getElementById('dlg-won').showModal()"),
     'reset': ('klondike', False, "document.getElementById('dlg-reset').showModal()"),
-    'bar': ('freecell', True, "const say = document.getElementById('say'); say.textContent = game.tr('say.canMove', { n: 12 }); say.style.opacity = 1"),
+    'bar': ('freecell', True, "const say = document.getElementById('say'); say.textContent = game.tr('say.canMove', { n: 14 }); say.style.opacity = 1"),
 }
 AT_TABLE = ('new', 'bar')
 HELPERS = '''
@@ -43,7 +45,7 @@ const press = (id) => document.getElementById(id).click();
 const scroll = (id, to) => document.getElementById(id).scrollTo(0, to);
 '''
 # a game of each kind, as it's saved, that has taken very long
-KEPT = """async () => { const { GAMES } = await import(new URL('js/games/index.js', location.href)), long = { started: true, daily: '2020-01-01', time: 6000, moves: 1088, score: 10880 };
+KEPT = """async () => { const { GAMES } = await import(new URL('js/games/index.js', location.href)), long = { started: true, daily: '2020-01-01', time: 6000, moves: 1089, score: 10880 };
   return Object.values(GAMES).map((R) => { const option = R.option?.values.at(-1) ?? null; return [R.id === 'klondike' ? 'game' : `game.${R.id}`, { ...R.newState(R.pack(option), option), ...long }]; }); }"""
 
 # The buttons and other places on the open screen where the words come nearer than 4 px to the edge, or that are too full to keep

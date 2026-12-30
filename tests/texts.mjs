@@ -65,17 +65,23 @@ for (const key of Object.keys(ENGLISH)) check(asked.has(key), `nothing asks for 
 const formsOf = (text) => (typeof text === 'object' ? Object.values(text) : [text]);
 /** The names that are filled in: "{n} of {all}" has n and all. */
 const holes = (text) => [...new Set(text.match(/\{\w+\}/g))].sort().join(' ');
-// numbers as words, from two on ("one" is also just a word, in many languages)
+// numbers as words, from two on ("one" is also just a word, in many languages), each with its other forms. (Vietnamese
+// writes 11 and 12 as two words, so they're in digits there)
 const WORDS = {
-  'en-US': 'two three four five six seven eight nine ten eleven twelve'.split(' '),
-  es: 'dos tres cuatro cinco seis siete ocho nueve diez once doce'.split(' '),
+  'en-US': 'two|twos three four five six seven eight nine ten eleven twelve',
+  es: 'dos|doses tres cuatro cinco seis siete ocho nueve diez once doce',
+  fil: 'dalawa|dalawang tatlo|tatlong apat lima|limang anim pito|pitong walo|walong siyam sampu|sampung labing-isa labindalawa|labindalawang',
+  vi: 'hai ba bốn năm sáu bảy tám chín mười',
 };
+/** The number that a word means in a language, or 1 if it isn’t one from two on. */
+const numberOf = (word, tag) =>
+  (WORDS[tag] ?? '').split(' ').findIndex((forms) => forms.split('|').includes(word)) + 2;
 /** The numbers that a text mentions, in digits or in words. */
 const numbersIn = (text, tag) =>
   [
     ...new Set(
       (text.toLowerCase().match(/[\p{L}\d]+/gu) ?? []).flatMap((word) => {
-        const n = (WORDS[tag] ?? []).indexOf(word) + 2;
+        const n = numberOf(word, tag);
         return n > 1 ? [n] : /^\d+$/.test(word) ? [Number(word)] : [];
       })
     ),
@@ -97,7 +103,8 @@ for (const tag of list('js/i18n')) {
     check(names[key], `themes/names/${tag}.js has no ${key}: run tools/sync-themes.mjs`);
   for (const key of Object.keys(texts))
     check(key in ENGLISH, `${file} has ${key}, which the English doesn't`);
-  // the forms that its numbers need (up to 5,000: Spanish has one for round millions)
+  // the forms that its numbers need (up to 5,000: Spanish has one for round millions). In Filipino `one` is for
+  // many numbers, so there both forms have to name it
   const plurals = new Intl.PluralRules(tag);
   const needed = [...new Set(Array.from({ length: 5000 }, (_, n) => plurals.select(n)))];
 
@@ -119,6 +126,8 @@ for (const tag of list('js/i18n')) {
       holes(last) === holes(meant),
       `${where} should fill in ${holes(meant) || 'nothing'}, like the English`
     );
+    if (typeof text === 'object' && plurals.select(2) === 'one')
+      check(holes(text.one) === holes(meant), `${where} should fill in ${holes(meant)} in "one" too`);
     // (a name is a name, like Eight Off)
     check(
       /\.(name|choice)$/.test(key) || numbersIn(last, tag) === numbersIn(meant, 'en-US'),
@@ -163,8 +172,10 @@ for (const [, what, most, text] of fields)
 for (const [, name, about] of store.matchAll(/^- ((?:feature-|phone-|tablet-)\w+): (.+)$/gm))
   check(about.length <= 140, `tools/play-store.md: ${name} has ${about.length} letters, 140 at most`);
 const long = fields.filter(([, what]) => what === 'Full description').map(([, , , text]) => text);
-check(long.length === 2, 'tools/play-store.md should have a full description in both languages');
-for (const [n, texts] of [ENGLISH, await textsIn('js/i18n/es.js')].entries()) {
+const inStore = Object.keys(LANGUAGES); // (in the same order there)
+check(long.length === inStore.length, 'tools/play-store.md should have a full description in every language');
+for (const [n, tag] of inStore.entries()) {
+  const texts = await textsIn(`js/i18n/${tag}.js`);
   for (const id in GAMES)
     check(
       long[n]?.toLowerCase().includes(texts[`${id}.name`].toLowerCase()),

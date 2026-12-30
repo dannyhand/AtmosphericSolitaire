@@ -221,7 +221,7 @@ python3 tools/play-store.py some-folder graphic    # only these: icon, graphic, 
 The icon, the feature graphic, and screenshots for phones and tablets, in the sizes that Google asks for. The top of the
 script says which themes and games are on them. Danny uploads them in Play Console, so they aren't in the repo.
 
-**`play-store.md` has the texts**, in both languages, and the answers to Google's questions about the game. `tests/texts.mjs`
+**`play-store.md` has the texts**, in every language, and the answers to Google's questions about the game. `tests/texts.mjs`
 checks their lengths, that every game is named, and the number of themes. Change what's there when the game does, and the
 privacy page (`privacy/index.html`) too if it ever sends anything.
 
@@ -330,6 +330,7 @@ left out in it, as in `website.py`.
 node tools/proofread.mjs --since main     # what's new or has changed, compared with main as it was last fetched
 node tools/proofread.mjs canfield say     # those that belong to these: the part of a text's key before the first dot
 node tools/proofread.mjs                  # all of them
+node tools/proofread.mjs --list fil       # a numbered list in one language, below the English, to send to somebody who speaks it
 ```
 
 Prints each text of the game with all the languages below each other, for somebody who speaks them to read over.
@@ -418,6 +419,7 @@ python3 tests/play.py                    # everything, about five minutes
 python3 tests/play.py menu leaving       # only these parts
 python3 tests/play.py --browser webkit   # in Safari's engine (or firefox)
 python3 tests/play.py --pictures folder  # also saves pictures
+python3 tests/play.py sizes --sizes 256x560,740x360 --languages vi    # only at these sizes and in these languages
 ```
 
 Plays the game in a hidden browser: Klondike, and all of the page but the picker and Help.
@@ -579,6 +581,7 @@ opens the game in a hidden browser: build new ones on that.
 | `font-sheet.py out.png piedra:400 kanit:700` | Fonts to choose a deck's lettering from, at the sizes of real cards |
 | `deck-letters.py out.png tavern stone` | The ranks of decks, large and as small as on the narrowest phone: can they all be told apart? |
 | `deck-faults.py out.png museum` | When `tests/play.py decks` finds something: the backs, with what isn't the same upside down in magenta, and how near the court comes to the edges |
+| `vietnamese-font.py` | Makes `fonts/lexend.woff2`, the font for Vietnamese, from Lexend, with only the letters and weights that the game needs. |
 | `export-matches.py` | Do the cards that `tools/export-cards.mjs` makes look the same as the game's, dot by dot? `--browser webkit` or `firefox` for the other engines. |
 | `suits-clear.py` | Does the suit on every jack, queen and king stand clear of the rest of the drawing? It measures them all in two minutes, or only the decks it's given. |
 | `colour-blind.py out.png table.png` | A picture as people with each kind of colour blindness see it: can the red suits still be told from the black ones? |

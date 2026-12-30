@@ -13,13 +13,19 @@
 // The themes' names are in themes/names/, where the sync puts them (tools/sync-themes.mjs).
 //
 // Another language needs a file in js/i18n/ with its tag for a name (like fr.js), one with the themes' names, and a
-// line in LANGUAGES. `node tests/texts.mjs` says what's missing in it.
+// line in LANGUAGES. `node tests/texts.mjs` says what's missing in it. The themes'
+// names come from Lettersphere, so that needs the language first. And the font needs all of its letters: Outfit has those of most
+// languages of Western Europe and of Filipino, but not of Vietnamese, which has a font of its own (`:lang(vi)` in css/game.css).
 import TEXTS from './i18n/en-US.js';
 import NAMES from '../themes/names/en-US.js';
 
 const ENGLISH = { ...NAMES, ...TEXTS };
 /** The languages there are: the tag of each, and what it calls itself. */
-export const LANGUAGES = { 'en-US': 'English', es: 'Español' };
+export const LANGUAGES = { 'en-US': 'English', es: 'Español', fil: 'Filipino', vi: 'Tiếng Việt' };
+/** What else a device may call one of them: tl is Tagalog, which Filipino comes from. */
+const ALSO = { tl: 'fil' };
+/** What to have ready before a language is shown: its font, as for a style's `font`, and a letter that only it has. */
+const FONTS = { vi: ['600 16px Lexend', 'ơ'] };
 
 let tag = 'en-US'; // the language that's shown
 let texts = ENGLISH; // what's said in it (English says what it doesn't)
@@ -57,10 +63,18 @@ export function pickLanguage(chosen) {
   for (const want of navigator.languages) {
     // the one that is the same as far as `part` of its tag goes
     const like = (part) => ours.find((t) => part(t.toLowerCase()) === part(want.toLowerCase()));
-    const found = like((t) => t) ?? like((t) => t.split('-')[0]); // (es-MX isn't there, so es)
+    const plain = want.toLowerCase().split('-')[0];
+    const found = like((t) => t) ?? like((t) => t.split('-')[0]) ?? ALSO[plain]; // (es-MX isn't there, so es)
     if (found) return found;
   }
   return 'en-US';
+}
+
+/** Wait for a language's own font, if it has one, but not for long: without it the device's font does. */
+async function fontFor(want) {
+  if (!FONTS[want]) return;
+  const late = new Promise((done) => setTimeout(done, 1500));
+  await Promise.race([document.fonts?.load(...FONTS[want]).catch(() => {}), late]);
 }
 
 /**
@@ -75,6 +89,7 @@ export async function useLanguage(want) {
       ([own, names]) => ({ ...names.default, ...own.default }),
       () => null
     );
+  if (found) await fontFor(want);
   if (wanted !== want) return true; // (another one was chosen meanwhile)
   if (found) {
     tag = want;

@@ -4,6 +4,7 @@
   python3 tests/play.py menu leaving       only these parts (their names are at the end of this file)
   python3 tests/play.py --browser webkit   in Safari's engine instead of Chrome's (or firefox)
   python3 tests/play.py --pictures DIR     also saves pictures: every theme, and every size
+  python3 tests/play.py sizes --sizes 256x560,740x360 --languages vi    only at these, and in these
 
 Needs Playwright and its browsers: pip install playwright && playwright install
 TOOLS.md says more.
@@ -154,7 +155,7 @@ def longest(date=None):
     for c in column:
         up[c] = True
     return dict(stock=rest[6:], waste=[], found=[[], [], [], []], tab=tab, up=up, fan=0, draw=3, daily=date or str(datetime.date.today()),
-                deck=list(range(52)), seed=1, moves=1088, time=6000, score=1085, paid={}, started=True, won=False)
+                deck=list(range(52)), seed=1, moves=1089, time=6000, score=1085, paid={}, started=True, won=False)
 
 
 # what must be true of a game, and of where its cards are on the screen
@@ -353,42 +354,58 @@ def languages():
         return page.evaluate("[document.documentElement.lang, document.querySelector('#btn-games b').textContent, document.getElementById('languages').value]")
 
     for device, settings, expected in (('es-MX', {}, ['es', 'Juegos', 'es']), ('es', {}, ['es', 'Juegos', 'es']), ('en-GB', {}, ['en-US', 'Games', 'en-US']), ('fr-FR', {}, ['en-US', 'Games', 'en-US']),
-                                       ('es-MX', {'language': 'en-US'}, ['en-US', 'Games', 'en-US']), ('en-US', {'language': 'es'}, ['es', 'Juegos', 'es']), ('en-US', {'language': 'gone'}, ['en-US', 'Games', 'en-US'])):
+                                       ('es-MX', {'language': 'en-US'}, ['en-US', 'Games', 'en-US']), ('en-US', {'language': 'es'}, ['es', 'Juegos', 'es']), ('en-US', {'language': 'gone'}, ['en-US', 'Games', 'en-US']),
+                                       ('fil-PH', {}, ['fil', 'Mga Laro', 'fil']), ('tl', {}, ['fil', 'Mga Laro', 'fil']), ('vi-VN', {}, ['vi', 'Trò chơi', 'vi'])):
         page = open_page(settings={**still, **settings}, locale=device)
         check(shown(page) == expected, f'a device in {device}{", with " + settings["language"] + " chosen" if settings else ""}: {shown(page)}')
         done(page)
 
     # changed in the options, everything changes at once: the page is the same as one that was opened in that language
     game = nearly_won()
-    page = open_page(settings=still, game=game)
-    english = all_words(page)
-    page.click('#btn-options')
-    page.select_option('#languages', 'es')
-    page.wait_for_function("document.documentElement.lang === 'es'")
-    check(page.is_visible('#dlg-options') and page.inner_text('#options-title') == 'Opciones', 'a language chosen in the options is there at once, with the options still open')
-    page.click('#dlg-options [data-close]')
-    changed = all_words(page)
-    page.reload()
-    page.wait_for_function('window.game')
-    check(shown(page) == ['es', 'Juegos', 'es'], 'and it stays, also when the page is loaded again')
-    spanish = all_words(page)
-    different = {where: [pair for pair in zip(changed[where], spanish[where]) if pair[0] != pair[1]][:3] for where in spanish if changed[where] != spanish[where]}
-    check(not different, f'nothing is left in the other one {different or ""}')
-    # (names, numbers and the cards' letters are the same in both)
-    same = {where: sorted({w for w in spanish[where] if w in english[where] and re.search('[a-z]{3}', w)}) for where in spanish}
-    names = {'Atmospheric', 'Solitaire', 'Atmospheric Solitaire', 'GitHub', 'dannyhand.us', 'English', 'Español', 'Klondike', 'Spider', 'FreeCell', 'Yukon', 'TriPeaks', 'Golf', 'Klondike, Draw 3', 'Lettersphere'}
-    page.click('#btn-options')
-    page.select_option('#languages', 'en-US')
-    page.wait_for_function("document.documentElement.lang === 'en-US'")
-    page.click('#dlg-options [data-close]')
-    again = all_words(page)
-    different = {where: [pair for pair in zip(again[where], english[where]) if pair[0] != pair[1]][:3] for where in english if again[where] != english[where]}
-    check(not different, f'changed back, it is all as it was {different or ""}')
-    shared = page.evaluate("async () => { const [a, b] = await Promise.all(['en-US', 'es'].map(async (tag) => ({ ...(await import(new URL(`themes/names/${tag}.js`, location.href))).default, ...(await import(new URL(`js/i18n/${tag}.js`, location.href))).default }))); return Object.values(a).filter((text) => Object.values(b).includes(text)); }")
-    left = {where: [w for w in words if w not in names and w not in shared] for where, words in same.items()}
-    left = {where: words for where, words in left.items() if words}
-    check(not left, f'no English is left in Spanish {left or ""}')
-    done(page)
+    for tag, games_there, options_there in (('es', 'Juegos', 'Opciones'), ('fil', 'Mga Laro', 'Mga Opsyon'), ('vi', 'Trò chơi', 'Tùy chọn')):
+        page = open_page(settings=still, game=game)
+        english = all_words(page)
+        page.click('#btn-options')
+        page.select_option('#languages', tag)
+        page.wait_for_function("(tag) => document.documentElement.lang === tag", arg=tag)
+        check(page.is_visible('#dlg-options') and page.inner_text('#options-title') == options_there, f'{tag}, chosen in the options, is there at once, with the options still open')
+        page.click('#dlg-options [data-close]')
+        changed = all_words(page)
+        page.reload()
+        page.wait_for_function('window.game')
+        check(shown(page) == [tag, games_there, tag], 'and it stays, also when the page is loaded again')
+        translated = all_words(page)
+        different = {where: [pair for pair in zip(changed[where], translated[where]) if pair[0] != pair[1]][:3] for where in translated if changed[where] != translated[where]}
+        check(not different, f'nothing is left in the other one {different or ""}')
+        # (names, numbers and the cards' letters are the same in both)
+        same = {where: sorted({w for w in translated[where] if w in english[where] and re.search('[a-z]{3}', w)}) for where in translated}
+        names = {'Atmospheric', 'Solitaire', 'Atmospheric Solitaire', 'GitHub', 'dannyhand.us', 'English', 'Español', 'Filipino', 'Tiếng Việt', 'Klondike', 'Spider', 'FreeCell', 'Yukon', 'TriPeaks', 'Golf', 'Klondike, Draw 3', 'Lettersphere'}
+        page.click('#btn-options')
+        page.select_option('#languages', 'en-US')
+        page.wait_for_function("document.documentElement.lang === 'en-US'")
+        page.click('#dlg-options [data-close]')
+        again = all_words(page)
+        different = {where: [pair for pair in zip(again[where], english[where]) if pair[0] != pair[1]][:3] for where in english if again[where] != english[where]}
+        check(not different, f'changed back, it is all as it was {different or ""}')
+        shared = page.evaluate("async (tag) => { const [a, b] = await Promise.all(['en-US', tag].map(async (tag) => ({ ...(await import(new URL(`themes/names/${tag}.js`, location.href))).default, ...(await import(new URL(`js/i18n/${tag}.js`, location.href))).default }))); return Object.values(a).filter((text) => Object.values(b).includes(text)); }", tag)
+        # (some are put together from several texts, as in "Draw 3, 0:00")
+        known = lambda word: word in names or word in shared or all(part in shared for part in re.split(', |: ?', word) if re.search('[a-z]{3}', part))
+        left = {where: [w for w in words if not known(w)] for where, words in same.items()}
+        left = {where: words for where, words in left.items() if words}
+        check(not left, f'no English is left in {tag} {left or ""}')
+        done(page)
+
+    # the font has every letter that a language uses. (One that it lacks comes from the next font, so it changes with that)
+    for tag in LANGUAGES:
+        page = open_page(settings={**still, 'language': tag})
+        lacks = page.evaluate("""async (tag) => { const texts = (await Promise.all(['js/i18n', 'themes/names'].map((f) => import(new URL(`${f}/${tag}.js`, location.href))))).map((m) => JSON.stringify(m.default)).join('');
+          const pen = document.createElement('canvas').getContext('2d'), own = getComputedStyle(document.body).fontFamily.split(',').slice(0, -2).join(',');
+          await document.fonts.load(`40px ${own}`, texts);
+          // how wide a letter is, with another font for those that aren't in ours
+          const wide = (letter, other) => { pen.font = `40px ${own}, ${other}`; return pen.measureText(letter).width; };
+          return [...new Set(texts)].filter((letter) => letter > ' ' && wide(letter, 'monospace') !== wide(letter, 'serif')).join(' '); }""", tag)
+        check(not lacks, f"{tag}: the font has all of its letters {lacks}")
+        done(page)
 
     # with every text in js/i18n/ and themes/names/ between brackets, whatever has none was written somewhere else
     def bracketed(route):
@@ -969,6 +986,9 @@ SHEET_FITS = '''id => { const d = document.getElementById(id), r = d.getBounding
     const c = el.getBoundingClientRect();
     if (d.classList.contains('sheet') && c.width && c.bottom > r.top + 1 && c.right > r.left + 1) bad.push(`${id} covers ${el.id || el.tagName}`);
   }
+  // (the groups of themes stay below the title, at a fixed height)
+  const kinds = d.querySelector('#theme-kinds:not([hidden])');
+  if (kinds && d.querySelector('h2').getBoundingClientRect().bottom > kinds.getBoundingClientRect().top + 1) bad.push(`${id}: the groups cover the title`);
   for (const el of d.querySelectorAll('h2, p, #theme-kinds, .row, select, button, th, td')) if (el.scrollWidth > el.clientWidth + 1) bad.push(`${id}: "${el.textContent.trim().slice(0, 20)}" runs over`);
   return bad; }'''
 
@@ -988,12 +1008,12 @@ FILL = '''() => { const { tr } = game;
   const write = (where, text) => (document.querySelector(where).textContent = text);
   write('#backup-text', tr('backup.text', { date: new Date(2026, 8, 28).toLocaleDateString(document.documentElement.lang, { dateStyle: 'long' }) })); write('#backup-won', tr('backup.won', { there: 1088, here: 1088 }));
   write('#new-note', tr('new.loss')); write('#dlg-new [data-close]', tr('new.keep'));
-  write('#won-note', [tr('won.daily'), tr('won.score', { points: 10880, time: '100:00', n: 1088 }), tr('won.count', { game: `${tr('spider.name')}, ${tr('spider.option.4')}`, n: 120, played: 1000 })].join(' ')); }'''
+  write('#won-note', [tr('won.daily'), tr('won.score', { points: 10880, time: '100:00', n: 1089 }), tr('won.count', { game: `${tr('spider.name')}, ${tr('spider.option.4')}`, n: 129, played: 1000 })].join(' ')); }'''
 
 # The short messages, each in its turn, that don't fit over the bar
 MESSAGES = '''async () => { const bad = [], say = document.getElementById('say'), bar = document.getElementById('bar').getBoundingClientRect();
   const { default: texts } = await import(new URL('js/i18n/en-US.js', location.href));
-  for (const key in texts) for (const n of key.startsWith('say.') ? [1, 2, 13] : []) { say.textContent = game.tr(key, { n });
+  for (const key in texts) for (const n of key.startsWith('say.') ? [1, 2, 14] : []) { say.textContent = game.tr(key, { n });
     const r = say.getBoundingClientRect(), lines = r.height / parseFloat(getComputedStyle(say).lineHeight);
     if (r.left < 6 || r.right > innerWidth - 6 || r.bottom > bar.top || lines > 3 || say.scrollWidth > say.clientWidth + 1) bad.push(`"${say.textContent}" doesn't fit`); }
   return [...new Set(bad)]; }'''
@@ -1158,7 +1178,7 @@ def app():
         page.click('#btn-options')
         check(not page.is_visible('#updates') and page.get_attribute('.footer-links a:last-child', 'href') == 'https://atmosolitaire.com/privacy/', f"{language}: Google Play's app has nothing about updates, and a link to the privacy page")
         done(page)
-    check(not asked and said == {'en-US': 'More games in the same worlds', 'es': 'Más juegos en estos mundos'}, f'it asks GitHub nothing, and its banner leads to more games {said}')
+    check(not asked and said == {'en-US': 'More games in the same worlds', 'es': 'Más juegos en estos mundos', 'fil': 'Iba pang laro sa mundong ito', 'vi': 'Thêm trò chơi cùng thế giới này'}, f'it asks GitHub nothing, and its banner leads to more games {said}')
     # (the app is at https://localhost, as Capacitor has it)
     saves = {}
     for where, before in (('the website', lambda p: None), ('the app', in_app)):
@@ -1473,7 +1493,7 @@ def on_date(date, stats=None, **more):
 FULL_CALENDAR = '''async () => { const { KINDS } = await import('./js/games/index.js'), { titleOf } = await import('./js/games/texts.js'), { tr } = game;
   // write a text in the element with this id
   const put = (id, text) => (document.getElementById(id).textContent = text), title = KINDS.map(({ R, option }) => titleOf(R, option)).sort((a, b) => b.length - a.length)[0];
-  put('calendar-game', title); put('calendar-row', tr('calendar.row', { n: 288 })); put('calendar-most', tr('calendar.most', { n: 365 })); put('day-how', tr('calendar.other', { game: title })); put('day-play', tr('calendar.again')); }'''
+  put('calendar-game', title); put('calendar-row', tr('calendar.row', { n: 289 })); put('calendar-most', tr('calendar.most', { n: 365 })); put('day-how', tr('calendar.other', { game: title })); put('day-play', tr('calendar.again')); }'''
 ALL_DAYS = '''() => { const d = document.getElementById('dlg-calendar'), bad = [], end = d.querySelector('footer').getBoundingClientRect();
   if (d.scrollHeight > d.clientHeight + 1) bad.push(`the calendar is ${d.scrollHeight - d.clientHeight}px too high`);
   for (const el of d.querySelectorAll('#days button')) { const r = el.getBoundingClientRect(); if (r.height < 24 || r.width < 30 || r.bottom > end.top + 1) bad.push(`the calendar's day ${el.textContent} has no room: ${r.width | 0}x${r.height | 0}`); }
@@ -1807,7 +1827,11 @@ args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.m
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')
 args.add_argument('--browser', default='chromium', choices=['chromium', 'firefox', 'webkit'])
 args.add_argument('--pictures', type=pathlib.Path, metavar='DIR', help='also save pictures here')
+args.add_argument('--languages', help='only in these, for what is tried in all of them: their tags, with commas between')
+args.add_argument('--sizes', help='only at these, for what is tried at all of them, as in 256x560,740x360')
 options = args.parse_args()
+LANGUAGES = options.languages.split(',') if options.languages else LANGUAGES
+SIZES = [tuple(map(int, size.split('x'))) for size in options.sizes.split(',')] if options.sizes else SIZES
 unknown = [n for n in options.parts if n not in [p.__name__ for p in PARTS]]
 if unknown:
     args.error(f"no part called {', '.join(unknown)}")
