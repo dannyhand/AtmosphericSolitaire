@@ -34,7 +34,7 @@ let plan = null; // the moves that would finish the game by themselves
 let finishing = 0; // the timer of the next of those moves, while they're being made
 let shuffling = 0; // counts the deals asked for; the one being waited for, or 0
 let deals = 0;
-let coming = null; // the kind of game to deal when the player gets to the table
+let coming = null; // the game to deal when the player gets to the table: what newGame() takes, as a list
 let thinking = false; // about a hint
 let doubted = false; // was the player told that there's no sure way to win?
 let picked = null; // in the games with pairs: the first card of one, { src, mates }
@@ -107,6 +107,8 @@ export function startedGame(id) {
 export const inProgress = () => !!startedGame(R.id);
 /** Is there a game on the table, started or not? */
 export const waiting = () => !!S && !S.won;
+/** Is the Daily Deal of this date on the table? */
+export const onTable = (date) => waiting() && S.daily === date;
 /** Are there no moves left in this game, as far as its rules can say? */
 const isOver = (game) => !!R.ends && (R.isOver?.(game) ?? !R.moves(game).length);
 /** May the cards not be touched just now? (While they're being dealt, for one, or a complete run is leaving.) */
@@ -176,9 +178,9 @@ function begin(deck, option, daily, dealt) {
 
 /**
  * Deal a new game, once there's a deck for it. kind: 'new', 'again' (the same deal from
- * the start) or 'daily'. When there can't be a Daily Deal, the player keeps the game that was there.
+ * the start) or 'daily' (date: which day's, or else today's). When there can't be a Daily Deal, the player keeps the game that was there.
  */
-export async function newGame(kind = 'new') {
+export async function newGame(kind = 'new', date = today()) {
   if (finishing) return;
   const mine = (shuffling = ++deals);
   const option = kind === 'again' ? S.option : chosenFor();
@@ -192,7 +194,7 @@ export async function newGame(kind = 'new') {
   let deck;
   let daily = null;
   if (kind === 'again') ({ deck, daily } = S);
-  else if (kind === 'daily') ({ deck, date: daily } = await dailyDeal(R, option));
+  else if (kind === 'daily') ({ deck, date: daily } = await dailyDeal(R, option, date));
   else deck = await takeDeal(dealt, R, option);
   if (deck && kind !== 'again') await page.readyToDeal();
   clearTimeout(slow);
@@ -558,15 +560,15 @@ export function start(thePage) {
 }
 
 /** Have a new game of this kind dealt when the player gets to the table. */
-export function dealNext(kind) {
-  coming = kind;
+export function dealNext(...what) {
+  coming = what;
   clearBoard();
 }
 /** The player has come to the table: carry on, or deal a game. */
 export function arrive() {
-  const kind = coming;
+  const what = coming;
   coming = null;
-  if (kind || !waiting()) return newGame(kind ?? 'new');
+  if (what || !waiting()) return newGame(...(what ?? []));
   if (isClear()) render(S, { instant: true });
   lookAhead();
   page.update();

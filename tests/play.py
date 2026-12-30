@@ -1453,11 +1453,148 @@ def backup():
     done(page)
 
 
+# A calendar to look at, on the 30th of December: days won in Klondike with 3 cards, and in other games. With those there are
+# six days in a row up to the 29th, and seven in October
+WON_DAYS = {'daily': {**{f'2026-12-{d}-3': 500 + d for d in (14, 15, 25, 26, 28, 29)}, '2026-12-24-golf': 7, '2026-12-27-spider-1': 8, '2026-12-14-golf': 9,
+                      **{f'2026-{d}-golf': 5 for d in ('09-29', '09-30', '10-01', '10-02', '10-03', '10-04', '10-05')}}}
+
+
+def on_date(date, stats=None, **more):
+    """What to give open_page() for a game that thinks it's this date, at noon, with these statistics saved."""
+    def before(page):
+        """Set the clock, and save them."""
+        page.clock.set_fixed_time(f'{date}T12:00:00')
+        page.context.add_init_script("if (!sessionStorage.counted) { sessionStorage.counted = 1; localStorage.setItem('atmospheric.stats', '%s'); }" % json.dumps(stats or {}))
+    return dict(before=before, **more)
+
+
+# Fill the calendar with the longest texts it can have. And whether all of it is in view, with days that a finger can tap
+FULL_CALENDAR = '''async () => { const { KINDS } = await import('./js/games/index.js'), { titleOf } = await import('./js/games/texts.js'), { tr } = game;
+  // write a text in the element with this id
+  const put = (id, text) => (document.getElementById(id).textContent = text), title = KINDS.map(({ R, option }) => titleOf(R, option)).sort((a, b) => b.length - a.length)[0];
+  put('calendar-game', title); put('calendar-row', tr('calendar.row', { n: 288 })); put('calendar-most', tr('calendar.most', { n: 365 })); put('day-how', tr('calendar.other', { game: title })); put('day-play', tr('calendar.again')); }'''
+ALL_DAYS = '''() => { const d = document.getElementById('dlg-calendar'), bad = [], end = d.querySelector('footer').getBoundingClientRect();
+  if (d.scrollHeight > d.clientHeight + 1) bad.push(`the calendar is ${d.scrollHeight - d.clientHeight}px too high`);
+  for (const el of d.querySelectorAll('#days button')) { const r = el.getBoundingClientRect(); if (r.height < 24 || r.width < 30 || r.bottom > end.top + 1) bad.push(`the calendar's day ${el.textContent} has no room: ${r.width | 0}x${r.height | 0}`); }
+  return bad.slice(0, 2); }'''
+
+
+def calendar():
+    """The calendar of the Daily Deals: what it shows, going through the months, and playing an earlier day's."""
+    # what something says
+    text = lambda what: page.inner_text(what).replace('\u202f', ' ')
+    # the selector of a day's button
+    day = lambda date: f'#days [data-date="{date}"]'
+    # which days are like this, as in ['01', '15']
+    dates = lambda what: [d[-2:] for d in page.eval_on_selector_all(f'#days {what}', 'all => all.map((el) => el.dataset.date)')]
+
+    page = open_page(**on_date('2026-12-30', WON_DAYS, locale='en-US'))
+    page.click('#btn-calendar')
+    check(text('#calendar-title') == 'December 2026' and text('#calendar-game') == 'Klondike, Draw 3' and page.locator('#days button').count() == 31, "it opens at this month, for the chosen game")
+    check(dates('.done') == ['14', '15', '25', '26', '28', '29'] and dates('.dotted') == ['24', '27'], "the game's own wins are full, and those of other games have a dot")
+    check(dates(':disabled') == ['31'] and dates('[aria-current]') == dates('[aria-pressed=true]') == ['30'], "tomorrow can't be played, and today is chosen")
+    check(text('#calendar-row') == '6 days in a row' and text('#calendar-most') == 'Most: 7', 'the days in a row, in any game: today may still be won')
+    # (the 1st of December 2026 is a Tuesday)
+    under = "(() => { const x = (el) => { const r = el.getBoundingClientRect(); return r.x + r.width / 2 }; const first = x(document.querySelector('#days button')); return [...document.querySelectorAll('#weekdays span')].findIndex((el) => Math.abs(x(el) - first) < 2); })()"
+    check(text('#weekdays').split() == list('SMTWTFS') and page.evaluate(under) == 2, 'its first day is under the right day of the week')
+    says = []
+    for d in (30, 29, 27):
+        page.click(day(f'2026-12-{d}'))
+        says.append((text('#day-date'), text('#day-how'), text('#day-play')))
+    check(says == [('Wed, Dec 30', 'Not won yet', 'Play'), ('Tue, Dec 29', 'Won with 529 points', 'Play again'), ('Sun, Dec 27', 'Won in Spider, 1 suit', 'Play')], f'and it says how each day went {says}')
+    check(page.get_attribute(day('2026-12-29'), 'aria-label') == 'Tuesday, December 29, 2026. Won', 'also to a screen reader')
+
+    # through the months, by button and by finger, as far as there are any
+    page.click('#month-back')
+    check(text('#calendar-title') == 'November 2026' and dates('[aria-pressed=true]') == ['30'] and page.locator('#days button').count() == 30, 'the month before')
+    box = page.locator('#days').bounding_box()
+    # push the days to one side, from the middle
+    def push(by):
+        page.mouse.move(box['x'] + box['width'] / 2, box['y'] + 90)
+        page.mouse.down()
+        page.mouse.move(box['x'] + box['width'] / 2 + by, box['y'] + 95, steps=4)
+        page.mouse.up()
+    push(90)
+    check(text('#calendar-title') == 'October 2026' and dates('.dotted') == ['01', '02', '03', '04', '05'], 'and one more, with a finger')
+    push(-90)
+    check(text('#calendar-title') == 'November 2026', 'which goes the other way too')
+    turns = 0
+    while page.is_enabled('#month-back') and turns < 30:
+        page.click('#month-back')
+        turns += 1
+    check(text('#calendar-title') == 'January 2026' and turns == 10, 'they begin with January 2026')
+    page.keyboard.press('Escape')
+    page.wait_for_function("!document.getElementById('dlg-calendar').open")
+    check(not page.evaluate('!!game.Game.S'), 'closing it deals nothing')
+
+    # an earlier day's deal: the one that everybody had, kept as that day's
+    page.click('#btn-calendar')
+    page.click(day('2026-12-23'))
+    page.click('#day-play')
+    at_table(page)
+    s = state(page)
+    check(s['daily'] == '2026-12-23' and s['deck'] == page.evaluate("import('./js/games/deals.js').then(async (d) => (await d.dailyDeal(game.Game.R, 3, '2026-12-23')).deck)"), "an earlier day's deal is dealt")
+    check('2026-12-23' not in json.dumps(page.evaluate("localStorage['atmospheric.daily']") or ''), "and today's are still those that are kept ready")
+    tap_deck(page)
+    page.click('#btn-menu')
+    at_menu(page)
+    check(text('#btn-play small').startswith('Dec 23'), f"the menu says which day's it is: {text('#btn-play small')}")
+    page.click('#btn-calendar')
+    page.click(day('2026-12-23'))
+    check((text('#day-how'), text('#day-play')) == ('On the table now', 'Continue'), 'and so does the calendar')
+    page.click('#day-play')
+    at_table(page)
+    check(state(page)['deck'] == s['deck'] and state(page)['moves'] == 1, 'which goes on with it')
+    page.click('#btn-menu')
+    at_menu(page)
+    page.click('#btn-calendar')
+    page.click(day('2026-12-22'))
+    page.click('#day-play')
+    check(page.is_visible('#dlg-daily') and state(page)['daily'] == '2026-12-23', 'for another one, it asks first')
+    page.click('#dlg-daily [data-deal]')
+    page.wait_for_function("game.Game.S?.daily === '2026-12-22'", timeout=60000)
+    at_table(page)
+    check(True, "and then deals that day's")
+    done(page)
+
+    # won: that day is full, and a gap is closed
+    page = open_page(game={**nearly_won(), 'daily': '2026-12-30'}, settings={'reduceMotion': True}, **on_date('2026-12-31', {'daily': {'2026-12-28-3': 5, '2026-12-29-3': 5}}, locale='en-US'))
+    page.click('#btn-calendar')
+    check(text('#calendar-row') == 'Win one to start a row of days' and text('#calendar-most') == 'Most: 2', 'a day missed ends the row')
+    page.keyboard.press('Escape')
+    page.click('#btn-play')
+    at_table(page)
+    page.click('#btn-finish')
+    page.wait_for_selector('#dlg-won[open]', timeout=60000)
+    check('Daily Deal of Dec 30.' in text('#won-note'), f"the win names the day: {text('#won-note')}")
+    page.keyboard.press('Escape')
+    page.wait_for_function("!document.getElementById('dlg-won').open")
+    page.click('#btn-menu')
+    at_menu(page)
+    page.click('#btn-calendar')
+    check(dates('.done') == ['28', '29', '30'] and text('#calendar-row') == '3 days in a row' and text('#calendar-most') == '', 'winning it later closes the gap')
+    done(page)
+
+    # Spanish, where the week begins on Monday; the summer and winter time of a place where the clocks change at midnight; a leap year
+    page = open_page(settings={'language': 'es'}, **on_date('2028-03-01', {'daily': {'2028-02-28-3': 5, '2028-02-29-3': 5}}, locale='es-ES', timezone_id='America/Santiago'))
+    page.click('#btn-calendar')
+    check(text('#calendar-title') == 'Marzo de 2028' and text('#weekdays').split() == list('LMXJVSD') and text('#calendar-row') == '2 días seguidos', f"Spanish, from Monday, and over a leap day: {text('#calendar-title')}, {text('#weekdays').split()}, {text('#calendar-row')}")
+    bad = []
+    for _ in range(26):
+        months = page.eval_on_selector_all('#days button', 'all => all.map((el) => [el.dataset.date, el.textContent])')
+        if [n for _, n in months] != [str(i + 1) for i in range(len(months))] or any(int(d[-2:]) != int(n) for d, n in months):
+            bad.append(months[0][0])
+        if page.is_enabled('#month-back'):
+            page.click('#month-back')
+    check(not bad and text('#calendar-title') == 'Enero de 2026', f'every month has its days {bad or ""}')
+    done(page)
+
+
 def sizes():
     """The menu, the sheets, the pop-ups, the messages and the longest game there can be, at every size in every language."""
     for language, size in itertools.product(LANGUAGES, SIZES):
         name = f'{size[0]}x{size[1]}-{language}'
-        page = open_page(size, {'reduceMotion': True, 'language': language}, game=longest())
+        page = open_page(size, {'reduceMotion': True, 'language': language}, game=longest(), **on_date('2026-09-30', {'daily': {'2026-08-30-golf': 5, '2026-08-31-3': 5}}))
         # (the names of the themes that are out of view are measured too)
         page.add_style_tag(content=':is(.view, .heart) { content-visibility: visible !important; }')
         bad = page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu')
@@ -1470,6 +1607,15 @@ def sizes():
             page.evaluate('id => game.pickTheme(id)', t)
             bad += [f'{t}: {what}' for what in page.evaluate(FITS)]
         page.evaluate("game.pickTheme('seaside')")
+        # the calendar at its fullest: the longest month's name, game's name and texts, and then a month of six weeks
+        page.click('#btn-calendar')
+        page.evaluate(FULL_CALENDAR)
+        shoot(page, f'_{name}-calendar')
+        bad += page.evaluate(SHEET_FITS, 'dlg-calendar') + page.evaluate(TOO_SMALL, '#dlg-calendar') + page.evaluate(ALL_DAYS)
+        page.click('#month-back')
+        shoot(page, f'_{name}-calendar-2')
+        bad += page.evaluate(ALL_DAYS)
+        page.click('#dlg-calendar [data-close]')
         for what in ('themes', 'stats', 'options'):
             page.click(f'#btn-{what}')
             shoot(page, f'_{name}-{what}')
@@ -1615,7 +1761,7 @@ def reading():
         page.wait_for_timeout(700)
         dots = sum(n for n, c in Image.open(io.BytesIO(page.screenshot())).convert('RGB').getcolors(1 << 24) if wrong(c))
         check(not dots, f'the menu has {what} in {t} ({dots} dots)')
-    for what in ('games', 'help', 'stats', 'options'):  # (some of them are only filled when they're opened)
+    for what in ('games', 'help', 'stats', 'options', 'calendar'):  # (some of them are only filled when they're opened)
         page.click(f'#btn-{what}')
         page.click(f'#dlg-{what} [data-close]')
     page.mouse.move(2, 2)  # (off the buttons, which have another colour under the mouse)
@@ -1654,7 +1800,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, favorites, backup, app, desktop, reading, sizes, windows, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, favorites, backup, calendar, app, desktop, reading, sizes, windows, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

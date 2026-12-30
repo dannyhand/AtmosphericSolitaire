@@ -19,6 +19,7 @@ export default {
   'menu.continue': 'Continuar',
   'menu.games': 'Juegos',
   'menu.dailyWon': '{date}, ganado',
+  'menu.calendar': 'Calendario de retos diarios',
   'menu.shuffle': 'Temas al azar',
   'menu.themes': 'Temas',
   'menu.stats': 'Estadísticas',
@@ -81,6 +82,7 @@ export default {
   'new.keep': 'Seguir jugando',
   'won.title': '¡Ganaste!',
   'won.daily': 'Reto diario.',
+  'won.dailyOf': 'Reto diario del {date}.',
   'won.score': {
     one: '{points} puntos en {time} y {n} movimiento.',
     other: '{points} puntos en {time} y {n} movimientos.',
@@ -91,6 +93,20 @@ export default {
   'daily.loss': 'Tu partida en curso contará como perdida.',
   'daily.start': 'Empezar el reto diario',
   'daily.keep': 'Seguir con mi partida',
+
+  // ---------------- el calendario de los retos diarios ----------------
+  'calendar.back': 'El mes anterior',
+  'calendar.on': 'El mes siguiente',
+  'calendar.row': { one: 'Un día seguido', other: '{n} días seguidos' },
+  'calendar.most': 'Máximo: {n}',
+  'calendar.noRow': 'Gana uno para empezar una racha',
+  // (sobre el día elegido)
+  'calendar.open': 'Sin ganar todavía',
+  'calendar.won': 'Ganado con {points} puntos',
+  'calendar.other': 'Ganado en {game}',
+  'calendar.here': 'Ahora en la mesa',
+  'calendar.done': 'Ganado', // (para lectores de pantalla)
+  'calendar.again': 'Jugar otra vez',
 
   // ---------------- elegir un juego ----------------
   'games.help': 'Cómo jugar a {game}',
@@ -195,7 +211,8 @@ export default {
     'Mientras esté activado en Opciones, todas las partidas se pueden ganar. Sin eso, depende de la suerte.',
   'help.baby': 'Modo bebé',
   'help.baby.text': 'También está en Opciones. Solo te da partidas fáciles.',
-  'help.daily.text': 'Cada juego tiene uno nuevo cada día, igual para todos. Siempre se puede ganar.',
+  'help.daily.text':
+    'Cada juego tiene uno nuevo cada día, igual para todos. Siempre se puede ganar. El calendario de al lado tiene los de días anteriores, y muestra cuántos días seguidos has ganado uno.',
   'help.stats.text':
     'Cada juego tiene las suyas. Con 1 y con 3 cartas se cuentan aparte, y también con uno, dos y cuatro palos.',
   'help.by': 'Atmospheric Solitaire es un juego de {site}',

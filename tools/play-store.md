@@ -45,7 +45,7 @@ MADE TO RELAX
 • Every deal can be won. (You can turn that off, if you like to take your chances.)
 • Hints that show you a way to win, and undo as far back as you like
 • Baby Mode, for easy deals only
-• A Daily Deal for each game, the same for everybody
+• A Daily Deal for each game, the same for everybody, and a calendar to catch up on the days you missed
 • Each game waits for you just as you left it
 • Statistics for every game
 • A backup file, to keep your games or take them to another device
@@ -116,7 +116,7 @@ HECHO PARA RELAJARSE
 • Todas las partidas se pueden ganar. (Puedes desactivarlo, si prefieres confiar en la suerte.)
 • Pistas que te muestran una forma de ganar, y deshacer tantas veces como quieras
 • Modo bebé, con solo partidas fáciles
-• Una partida diaria en cada juego, la misma para todos
+• Un reto diario en cada juego, igual para todos, y un calendario para jugar los de los días que te perdiste
 • Cada juego te espera tal como lo dejaste
 • Estadísticas de cada juego
 • Una copia de seguridad, para guardar tus partidas o llevarlas a otro dispositivo

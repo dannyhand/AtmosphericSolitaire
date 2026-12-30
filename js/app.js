@@ -8,7 +8,8 @@ import { HANDMADE, deckHere, loadDeck, waitForDeck } from './decks.js';
 import { drawArt, sizeBoard, dealing, isClear } from './games/table.js';
 import { titleOf } from './games/texts.js';
 import * as Game from './games/play.js';
-import { drawMenuCard, drawStats, minutes, onDaily, runMenu, updateMenu } from './menu.js';
+import { drawMenuCard, drawStats, minutes, runMenu, shortDate, updateMenu } from './menu.js';
+import { makeCalendar, openCalendar } from './calendar.js';
 import { openPicker } from './game-picker.js';
 import { openHelp } from './help.js';
 import { readBackup, saveBackup, useBackup, wonHere } from './backup.js';
@@ -257,7 +258,9 @@ const page = {
   won(S) {
     const st = Game.statsOf(S);
     $('won-note').textContent = [
-      ...(S.daily ? [tr('won.daily')] : []),
+      ...(S.daily
+        ? [S.daily === Game.today() ? tr('won.daily') : tr('won.dailyOf', { date: shortDate(S.daily) })]
+        : []),
       tr('won.score', { points: S.score, time: minutes(S.time), n: S.moves }),
       tr('won.count', { game: titleOf(Game.R, S.option), n: st.won, played: st.played }),
     ].join(' ');
@@ -320,18 +323,24 @@ document.addEventListener('click', (e) => {
   const help = e.target.closest('[data-help]');
   if (help) openHelp(help.dataset.help || undefined);
 });
+let wantedDay = null; // the date of the Daily Deal that the player wants
 /** From the menu: turn to a clear table, and deal it there. */
 function startDaily() {
   if (turning) return;
-  Game.dealNext('daily');
+  Game.dealNext('daily', wantedDay);
   toTable();
 }
-// the Daily Deal: go on with it if it's on the table, and ask first if another game would be lost
-$('btn-daily').addEventListener('click', () => {
-  if (onDaily()) toTable();
+/** The Daily Deal of a date: go on with it if it's on the table, and ask first if another game would be lost. */
+function playDaily(date) {
+  wantedDay = date;
+  if (Game.onTable(date)) toTable();
   else if (Game.inProgress()) $('dlg-daily').showModal();
   else startDaily();
-});
+}
+$('btn-daily').addEventListener('click', () => playDaily(Game.today()));
+// and those of other days (js/calendar.js)
+makeCalendar(playDaily);
+$('btn-calendar').addEventListener('click', openCalendar);
 $('btn-themes').addEventListener('click', openSelector);
 // the statistics, as they are now
 $('btn-stats').addEventListener('click', () => {

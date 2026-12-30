@@ -15,6 +15,7 @@ export default {
   'menu.continue': 'Continue',
   'menu.games': 'Games',
   'menu.dailyWon': '{date}, won',
+  'menu.calendar': 'Calendar of the Daily Deals',
   'menu.shuffle': 'Theme Shuffle',
   'menu.themes': 'Themes',
   'menu.stats': 'Statistics',
@@ -75,6 +76,7 @@ export default {
   'new.keep': 'Keep playing',
   'won.title': 'You won!',
   'won.daily': 'Daily Deal.',
+  'won.dailyOf': 'Daily Deal of {date}.',
   'won.score': {
     one: '{points} points in {time} and {n} move.',
     other: '{points} points in {time} and {n} moves.',
@@ -85,6 +87,20 @@ export default {
   'daily.loss': 'Your game in progress will count as a loss.',
   'daily.start': 'Start the Daily Deal',
   'daily.keep': 'Keep my game',
+
+  // ---------------- the calendar of the Daily Deals ----------------
+  'calendar.back': 'The month before',
+  'calendar.on': 'The next month',
+  'calendar.row': { one: 'One day in a row', other: '{n} days in a row' },
+  'calendar.most': 'Most: {n}',
+  'calendar.noRow': 'Win one to start a row of days',
+  // (about the chosen day)
+  'calendar.open': 'Not won yet',
+  'calendar.won': 'Won with {points} points',
+  'calendar.other': 'Won in {game}',
+  'calendar.here': 'On the table now',
+  'calendar.done': 'Won', // (for screen readers)
+  'calendar.again': 'Play again',
 
   // ---------------- choosing a game ----------------
   'games.help': 'How to play {game}',
@@ -187,7 +203,8 @@ export default {
     'As long as this is on in the Options, every deal can be won. Without it, you take your chances.',
   'help.baby': 'Baby Mode',
   'help.baby.text': 'This is in the Options too. It gives you only easy deals.',
-  'help.daily.text': 'Each game has a new one every day, the same for everybody. It can always be won.',
+  'help.daily.text':
+    'Each game has a new one every day, the same for everybody. It can always be won. The calendar beside it has those of earlier days, and shows how many days in a row you’ve won one.',
   'help.stats.text':
     'Each game has its own. Draw 1 and Draw 3 are counted apart, and so are one, two and four suits.',
   'help.by': 'Atmospheric Solitaire is a game by {site}',
