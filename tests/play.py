@@ -985,6 +985,7 @@ FOOTER = '''() => { const d = document.getElementById('dlg-options'), f = d.quer
 FILL = '''() => { const { tr } = game;
   // put a text somewhere
   const write = (where, text) => (document.querySelector(where).textContent = text);
+  write('#backup-text', tr('backup.text', { date: new Date(2026, 8, 28).toLocaleDateString(document.documentElement.lang, { dateStyle: 'long' }) })); write('#backup-won', tr('backup.won', { there: 1088, here: 1088 }));
   write('#new-note', tr('new.loss')); write('#dlg-new [data-close]', tr('new.keep'));
   write('#won-note', [tr('won.daily'), tr('won.score', { points: 10880, time: '100:00', n: 1088 }), tr('won.count', { game: `${tr('spider.name')}, ${tr('spider.option.4')}`, n: 120, played: 1000 })].join(' ')); }'''
 
@@ -1033,7 +1034,9 @@ APP = """
     getPlatform: () => 'android', Plugins: {
     // (it keeps the function that wants to know)
     App: { addListener: (what, fn) => (listeners[what] = fn), exitApp: said('exit') },
-    SystemBars: { setStyle: said('bars') }, Haptics: { impact: said('impact'), notification: said('notification') } } };
+    SystemBars: { setStyle: said('bars') }, Share: { share: said('share') },
+    /** (it says where the file is) */
+    Filesystem: { writeFile: (what) => (calls.push(['file', what]), Promise.resolve({ uri: `file:///cache/${what.path}` })) }, Haptics: { impact: said('impact'), notification: said('notification') } } };
 """
 
 
@@ -1088,6 +1091,15 @@ def app():
     check(len(opened()) == len(was) - 1, f'also when that comes earlier in the page {was} {opened()}')
     while opened():
         back()
+    page.click('#btn-themes')
+    page.click('#theme-hearts')
+    page.wait_for_function("document.getElementById('themes-title').textContent === 'Favorites'")
+    page.wait_for_timeout(300)
+    back()
+    page.wait_for_function("document.getElementById('themes-title').textContent === 'Themes'")
+    check(opened() == ['dlg-themes'] and page.inner_text('#themes-title') == 'Themes', 'Back in the favorites goes to all of the themes')
+    back()
+    check(not opened(), 'and closes them the next time')
     page.click('#btn-play')
     at_table(page)
     tap_deck(page)
@@ -1106,6 +1118,10 @@ def app():
     page.click('#dlg-exit [data-close]')
 
     page.click('#btn-options')
+    page.click('#btn-save')
+    page.wait_for_function("__calls.at(-1)[0] === 'share'")
+    (_, file), (_, shared) = page.evaluate('__calls.slice(-2)')
+    check(file['path'].endswith('.txt') and json.loads(file['data'])['app'] == 'atmospheric-solitaire' and shared == {'files': [f"file:///cache/{file['path']}"]}, f"a backup goes to the phone's own list of apps {file['path']}")
     page.click('#btn-update')
     page.wait_for_timeout(300)
     check(page.inner_text('#say') == 'You have the newest version', f"asked, it says that there's nothing new: {page.inner_text('#say')}")
@@ -1179,7 +1195,7 @@ def app():
 DESKTOP = """
   const asked = (window.__asked = []);
   // note what the app was asked for, and with what
-  window.__TAURI__ = { core: { invoke: (...what) => { asked.push(what); return Promise.resolve(); } } };
+  window.__TAURI__ = { core: { invoke: (...what) => { asked.push(what); return Promise.resolve(what[0] === 'save_file' && !window.__no); } } };
 """
 # What a browser on each system calls itself, as far as the shim looks
 SYSTEMS = {'windows': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'macos': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'linux': 'Mozilla/5.0 (X11; Linux x86_64)'}
@@ -1205,6 +1221,14 @@ def desktop():
         check(page.evaluate('__asked.at(-1)[0]') == 'switch_fullscreen', f'{system}: F11 is full screen')
         page.click('#btn-options')
         check(not page.is_visible('[data-setting="vibration"]') and page.is_visible('#btn-update'), f'{system}: the options have no vibration, and can look for a new version')
+        page.evaluate('window.__no = true')
+        page.click('#btn-save')
+        page.wait_for_timeout(200)
+        what, file = page.evaluate('__asked.at(-1)')
+        check(what == 'save_file' and file['name'].endswith('.json') and json.loads(file['text'])['data'] and not page.evaluate("document.getElementById('say').textContent"), f'{system}: a backup asks where to go, and says nothing when the player closes that')
+        page.evaluate('window.__no = false')
+        page.click('#btn-save')
+        page.wait_for_function("document.getElementById('say').textContent === 'Backup saved'")
         page.click('#btn-update')
         page.wait_for_selector('#dlg-update[open]')
         check(f'v9{n}.0.0' in page.inner_text('#update-text'), f"{system}: it finds the newest one for this system: {page.inner_text('#update-text')}")
@@ -1217,13 +1241,225 @@ def desktop():
         done(page)
 
 
+def favorites():
+    """The themes with a heart: showing only those, and shuffling only those."""
+    page = open_page(settings={'reduceMotion': True})
+    dealt = """async (n) => { const seen = []; for (let i = 0; i < n; i++) { await game.Game.newGame('new'); seen.push(document.documentElement.dataset.theme); } return seen; }"""
+    # the themes that show in the selector
+    showing = """[...document.querySelectorAll('.place')].filter((p) => p.checkVisibility()).map((p) => p.firstChild.dataset.theme)"""
+    page.click('#btn-themes')
+    page.click('#theme-hearts')
+    check(page.is_visible('#no-favorites') and not page.is_visible('#only-favorites') and page.evaluate(showing) == [], 'without favorites, it says how to get them')
+    page.click('#theme-hearts')
+    sizes = page.evaluate("[...new Set([...document.querySelectorAll('.tile')].map((t) => `${t.offsetWidth}x${t.offsetHeight}`))]")
+    check(len(sizes) == 1, f'the tiles have their size before they are drawn, so none moves while the player scrolls {sizes[:4]}')
+    mine = ['forest', 'reef', 'contrast']
+    for t in mine:
+        heart = page.get_by_role('button', name=f"Favorite {page.evaluate('(id) => game.tr(`theme.${id}`)', t)}", exact=True)
+        heart.scroll_into_view_if_needed()
+        page.wait_for_timeout(250)  # (after a jump, Safari's engine takes a moment to put the tiles in their places)
+        heart.click()
+    check(theme(page) == 'seaside' and page.is_checked('#shuffle'), 'a heart chooses nothing')
+    page.click('#theme-hearts')
+    check(sorted(page.evaluate(showing)) == sorted(mine) and page.inner_text('#themes-title') == 'Favorites', 'the heart at the top shows only those')
+    # is a heart full, and empty without one? Whatever the colours of the theme on the screen
+    full = """(ids) => ids.every((id) => { game.pickTheme(id);
+      return ['reef', 'lagoon'].map((t) => getComputedStyle(document.querySelector(`.place:has([data-theme=${t}]) .heart path`)).fill).join() === 'rgb(255, 255, 255),none'; })"""
+    check(page.evaluate(full, ['daylight', 'forest', 'contrast', 'mono', 'night-red', 'seaside']), 'a heart is white when a theme has one, in light themes and dark ones')
+    page.click('#only-favorites')
+    page.click('.place:has([data-theme=reef]) .heart')
+    check('reef' in page.evaluate(showing), 'one that loses its heart stays until the next time')
+    page.click('.place:has([data-theme=reef]) .heart')
+    for _ in range(3):
+        page.click('#theme-any')
+        check(theme(page) in mine, 'the button that picks one keeps to them too')
+    check(not page.is_checked('#shuffle'), 'and like any choice, that turns Theme Shuffle off')
+    page.click('#only-favorites')
+    page.click('#only-favorites')
+    check(page.is_checked('#shuffle'), '"Shuffle only these" turns it on')
+    page.click('#dlg-themes [data-close]')
+    check(page.is_visible('#shuffle-heart'), 'the menu has a heart beside it then')
+    page.click('#btn-play')
+    at_table(page)
+    seen = page.evaluate(dealt, 13)[1:]
+    check(set(seen) == set(mine) and all(a != b for a, b in zip(seen, seen[1:])), f'every deal is in one of them, and never the same twice in a row {seen}')
+    # (wherever a round begins, three whole ones fit in twelve deals)
+    check(min(map(seen.count, mine)) >= 3, 'and all have their turn')
+    page.reload()
+    at_table(page)
+    check(theme(page) == seen[-1] and set(page.evaluate(dealt, 4)) <= set(mine), 'loading the page again changes nothing')
+    page.click('#btn-menu')
+    at_menu(page)
+    done(page)
+
+    # from one to the other, with the slide between them
+    page = open_page(settings={'favorites': mine})
+    still = "() => [...document.querySelectorAll('#themes-title, #theme-kinds > *, #only-favorites > *, #theme-list')].every((p) => !p.getAnimations().length && getComputedStyle(p).opacity === '1')"
+    # what's showing, how far down it is, and how high the sheet is
+    now = "() => { const d = document.getElementById('dlg-themes'); return [d.open, document.getElementById('themes-title').textContent, Math.round(d.scrollTop / 4), d.offsetHeight]; }"
+    def settled(title):
+        """Wait until the slide is over, and this is the title."""
+        page.wait_for_timeout(60)  # (it has begun by then)
+        page.wait_for_function(f"document.getElementById('themes-title').textContent === '{title}' && ({still})()", timeout=20000)
+
+    page.click('#btn-themes')
+    page.click('#theme-kinds button:nth-child(3)')
+    page.wait_for_timeout(300)
+    before = page.evaluate(now)
+    page.click('#theme-hearts')
+    check(not page.evaluate(still), 'the favorites slide in')
+    settled('Favorites')
+    check(page.evaluate(still) and page.evaluate(now) == [True, 'Favorites', 0, before[3]], f'and are there, in a sheet of the same height {page.evaluate(now)}')
+    page.keyboard.press('Escape')
+    settled('Themes')
+    check(page.evaluate(still) and page.evaluate(now) == before, f'Esc goes back to all of the themes, to the same place {before} {page.evaluate(now)}')
+    page.evaluate("document.getElementById('theme-hearts').click(); document.getElementById('theme-hearts').click()")
+    settled('Themes')
+    check(page.evaluate(still) and page.evaluate(now) == before, 'two quick taps on the heart change nothing')
+    page.click('#theme-hearts')
+    settled('Favorites')
+    page.click('.tile[data-theme=reef]')
+    page.click('#theme-hearts')
+    settled('Themes')
+    check(page.evaluate("(([a, b]) => a.top < b.bottom && a.bottom > b.top)([document.querySelector('.tile[data-theme=reef]'), document.getElementById('dlg-themes')].map((el) => el.getBoundingClientRect()))"), 'after choosing one of them, it goes back to that one')
+    page.evaluate("document.getElementById('theme-hearts').click(); document.querySelector('#dlg-themes [data-close]').click()")
+    page.wait_for_timeout(400)
+    page.click('#btn-themes')
+    settled('Themes')
+    check(page.evaluate(still) and page.evaluate(now)[:2] == [True, 'Themes'] and page.is_visible('#theme-kinds'), 'closed in the middle of it, it opens with all of the themes the next time')
+    page.keyboard.press('Escape')
+    check(not page.evaluate(now)[0], 'and there Esc closes it')
+    done(page)
+
+    page = open_page(settings={'reduceMotion': True, 'favorites': mine, 'onlyFavorites': True})
+    page.evaluate("game.Settings.set('favorites', ['reef'])")
+    check(set(page.evaluate(dealt, 4)[1:]) == {'reef'}, 'with one favorite, every deal is in that')
+    page.evaluate("game.Settings.set('favorites', [])")
+    check(len(set(page.evaluate(dealt, 12))) == 12, 'and with none left, in all of the themes again')
+    done(page)
+
+
+def backup():
+    """The backup: saved to a file, loaded on another device, and files that aren't right."""
+    def kept(page):
+        """All that the game remembers, but for what it works out again."""
+        return page.evaluate("Object.fromEntries(Object.entries(localStorage).filter(([k]) => !/look|daily$|renewed|loaded/.test(k)).map(([k, v]) => [k, JSON.parse(v)]))")
+
+    def file(data, **more):
+        """A backup with this in it."""
+        return dict(name='mine.json', mimeType='application/json', buffer=json.dumps(dict(app='atmospheric-solitaire', version='v0.1.6', saved='2026-12-30T10:00:00.000Z', data=data) | more).encode())
+
+    def load(page, chosen):
+        """Choose a file in the options."""
+        if not page.evaluate("document.getElementById('dlg-options').open"):
+            page.click('#btn-options')
+        page.set_input_files('#backup-file', chosen)
+
+    def yes(page):
+        """Say yes to loading it, and wait for the game to start again."""
+        with page.expect_navigation():
+            page.click('#btn-backup-yes')
+        page.wait_for_function('window.game')
+
+    page = open_page(settings={'reduceMotion': True, 'favorites': ['reef', 'noir'], 'leftHanded': True})
+    page.click('#btn-play')
+    at_table(page)
+    page.keyboard.press('d')
+    page.evaluate("Object.assign(game.Game.stats['3'], { played: 30, won: 12, bestTime: 90, bestScore: 700 })")
+    page.evaluate("game.Game.choose('spider')")
+    page.evaluate("game.Game.newGame('new')")
+    at_table(page)
+    page.keyboard.press('d')
+    page.wait_for_timeout(300)
+    page.click('#btn-menu')
+    at_menu(page)
+    page.click('#btn-options')
+    with page.expect_download() as it:
+        page.click('#btn-save')
+    check(re.fullmatch(r'solitaire-backup-\d{4}-\d\d-\d\d-\d{4}\.json', it.value.suggested_filename), f'it saves a file {it.value.suggested_filename}')
+    page.wait_for_timeout(300)
+    check(page.inner_text('#say') == 'The backup is in your downloads', 'and says where')
+    saved, mine = pathlib.Path(it.value.path()).read_bytes(), kept(page)
+    done(page)
+
+    chosen = dict(name='solitaire-backup.txt', mimeType='text/plain', buffer=saved)
+    page = open_game(settings={'reduceMotion': True, 'language': 'es'})
+    page.keyboard.press('d')
+    page.click('#btn-menu')
+    at_menu(page)
+    was = kept(page)
+    load(page, chosen)
+    page.wait_for_selector('#dlg-backup[open]')
+    check(page.inner_text('#backup-won') == 'Partidas ganadas: 12 en la copia, 0 en este dispositivo.', f"on another device it says what's in it {page.inner_text('#backup-won')}")
+    page.click('#dlg-backup [data-close]')
+    check(kept(page) == was, 'and changes nothing when the player says no')
+    load(page, chosen)
+    yes(page)
+    now = kept(page)
+    # (the language that the player has here stays, as none was chosen there)
+    mine['atmospheric.settings'] = {**now['atmospheric.settings'], **mine['atmospheric.settings'], 'language': 'es'}
+    # (the notes of games come back as they are)
+    same = {k: now.get(k) == v for k, v in mine.items() if v is not None}
+    check(all(same.values()), f'and everything is here after a yes: {[k for k, v in same.items() if not v] or "all the same"}')
+    check(page.inner_text('#say') == 'Tu copia está cargada', 'it says so')
+    page.click('#btn-play')
+    at_table(page)
+    check(state(page)['game'] == 'spider' and state(page)['moves'] == 1 and page.evaluate('game.Game.canUndo()'), 'the game goes on, and its moves can be taken back')
+    done(page)
+
+    # files that aren't right: they're refused, or only what's right in them is taken
+    page = open_page()
+    was = kept(page)
+    for what, wrong in {'a picture': b'\x89PNG\x00\xff', 'nothing': b'', 'a list': b'[]', 'null': b'null', 'something else': b'{"app": "lettersphere", "data": {}}', 'one without data': b'{"app": "atmospheric-solitaire", "data": []}'}.items():
+        load(page, dict(name='x.json', mimeType='application/json', buffer=wrong))
+        page.wait_for_function("document.getElementById('say').textContent.includes('isn’t a backup')")
+        page.wait_for_timeout(1700)
+        page.evaluate("document.getElementById('say').textContent = ''")
+        check(kept(page) == was and not page.evaluate("document.getElementById('dlg-backup').open"), f'{what} is no backup, and changes nothing')
+    good = page.evaluate("""async () => { const { GAMES } = await import(new URL('js/games/index.js', location.href)), { shuffled } = await import(new URL('js/games/kit.js', location.href));
+      return GAMES.golf.newState(shuffled(GAMES.golf.pack(null), 5), null); }""")
+    odd = [None, 5, 'x', [], {}, [[[]]], {'x': {'y': 1}}, '<img src=x onerror=alert(1)>', '__proto__', 'constructor']
+    keys = ['settings', 'stats', 'shuffle', 'game', 'game.spider', 'game.golf']
+    inside = {'settings': ['theme', 'game', 'language', 'relatives', 'favorites', 'draw', 'suits', 'sound', 'onlyFavorites'], 'stats': ['1', 'golf', 'daily'], 'shuffle': ['now', 'next', 'seen', 'worn'],
+              'game.golf': ['tab', 'stock', 'deck', 'daily', 'notes', 'moves', 'time', 'up', 'paid', 'started', 'option']}
+    for value in odd:
+        for data in ({k: value for k in keys}, {k: {**(good if k == 'game.golf' else {}), **{i: value for i in names}} for k, names in inside.items()},
+                     {'game.golf': {**good, 'started': True, 'notes': value, 'daily': value}, 'settings': {'game': 'golf'}, 'stats': {'daily': {'2026-12-30-golf': value, 'x': 1}, 'golf': {'won': value}}}):
+            load(page, file(data))
+            page.wait_for_selector('#dlg-backup[open]')
+            yes(page)
+            page.click('#btn-stats')
+            page.click('#dlg-stats [data-close]')
+            page.click('#btn-games')
+            page.click('#dlg-games [data-close]')
+            page.click('#btn-play')
+            at_table(page)
+            page.keyboard.press('d')
+            page.click('#btn-menu')
+            at_menu(page)
+    check(not page.errors, f'after files with {len(odd) * 3} kinds of nonsense in them, the game still starts and plays {page.errors[:3] or ""}')
+    # no room: all stays as it was
+    page.reload()
+    page.wait_for_function('window.game')
+    was = kept(page)
+    page.evaluate("""() => { const real = Storage.prototype.setItem; let n = 0;
+      // the third thing that's kept is one too many
+      Storage.prototype.setItem = function (...a) { if (++n === 3) throw new Error('full'); real.apply(this, a); }; }""")
+    load(page, chosen)
+    page.wait_for_selector('#dlg-backup[open]')
+    page.click('#btn-backup-yes')
+    page.wait_for_function("document.getElementById('say').textContent.includes('no room')")
+    check(kept(page) == was, "when there's no room for it, everything is as it was")
+    done(page)
+
+
 def sizes():
     """The menu, the sheets, the pop-ups, the messages and the longest game there can be, at every size in every language."""
     for language, size in itertools.product(LANGUAGES, SIZES):
         name = f'{size[0]}x{size[1]}-{language}'
         page = open_page(size, {'reduceMotion': True, 'language': language}, game=longest())
         # (the names of the themes that are out of view are measured too)
-        page.add_style_tag(content='.tile { content-visibility: visible !important; }')
+        page.add_style_tag(content=':is(.view, .heart) { content-visibility: visible !important; }')
         bad = page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu')
         # (also where it's only a badge)
         if page.get_by_role('link', name='Lettersphere').count() != 1:
@@ -1242,9 +1478,21 @@ def sizes():
                 bad += page.evaluate(FOOTER)
                 if size == MAIN and page.evaluate("(d => d.scrollHeight > d.clientHeight + 1)(document.getElementById('dlg-options'))"):
                     bad.append("the options don't all fit without scrolling")
+            if what == 'themes':
+                # (only the favorites: first there are none, and then there are)
+                for hearts in ([], ['reef', 'forest', 'contrast', 'neon']):
+                    page.evaluate("(ids) => { game.Settings.set('favorites', ids); game.Settings.set('onlyFavorites', true); }", hearts)
+                    page.click('#theme-hearts')
+                    shoot(page, f'_{name}-favorites-{len(hearts)}')
+                    bad += page.evaluate(SHEET_FITS, 'dlg-themes') + page.evaluate(TOO_SMALL, '#dlg-themes')
+                    page.click('#theme-hearts')
             page.click(f'#dlg-{what} [data-close]')
+        # (with the heart beside Theme Shuffle)
+        page.evaluate("game.showShuffle()")
+        bad += page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu') + ([] if page.is_visible('#shuffle-heart') else ['no heart beside Theme Shuffle'])
+        shoot(page, f'_{name}-menu-heart')
         page.evaluate(FILL)
-        for d in ('dlg-new', 'dlg-won', 'dlg-daily', 'dlg-reset'):
+        for d in ('dlg-new', 'dlg-won', 'dlg-daily', 'dlg-reset', 'dlg-backup'):
             page.evaluate("id => document.getElementById(id).showModal()", d)
             shoot(page, f'_{name}-{d[4:]}')
             bad += page.evaluate(SHEET_FITS, d) + page.evaluate(TOO_SMALL, f'#{d}')
@@ -1406,7 +1654,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, app, desktop, reading, sizes, windows, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, favorites, backup, app, desktop, reading, sizes, windows, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

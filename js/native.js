@@ -60,6 +60,22 @@ export const Native = {
     plugin('App')?.addListener('backButton', fn);
   },
 
+  /**
+   * Save a text in a file, wherever the player wants it. Says whether it's sure to be there: on the desktop they're asked
+   * where. On Android the phone asks which app should have it, like Drive or Files, and what comes of that nobody knows.
+   */
+  async saveFile(name, text) {
+    if (this.isDesktop) return AtmosphericDesktop.saveFile(name, text);
+    const file = { path: name, data: text, directory: 'CACHE', encoding: 'utf8' };
+    const { uri } = await plugin('Filesystem').writeFile(file);
+    try {
+      await plugin('Share').share({ files: [uri] });
+    } catch (error) {
+      if (!/cancel/i.test(error?.message)) throw error;
+    }
+    return false;
+  },
+
   /** Close the Android app. (The others have a window to close.) */
   exit() {
     plugin('App')?.exitApp();

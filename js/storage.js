@@ -7,6 +7,8 @@
 export const BETA = import.meta.url.includes('/beta/');
 const PREFIX = BETA ? 'atmospheric.beta.' : 'atmospheric.';
 
+let over = false; // everything was replaced (Store.replace), and the page is about to start again
+
 export const Store = {
   /** What was kept under `key`, or `fallback` when there's nothing (or it can't be read). */
   get(key, fallback) {
@@ -19,11 +21,37 @@ export const Store = {
   },
   /** Keep `value` (anything JSON can hold) under `key`. */
   set(key, value) {
+    if (over) return;
     try {
       localStorage.setItem(PREFIX + key, JSON.stringify(value));
     } catch {
       /* private window or storage full: the game still plays */
     }
+  },
+  /**
+   * Put other things in the place of these: { key: value }, or null for nothing. From then on nothing more is kept, until
+   * the page has started again: the game that's still on it would be saved over them on its way out. When there's no room,
+   * it throws, and all is as it was.
+   */
+  replace(all) {
+    const were = Object.keys(all).map((key) => [PREFIX + key, localStorage.getItem(PREFIX + key)]);
+    /** Keep these texts, by their whole keys. What there's none of goes first, to make room. */
+    const keep = (texts) => {
+      for (const [key] of texts) localStorage.removeItem(key);
+      for (const [key, text] of texts) if (text !== null) localStorage.setItem(key, text);
+    };
+    try {
+      keep(
+        Object.entries(all).map(([key, value]) => [
+          PREFIX + key,
+          value === null ? null : JSON.stringify(value),
+        ])
+      );
+    } catch (error) {
+      keep(were);
+      throw error;
+    }
+    over = true;
   },
 };
 
@@ -34,6 +62,8 @@ export const DEFAULT_THEME = 'seaside';
 const values = {
   theme: DEFAULT_THEME, // the player's own choice (js/theme-shuffle.js has the theme on the screen)
   themeShuffle: true, // a different theme with every deal
+  favorites: [], // the themes with a heart (their ids)
+  onlyFavorites: false, // Theme Shuffle keeps to those
   language: null, // its tag (js/i18n.js), or null for the device's
   game: 'klondike', // the chosen game: its id, from js/games/index.js
   draw: 3, // Klondike: cards turned over at a time, 1 or 3
@@ -55,6 +85,8 @@ const values = {
 export const Settings = {
   /** A setting's value. */
   get: (key) => values[key],
+  /** All of them. */
+  all: () => ({ ...values }),
   /** Change a setting, and keep it. */
   set(key, value) {
     values[key] = value;

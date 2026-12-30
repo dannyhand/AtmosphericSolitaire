@@ -90,6 +90,7 @@
          checks this list) -->
     <link rel="modulepreload" href="js/app.js" />
     <link rel="modulepreload" href="decks/kit.js" />
+    <link rel="modulepreload" href="js/backup.js" />
     <link rel="modulepreload" href="js/card-art.js" />
     <link rel="modulepreload" href="js/deck-maker.js" />
     <link rel="modulepreload" href="js/decks.js" />
@@ -165,7 +166,18 @@
             </button>
           </div>
           <button id="btn-daily"><b data-i18n="common.daily"></b><small></small></button>
-          <label><b data-i18n="menu.shuffle"></b><input id="shuffle" type="checkbox" role="switch" /></label>
+          <label
+            ><b data-i18n="menu.shuffle"></b><!-- (it keeps to the player's favorites) --><svg
+              id="shuffle-heart"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              hidden
+            >
+              <path
+                d="M12 20.3S3.6 15.5 3.6 9.3A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.4 2.8c0 6.2-8.4 11-8.4 11Z"
+              /></svg
+            ><input id="shuffle" type="checkbox" role="switch"
+          /></label>
           <div class="trio">
             <button id="btn-themes">
               <svg viewBox="0 0 24 24">
@@ -368,6 +380,11 @@
     <dialog id="dlg-themes" class="sheet" aria-labelledby="themes-title">
       <header>
         <h2 id="themes-title" tabindex="-1" autofocus data-i18n="menu.themes"></h2>
+        <button
+          id="theme-hearts"
+          aria-pressed="false"
+          data-i18n-attr="aria-label:themes.favorites;title:themes.favorites"
+        ></button>
         <button id="theme-any" data-i18n-attr="aria-label:themes.any;title:themes.any">
           <svg viewBox="0 0 24 24">
             <path
@@ -380,6 +397,14 @@
         </button>
       </header>
       <div id="theme-kinds"></div>
+      <!-- in their place, while only the favorites are showing -->
+      <label id="only-favorites" class="row" hidden
+        ><span data-i18n="themes.onlyFavorites"></span
+        ><input id="shuffle-favorites" type="checkbox" role="switch"
+      /></label>
+      <p id="no-favorites" data-i18n="themes.noFavorites" hidden></p>
+      <!-- (what the hearts on the tiles are called, with the theme's name) -->
+      <span id="themes-favorite" data-i18n="themes.favorite" hidden></span>
       <div id="theme-list"></div>
     </dialog>
 
@@ -447,6 +472,18 @@
           ><input type="checkbox" role="switch" data-setting="reduceMotion"
         /></label>
         <p id="motion-note" class="note" data-i18n="options.motionNote" hidden></p>
+        <!-- the player's games, statistics and options, as a file (js/backup.js) -->
+        <div class="row" id="backup">
+          <span data-i18n="options.backup"></span
+          ><span class="pair"
+            ><button id="btn-save" data-i18n="options.save" data-i18n-attr="title:options.saveTo"></button
+            ><button
+              id="btn-load"
+              data-i18n="options.load"
+              data-i18n-attr="title:options.loadFrom"
+            ></button></span
+          ><input type="file" id="backup-file" accept=".json,.txt,application/json,text/plain" hidden />
+        </div>
         <!-- only in the apps from GitHub -->
         <div id="updates" hidden>
           <label class="row"
@@ -473,6 +510,16 @@
           ></a>
         </span>
       </footer>
+    </dialog>
+
+    <dialog id="dlg-backup" aria-labelledby="backup-title">
+      <h2 id="backup-title" tabindex="-1" autofocus data-i18n="backup.title"></h2>
+      <p id="backup-text"></p>
+      <p id="backup-won"></p>
+      <div class="stack">
+        <button id="btn-backup-yes" class="main" data-i18n="backup.yes"></button>
+        <button data-close data-i18n="backup.no"></button>
+      </div>
     </dialog>
 
     <!-- two that only the apps have: a new version is out, and on Android, leaving with the phone's Back -->

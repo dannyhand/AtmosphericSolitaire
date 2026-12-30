@@ -19,7 +19,7 @@ Klondike, Spider, FreeCell and more, in front of calm, living scenes.
 
 Sixteen kinds of solitaire, played in front of living, animated scenes. Deal a hand by a campfire, on a coral reef, under the northern lights or in a quiet forest where the deer look up now and then.
 
-Every one of the 84 themes has a deck of its own, drawn for that place: a crab with a feathered cap on the beach, a stag with a crown in the forest, a sleeping moon at midnight. With Theme Shuffle on, each new deal takes you somewhere else.
+Every one of the 84 themes has a deck of its own, drawn for that place: a crab with a feathered cap on the beach, a stag with a crown in the forest, a sleeping moon at midnight. With Theme Shuffle on, each new deal takes you somewhere else. Give the ones you love a heart, and it can keep to those.
 
 THE GAMES
 
@@ -48,6 +48,7 @@ MADE TO RELAX
 • A Daily Deal for each game, the same for everybody
 • Each game waits for you just as you left it
 • Statistics for every game
+• A backup file, to keep your games or take them to another device
 • Rules for all sixteen, with pictures of the table
 
 FOR EVERY EYE AND HAND
@@ -89,7 +90,7 @@ Klondike, Spider, FreeCell y más, ante escenas tranquilas y llenas de vida.
 
 Dieciséis solitarios ante escenas animadas y llenas de vida. Juega junto a una fogata, en un arrecife de coral, bajo la aurora boreal o en un bosque tranquilo donde los ciervos levantan la cabeza de vez en cuando.
 
-Cada uno de los 84 temas tiene su propia baraja, dibujada para ese lugar: un cangrejo con gorra de pluma en la playa, un ciervo con corona en el bosque, una luna dormida a medianoche. Con Temas al azar, cada partida te lleva a otro sitio.
+Cada uno de los 84 temas tiene su propia baraja, dibujada para ese lugar: un cangrejo con gorra de pluma en la playa, un ciervo con corona en el bosque, una luna dormida a medianoche. Con Temas al azar, cada partida te lleva a otro sitio. Ponles un corazón a los que más te gusten, y verás solo esos si quieres.
 
 LOS JUEGOS
 
@@ -118,6 +119,7 @@ HECHO PARA RELAJARSE
 • Una partida diaria en cada juego, la misma para todos
 • Cada juego te espera tal como lo dejaste
 • Estadísticas de cada juego
+• Una copia de seguridad, para guardar tus partidas o llevarlas a otro dispositivo
 • Las reglas de los dieciséis, con dibujos de la mesa
 
 PARA TODOS LOS OJOS Y TODAS LAS MANOS

@@ -62,6 +62,7 @@ one changes or a new one is added.
 | `js/native.js`, `js/updates.js` | What only the apps do; looking for a new version of them |
 | `native/android/`, `desktop/` | The Android app's screen, in Java; the desktop apps' window, in Rust |
 | `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
+| `js/backup.js` | Saving all of that to a file, and loading one |
 | `themes/` | Lettersphere's scenes, and the themes' names in each language. Made by a tool: see below |
 | `img/themes/` | The theme selector's pictures. Made by a tool too |
 | `icon.svg`, `favicon.svg` | The icon (Seaside's beach, behind a spade cut out of a card), and a simpler one for a browser's tab. They're written so plainly that every program can draw them, not only browsers: `icon.svg` says how. `tools/make-images.py` makes `favicon.ico` and the pictures in `img/` from them |
@@ -126,6 +127,9 @@ one changes or a new one is added.
 - **A hint stays lit** until a card is picked up, the deck is used, or anything else changes the cards (`showHint` and
   `endHint` in `js/games/table.js`): it flashes for two seconds, glows for five, and so on. Danny couldn't find the
   card in time when it only flashed once. `flash()` is for a card that can't go anywhere, and is over in a second.
+- **The backup is a file that anybody can change** (`js/backup.js`), so only what the game could have written itself is taken
+  from it. Something new that's kept has to be added there, with a check of its own: `keys` in `makeBackup()` says what goes in,
+  and `readBackup()` what comes out. After loading one, `Store` keeps nothing more until the page has started again.
 - **The scenes load last.** They're nearly all of the game's size, so
   `themes/js/backgrounds.js` is imported on its own, and the menu works before it's there
   (and without it). Nothing else may import it.
@@ -159,6 +163,8 @@ one changes or a new one is added.
   player starts there too, on or off (`DEFAULT_THEME` in `js/storage.js`; its colours
   are in `index.html` and `css/game.css` too, for the first moment). So **the theme on
   the screen isn't always the one in Settings**: ask `Shuffle.shown()`.
+- **Favorites** are the themes with a heart, in the theme selector. With "Shuffle only these", Theme Shuffle keeps to them, the four for
+  seeing well too if they have one, and the menu shows a heart beside its switch. Without any it goes through all of them.
 
 ## Rules to keep
 
@@ -351,6 +357,17 @@ makes them, `desktop/` is what's ours in them, and `TOOLS.md` says more.
   `manifest.webmanifest`, `tools/website.py`, `tools/android.py` (with the app's ID), `tools/desktop.py`, `desktop/` (also with the ID) and `release.yml`, and its address at the top of
   `index.html`, in `.htaccess`, `robots.txt`, `sitemap.xml` and `tests/server.py`. And think about
   where the banner on its menu should lead (`index.html`).
+
+## Planned
+
+What Danny wants next (30 December 2026), when he says so. Strike off what's done:
+
+- A calendar for the Daily Deals: the days that were won, earlier ones to play after all, and how many days in a row.
+- Playing without touch or a mouse: the arrow keys and a controller. (Lettersphere has `js/controller.js`.)
+- A relaxed mode, without the clock, the score and the moves.
+- Something to collect: a win in a theme keeps its jack, queen and king, in a scrapbook.
+- Sharing a deal: a link that deals a friend the same cards.
+- More sounds.
 
 ## How changes go in
 

@@ -44,7 +44,7 @@ let page = null; // the page around the board: see `page` in js/app.js
 
 // ---------------- statistics ----------------
 /** The statistics before the first game. (streak: wins in a row) */
-const blank = () => ({
+export const blank = () => ({
   played: 0,
   won: 0,
   streak: 0,
@@ -79,12 +79,13 @@ export function resetStats() {
 
 // ---------------- how things are ----------------
 /** What a game is kept under. Each has a place of its own, so changing to another one loses nothing. */
-const keptAs = (id) => (id === 'klondike' ? 'game' : `game.${id}`);
+export const keptAs = (id) => (id === 'klondike' ? 'game' : `game.${id}`);
 /** Keep the game, to go on with it another time. */
 const save = () => S && Store.set(keptAs(R.id), { ...S, notes });
 /** The one that was kept for a game (its id), or null when there's none that can be gone on with. */
-function keptGame(id) {
-  const game = Store.get(keptAs(id), null);
+const keptGame = (id) => wholeGame(id, Store.get(keptAs(id), null));
+/** What was kept for a game (its id), if it can be gone on with, or else null. */
+export function wholeGame(id, game) {
   // (one of Klondike from before there were others doesn't say so)
   if (game?.tab && !game.game) Object.assign(game, { game: id, option: game.draw, down: [], cell: [] });
   return isWhole(GAMES[id], game) ? game : null;

@@ -7,14 +7,22 @@
 // - The theme the player chose is left alone, so turning this off goes back to
 //   it. Choosing one turns this off.
 // - Starting the same deal again keeps its theme.
+// - With "Shuffle only these" it keeps to the player's favorites, the themes with a heart.
 // - A deal's theme belongs to its cards: when the player goes to another game and
 //   back, it comes back with them.
 import { Store, Settings, DEFAULT_THEME } from './storage.js';
 import { THEMES } from '../themes/js/themes.js';
 
-// These are made to be easy to see or to read, so they're only for who chooses them
+// These are made to be easy to see or to read, so they're only for who chooses them (or gives them a heart)
 const SKIPPED = ['contrast', 'mono', 'color-safe', 'night-red'];
 export const POOL = THEMES.map((t) => t.id).filter((id) => !SKIPPED.includes(id));
+
+/** The themes with a heart (their ids). */
+export const favorites = () => Settings.get('favorites').filter((id) => THEMES.some((t) => t.id === id));
+/** Does it keep to those? (Without any there's nothing to keep to.) */
+export const isPicky = () => Settings.get('onlyFavorites') && favorites().length > 0;
+/** The themes that it goes through. */
+const pool = () => (isPicky() ? favorites() : POOL);
 
 const saved = Store.get('shuffle', null);
 let now = saved?.now ?? null; // the theme on the screen, unless it's off (null: the player's own)
@@ -40,15 +48,15 @@ export function shown() {
 }
 
 /** The themes that haven't been seen yet, without the one on the screen: never the same twice in a row. */
-const unseen = () => POOL.filter((id) => !seen.includes(id) && id !== shown());
+const unseen = () => pool().filter((id) => !seen.includes(id) && id !== shown());
 
 /** The next deal's theme (its id), or null when it will stay the same. */
 export function next() {
   if (!Settings.get('themeShuffle') || isNew()) return null;
   if (!unseen().includes(after)) {
-    if (!unseen().length) seen = []; // all seen: round again
+    if (!unseen().length) seen = seen.filter((id) => !pool().includes(id)); // all seen: round again
     const left = unseen();
-    after = left[Math.floor(Math.random() * left.length)];
+    after = left[Math.floor(Math.random() * left.length)] ?? shown(); // (the only favorite stays)
     save();
   }
   return after;
@@ -91,6 +99,12 @@ export function turn(on) {
   if (on && isNew()) now = DEFAULT_THEME;
   else if (on && !now) goOn();
   save();
+}
+
+/** Give a theme (its id) a heart, or take it away. */
+export function like(id, on) {
+  const others = favorites().filter((other) => other !== id);
+  Settings.set('favorites', on ? [...others, id] : others);
 }
 
 /** The player chose a theme. Says whether that turned Theme Shuffle off. */

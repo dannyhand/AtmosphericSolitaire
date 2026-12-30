@@ -94,6 +94,10 @@ export default {
 
   // ---------------- themes, statistics and options ----------------
   'themes.any': 'Pick one for me',
+  'themes.favorites': 'Favorites',
+  'themes.favorite': 'Favorite', // (the heart on a theme, for screen readers. The theme's name comes after it)
+  'themes.onlyFavorites': 'Shuffle only these',
+  'themes.noFavorites': 'Tap the heart on a theme you love, and you’ll find it here.',
   'stats.played': 'Games played',
   'stats.won': 'Games won',
   'stats.rate': 'Win rate',
@@ -120,6 +124,22 @@ export default {
   'options.motionNote': 'Your device asks for less motion.',
   'options.howToPlay': 'How to play',
   'options.privacy': 'Privacy',
+  'options.backup': 'Backup', // (with two buttons beside it, Save and Load. The longer texts are for a mouse that waits on them)
+  'options.save': 'Save',
+  'options.saveTo': 'Save to a file',
+  'options.load': 'Load',
+  'options.loadFrom': 'Load a file',
+  'backup.title': 'Load this backup?',
+  'backup.text': 'It’s from {date}. It takes the place of the games, statistics and options on this device.',
+  'backup.won': 'Games won: {there} in the backup, {here} on this device.',
+  'backup.yes': 'Load the backup',
+  'backup.no': 'Cancel',
+  'say.backup.saved': 'Backup saved',
+  'say.backup.downloads': 'The backup is in your downloads',
+  'say.backup.loaded': 'Your backup is loaded',
+  'say.backup.wrong': 'That file isn’t a backup of this game',
+  'say.backup.failed': 'The backup can’t be saved right now',
+  'say.backup.noRoom': 'There’s no room for this backup',
   // (these are only in the apps)
   'options.updateCheck': 'Look for updates at the start',
   'options.updateNow': 'Look for updates now',
