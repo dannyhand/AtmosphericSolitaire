@@ -1200,7 +1200,7 @@ def desktop():
         page = open_page((1180, 800), {'theme': 'midnight', 'updateCheck': False}, before=in_app)
         page.click('#banner')
         page.wait_for_timeout(200)
-        check(page.evaluate('__asked') == [['open_url', {'url': 'https://lettersphere.net/'}]] and len(page.context.pages) == 1, f"{system}: a link opens in the browser, and not in the app {page.evaluate('__asked')}")
+        check(page.evaluate('__asked') == [['open_url', {'url': 'https://atmos.cards/'}]] and len(page.context.pages) == 1, f"{system}: a link opens in the browser, and not in the app {page.evaluate('__asked')}")
         page.keyboard.press('F11')
         check(page.evaluate('__asked.at(-1)[0]') == 'switch_fullscreen', f'{system}: F11 is full screen')
         page.click('#btn-options')

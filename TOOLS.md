@@ -38,6 +38,9 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
   playwright install
   ```
 
+  When Safari's engine quits as soon as the game loads ("Target page, context or browser has been closed"), and with an older version
+  of the game too, it's the computer's own drawing software: put `GALLIUM_DRIVER=softpipe` before the command.
+
 - **git**, for the sync and the zip.
 - **Apache**, only for `server.py` without `beta` or `live`: `sudo apt install apache2`.
 - **Java 21, numpy and two parts of Google's Android SDK**, only for `android.py`: the top of that file says

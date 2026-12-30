@@ -42,15 +42,9 @@ TABLET = [
 ]
 
 
-def as_on_play(page):
-    """Have the page be the app from Google Play, as far as its looks go."""
-    script = (images.ROOT / 'js/native.js').read_text(encoding='utf8').replace('PLAY_BUILD = false', 'PLAY_BUILD = true')
-    page.route('**/js/native.js', lambda route: route.fulfill(body=script, content_type='text/javascript'))
-
-
 def won(browser, address, size, theme, scale):
     """The win show, a moment after the last card is home."""
-    page = images.open_game(browser, address, size, theme, as_on_play, device_scale_factor=scale)
+    page = images.open_game(browser, address, size, theme, device_scale_factor=scale)
     page.evaluate(images.DEAL, ['klondike', 3, 31])
     page.evaluate("""() => { const game = JSON.parse(localStorage['atmospheric.game']);
       Object.assign(game, { stock: [], waste: [], found: [0, 1, 2, 3].map((s) => Array.from({ length: 12 }, (_, n) => s * 13 + n)),
@@ -96,7 +90,7 @@ def main():
             keep(images.slices(browser, address, round(images.WIDE * 500 / 1024)).resize((1024, 500), Image.LANCZOS), 'feature-graphic')
         for kind, shots, size, scale in (('phone', PHONE, (432, 768), 2.5), ('tablet', TABLET, (1280, 720), 1.5)):
             for n, (theme, show) in enumerate(shots if kind in what else [], 1):
-                keep(won(browser, address, size, theme, scale) if show == 'won' else images.screen(browser, address, size, theme, show, scale, as_on_play), f'{kind}-{n}')
+                keep(won(browser, address, size, theme, scale) if show == 'won' else images.screen(browser, address, size, theme, show, scale), f'{kind}-{n}')
         browser.close()
 
 

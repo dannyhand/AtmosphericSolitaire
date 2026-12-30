@@ -23,8 +23,7 @@ export default {
   'menu.themes': 'Temas',
   'menu.stats': 'Estadísticas',
   'menu.options': 'Opciones',
-  'menu.lettersphere': 'Crucigramas en estos mundos',
-  'menu.moreGames': 'Más juegos en estos mundos', // (en la app de Google Play)
+  'menu.moreGames': 'Más juegos en estos mundos',
 
   // ---------------- la mesa ----------------
   'bar.menu': 'Menú',

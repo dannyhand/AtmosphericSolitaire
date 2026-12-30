@@ -176,7 +176,7 @@ For people who can't see them.
 | Category | Card |
 | Website | https://atmosolitaire.com |
 | Privacy policy | https://atmosolitaire.com/privacy/ |
-| Ads | No. (The banner in the menu says "More games" in this app, which Google doesn't count as an ad.) |
+| Ads | No. (The banner in the menu says "More games", and leads to a page with all of them, which Google doesn't count as an ad.) |
 | Sign-in details | Nothing needs signing in |
 | Data safety | Collects or shares user data: No |
 | Advertising ID | No |
