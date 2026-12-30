@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 def belongs(file):
     """Does a file belong there, or is it only for working on the game?"""
-    return file == '.htaccess' or not (file.startswith(('tools/', 'tests/', 'native/', '.')) or file.endswith('.md') or file == 'package.json')
+    return file == '.htaccess' or not (file.startswith(('tools/', 'tests/', 'native/', 'desktop/', '.')) or file.endswith('.md') or file == 'package.json')
 
 
 def files():

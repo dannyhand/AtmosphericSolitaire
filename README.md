@@ -10,6 +10,8 @@ Solitaire in front of living, animated scenes: sixteen kinds of it, from Klondik
 
 For Android: get the newest `.apk` from [Releases](https://github.com/dannyhand/AtmosphericSolitaire/releases), or [add it to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22us.dannyhand.solitaire%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fdannyhand%2FAtmosphericSolitaire%22%2C%22author%22%3A%22dannyhand%22%2C%22name%22%3A%22Atmospheric%20Solitaire%22%7D).
 
+For Windows, macOS and Linux: installers and portable zips are at [Releases](https://github.com/dannyhand/AtmosphericSolitaire/releases).
+
 The scenes come from [Lettersphere](https://github.com/dannyhand/Lettersphere).
 
 ## Running
@@ -42,7 +44,7 @@ The first brings the scenes in, and the second makes the theme selector's pictur
 ## Releasing
 
 1. Raise the version at the top of `index.html` (say `v0.2.0`), commit and push. It's how players' devices notice a new version.
-2. `git tag v0.2.0 && git push origin v0.2.0`. GitHub runs the tests, and puts `AtmosphericSolitaire-v0.2.0-web.zip` on the release, and a few minutes later `AtmosphericSolitaire-v0.2.0-android.apk`.
+2. `git tag v0.2.0 && git push origin v0.2.0`. GitHub runs the tests, and puts `AtmosphericSolitaire-v0.2.0-web.zip` on the release, and some minutes later `AtmosphericSolitaire-v0.2.0-android.apk` and the desktop apps.
 3. Copy the zip's `solitaire` folder into `/var/www/html/solitaire/beta/` on the server, and try it at [atmosolitaire.com/beta/solitaire](https://atmosolitaire.com/beta/solitaire/). It keeps its own saved games.
 4. When it's good, make it the game, on the server:
 
@@ -51,6 +53,8 @@ The first brings the scenes in, and the second makes the theme selector's pictur
    ```
 
 The Android app is the game's files inside [Capacitor](https://capacitorjs.com/), made by `tools/android.py`. To sign it, the repo needs the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and `KEY_PASSWORD` (key alias `android`). The `.aab` for Google Play is on the Actions run's page, under Artifacts.
+
+The desktop apps are the same files in a [Tauri](https://tauri.app/) window (`desktop/`), made by `tools/desktop.py`. They aren't signed, so Windows and macOS warn the first time one is opened. `desktop/PORTABLE.txt` says what to do then.
 
 ## Credits
 

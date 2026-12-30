@@ -2,6 +2,7 @@
 // the rules of each, and what there is to know about the deals. Each is a section, with a button in the row at the
 // top that jumps to it. (It works like the Help of Lettersphere.) The texts are in js/i18n/, and which of them there are
 // for a game is in its own file, as `how`.
+import { Native } from './native.js';
 import { GAMES, GROUPS } from './games/index.js';
 import { miniature } from './games/miniature.js';
 import { aboutOf, howOf, introOf, nameOf } from './games/texts.js';
@@ -51,7 +52,7 @@ const basics = () =>
   line('btn-new', tr('bar.new'), tr('help.new.text')) +
   line('btn-menu', tr('bar.menu'), tr('help.menu.text')) +
   line('btn-rules', tr('common.help'), tr('help.help.text')) +
-  `<p class="help-keys"><b>${tr('help.keys')}:</b> ${tr('help.keys.text')}</p>`;
+  `<p class="help-keys"><b>${tr('help.keys')}:</b> ${tr('help.keys.text')}${Native.isDesktop && Native.platform !== 'macos' ? ` ${tr('help.keys.full')}` : ''}</p>`;
 
 /** The rules of a game. */
 const rulesOf = (game) =>

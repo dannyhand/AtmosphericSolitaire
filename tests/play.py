@@ -1027,8 +1027,10 @@ APP = """
   // the phone's Back button
   window.__back = () => listeners.backButton({ canGoBack: true });
   window.AtmosphericWindow = { setBackground: said('window') };
-  // (it says that this is an app, and keeps who wants to know about Back)
-  window.Capacitor = { isNativePlatform: () => true, Plugins: {
+  // (it says that this is an app, and which, and keeps who wants to know about Back)
+  window.Capacitor = { isNativePlatform: () => true,
+    // (which kind)
+    getPlatform: () => 'android', Plugins: {
     // (it keeps the function that wants to know)
     App: { addListener: (what, fn) => (listeners[what] = fn), exitApp: said('exit') },
     SystemBars: { setStyle: said('bars') }, Haptics: { impact: said('impact'), notification: said('notification') } } };
@@ -1113,7 +1115,7 @@ def app():
     page.wait_for_timeout(300)
     check(page.inner_text('#say') == 'Can’t look for updates right now', "or that there's no answer")
     page.wait_for_timeout(1600)
-    releases = [release('v99.0.0', 'x-web.zip'), release('v98.0.0', 'x.apk') | dict(draft=True), release('v0.10.0', 'x.apk'), release('v0.9.0', 'x.apk'), release('odd', 'x.apk')]
+    releases = [release('v99.0.0', 'x-web.zip'), release('v98.0.0', 'x-android.apk') | dict(draft=True), release('v97.0.0', 'x-linux-amd64.deb'), release('v0.10.0', 'x-android.apk'), release('v0.9.0', 'x-android.apk'), release('odd', 'x-android.apk')]
     page.click('#btn-update')
     page.wait_for_selector('#dlg-update[open]')
     check(page.inner_text('#update-text') == f'Version v0.10.0 is out. You have {here}.' and page.get_attribute('#btn-update-open', 'href').endswith('v0.10.0'), f"it finds the newest one that has the app: {page.inner_text('#update-text')}")
@@ -1155,6 +1157,49 @@ def app():
                 page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
         done(page)
     check(not bad, f'its pop-ups fit at every size, in every language {bad[:5] or ""}')
+
+
+# Stands in for the window that the desktop apps have around the game: what desktop/shim.js, which goes in the page with it,
+# asks Tauri for
+DESKTOP = """
+  const asked = (window.__asked = []);
+  // note what the app was asked for, and with what
+  window.__TAURI__ = { core: { invoke: (...what) => { asked.push(what); return Promise.resolve(); } } };
+"""
+# What a browser on each system calls itself, as far as the shim looks
+SYSTEMS = {'windows': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'macos': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'linux': 'Mozilla/5.0 (X11; Linux x86_64)'}
+
+
+def desktop():
+    """The desktop apps, with a stand-in for their window: links, full screen, new versions, and what isn't for a computer."""
+    files = {'windows': 'x-windows-x64-setup.exe', 'macos': 'x-macos-universal.dmg', 'linux': 'x-linux-amd64.deb'}
+    # each system has a newest version of its own here, and one for Android is newer still
+    releases = [dict(tag_name=f'v9{n}.0.0', html_url=f'https://github.com/x/releases/v9{n}.0.0', draft=False, prerelease=False, assets=[dict(name=name)])
+                for n, name in enumerate([*files.values(), 'x-android.apk'])]
+    for n, system in enumerate(files):
+        def in_app(page):
+            """Put the stand-in and the shim in the page, and answer for GitHub."""
+            page.add_init_script(f"Object.defineProperty(navigator, 'userAgent', {{ value: '{SYSTEMS[system]}' }});" + DESKTOP + (ROOT / 'desktop/shim.js').read_text(encoding='utf8'))
+            page.route('https://api.github.com/**', lambda route: route.fulfill(json=releases))
+
+        page = open_page((1180, 800), {'theme': 'midnight', 'updateCheck': False}, before=in_app)
+        page.click('#banner')
+        page.wait_for_timeout(200)
+        check(page.evaluate('__asked') == [['open_url', {'url': 'https://lettersphere.net/'}]] and len(page.context.pages) == 1, f"{system}: a link opens in the browser, and not in the app {page.evaluate('__asked')}")
+        page.keyboard.press('F11')
+        check(page.evaluate('__asked.at(-1)[0]') == 'switch_fullscreen', f'{system}: F11 is full screen')
+        page.click('#btn-options')
+        check(not page.is_visible('[data-setting="vibration"]') and page.is_visible('#btn-update'), f'{system}: the options have no vibration, and can look for a new version')
+        page.click('#btn-update')
+        page.wait_for_selector('#dlg-update[open]')
+        check(f'v9{n}.0.0' in page.inner_text('#update-text'), f"{system}: it finds the newest one for this system: {page.inner_text('#update-text')}")
+        page.click('#btn-update-open')
+        check(page.evaluate('__asked.at(-1)') == ['open_url', {'url': f'https://github.com/x/releases/v9{n}.0.0'}], f'{system}: and opens its page in the browser')
+        page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+        page.keyboard.press('?')
+        page.wait_for_timeout(300)
+        check(('F11' in page.inner_text('.help-keys')) == (system != 'macos'), f'{system}: Help says so where F11 is the app\'s')
+        done(page)
 
 
 def sizes():
@@ -1346,7 +1391,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, app, reading, sizes, windows, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, app, desktop, reading, sizes, windows, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

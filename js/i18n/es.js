@@ -125,7 +125,7 @@ export default {
   'options.reduceMotion': 'Menos movimiento',
   'options.motionNote': 'Tu dispositivo pide menos movimiento.',
   'options.howToPlay': 'Cómo jugar',
-  // (solo en la app de Android)
+  // (solo en las apps)
   'options.updateCheck': 'Buscar actualizaciones al abrir',
   'options.updateNow': 'Buscar actualizaciones ahora',
   'say.newest': 'Tienes la última versión',
@@ -167,6 +167,7 @@ export default {
   'help.keys': 'Con un teclado',
   'help.keys.text':
     'Z deshace un movimiento, H da una pista, D usa el mazo, N es para una nueva partida y ? abre esta página.',
+  'help.keys.full': 'F11 llena toda la pantalla, o vuelve a una ventana.', // (solo en las apps para Windows y Linux)
   'help.deals': 'Partidas',
   'help.winnable.text':
     'Mientras esté activado en Opciones, todas las partidas se pueden ganar. Sin eso, depende de la suerte.',
