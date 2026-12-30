@@ -47,6 +47,7 @@ const values = {
   sound: true,
   vibration: true,
   reduceMotion: false,
+  updateCheck: true, // the Android app from GitHub: look for a new version when it starts
   ...Store.get('settings', {}),
 };
 

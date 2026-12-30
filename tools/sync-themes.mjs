@@ -190,6 +190,10 @@ fs.writeFileSync(path.join(made, 'package.json'), '{"type":"module"}');
 for (const [f, text] of scripts) fs.writeFileSync(path.join(made, 'themes', 'js', f), text);
 fs.mkdirSync(path.join(made, 'js'));
 fs.writeFileSync(path.join(made, 'js', 'i18n.js'), 'export const tr = (key) => key;');
+fs.writeFileSync(
+  path.join(made, 'js', 'native.js'),
+  'export const Native = { isApp: false, setBarStyle() {} };'
+);
 let THEMES;
 let MODES;
 try {

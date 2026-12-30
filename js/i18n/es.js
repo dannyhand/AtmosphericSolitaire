@@ -125,6 +125,19 @@ export default {
   'options.reduceMotion': 'Menos movimiento',
   'options.motionNote': 'Tu dispositivo pide menos movimiento.',
   'options.howToPlay': 'Cómo jugar',
+  // (solo en la app de Android)
+  'options.updateCheck': 'Buscar actualizaciones al abrir',
+  'options.updateNow': 'Buscar actualizaciones ahora',
+  'say.newest': 'Tienes la última versión',
+  'say.noAnswer': 'No se pudo buscar actualizaciones',
+  'update.title': 'Hay una versión nueva',
+  'update.text': 'Salió la versión {tag}. Tienes la {here}.',
+  'update.open': 'Abrir su página',
+  'update.later': 'Ahora no',
+  'exit.title': '¿Salir del juego?',
+  'exit.text': 'Tus cartas se quedan como están.',
+  'exit.yes': 'Salir',
+  'exit.no': 'Quedarme',
 
   // ---------------- Ayuda: lo que es igual en todos los juegos ----------------
   'help.sections': 'Secciones',

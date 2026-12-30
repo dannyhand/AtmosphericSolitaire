@@ -118,6 +118,19 @@ export default {
   'options.reduceMotion': 'Less motion',
   'options.motionNote': 'Your device asks for less motion.',
   'options.howToPlay': 'How to play',
+  // (these are only in the Android app)
+  'options.updateCheck': 'Look for updates at the start',
+  'options.updateNow': 'Look for updates now',
+  'say.newest': 'You have the newest version',
+  'say.noAnswer': 'Can’t look for updates right now',
+  'update.title': 'There’s a new version',
+  'update.text': 'Version {tag} is out. You have {here}.',
+  'update.open': 'Open its page',
+  'update.later': 'Not now',
+  'exit.title': 'Leave the game?',
+  'exit.text': 'Your cards stay as they are.',
+  'exit.yes': 'Leave',
+  'exit.no': 'Stay',
 
   // ---------------- Help: what's the same in every game ----------------
   'help.sections': 'Sections',

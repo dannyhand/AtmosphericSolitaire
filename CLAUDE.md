@@ -13,7 +13,8 @@ one changes or a new one is added.
 
 - Sixteen kinds of solitaire, from Klondike to Aces Up, in front of living, animated
   scenes, in English and Spanish. Plain HTML, CSS and ES modules: no framework and
-  no build step. A web browser version only for now.
+  no build step. It's a website, and an Android app made of the same files: see
+  [The Android app](#the-android-app).
 - It's Danny's own game, with the themes of another one of his,
   [Lettersphere](https://github.com/dannyhand/Lettersphere). That's still changing,
   often in another Claude session at the same time: read it from here, but don't
@@ -58,6 +59,7 @@ one changes or a new one is added.
 | `js/card-art.js` | Draws the cards, the ghost cards and the backs' patterns |
 | `js/decks.js` | What's special about a theme's deck, and fetching the handmade ones |
 | `decks/` | The handmade decks, a file for each theme; `kit.js` is what they share, `letters/` their lettering |
+| `js/native.js`, `js/updates.js`, `native/android/` | What only the Android app does; looking for a new version of it; its screen, in Java |
 | `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
 | `themes/` | Lettersphere's scenes, and the themes' names in each language. Made by a tool: see below |
 | `img/themes/` | The theme selector's pictures. Made by a tool too |
@@ -65,7 +67,7 @@ one changes or a new one is added.
 | `sw.js`, `js/offline.js` | The copy of the game on the player's device, to play it without a connection, and how a new version gets there |
 | `manifest.webmanifest` | What phones and computers need to install it as an app: its name there is Solitaire |
 | `.htaccess`, `robots.txt`, `sitemap.xml` | For the web server, and for search engines: see [On the server](#on-the-server) |
-| `.github/workflows/release.yml` | Makes a release with the zip for the website, when a version's tag is pushed |
+| `.github/workflows/release.yml` | Makes a release with the zip for the website and the Android app, when a version's tag is pushed |
 | `img/link-preview.jpg`, `img/screenshots/` | The picture that goes with a shared link, and those that show the game before it's installed. `tools/make-images.py` makes them too |
 
 - **Two screens, one scene.** `#menu` and `#table` take turns over the scene
@@ -255,7 +257,8 @@ What they have in common, so that they're one family:
   deck's first lines say who is in its court (`head -4 decks/*.js`). And **anybody must see at once
   who or what it is**: Treasure's first jack was a mole, and Danny had to ask.
   And **no people**: Lettersphere's scenes have animals in their place (all but the paintings on Pharaoh's
-  walls), so a dancer is a panda here and the detective a hound.
+  walls), so a dancer is a panda here and the detective a hound. (Danny is fine with the ones that are there: Castle's knight,
+  and the simple figures of Monochrome and Color-safe.)
 - **An ornament** around the aces, which the ghost cards have too.
 - **Lettering** from `decks/letters/` that suits the theme, and that can be read on a card 34 px
   wide, as on the narrowest phone: `tools/Claude/font-sheet.py` shows fonts at that size. (In one,
@@ -285,6 +288,25 @@ that's how ranks were found that the next card hid.
 Lettersphere's Gallery shows the decks too, from files that `tools/export-cards.mjs` makes. When a deck has
 changed, or there's a new one, tell Danny that they can be made again there.
 
+## The Android app
+
+It follows Lettersphere's: the game's files inside Capacitor, made by `tools/android.py`, which the release runs.
+No Android project is kept in the repo.
+
+- **The game asks `Native.isApp`** (`js/native.js`) where the app differs: it doesn't save itself with `sw.js`, as its
+  files are there already; Back closes the pop-up on top, then goes to the menu, and asks there before leaving; the
+  phone's bars get the theme's colours, and its own vibrations are used.
+- **There are two apps.** The `.apk` on GitHub looks for new versions there (`js/updates.js`). The `.aab` is for Google
+  Play, which has new versions of its own: `PLAY_BUILD` is true in that one, and it doesn't mention GitHub's.
+- **The app's ID, `us.dannyhand.solitaire`, and its key can never change**: phones would take it for another app.
+- **Its number for Android comes from the version** (v0.2.5 is 205), so every release needs a higher version, and no part
+  of it goes over 99.
+- **The game lies behind the phone's bars**, so whatever touches the edge of the screen keeps clear with
+  `--safe-top`, `--safe-bottom` or `env(safe-area-inset-...)`. In a browser those are nearly always 0.
+- `tests/play.py app` tries all of that in a browser with a stand-in for the phone. It can't show what a real one does:
+  `tools/android.py out --test` makes an app that Danny can put on his beside the real one.
+- A plugin that the game gets goes in `PLUGINS` in `tools/android.py`.
+
 ## Making another game from it
 
 - **Another kind of solitaire** needs one file in `js/games/`, a line in its `index.js`, and its
@@ -298,7 +320,7 @@ changed, or there's a new one, tell Danny that they can be made again there.
 - Give a game with a page of its own another `PREFIX` in `js/storage.js`: games at one address
   share one localStorage. And an icon of its own: draw another `icon.svg` and
   `favicon.svg`, and run `tools/make-images.py`. Its name is at the top of `index.html`, in
-  `manifest.webmanifest`, `tools/website.py` and `release.yml`, and its address at the top of
+  `manifest.webmanifest`, `tools/website.py`, `tools/android.py` (with the app's ID) and `release.yml`, and its address at the top of
   `index.html`, in `.htaccess`, `robots.txt`, `sitemap.xml` and `tests/server.py`. And think about
   where the banner on its menu should lead (`index.html`).
 
