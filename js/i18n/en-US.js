@@ -20,6 +20,7 @@ export default {
   'menu.stats': 'Statistics',
   'menu.options': 'Options',
   'menu.lettersphere': 'Word puzzles in the same worlds', // (on the banner that leads to Lettersphere)
+  'menu.moreGames': 'More games in the same worlds', // (there in the app from Google Play: these words make it no ad)
 
   // ---------------- the table ----------------
   'bar.menu': 'Menu',
@@ -118,6 +119,7 @@ export default {
   'options.reduceMotion': 'Less motion',
   'options.motionNote': 'Your device asks for less motion.',
   'options.howToPlay': 'How to play',
+  'options.privacy': 'Privacy',
   // (these are only in the apps)
   'options.updateCheck': 'Look for updates at the start',
   'options.updateNow': 'Look for updates now',

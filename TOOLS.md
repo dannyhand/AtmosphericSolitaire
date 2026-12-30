@@ -25,6 +25,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | Code was added | `python3 tools/uncommented.py` |
 | Try the Android app on a phone before a release | `python3 tools/android.py out --test` |
 | Try the desktop app on this computer | `python3 tools/desktop.py --run` |
+| The game doesn't look like its pictures on Google Play any more | `python3 tools/play-store.py some-folder` |
 | Make the zip to upload without a release | `python3 tools/website.py` |
 
 ## What they need
@@ -206,6 +207,20 @@ them know much less of SVG: once, some showed an empty card. So they're written 
 **The screenshots** in `img/screenshots/` are of real games, always the same ones, played by the
 game's own hints. `SCREENSHOTS` in the script says which, and `manifest.webmanifest` lists them too,
 with their sizes and what's on them.
+
+## play-store.py: the game's page on Google Play
+
+```sh
+python3 tools/play-store.py some-folder            # all the pictures, in two minutes
+python3 tools/play-store.py some-folder graphic    # only these: icon, graphic, phone or tablet
+```
+
+The icon, the feature graphic, and screenshots for phones and tablets, in the sizes that Google asks for. The top of the
+script says which themes and games are on them. Danny uploads them in Play Console, so they aren't in the repo.
+
+**`play-store.md` has the texts**, in both languages, and the answers to Google's questions about the game. `tests/texts.mjs`
+checks their lengths, that every game is named, and the number of themes. Change what's there when the game does, and the
+privacy page (`privacy/index.html`) too if it ever sends anything.
 
 ## speed.py: how smoothly it runs on a slow phone
 

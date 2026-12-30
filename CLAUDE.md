@@ -29,7 +29,7 @@ one changes or a new one is added.
     at the top of the site.
   - Only what's for search engines, link previews and the server names
     `https://atmosolitaire.com/`: the top of `index.html`, `robots.txt`, `sitemap.xml`
-    and `.htaccess`. Whole addresses are needed there.
+    and `.htaccess`. Whole addresses are needed there. (And the link to the privacy page, which isn't in the apps.)
   - **To a browser the two are one site**, so they share its localStorage and its caches.
     Everything goes through `Store` in `js/storage.js`, which starts each key with
     `atmospheric.`, or with `atmospheric.beta.` in the beta, and `sw.js` keeps to its own
@@ -67,6 +67,7 @@ one changes or a new one is added.
 | `icon.svg`, `favicon.svg` | The icon (Seaside's beach, behind a spade cut out of a card), and a simpler one for a browser's tab. They're written so plainly that every program can draw them, not only browsers: `icon.svg` says how. `tools/make-images.py` makes `favicon.ico` and the pictures in `img/` from them |
 | `sw.js`, `js/offline.js` | The copy of the game on the player's device, to play it without a connection, and how a new version gets there |
 | `manifest.webmanifest` | What phones and computers need to install it as an app: its name there is Solitaire |
+| `privacy/` | The privacy page, in both languages. Google wants one, with a link in the game (in the options). **If the game ever sends anything anywhere, change it first** |
 | `.htaccess`, `robots.txt`, `sitemap.xml` | For the web server, and for search engines: see [On the server](#on-the-server) |
 | `.github/workflows/release.yml` | Makes a release with the zip for the website and all the apps, when a version's tag is pushed |
 | `img/link-preview.jpg`, `img/screenshots/` | The picture that goes with a shared link, and those that show the game before it's installed. `tools/make-images.py` makes them too |
@@ -302,6 +303,9 @@ No Android project is kept in the repo.
   phone's bars get the theme's colours, and its own vibrations are used.
 - **There are two apps.** The `.apk` on GitHub looks for new versions there (`js/updates.js`). The `.aab` is for Google
   Play, which has new versions of its own: `PLAY_BUILD` is true in that one, and it doesn't mention GitHub's.
+- **The banner says "More games" in that one**: Google counts a small banner for one's own other game as an ad, but not a way
+  to more games in the main menu. The game's page there says "No ads", so keep those words (`menu.moreGames`), and the banner out of the table.
+- **The game's page on Google Play**: `tools/play-store.py` makes its pictures, and `tools/play-store.md` has its texts.
 - **The app's ID, `us.dannyhand.solitaire`, and its key can never change**: phones would take it for another app.
 - **Its number for Android comes from the version** (v0.2.5 is 205), so every release needs a higher version, and no part
   of it goes over 99.

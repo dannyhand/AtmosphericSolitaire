@@ -114,8 +114,9 @@ def as_link(im, kind='png'):
     return f'data:image/{kind};base64,{base64.b64encode(file.getvalue()).decode()}'
 
 
-def preview(browser, address):
-    """Five of the scenes side by side, with a card of each one's deck, and the game's name over them."""
+def slices(browser, address, tall=HIGH):
+    """Five of the scenes side by side, with a card of each one's deck, and the game's name over them: a picture that's WIDE
+    across and `tall` high. (tools/play-store.py wants one of another shape.)"""
     parts = []
     width = WIDE / len(SLICES)
     for n, (theme, card, high, up, right) in enumerate(SLICES):
@@ -135,10 +136,10 @@ def preview(browser, address):
           <div style="clip-path: polygon({left + LEAN / 2}px 0, {end + LEAN / 2}px 0, {end - LEAN / 2}px 100%, {left - LEAN / 2}px 100%)">
             <img src="{scene}" style="height: {high}px; top: {-up}px; left: {(n + .5) * width - wide / 2 + right}px" />
           </div>
-          <svg><path d="M{left + LEAN / 2} 0L{left - LEAN / 2} {HIGH}" /></svg>
-          <img src="{one}" style="width: {CARD + 40}px; top: 320px; left: {middle - CARD / 2 - 20}px; rotate: {-3 if n % 2 else 3}deg" />''')
+          <svg><path d="M{left + LEAN / 2} 0L{left - LEAN / 2} {tall}" /></svg>
+          <img src="{one}" style="width: {CARD + 40}px; top: {tall - 310}px; left: {middle - CARD / 2 - 20}px; rotate: {-3 if n % 2 else 3}deg" />''')
     font = base64.b64encode((ROOT / 'fonts' / 'outfit.woff2').read_bytes()).decode()
-    page = browser.new_page(viewport={'width': WIDE, 'height': HIGH})
+    page = browser.new_page(viewport={'width': WIDE, 'height': tall})
     page.set_content(f'''<style>
         @font-face {{ font-family: Outfit; src: url(data:font/woff2;base64,{font}); font-weight: 100 900 }}
         body {{ margin: 0; overflow: hidden }}
@@ -150,7 +151,12 @@ def preview(browser, address):
         span {{ display: block; font-size: .72em; font-weight: 500; letter-spacing: 0 }}
       </style>{''.join(parts)}<h1><span>Atmospheric</span>Solitaire</h1>''')
     page.wait_for_timeout(500)
-    save(shot(page).convert('RGB'), 'img/link-preview.jpg', quality=88, progressive=True)
+    return shot(page).convert('RGB')
+
+
+def preview(browser, address):
+    """The picture that goes with a shared link."""
+    save(slices(browser, address), 'img/link-preview.jpg', quality=88, progressive=True)
 
 
 # ---------------- the screenshots ----------------
@@ -187,42 +193,53 @@ PLAY = """async (count) => {
 }"""
 
 
+def screen(browser, address, size, theme, show, scale, before=None):
+    """A picture of the game in a window of this size: what's in `show`, as in SCREENSHOTS (or more buttons
+    than one, in a list). before: as for open_game()."""
+    page = open_game(browser, address, size, theme, before, device_scale_factor=scale)
+    if isinstance(show, (str, list)):
+        for button in [show] if isinstance(show, str) else show:
+            page.click(button)
+            page.wait_for_timeout(1200)
+    elif show:
+        id, option, number, moves = show
+        page.evaluate(DEAL, [id, option, number])
+        page.evaluate('([id, option]) => { game.Settings.set("game", id); if (id === "spider") game.Settings.set("suits", option); }', [id, option])
+        page.emulate_media(reduced_motion='reduce')  # (it goes at once like that)
+        page.reload()
+        page.wait_for_function('window.game')
+        page.click('#btn-play')
+        page.evaluate(PLAY, moves)
+        page.click('#btn-menu')  # (which keeps it)
+        page.emulate_media(reduced_motion='no-preference')
+        page.reload()
+        page.wait_for_function('window.game')
+        page.wait_for_timeout(1500)
+        page.click('#btn-play')
+        page.wait_for_timeout(1500)
+    page.mouse.move(1, 1)
+    still(page)
+    picture = shot(page).convert('RGB')
+    page.context.close()
+    return picture
+
+
 def screenshots(browser, address):
     """The game as it is on a phone and on a computer."""
     for file, size, theme, show in SCREENSHOTS:
-        page = open_game(browser, address, size, theme, device_scale_factor=2 if size[0] < 1000 else 1)
-        if isinstance(show, str):
-            page.click(show)
-            page.wait_for_timeout(1200)
-        elif show:
-            id, option, number, moves = show
-            page.evaluate(DEAL, [id, option, number])
-            page.evaluate('([id, option]) => { game.Settings.set("game", id); if (id === "spider") game.Settings.set("suits", option); }', [id, option])
-            page.emulate_media(reduced_motion='reduce')  # (it goes at once like that)
-            page.reload()
-            page.wait_for_function('window.game')
-            page.click('#btn-play')
-            page.evaluate(PLAY, moves)
-            page.click('#btn-menu')  # (which keeps it)
-            page.emulate_media(reduced_motion='no-preference')
-            page.reload()
-            page.wait_for_function('window.game')
-            page.wait_for_timeout(1500)
-            page.click('#btn-play')
-            page.wait_for_timeout(1500)
-        page.mouse.move(1, 1)
-        still(page)
-        save(shot(page).convert('RGB'), f'img/screenshots/{file}.webp', quality=82, method=6)
-        page.context.close()
+        save(screen(browser, address, size, theme, show, 2 if size[0] < 1000 else 1), f'img/screenshots/{file}.webp', quality=82, method=6)
 
 
 # ---------------- both of these show the game ----------------
-def open_game(browser, address, size, theme, **more):
-    """The game on its menu, in a theme: in Seaside as a new player sees it, and it stays in the others."""
+def open_game(browser, address, size, theme, before=None, **more):
+    """The game on its menu, in a theme: in Seaside as a new player sees it, and it stays in the others. before(page):
+    something to do before it's loaded."""
     context = browser.new_context(viewport={'width': size[0], 'height': size[1]}, **more)
     settings = json.dumps({'theme': theme, 'themeShuffle': theme == 'seaside'})
     context.add_init_script(f"localStorage.getItem('atmospheric.settings') ?? localStorage.setItem('atmospheric.settings', '{settings}')")
     page = context.new_page()
+    if before:
+        before(page)
     page.goto(f'{address}#test')
     page.wait_for_function('window.game')
     page.wait_for_timeout(1500)
@@ -235,14 +252,20 @@ def still(page):
     page.wait_for_timeout(200)
 
 
+def serve():
+    """Serve the game on this computer, and give its address."""
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{server.server_port}/'
+
+
 PARTS = {'icon': icon, 'preview': preview, 'screenshots': screenshots}
-wanted = sys.argv[1:] or list(PARTS)
-if any(part not in PARTS for part in wanted):
-    sys.exit(__doc__)
-server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
-threading.Thread(target=server.serve_forever, daemon=True).start()
-with sync_playwright() as p:
-    browser = p.chromium.launch()
-    for part in wanted:
-        PARTS[part](browser, f'http://127.0.0.1:{server.server_port}/')
-    browser.close()
+if __name__ == '__main__':  # (tools/play-store.py uses some of it too)
+    wanted = sys.argv[1:] or list(PARTS)
+    if any(part not in PARTS for part in wanted):
+        sys.exit(__doc__)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for part in wanted:
+            PARTS[part](browser, serve())
+        browser.close()

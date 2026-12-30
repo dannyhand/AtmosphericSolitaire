@@ -1127,6 +1127,21 @@ def app():
         page.wait_for_timeout(3200)
         check(opened() == (['dlg-update'] if on else []), f"a new version {'is shown at the start' if on else 'is not looked for when that is switched off'}")
         done(page)
+    def on_play(page):
+        """As in_app, but the app is the one from Google Play."""
+        in_app(page)
+        script = (ROOT / 'js/native.js').read_text(encoding='utf8').replace('PLAY_BUILD = false', 'PLAY_BUILD = true')
+        page.route('**/js/native.js', lambda route: route.fulfill(body=script, content_type='text/javascript'))
+    asked.clear()
+    said = {}
+    for language in LANGUAGES:
+        page = open_page(before=on_play, settings={'language': language})
+        page.wait_for_timeout(3000)
+        said[language] = page.inner_text('#banner small')
+        page.click('#btn-options')
+        check(not page.is_visible('#updates') and page.get_attribute('.footer-links a:last-child', 'href') == 'https://atmosolitaire.com/privacy/', f"{language}: Google Play's app has nothing about updates, and a link to the privacy page")
+        done(page)
+    check(not asked and said == {'en-US': 'More games in the same worlds', 'es': 'Más juegos en estos mundos'}, f'it asks GitHub nothing, and its banner leads to more games {said}')
     # (the app is at https://localhost, as Capacitor has it)
     saves = {}
     for where, before in (('the website', lambda p: None), ('the app', in_app)):
