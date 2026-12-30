@@ -74,8 +74,8 @@ one changes or a new one is added.
 
 - **Two screens, one scene.** `#menu` and `#table` take turns over the scene
   (`#bg`), which stays put. `goTo()` in `js/app.js` turns one over to the other.
-- **The banner on the menu** leads to Lettersphere. It's drawn in `index.html`, like that game's icon and in
-  its own blue in every theme but High contrast, Monochrome, Color-safe and Night Red: those have
+- **The banner on the menu** leads to atmos.cards, the page with all of Danny's games. It has Lettersphere's name, and is drawn in
+  `index.html`, like that game's icon and in its own blue in every theme but High contrast, Monochrome, Color-safe and Night Red: those have
   colours of their own, and something from their cards beside the words (`css/game.css`). The scene shows through
   the blue a little, and more so in the themes where the words stay readable then: `TOOLS.md` says how to find out for a new one. On a short
   screen the buttons are lower, and the menu's card takes what they leave. So when something on the
@@ -303,8 +303,8 @@ No Android project is kept in the repo.
   phone's bars get the theme's colours, and its own vibrations are used.
 - **There are two apps.** The `.apk` on GitHub looks for new versions there (`js/updates.js`). The `.aab` is for Google
   Play, which has new versions of its own: `PLAY_BUILD` is true in that one, and it doesn't mention GitHub's.
-- **The banner says "More games" in that one**: Google counts a small banner for one's own other game as an ad, but not a way
-  to more games in the main menu. The game's page there says "No ads", so keep those words (`menu.moreGames`), and the banner out of the table.
+- **Keep the words "More games" on the menu's banner** (`menu.moreGames`), and the banner out of the table: Google counts a small banner
+  for one's own other game as an ad, but not a way to more games in the main menu. The game's page there says "No ads".
 - **The game's page on Google Play**: `tools/play-store.py` makes its pictures, and `tools/play-store.md` has its texts.
 - **The app's ID, `us.dannyhand.solitaire`, and its key can never change**: phones would take it for another app.
 - **Its number for Android comes from the version** (v0.2.5 is 205), so every release needs a higher version, and no part

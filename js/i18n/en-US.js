@@ -19,8 +19,8 @@ export default {
   'menu.themes': 'Themes',
   'menu.stats': 'Statistics',
   'menu.options': 'Options',
-  'menu.lettersphere': 'Word puzzles in the same worlds', // (on the banner that leads to Lettersphere)
-  'menu.moreGames': 'More games in the same worlds', // (there in the app from Google Play: these words make it no ad)
+  // (on the banner that leads to atmos.cards. To Google these words make it a way to more games, and not an ad)
+  'menu.moreGames': 'More games in the same worlds',
 
   // ---------------- the table ----------------
   'bar.menu': 'Menu',

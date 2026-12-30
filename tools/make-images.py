@@ -193,10 +193,10 @@ PLAY = """async (count) => {
 }"""
 
 
-def screen(browser, address, size, theme, show, scale, before=None):
+def screen(browser, address, size, theme, show, scale):
     """A picture of the game in a window of this size: what's in `show`, as in SCREENSHOTS (or more buttons
-    than one, in a list). before: as for open_game()."""
-    page = open_game(browser, address, size, theme, before, device_scale_factor=scale)
+    than one, in a list)."""
+    page = open_game(browser, address, size, theme, device_scale_factor=scale)
     if isinstance(show, (str, list)):
         for button in [show] if isinstance(show, str) else show:
             page.click(button)
@@ -231,15 +231,12 @@ def screenshots(browser, address):
 
 
 # ---------------- both of these show the game ----------------
-def open_game(browser, address, size, theme, before=None, **more):
-    """The game on its menu, in a theme: in Seaside as a new player sees it, and it stays in the others. before(page):
-    something to do before it's loaded."""
+def open_game(browser, address, size, theme, **more):
+    """The game on its menu, in a theme: in Seaside as a new player sees it, and it stays in the others."""
     context = browser.new_context(viewport={'width': size[0], 'height': size[1]}, **more)
     settings = json.dumps({'theme': theme, 'themeShuffle': theme == 'seaside'})
     context.add_init_script(f"localStorage.getItem('atmospheric.settings') ?? localStorage.setItem('atmospheric.settings', '{settings}')")
     page = context.new_page()
-    if before:
-        before(page)
     page.goto(f'{address}#test')
     page.wait_for_function('window.game')
     page.wait_for_timeout(1500)
