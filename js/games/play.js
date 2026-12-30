@@ -15,6 +15,7 @@ import {
   clearBoard,
   dealing,
   elementAt,
+  endHint,
   flash,
   glint,
   isClear,
@@ -22,6 +23,7 @@ import {
   markPair,
   render,
   setGame,
+  showHint,
 } from './table.js';
 
 export let R = GAMES[Settings.get('game')] ?? GAMES.klondike; // the rules of the game that's chosen
@@ -242,6 +244,7 @@ const MOST = 300; // how many moves can be taken back
  */
 function play(move) {
   unpick();
+  endHint();
   const before = copyOf(S);
   const { moved, turned, gone } = make(R, S, move); // (moved: without what follows from it)
   const inTurn = !!move.draw && before.stock.length - S.stock.length > 3; // a whole row goes one after another
@@ -313,6 +316,7 @@ export function undo() {
   if (busy() || !undos.length) return void (following = rest);
   clearTimeout(rest?.timer);
   unpick();
+  endHint();
   const { time, uncounted } = S;
   S = { ...undos.pop(), time, uncounted, started: true };
   notes = notes && notes.slice(0, S.moves);
@@ -405,6 +409,7 @@ function lookAhead(mayStart = true) {
 /** Finish the game by itself, one card after another. */
 export function finish() {
   if (blocked() || !plan) return;
+  endHint();
   undos.push(copyOf(S));
   const steps = plan;
   plan = null;
@@ -485,7 +490,10 @@ function celebrate() {
 }
 
 // ---------------- hints ----------------
-/** Show the next move of a way to win, or of one that helps when none is known (see js/games/hints.js). */
+/**
+ * Show the next move of a way to win, or of one that helps when none is known (see js/games/hints.js). It stays lit until
+ * the player picks up a card, uses the deck, or takes a move back.
+ */
 export async function hint() {
   if (blocked() || thinking) return;
   thinking = true;
@@ -510,10 +518,11 @@ export async function hint() {
   // (it's said once, until there's a sure way again, or a move was taken back)
   if (!wins && !doubted) page.say('say.notSure');
   doubted = !wins;
-  if (move.draw) return flash(S.stock.length ? cardEls[top(S.stock)] : slotEls.stock);
-  flash(...R.cardsAt(S, move.src).map((c) => cardEls[c]));
-  const goal = elementAt(S, move.dst);
-  setTimeout(() => flash(goal), 250);
+  if (move.draw) return showHint([S.stock.length ? cardEls[top(S.stock)] : slotEls.stock]);
+  showHint(
+    R.cardsAt(S, move.src).map((c) => cardEls[c]),
+    elementAt(S, move.dst)
+  );
 }
 
 // ---------------- starting up ----------------
@@ -569,6 +578,7 @@ export function leave() {
   clearTimeout(finishing); // (it goes on when the player comes back)
   finishing = 0;
   unpick();
+  endHint();
   save();
   stopShow();
   if (S?.won) clearBoard();

@@ -121,6 +121,9 @@ one changes or a new one is added.
   along it for as long as the player does (`js/games/hints.js`). When it was asked anew for every
   hint, they went round in circles, in Spider with four suits nearly always. If it knows no way to
   win, the hint says so, and shows a step forward that nothing takes back.
+- **A hint stays lit** until a card is picked up, the deck is used, or anything else changes the cards (`showHint` and
+  `endHint` in `js/games/table.js`): it flashes for two seconds, glows for five, and so on. Danny couldn't find the
+  card in time when it only flashed once. `flash()` is for a card that can't go anywhere, and is over in a second.
 - **The scenes load last.** They're nearly all of the game's size, so
   `themes/js/backgrounds.js` is imported on its own, and the menu works before it's there
   (and without it). Nothing else may import it.

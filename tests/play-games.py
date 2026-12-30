@@ -1116,8 +1116,8 @@ HINT = """async () => {
   if (!move) return { wins };
   const T = after(R, S, move), glow = move.draw ? [top(S.stock)] : R.cardsAt(S, move.src);
   // does all of it glow?
-  const glows = () => glow.every((c) => (c === undefined ? slotEls.stock : cardEls[c]).classList.contains('flash'));
-  // (on a busy machine, what the last hint pointed at may still glow by itself for a moment)
+  const glows = () => glow.every((c) => (c === undefined ? slotEls.stock : cardEls[c]).classList.contains('pointed'));
+  // (on a busy machine, it may take a moment)
   for (let n = 0; n < 40 && !glows(); n++) await new Promise((r) => setTimeout(r, 25));
   return { wins, glows: glows(), what: JSON.stringify(move),
     from: move.draw ? spot(positions[top(S.stock)] ?? g.stock, 20, 30) : spot(positions[glow[0]]), to: move.draw ? null : spot(place(move.dst)), want: [T.stock, T.waste, T.found, T.tab, T.cell] };
@@ -1153,7 +1153,7 @@ def hints():
         bad = []
         for n in range(9):
             page.click('#btn-hint')
-            page.wait_for_selector('.flash', timeout=20000)
+            page.wait_for_selector('.pointed', timeout=20000)
             hint = page.evaluate(HINT)
             if not hint['glows'] or not hint['wins']:
                 bad.append(f'hint {n + 1}: {hint}')
@@ -1172,6 +1172,56 @@ def hints():
       const now = () => el.classList.contains('flash');
       flash(el); await wait(800); flash(el); await wait(600); const still = now(); await wait(900); return [still, now()]; }""")
     check(glows == [True, False], f'a card that glows again a moment later glows as long as any {glows}')
+    done(page)
+
+    # how long a hint stays: until a card is picked up or the deck is used, and not only for a moment
+    lit = "[...document.querySelectorAll('#board .pointed')].length"
+    # how bright it is now, of all that glows
+    bright = "[...document.querySelectorAll('#board .pointed')].map((el) => +getComputedStyle(el, '::after').opacity)"
+
+    def hinted(page):
+        """Ask for a hint, and wait until its goal is lit too. How many things are."""
+        page.click('#btn-hint')
+        page.wait_for_selector('#board .pointed', timeout=20000)
+        page.wait_for_timeout(300)
+        return page.evaluate(lit)
+
+    page = open_page(settings={'draw': 1, 'reduceMotion': False})
+    deal(page, 'klondike')
+    for n in range(30):  # (to a hint that moves a card)
+        hinted(page)
+        hint = page.evaluate(HINT)
+        if hint['to']:
+            break
+        follow(page, hint)
+    page.wait_for_timeout(100)
+    hinted(page)
+    seen = page.evaluate(f"""async () => {{ const seen = [], from = performance.now();
+      // look at it at every frame for 9 seconds
+      while (performance.now() - from < 9000) {{ seen.push([performance.now() - from, Math.min(...{bright})]); await new Promise((r) => requestAnimationFrame(r)); }}
+      return seen; }}""")
+    dark = [round(t) for t, light in seen if light < 0.4]
+    check(dark and max(t for t in dark if t < 4000) < 2600 and min(t for t in dark if t > 4000) > 6200, f'a hint flashes for two seconds, stays lit for five, and flashes again {dark[0]} to {max(t for t in dark if t < 4000)}, then from {min(t for t in dark if t > 4000)}')
+    n = page.evaluate(lit)
+    # a tap on a card that can't be picked up, or beside the cards
+    page.mouse.click(5, page.viewport_size['height'] * 0.75)
+    check(n > 1 and page.evaluate(lit) == n, f'it stays when the table is touched beside the cards: {n} things are lit')
+    page.mouse.move(*hint['from'])
+    page.mouse.down()
+    check(page.evaluate(lit) == 0, 'and goes out when a card is picked up')
+    page.mouse.move(hint['from'][0] + 60, hint['from'][1] + 150)
+    page.mouse.up()
+    for what, how in {'the deck is used': lambda: page.keyboard.press('d'), 'a move is taken back': lambda: page.keyboard.press('z'), 'the player goes to the menu': lambda: page.click('#btn-menu')}.items():
+        page.wait_for_function('!game.Game.busy()')
+        n = hinted(page)
+        how()
+        page.wait_for_timeout(400)
+        check(n > 0 and page.evaluate(lit) == 0, f'or when {what}')
+    done(page)
+    page = open_page(settings={'draw': 1, 'reduceMotion': True})
+    deal(page, 'klondike')
+    hinted(page)
+    check(page.evaluate(bright) and min(page.evaluate(bright)) == 1 and not page.evaluate("document.getAnimations().filter((a) => a.playState === 'running').length"), 'with less motion it is only lit')
     done(page)
 
     def listen(page):
@@ -1249,7 +1299,7 @@ def hints():
     deal(page, 'spider')
     listen(page)
     page.click('#btn-hint')
-    page.wait_for_selector('.flash')
+    page.wait_for_selector('.pointed')
     check(heard(page) == ['Thinking…'], 'when a hint takes long, it says that it is thinking')
     page.keyboard.press('d')
     page.wait_for_timeout(300)
@@ -1257,17 +1307,17 @@ def hints():
     page.click('#btn-hint')
     page.click('#btn-new')
     page.wait_for_timeout(1800)
-    late = [page.locator('.flash').count(), heard(page)]
+    late = [page.locator('.pointed').count(), heard(page)]
     page.click('#dlg-new [data-close]')
     page.click('#btn-hint')
-    page.wait_for_selector('.flash', timeout=600)
+    page.wait_for_selector('.pointed', timeout=600)
     check(late == [0, []], f'a hint that comes when a pop-up is open waits until it is asked for again {late}')
     page.keyboard.press('d')
     page.wait_for_timeout(300)
     page.click('#btn-hint')
     page.keyboard.press('z')
     page.wait_for_timeout(1500)
-    check(page.locator('.flash').count() == 0 and not heard(page), 'and one that comes when the player has gone on is not shown')
+    check(page.locator('.pointed').count() == 0 and not heard(page), 'and one that comes when the player has gone on is not shown')
     done(page)
 
 

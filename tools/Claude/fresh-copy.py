@@ -30,7 +30,7 @@ def play(browser, site, folder, prefix):
     page.wait_for_selector('#board:not(.empty)')
     page.wait_for_timeout(2800)
     page.click('#btn-hint')
-    page.wait_for_selector('.flash', timeout=20000)
+    page.wait_for_selector('.pointed', timeout=20000)
     page.click('#btn-new')
     page.click('#dlg-new [data-deal=daily]')
     page.wait_for_timeout(3500)
