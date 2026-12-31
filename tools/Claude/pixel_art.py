@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Drawing pixel art for a deck, as rows of characters that pixels() and dots() in decks/kit.js can read. (The courts
-of Night Walk, Seaside Station and After the Rain were drawn with it. Their backs are the themes' own scenes: see small-scene.py.)
+of Night Walk, Seaside Station and After the Rain were drawn with it. The backs of the first two
+are the themes' own scenes: see small-scene.py.)
 
     python3 tools/Claude/pixel_art.py picture.png          a picture as rows, and its colours, from dark to light
     python3 tools/Claude/pixel_art.py picture.png -n 12    with only 12 colours (26 without it)
