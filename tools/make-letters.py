@@ -112,6 +112,14 @@ SETS = {
     'charted': ('caudex', 700, 'as in an old manuscript, like the names on a chart'),
     'destination': ('jersey-15', 400, 'in squares, as on the front of a train'),
     'routed': ('national-park', 800, 'routed into wood, as on the signs along a trail'),
+    'aloft': ('baloo-2', 800, 'round and full, as if there were air in them'),
+    'snipped': ('paytone-one', 400, 'cut out of paper with a pair of scissors'),
+    'iced': ('mogra', 400, 'written with icing, by hand', {'figures': 1.05}),
+    'chrome': ('fugaz-one', 400, 'leaning forward, like the badge on an old car'),
+    'marquee': ('bungee', 400, 'broad and upright, as on the board outside a cinema'),
+    'jig': ('risque', 400, 'with little kicks at their ends, as if they danced'),
+    'porch': ('arbutus', 400, 'as on the bill for a night of country music'),
+    'sweetheart': ('lobster-two', 700, 'written with a soft pen, in a letter to somebody dear'),
 }
 LETTERS = 'A234567890JQK1'
 

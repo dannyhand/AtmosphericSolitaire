@@ -105,6 +105,14 @@ export const HANDMADE = new Set([
   'kayak',
   'seaside-station',
   'after-the-rain',
+  'balloons',
+  'popup',
+  'bakery',
+  'diner',
+  'drive-in',
+  'emerald-jig',
+  'bluegrass',
+  'valentine',
 ]);
 
 const PATTERN_FOR = {
