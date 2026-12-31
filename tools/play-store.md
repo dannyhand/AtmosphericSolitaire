@@ -319,7 +319,7 @@ For people who can't see them.
 | Default language | English (United States) |
 | Category | Card |
 | Website | https://atmosolitaire.com |
-| Privacy policy | https://atmosolitaire.com/privacy/ |
+| Privacy policy | https://atmosolitaire.com/privacy/?store (without links to pages that have donation links, as the app opens it. It has to be on the website first) |
 | Ads | No |
 | Sign-in details | Nothing needs signing in |
 | Data safety | Collects or shares user data: No |
