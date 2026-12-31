@@ -66,6 +66,7 @@ export default {
   'say.peaks': { one: 'One peak to go', other: '{n} peaks to go' },
   'say.columns': { one: 'One column to go', other: '{n} columns to go' },
   'say.shuffleOff': 'Theme Shuffle turned off',
+  'say.unlocked': 'All themes are unlocked. Thank you!',
   'say.noLanguage': 'That language can’t be loaded now',
 
   // ---------------- pop-ups ----------------
@@ -114,6 +115,25 @@ export default {
   'themes.favorite': 'Favorite', // (the heart on a theme, for screen readers. The theme's name comes after it)
   'themes.onlyFavorites': 'Shuffle only these',
   'themes.noFavorites': 'Tap the heart on a theme you love, and you’ll find it here.',
+  'themes.locked': 'Locked',
+  'themes.lockedFavorites': 'The locked ones here aren’t shuffled until you unlock them.',
+  // All Themes, for sale in the app from Google Play
+  'unlock.title': 'All Themes',
+  'unlock.about': 'Choose any of the {n} locked ones, and every new one',
+  'unlock.theme': '{theme} is one of the {n} locked themes.',
+  'unlock.themes': 'There are {n} locked themes, and each has a deck of its own.',
+  'unlock.text':
+    'One purchase unlocks them all, and every new one. Then you can choose any of them, and stay in it for as long as you like.',
+  'unlock.shuffle': 'Theme Shuffle goes through all of the themes in any case.',
+  'unlock.buy': 'Unlock All Themes',
+  'unlock.buyFor': 'Unlock All Themes for {price}',
+  'unlock.restore': 'Restore purchase',
+  'unlock.loading': 'Loading the price…',
+  'unlock.waiting': 'Waiting for Google Play…',
+  'unlock.unreachable': 'Google Play can’t be reached right now. Try again later.',
+  'unlock.failed': 'The purchase didn’t go through. Try again later.',
+  'unlock.pending': 'Google Play is still waiting for the payment. The themes will unlock when it’s there.',
+  'unlock.none': 'There’s nothing to restore on this Google account.',
   'stats.played': 'Games played',
   'stats.won': 'Games won',
   'stats.rate': 'Win rate',

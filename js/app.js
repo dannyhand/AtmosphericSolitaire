@@ -13,8 +13,9 @@ import { makeCalendar, openCalendar } from './calendar.js';
 import { openPicker } from './game-picker.js';
 import { openHelp } from './help.js';
 import { readBackup, saveBackup, useBackup, wonHere } from './backup.js';
-import { backToThemes, makeSelector, markTheme, openSelector } from './theme-selector.js';
+import { backToThemes, makeSelector, markTheme, openSelector, takeLocksOff } from './theme-selector.js';
 import * as Shuffle from './theme-shuffle.js';
+import { isOpen } from './locks.js';
 import { whenIdle } from './idle.js';
 import { Native, PLAY_BUILD, PLAY_GAMES_URL } from './native.js';
 import { sound } from './sound.js';
@@ -30,8 +31,9 @@ const scenes = import('../themes/js/backgrounds.js').then((m) => m.Background);
 /** Do something with Lettersphere's Background, once it's here. (If it can't be loaded, there's no scene.) */
 const withScenes = (fn) => scenes.then(fn, () => {});
 
+let looking = null; // a locked theme (its id) that the player is having a look at (js/unlock.js)
 /** The theme on the screen. */
-const theme = () => getTheme(Shuffle.shown());
+const theme = () => getTheme(looking ?? Shuffle.shown());
 /** Put the theme's scene behind the page, unless it's already there. */
 const showScene = () => withScenes((Background) => Background.render(theme().id, true));
 
@@ -67,15 +69,17 @@ async function showTheme(patience = 300) {
   applyButtons(now);
   markTheme(now.id);
   showShuffle();
-  keepLook();
+  if (!looking) keepLook();
   showScene();
   if (!deckHere(now.id) && patience) await waitForDeck(now.id, patience);
   if (now !== theme()) return; // (it was changed again meanwhile)
   showDeck(now);
   if (!deckHere(now.id)) loadDeck(now.id).then(() => now === theme() && showDeck(now));
 }
-/** The player chose this theme (its id). */
+const unlock = PLAY_BUILD && (await import('./unlock.js')); // what's for sale in the app from Google Play
+/** The player chose this theme (its id). A locked one opens the page of All Themes. */
 function pickTheme(id) {
+  if (!isOpen(id)) return unlock.openUnlock(id);
   if (Shuffle.choose(id)) say('say.shuffleOff');
   showTheme();
 }
@@ -341,7 +345,11 @@ $('btn-daily').addEventListener('click', () => playDaily(Game.today()));
 // and those of other days (js/calendar.js)
 makeCalendar(playDaily);
 $('btn-calendar').addEventListener('click', openCalendar);
-$('btn-themes').addEventListener('click', openSelector);
+// the theme selector (in the app from Google Play with the price of All Themes)
+$('btn-themes').addEventListener('click', () => {
+  if (unlock) unlock.draw();
+  openSelector();
+});
 // the statistics, as they are now
 $('btn-stats').addEventListener('click', () => {
   drawStats();
@@ -523,6 +531,22 @@ await useLanguage(pickLanguage(Settings.get('language')));
 languages.value = language();
 sayWho();
 makeSelector(pickTheme, heartsChanged);
+if (unlock)
+  unlock.startUnlock({
+    /** Have a look at a locked theme, or go back from it (null). */
+    show(id) {
+      looking = id;
+      showTheme();
+    },
+    /** All Themes was bought: the player gets the theme that they wanted. */
+    opened(id) {
+      looking = null;
+      takeLocksOff();
+      if (id) pickTheme(id);
+      else showTheme();
+      say('say.unlocked');
+    },
+  });
 await showTheme(500);
 Game.start(page);
 addEventListener('resize', sizeBoard);

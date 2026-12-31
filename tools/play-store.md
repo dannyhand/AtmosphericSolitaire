@@ -21,6 +21,8 @@ Sixteen kinds of solitaire, played in front of living, animated scenes. Deal a h
 
 Every one of the 91 themes has a deck of its own, drawn for that place: a crab with a feathered cap on the beach, a stag with a crown in the forest, a sleeping moon at midnight. With Theme Shuffle on, each new deal takes you somewhere else. Give the ones you love a heart, and it can keep to those.
 
+All sixteen games are yours to play, with every hint, undo and Daily Deal, and Theme Shuffle goes through all of the themes. You can also choose one and stay in it: 25 themes are there for that from the start. A single purchase, All Themes, unlocks the other 66 and every new one.
+
 THE GAMES
 
 Sort the cards:
@@ -63,7 +65,7 @@ FOR EVERY EYE AND HAND
 NOTHING IN THE WAY
 
 • No ads
-• No purchases
+• One purchase, if you want every theme to choose from. No subscription
 • No account
 • Plays without a connection
 • Collects nothing about you
@@ -91,6 +93,8 @@ Klondike, Spider, FreeCell y más, ante escenas tranquilas y llenas de vida.
 Dieciséis solitarios ante escenas animadas y llenas de vida. Juega junto a una fogata, en un arrecife de coral, bajo la aurora boreal o en un bosque tranquilo donde los ciervos levantan la cabeza de vez en cuando.
 
 Cada uno de los 91 temas tiene su propia baraja, dibujada para ese lugar: un cangrejo con gorra de pluma en la playa, un ciervo con corona en el bosque, una luna dormida a medianoche. Con Temas al azar, cada partida te lleva a otro sitio. Ponles un corazón a los que más te gusten, y verás solo esos si quieres.
+
+Los dieciséis juegos son tuyos, con todas las pistas, el deshacer y los retos diarios, y Temas al azar pasa por todos los temas. También puedes elegir un tema y quedarte en él: hay 25 para eso desde el principio. Una sola compra, Todos los temas, desbloquea los otros 66 y los que vengan.
 
 LOS JUEGOS
 
@@ -134,7 +138,7 @@ PARA TODOS LOS OJOS Y TODAS LAS MANOS
 NADA EN MEDIO
 
 • Sin anuncios
-• Sin compras
+• Una sola compra, si quieres poder elegir cualquier tema. Sin suscripción
 • Sin cuenta
 • Funciona sin conexión
 • No recopila nada sobre ti
@@ -162,6 +166,8 @@ Klondike, Spider, FreeCell at iba pa, sa harap ng payapa at buhay na tanawin.
 Labing-anim na uri ng solitaire, sa harap ng mga buhay at gumagalaw na tanawin. Maglaro sa tabi ng siga, sa bahura, sa ilalim ng aurora, o sa tahimik na gubat kung saan tumitingala ang mga usa paminsan-minsan.
 
 May sariling mga baraha ang bawat isa sa 91 na tema, iginuhit para sa lugar na iyon: isang alimangong may sombrerong may balahibo sa dalampasigan, isang usang may korona sa gubat, isang natutulog na buwan sa hatinggabi. Kapag naka-on ang Halo-halong Tema, dinadala ka ng bawat bagong laro sa ibang lugar. Lagyan ng puso ang mga gusto mo, at puwedeng iyon lang ang lumabas.
+
+Malalaro mo ang lahat ng labing-anim, kasama ang bawat hint, undo at Laro ng Araw, at dumadaan ang Halo-halong Tema sa lahat ng tema. Puwede ka ring pumili ng isa at manatili roon: 25 ang bukas para diyan mula sa simula. Isang bili lang, ang Lahat ng Tema, at maa-unlock ang 66 pang iba at ang bawat bago.
 
 ANG MGA LARO
 
@@ -205,7 +211,7 @@ PARA SA BAWAT MATA AT KAMAY
 WALANG SAGABAL
 
 • Walang ad
-• Walang binibili
+• Isang bili lang, kung gusto mong makapili sa lahat ng tema. Walang subscription
 • Walang account
 • Nalalaro kahit walang internet
 • Walang kinokolekta tungkol sa iyo
@@ -233,6 +239,8 @@ Klondike, Spider, FreeCell và nhiều nữa, trước những khung cảnh số
 Mười sáu trò solitaire, chơi trước những khung cảnh sống động. Hãy chơi bên lửa trại, trên rạn san hô, dưới ánh cực quang, hay trong khu rừng yên tĩnh nơi bầy hươu thỉnh thoảng ngẩng đầu nhìn.
 
 Mỗi chủ đề trong số 91 chủ đề có một bộ bài riêng, vẽ cho chính nơi đó: chú cua đội mũ lông chim trên bãi biển, chú hươu đội vương miện trong rừng, vầng trăng ngủ lúc nửa đêm. Khi bật Chủ đề ngẫu nhiên, mỗi ván mới đưa bạn đến một nơi khác. Hãy tặng trái tim cho những chủ đề bạn yêu thích, và trò chơi có thể chỉ dùng những chủ đề đó.
+
+Bạn chơi được cả mười sáu trò, với mọi gợi ý, hoàn tác và ván mỗi ngày, và Chủ đề ngẫu nhiên đi qua tất cả chủ đề. Bạn cũng có thể chọn một chủ đề và ở lại đó: có sẵn 25 chủ đề ngay từ đầu. Chỉ một lần mua, Tất cả chủ đề, sẽ mở khóa 66 chủ đề còn lại và mọi chủ đề mới.
 
 CÁC TRÒ CHƠI
 
@@ -276,7 +284,7 @@ CHO MỌI ĐÔI MẮT VÀ BÀN TAY
 KHÔNG CÓ GÌ CẢN TRỞ
 
 • Không quảng cáo
-• Không mua hàng
+• Chỉ một lần mua, nếu bạn muốn chọn được mọi chủ đề. Không đăng ký theo tháng
 • Không tài khoản
 • Chơi được khi không có mạng
 • Không thu thập gì về bạn
@@ -314,7 +322,7 @@ For people who can't see them.
 | Where | What |
 |---|---|
 | App or game | Game |
-| Free or paid | Free |
+| Free or paid | Free, with one in-app product: see [All Themes](#all-themes-the-one-thing-for-sale) |
 | Package name | `us.dannyhand.solitaire` |
 | Default language | English (United States) |
 | Category | Card |
@@ -322,7 +330,7 @@ For people who can't see them.
 | Privacy policy | https://atmosolitaire.com/privacy/?store (without links to pages that have donation links, as the app opens it. It has to be on the website first) |
 | Ads | No |
 | Sign-in details | Nothing needs signing in |
-| Data safety | Collects or shares user data: No |
+| Data safety | Collects or shares user data: No. (Google handles the purchase itself, and the game sends nothing) |
 | Advertising ID | No |
 | Government app, financial features, health | No, none, none |
 | Target age | 13-15, 16-17, 18 and over. (With younger ones, Google's rules for children's apps apply) |
@@ -332,3 +340,36 @@ Content rating, category Game. Everything is No, apart from:
 - **Alcohol**: yes, a mild reference. The Tavern theme shows mugs of ale and barrels. Nobody drinks.
 - **Fear**, if it asks: only friendly ghosts and pumpkins, in Haunted.
 - **Gambling**: No. There's no betting and nothing to win, only solitaire.
+- **Digital purchases**: yes, if it asks whether players can buy digital goods. Nothing about it is random: they get all themes.
+
+## All Themes: the one thing for sale
+
+The app from Google Play locks the themes that cost a token in Lettersphere, and All Themes unlocks them (`js/locks.js`,
+`js/purchases.js`). Google only lets you make a product once it has an app that can sell something, so in this order:
+
+1. Upload the `.aab` of a release to **Testing → Internal testing**, and add your own Google account to the testers.
+2. Set up a payments profile, if Play Console asks for one: it's where Google sends the money.
+3. **Monetize with Play → Products → One-time products → Create one-time product**, with this:
+
+| Where | What |
+|---|---|
+| Product ID | `all_themes` (exactly, and it can never change) |
+| Name | All Themes |
+| Description | Unlocks every theme for choosing, and every new one too. |
+| Price | $2.99, and let Google work out the other countries' |
+
+Its names in the other languages:
+
+| Language | Name | Description |
+|---|---|---|
+| Spanish | Todos los temas | Desbloquea todos los temas para elegirlos, y también los que vengan. |
+| Filipino | Lahat ng Tema | Ina-unlock ang lahat ng tema para mapili mo, pati ang bawat bago. |
+| Vietnamese | Tất cả chủ đề | Mở khóa mọi chủ đề để bạn chọn, kể cả các chủ đề mới. |
+
+4. **Activate** it. It can take a few hours until the app sees it.
+5. **Settings → License testing**: add your account there too, so that buying it for a test costs nothing.
+6. Install the app from the testing track's link (not the `.apk` from GitHub, which sells nothing), and try it: the price
+   shows in Themes, closing Google's page changes nothing, buying unlocks everything, and after removing the app and
+   installing it again the themes are open by themselves, or after "Restore purchase".
+
+The price is only in Play Console: the game shows what Google says, in the player's own money.

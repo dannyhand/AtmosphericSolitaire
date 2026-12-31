@@ -1,7 +1,8 @@
 // The theme selector: a tile for every theme, with a picture of its scene
 // (img/themes/, made by tools/theme-previews.py) and its deck. Picking one shows
 // it at once behind the selector, on the scene and the menu's card. Each tile has a
-// heart, for the player's favorites, and the heart at the top shows only those.
+// heart, for the player's favorites, and the heart at the top shows only those. In the app from Google Play some have a
+// lock too (js/locks.js).
 import { Settings } from './storage.js';
 import { THEMES, MODES } from '../themes/js/themes.js';
 import { artOf, deckColours, backDrawing } from './deck-maker.js';
@@ -10,6 +11,7 @@ import { faceSvg } from './card-art.js';
 import { whenIdle } from './idle.js';
 import { tr } from './i18n.js';
 import { favorites, like } from './theme-shuffle.js';
+import { isOpen } from './locks.js';
 import { Motion } from '../themes/js/motion.js';
 
 /** The element with this id. */
@@ -19,6 +21,9 @@ const tiles = new Map();
 let current = null; // the id of the theme on the screen
 const HEART =
   '<svg viewBox="0 0 24 24"><path d="M12 20.3S3.6 15.5 3.6 9.3A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.4 2.8c0 6.2-8.4 11-8.4 11Z"/></svg>';
+
+const LOCK =
+  '<svg viewBox="0 0 24 24"><path d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5.5" y="11" width="13" height="9.5" rx="2.2"/></svg>';
 
 /** An element with a text on it (its key), which changes with the language: see js/i18n.js. */
 function named(tag, key) {
@@ -43,6 +48,13 @@ function makeTile(theme, pick) {
   img.onerror = () => img.remove();
   img.src = new URL(`../img/themes/${theme.id}.webp`, import.meta.url).href;
   tile.addEventListener('click', () => pick(theme.id));
+  if (!isOpen(theme.id)) {
+    const lock = document.createElement('span');
+    lock.className = 'lock';
+    lock.innerHTML = LOCK;
+    tile.append(lock);
+    tile.setAttribute('aria-describedby', 'themes-locked'); // (for a screen reader: "Kayak, locked")
+  }
   tiles.set(theme.id, tile);
   return tile;
 }
@@ -82,6 +94,8 @@ function showFavorites(on) {
   $('theme-kinds').hidden = on;
   $('only-favorites').hidden = !on || !hearts.length;
   $('no-favorites').hidden = !on || !!hearts.length;
+  $('locked-favorites').hidden = !on || hearts.every(isOpen);
+  $('all-themes').classList.toggle('away', on);
   $('theme-hearts').setAttribute('aria-pressed', on);
   const title = $('themes-title');
   title.dataset.i18n = on ? 'themes.favorites' : 'menu.themes';
@@ -108,7 +122,7 @@ async function goTo(on) {
   const slide = (from, to, ms, easing) => {
     // (of the row over the list only what's in it: its background hides the tiles that have scrolled under it)
     const rows = [...$('theme-kinds').children, ...$('only-favorites').children];
-    const parts = [$('themes-title'), ...rows, $('no-favorites'), $('theme-list')];
+    const parts = [$('themes-title'), ...rows, $('no-favorites'), $('locked-favorites'), $('theme-list')];
     const steps = [from, to].map((x) => ({ opacity: x ? 0 : 1, translate: `${x}px 0` }));
     const now = parts.map((part) => part.animate(steps, { duration: ms, easing, fill: 'forwards' }));
     slides.push(...now);
@@ -152,9 +166,11 @@ export function makeSelector(pick, changed) {
     $('theme-kinds').append(jump);
     $('theme-list').append(section);
   }
-  // any of the others (that are showing), for who can't choose
+  // any of the others (that are showing, and open), for who can't choose
   $('theme-any').addEventListener('click', () => {
-    const others = [...tiles].filter(([id, tile]) => id !== current && !tile.parentElement.hidden);
+    const others = [...tiles].filter(
+      ([id, tile]) => id !== current && isOpen(id) && !tile.parentElement.hidden
+    );
     if (!others.length) return;
     pick(others[Math.floor(Math.random() * others.length)][0]);
     show('nearest');
@@ -243,6 +259,15 @@ function drawAhead() {
 }
 
 // ---------------- using it ----------------
+/** All themes are open now: take their locks away. */
+export function takeLocksOff() {
+  for (const tile of tiles.values()) {
+    tile.querySelector('span.lock')?.remove();
+    tile.removeAttribute('aria-describedby');
+  }
+  $('locked-favorites').hidden = true;
+}
+
 /** Light up the kind that's being looked at. */
 function markKind() {
   if (onlyThose) return;

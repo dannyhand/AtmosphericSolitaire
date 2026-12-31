@@ -1345,6 +1345,207 @@ def store():
         done(page)
 
 
+# The themes that everybody has in the app from Google Play. Never take one out: players may have chosen it
+OPEN = 'daylight mint coral blossom glacier seaside dusk sage clay lilac lagoon stone midnight graphite plum forest ember noir contrast mono color-safe night-red castle treasure neon'.split()
+
+
+def unlock():
+    """The app from Google Play: its locked themes, and All Themes, with a stand-in for the store."""
+    stand_in = (ROOT / 'tools/Claude/store-stand-in.js').read_text(encoding='utf8')
+
+    def with_store(**how):
+        """The app, with a store that behaves like this (tools/Claude/store-stand-in.js). store=False: without any."""
+        def before(page):
+            """Put all of it in the page."""
+            page.add_init_script(APP)
+            from_google_play(page)
+            if how.get('store', True):
+                page.add_init_script(f'window.standIn = {json.dumps(how)};' + stand_in)
+        return before
+
+    def locks():
+        """The themes that have a lock in the selector."""
+        return page.evaluate("[...document.querySelectorAll('.tile')].filter((t) => t.querySelector('span.lock')).map((t) => t.dataset.theme)")
+
+    def look(at='meadow'):
+        """Open the page of All Themes from a locked theme."""
+        if not page.is_visible('#dlg-themes'):
+            page.click('#btn-themes')
+        page.click(f'[data-theme="{at}"]')
+        page.wait_for_selector('#dlg-unlock[open]')
+        page.wait_for_timeout(400)
+
+    def note():
+        """What the line above the buttons says."""
+        return page.evaluate("document.getElementById('unlock-note').textContent")
+
+    def back():
+        """The phone's Back button."""
+        page.evaluate('__back()')
+        page.wait_for_timeout(300)
+
+    owns = "JSON.parse(localStorage['atmospheric.allThemes'] ?? 'false')"
+    still = {'theme': 'seaside', 'themeShuffle': False, 'updateCheck': False}
+
+    # the other versions have none of this
+    for name, more in (('the website', ''), ('the app from GitHub', APP)):
+        files = []
+        page = open_page(before=lambda p: (more and p.add_init_script(more), p.on('request', lambda r: files.append(r.url))), settings=still)
+        page.click('#btn-themes')
+        check(not locks() and not page.is_visible('#all-themes'), f'{name} has no locks')
+        page.click('[data-theme="meadow"]')
+        page.wait_for_timeout(300)
+        check(theme(page) == 'meadow' and not [f for f in files if re.search('purchases|unlock', f)], f'{name}: any theme can be chosen, and nothing of the store is loaded')
+        done(page)
+
+    # looking at a locked theme
+    page = open_page(before=with_store(), settings=still)
+    page.click('#btn-themes')
+    page.wait_for_timeout(500)
+    everything = page.evaluate("[...document.querySelectorAll('.tile')].map((t) => t.dataset.theme)")
+    check(sorted(set(everything) - set(locks())) == sorted(OPEN), f'the same {len(OPEN)} themes are open as ever, and {len(locks())} are locked')
+    check(page.inner_text('#all-themes-price') == '$2.99' and str(len(locks())) in page.inner_text('#all-themes'), f"the button in the selector: {page.inner_text('#all-themes')!r}")
+    page.evaluate("document.querySelector('[data-theme=meadow]').scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(300)
+    where = page.evaluate("document.getElementById('dlg-themes').scrollTop")
+    look()
+    check(theme(page) == 'meadow' and page.evaluate("getComputedStyle(document.getElementById('dlg-themes')).visibility") == 'hidden', 'a locked theme can be looked at, without the selector in front')
+    check('Meadow' in page.inner_text('#unlock-theme') and page.inner_text('#btn-unlock') == 'Unlock All Themes for $2.99', 'the page says which one, and the price')
+    check(page.evaluate("JSON.parse(localStorage['atmospheric.settings']).theme") == 'seaside', "but it isn't chosen")
+    back()
+    check(theme(page) == 'seaside' and page.is_visible('#dlg-themes') and page.evaluate("document.getElementById('dlg-themes').scrollTop") == where, 'Back returns to the own theme, and to the same place in the selector')
+    page.click('[data-theme="mint"]')
+    page.wait_for_timeout(300)
+    check(theme(page) == 'mint' and not page.is_visible('#dlg-unlock'), 'an open theme is chosen at once')
+    # any of them, but only open ones
+    got = set()
+    for _ in range(40):
+        page.evaluate("document.getElementById('dlg-themes').open || document.getElementById('btn-themes').click()")
+        page.evaluate("document.getElementById('theme-any').click()")
+        got.add(theme(page))
+    check(got <= set(OPEN) and len(got) > 8, f'the button for any theme only takes open ones {sorted(got - set(OPEN))}')
+
+    # what can happen when buying
+    for answer, says in (('cancelled', ''), ('failed', 'The purchase didn’t go through. Try again later.'), ('pending', 'Google Play is still waiting for the payment. The themes will unlock when it’s there.')):
+        page.evaluate('(a) => (standIn.answers = a)', answer)
+        page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+        look('tavern')
+        page.click('#btn-unlock')
+        busy = page.is_disabled('#btn-unlock') and page.is_disabled('#btn-restore') and note() == 'Waiting for Google Play…'
+        page.wait_for_timeout(700)
+        check(busy and note() == says and page.is_enabled('#btn-unlock') and locks() and not page.evaluate(owns), f'{answer}: nothing is unlocked, and it says {note()!r}')
+    page.click('#btn-restore')
+    page.wait_for_timeout(700)
+    check(note() == 'There’s nothing to restore on this Google account.', 'restoring without having bought it says so')
+    page.click('#dlg-unlock [data-close]')
+    page.wait_for_timeout(300)
+    page.evaluate('standIn.pay()')
+    page.wait_for_timeout(300)
+    check(not locks() and page.evaluate('standIn.finished') and theme(page) in OPEN and 'Thank you' in page.inner_text('#say'), 'the payment came later: it unlocks everything then, and leaves the theme alone')
+    done(page)
+
+    # buying it
+    page = open_page(before=with_store(), settings=still)
+    page.wait_for_timeout(500)
+    look()
+    page.click('#btn-unlock')
+    page.wait_for_timeout(900)
+    check(theme(page) == 'meadow' and page.evaluate("JSON.parse(localStorage['atmospheric.settings']).theme") == 'meadow' and not page.is_visible('#dlg-unlock'), 'bought: the player gets the theme they were looking at')
+    check(page.evaluate(owns) and page.evaluate('standIn.finished') and not locks(), "it's kept, the store is told so, and the locks are gone")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+    page.click('#btn-themes')
+    check(not page.is_visible('#all-themes'), 'and so is the button')
+    page.click('#dlg-themes [data-close]')
+    backup = page.evaluate("import(new URL('js/backup.js', location.href).href).then((m) => JSON.stringify(m.makeBackup()))")
+    check('meadow' in backup and 'allThemes' not in backup, "a backup doesn't say that it was bought")
+    page.reload()
+    page.wait_for_function('window.game')
+    page.click('#btn-themes')
+    check(not locks() and theme(page) == 'meadow', "the next time it's all still open, also when the store has forgotten about it")
+    done(page)
+
+    # another phone, and no store
+    page = open_page(before=with_store(owned=True), settings=still)
+    page.wait_for_timeout(700)
+    check(page.evaluate(owns), 'on another phone it comes back by itself')
+    done(page)
+    page = open_page(before=with_store(), settings=still)
+    page.wait_for_timeout(500)
+    look()
+    page.evaluate('standIn.owned = true')
+    page.click('#btn-restore')
+    page.wait_for_timeout(700)
+    check(page.evaluate(owns) and theme(page) == 'meadow', 'or with Restore purchase')
+    done(page)
+    for name, how in (('without a store', dict(store=False)), ('without a price', dict(price=''))):
+        page = open_page(before=with_store(**how), settings=still)
+        look()
+        first = note()
+        page.wait_for_timeout(8500)
+        check(first == 'Loading the price…' and note().startswith('Google Play can’t be reached') and page.is_disabled('#btn-unlock'), f'{name}: it waits a while, then says so {note()!r}')
+        page.click('#btn-restore')
+        page.wait_for_timeout(700)
+        check(note() and locks(), f'{name}: restoring says {note()!r}')
+        done(page)
+
+    # a theme from a backup of the website, which is locked here
+    page = open_page(before=with_store(), settings={**still, 'theme': 'meadow'})
+    check(theme(page) == 'seaside', 'a locked theme that was chosen elsewhere becomes Seaside')
+    page.wait_for_timeout(500)
+    page.click('#btn-themes')
+    page.click('#all-themes')
+    check('66' in page.inner_text('#unlock-theme') and theme(page) == 'seaside', 'the button opens the page without a theme')
+    page.click('#btn-unlock')
+    page.wait_for_timeout(900)
+    check(theme(page) == 'meadow', "and it's back once they're open")
+    done(page)
+
+    # Theme Shuffle goes through all of them
+    deals = """([n]) => import(new URL('js/theme-shuffle.js', location.href).href).then((m) => Array.from({ length: n }, () => (m.deal(), m.shown())))"""
+    page = open_page(before=with_store(), settings={**still, 'themeShuffle': True})
+    shuffled = page.evaluate(deals, [len(everything) - 4])
+    check(sorted(shuffled) == sorted(set(everything) - {'contrast', 'mono', 'color-safe', 'night-red'}), f'Theme Shuffle deals every theme once, locked or not ({len(set(shuffled))})')
+    done(page)
+    for hearts, expected, says in ((['meadow', 'mint', 'forest'], {'mint', 'forest'}, True), (['mint', 'forest'], {'mint', 'forest'}, False)):
+        page = open_page(before=with_store(), settings={**still, 'themeShuffle': True, 'onlyFavorites': True, 'favorites': hearts})
+        check(set(page.evaluate(deals, [9])[1:]) == expected, f'with only the favorites {hearts} it leaves out the locked ones')
+        page.click('#btn-themes')
+        page.click('#theme-hearts')
+        page.wait_for_timeout(500)
+        check(page.is_visible('#locked-favorites') == says and not page.is_visible('#all-themes'), f"and {'says so' if says else 'has nothing to say about it'}")
+        done(page)
+    page = open_page(before=with_store(), settings={**still, 'themeShuffle': True, 'onlyFavorites': True, 'favorites': ['meadow']})
+    check(len(set(page.evaluate(deals, [30]))) > 20, 'and with only a locked one it goes through all of them')
+    done(page)
+
+    # at every size, in every language
+    for language in LANGUAGES:
+        page, bad = open_page(before=with_store(price='US$ 2,99'), settings={**still, 'reduceMotion': True, 'language': language, 'favorites': ['meadow']}), []
+        page.wait_for_timeout(500)
+        for w, h in SIZES:
+            page.set_viewport_size({'width': w, 'height': h})
+            page.click('#btn-themes')
+            page.wait_for_timeout(150)
+            found = page.evaluate(SHEET_FITS, 'dlg-themes') + page.evaluate(TOO_SMALL, '#all-themes')
+            shoot(page, f'unlock-{language}-{w}x{h}-themes')
+            page.click('#theme-hearts')
+            page.wait_for_timeout(300)
+            found += page.evaluate(SHEET_FITS, 'dlg-themes')
+            shoot(page, f'unlock-{language}-{w}x{h}-favorites')
+            page.click('#theme-hearts')
+            page.wait_for_timeout(300)
+            look()
+            page.evaluate("document.getElementById('unlock-note').textContent = 'x'.repeat(3)")
+            found += page.evaluate(SHEET_FITS, 'dlg-unlock') + page.evaluate(TOO_SMALL, '#dlg-unlock')
+            page.evaluate("document.getElementById('unlock-note').textContent = ''")
+            shoot(page, f'unlock-{language}-{w}x{h}')
+            page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+            page.wait_for_timeout(100)
+            bad += [f'{w}x{h}: {what}' for what in found]
+        check(not bad, f'{language}: the button and the page of All Themes fit at every size {bad[:5] or ""}')
+        done(page)
+
+
 # Stands in for the window that the desktop apps have around the game: what desktop/shim.js, which goes in the page with it,
 # asks Tauri for
 DESKTOP = """
@@ -1955,7 +2156,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, favorites, backup, calendar, app, store, desktop, reading, sizes, windows, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, favorites, backup, calendar, app, store, unlock, desktop, reading, sizes, windows, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

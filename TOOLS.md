@@ -23,7 +23,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
 | It might be slower now | `python3 tools/speed.py --against main` |
 | Code was added | `python3 tools/uncommented.py` |
-| Try the Android app on a phone before a release | `python3 tools/android.py out --test` |
+| Try the Android app on a phone before a release | `python3 tools/android.py out --test`, and with `--play` as the one from Google Play |
 | Try the desktop app on this computer | `python3 tools/desktop.py --run` |
 | The game doesn't look like its pictures on Google Play any more | `python3 tools/play-store.py some-folder` |
 | Make the zip to upload without a release | `python3 tools/website.py` |
@@ -222,8 +222,9 @@ The icon, the feature graphic, and screenshots for phones and tablets, in the si
 app from Google Play, whose menu has no banner. The top of the
 script says which themes and games are on them. Danny uploads them in Play Console, so they aren't in the repo.
 
-**`play-store.md` has the texts**, in every language, and the answers to Google's questions about the game. `tests/texts.mjs`
-checks their lengths, that every game is named, and the number of themes. Change what's there when the game does, and the
+**`play-store.md` has the texts**, in every language, the answers to Google's questions about the game, and how to set up All Themes, the one
+thing for sale. `tests/texts.mjs`
+checks their lengths, that every game is named, and the numbers of themes. Change what's there when the game does, and the
 privacy page (`privacy/index.html`) too if it ever sends anything.
 
 ## speed.py: how smoothly it runs on a slow phone
@@ -284,6 +285,7 @@ website has to be left out here, in `files()`.
 ```sh
 python3 tools/android.py out          # what the release makes: an .apk for GitHub and an .aab for Google Play
 python3 tools/android.py out --test   # only an .apk to try on a phone
+python3 tools/android.py out --test --play    # the same, but as the app from Google Play, with locked themes
 ```
 
 Puts the game's files in a new Android project (Capacitor's), with our own screen from `native/android/`
@@ -294,6 +296,10 @@ The `--test` one is called "Solitaire test", and goes on a phone beside the real
 its own. It's signed with a key made for it, in `~/.android/`: on another computer that's another key,
 and then the last test has to be removed from the phone before the next one goes on. Without the
 real key, which only GitHub has, the other two aren't signed.
+
+With `--play` nothing can really be bought: `tools/Claude/store-stand-in.js` stands in for Google's store there, as in the tests.
+Buying works at once and costs nothing, and the themes stay open until the app's data is cleared. The real billing only works in
+an app that was installed from Google Play, a testing track included: `tools/play-store.md` says how to set that up.
 
 What the app does differently in the game is in `js/native.js`, and `python3 tests/play.py app` tries it, with a
 stand-in for the phone.
@@ -442,6 +448,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `calendar` | The calendar of the Daily Deals: the days won, days in a row, going through the months, playing an earlier day's, and weeks that begin on Monday |
 | `app` | The Android app, with a stand-in for the phone: Back, leaving, new versions, the phone's bars and vibration |
 | `store` | The app from Google Play: every page and pop-up is searched for links to other sites, and only the privacy policy may be there (which then leads nowhere either); that the other versions still have theirs; and how the menu looks without its banner |
+| `unlock` | The app from Google Play, with a stand-in for its store: which themes are locked, looking at one, buying All Themes, changing one's mind, paying later, restoring, no store, Theme Shuffle and favorites, all of it at every size in every language; and that the other versions have no locks |
 | `desktop` | The desktop apps, with a stand-in for their window: links, full screen, new versions for each system, and no vibration |
 | `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme; which themes have a banner of their own; and that the menu has no colours in Monochrome, and no light but red in Night Red |
 | `sizes` | The menu with its banner, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
@@ -553,6 +560,7 @@ opens the game in a hidden browser: build new ones on that.
 | `play-through.py --touch` | Plays whole games like a person, from the picker to the win: with a finger or a mouse, with all the animations, and with what people do in between, such as leaving for the menu or turning the phone. A minute or two for each game. `--size 740x360` and `--browser webkit` for others. |
 | `monkey.py --rounds 10` | Taps, drags, keys and buttons in any order, as fast as they come, in all the games and pop-ups: is every card still where it belongs, and does the game never get stuck? `--slow 6` does it with a slowed-down processor. When something's wrong, it says what it did just before. |
 | `lost-taps.py russian --rounds 20` | Does every tap and drag do what it should, also when the device is busy? Hundreds of them, in every game or only these. When one does nothing, it shows what the browser saw: where the finger was, which cards lay there and how high, and whether the same works a moment later. For what the tests find only now and then. `--version main` for another version. |
+| `store-stand-in.js` | Not a script to run: it stands in for Google Play's store, in `tests/play.py unlock` and in the app of `android.py out --test --play`. `window.standIn` says what happens when something is bought. |
 | `desktop-look.py some.AppImage look.png` | The real desktop app, on Linux: opens it on a screen that isn't there, plays a little, and says whether there was sound and which link it opened, with pictures. |
 | `mistakes.mjs golf` | Would the tests notice a mistake in a game's rules? Makes one after another in a copy, and lists those that they don't notice. For after adding a game. |
 | `film.py deal run` | Stills of an animation at exact moments, as one picture: a way to see how it moves. `--against main` says whether every dot is still where it was, for changes that shouldn't show. `--help` lists the films there are, for every game. |

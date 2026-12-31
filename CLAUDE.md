@@ -60,6 +60,7 @@ one changes or a new one is added.
 | `js/card-art.js` | Draws the cards, the ghost cards and the backs' patterns |
 | `js/decks.js` | What's special about a theme's deck, and fetching the handmade ones |
 | `decks/` | The handmade decks, a file for each theme; `kit.js` is what they share, `pixel-kit.js` what those in pixel art do, `letters/` their lettering |
+| `js/locks.js`, `js/unlock.js`, `js/purchases.js` | Only in the app from Google Play: which themes are locked, the page of All Themes, and Google's billing |
 | `js/native.js`, `js/updates.js` | What only the apps do; looking for a new version of them |
 | `native/android/`, `desktop/` | The Android app's screen, in Java; the desktop apps' window, in Rust |
 | `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
@@ -190,7 +191,7 @@ one changes or a new one is added.
 - Every suit must be readable on every theme, with dark and light cards.
   `tests/rules.mjs` checks it.
 - Dark themes have dark cards; "Light cards on dark themes" is an option. Every
-  theme is open from the start.
+  theme is open from the start, but for the app from Google Play: see [The Android app](#the-android-app).
 - Every text must be readable in every theme, High contrast most of all: there
   `--surface-2` would be the colour of the text (see `css/game.css`).
   `tests/play.py reading` checks it.
@@ -321,6 +322,15 @@ No Android project is kept in the repo.
   apps down for that. GitHub, dannyhand.us and atmos.cards have some or lead there, so with `PLAY_BUILD` the options and Help have
   "Danny Hand" in place of the first two, the menu has no banner, and the privacy policy opens as `privacy/?store`, without links.
   A new link has to be left out there too: `tests/play.py store` goes through every page and pop-up, and names any but the policy.
+- **It sells one thing, All Themes** (a one-time purchase, `all_themes`), and nothing else has a price: no hints, no undo, no
+  ads. 25 themes are open and the 66 that cost a token in Lettersphere (`premium` in `themes/js/themes.js`) are locked, as is every
+  new one with that mark. `js/locks.js` says which, and everybody asks `isOpen()`. The website and all the other apps have no
+  locks and never load `js/unlock.js` and `js/purchases.js`.
+  - **Theme Shuffle goes through every theme, locked or not** (Danny wants it so). A lock only keeps a theme from being chosen, and
+    from being shuffled with "Shuffle only these", as one heart would choose it then.
+  - **Never lock a theme that was open**: `OPEN` in `tests/play.py` lists those. What was bought stays open for good, and isn't in a backup.
+  - Google's billing is a plugin that `tools/android.py` puts into the `.aab` alone. `tools/play-store.md` says how the product is set up.
+  - When the number of themes changes, so do the numbers in `tools/play-store.md`: `tests/texts.mjs` says so.
 - **The banner can come back there** once the other games are on Google Play: put the address in `PLAY_GAMES_URL` (`js/native.js`).
   Then **keep the words "More games" on it** (`menu.moreGames`), and the banner out of the table: Google counts a small banner
   for one's own other game as an ad, but not a way to more games in the main menu. The game's page there says "No ads".

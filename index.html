@@ -134,6 +134,7 @@
     <link rel="modulepreload" href="js/games/yukon.js" />
     <link rel="modulepreload" href="js/help.js" />
     <link rel="modulepreload" href="js/i18n.js" />
+    <link rel="modulepreload" href="js/locks.js" />
     <link rel="modulepreload" href="js/i18n/en-US.js" />
     <link rel="modulepreload" href="js/idle.js" />
     <link rel="modulepreload" href="js/menu.js" />
@@ -424,9 +425,39 @@
         ><input id="shuffle-favorites" type="checkbox" role="switch"
       /></label>
       <p id="no-favorites" data-i18n="themes.noFavorites" hidden></p>
+      <p id="locked-favorites" data-i18n="themes.lockedFavorites" hidden></p>
       <!-- (what the hearts on the tiles are called, with the theme's name) -->
       <span id="themes-favorite" data-i18n="themes.favorite" hidden></span>
+      <span id="themes-locked" data-i18n="themes.locked" hidden></span>
+      <!-- (only in the app from Google Play: js/unlock.js) -->
+      <button id="all-themes" hidden>
+        <svg viewBox="0 0 24 24">
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          <rect x="5.5" y="11" width="13" height="9.5" rx="2.2" />
+        </svg>
+        <span><b data-i18n="unlock.title"></b><span id="all-themes-about"></span></span>
+        <b id="all-themes-price"></b>
+      </button>
       <div id="theme-list"></div>
+    </dialog>
+
+    <!-- All Themes, for sale in the app from Google Play (js/unlock.js). It's over the theme selector, which is out of
+         sight meanwhile, so that the theme can be seen that the player would like to have -->
+    <dialog id="dlg-unlock" class="sheet" aria-labelledby="unlock-title">
+      <header>
+        <h2 id="unlock-title" tabindex="-1" autofocus data-i18n="unlock.title"></h2>
+        <button data-close data-i18n-attr="aria-label:common.close;title:common.close">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <p id="unlock-theme"></p>
+      <p data-i18n="unlock.text"></p>
+      <p data-i18n="unlock.shuffle"></p>
+      <p id="unlock-note" role="status"></p>
+      <div class="stack">
+        <button id="btn-unlock" class="main"></button>
+        <button id="btn-restore" data-i18n="unlock.restore"></button>
+      </div>
     </dialog>
 
     <!-- the Daily Deals of every day (js/calendar.js) -->
