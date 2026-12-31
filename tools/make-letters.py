@@ -107,6 +107,9 @@ SETS = {
     'pillowy': ('dynapuff', 700, 'as puffy as a pillow', {'figures': 1.04}),
     'spooky': ('creepster', 400, 'crooked, as on the poster of an old horror film', {'rough': 0.12}),
     'parade': ('ceviche-one', 400, 'heavy, and dancing down the street', {'figures': 1.04}),
+    'breezy': ('lobster', 400, "written with a full brush, like a boat's name"),
+    'nameboard': ('holtwood-one-sc', 400, "broad and sturdy, as on the board with a ship's name"),
+    'charted': ('caudex', 700, 'as in an old manuscript, like the names on a chart'),
 }
 LETTERS = 'A234567890JQK1'
 

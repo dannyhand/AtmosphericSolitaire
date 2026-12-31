@@ -99,6 +99,9 @@ export const HANDMADE = new Set([
   'haunted',
   'mardi-gras',
   'night-walk',
+  'starboard',
+  'portbound',
+  'chart-table',
 ]);
 
 const PATTERN_FOR = {
