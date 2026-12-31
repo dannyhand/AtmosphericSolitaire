@@ -2,7 +2,7 @@
 // the rules of each, and what there is to know about the deals. Each is a section, with a button in the row at the
 // top that jumps to it. (It works like the Help of Lettersphere.) The texts are in js/i18n/, and which of them there are
 // for a game is in its own file, as `how`.
-import { Native } from './native.js';
+import { Native, PLAY_BUILD } from './native.js';
 import { GAMES, GROUPS } from './games/index.js';
 import { miniature } from './games/miniature.js';
 import { aboutOf, howOf, introOf, nameOf } from './games/texts.js';
@@ -90,8 +90,11 @@ function fill() {
       `<section id="help-${id}" aria-labelledby="help-title-${id}">` +
       `${own ? '' : `<h3 id="help-title-${id}">${name}</h3>`}${html}</section>`
   );
-  // (the same note as at the end of Lettersphere's)
-  const site = '<a href="https://dannyhand.us" target="_blank" rel="noopener">dannyhand.us</a>';
+  // (the same note as at the end of Lettersphere's. The app from Google Play has only the name, on one line, as that site
+  // has donation links: js/app.js)
+  const site = PLAY_BUILD
+    ? 'Danny\u00a0Hand'
+    : '<a href="https://dannyhand.us" target="_blank" rel="noopener">dannyhand.us</a>';
   const note = `<p class="help-footer">${tr('help.by', { site })}<br>${tr('help.enjoy')}</p>`;
   $('help-body').innerHTML = cards.join('') + note;
 }

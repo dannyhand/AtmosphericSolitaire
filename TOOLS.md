@@ -218,7 +218,8 @@ python3 tools/play-store.py some-folder            # all the pictures, in two mi
 python3 tools/play-store.py some-folder graphic    # only these: icon, graphic, phone or tablet
 ```
 
-The icon, the feature graphic, and screenshots for phones and tablets, in the sizes that Google asks for. The top of the
+The icon, the feature graphic, and screenshots for phones and tablets, in the sizes that Google asks for. They show the
+app from Google Play, whose menu has no banner. The top of the
 script says which themes and games are on them. Danny uploads them in Play Console, so they aren't in the repo.
 
 **`play-store.md` has the texts**, in every language, and the answers to Google's questions about the game. `tests/texts.mjs`
@@ -440,6 +441,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `backup` | Saving to a file, loading it on another device, saying no, files that are something else or full of nonsense, and no room |
 | `calendar` | The calendar of the Daily Deals: the days won, days in a row, going through the months, playing an earlier day's, and weeks that begin on Monday |
 | `app` | The Android app, with a stand-in for the phone: Back, leaving, new versions, the phone's bars and vibration |
+| `store` | The app from Google Play: every page and pop-up is searched for links to other sites, and only the privacy policy may be there (which then leads nowhere either); that the other versions still have theirs; and how the menu looks without its banner |
 | `desktop` | The desktop apps, with a stand-in for their window: links, full screen, new versions for each system, and no vibration |
 | `reading` | Every text of the menu, the pop-ups, the picker and Help can be told from what's behind it, in every theme; which themes have a banner of their own; and that the menu has no colours in Monochrome, and no light but red in Night Red |
 | `sizes` | The menu with its banner, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |

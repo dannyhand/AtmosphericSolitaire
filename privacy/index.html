@@ -114,7 +114,7 @@
     <main>
       <section>
         <div class="top">
-          <a href="../">Atmospheric Solitaire</a>
+          <a id="back" href="../">Atmospheric Solitaire</a>
           <span
             ><a href="#es" lang="es">Español</a> <a href="#fil" lang="fil">Filipino</a>
             <a href="#vi" lang="vi">Tiếng Việt</a></span
@@ -344,5 +344,13 @@
         </p>
       </section>
     </main>
+    <script>
+      // Opened from the app from Google Play ("?store"): the names of the other pages stay, but don't lead there, and
+      // nothing leads back to the website. Google Play allows no way to donation links, and those pages have some.
+      if (new URLSearchParams(location.search).has('store')) {
+        document.getElementById('back').remove();
+        for (const a of document.querySelectorAll('a[href^="http"]')) a.replaceWith(a.textContent);
+      }
+    </script>
   </body>
 </html>

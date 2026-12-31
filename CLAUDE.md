@@ -79,9 +79,10 @@ one changes or a new one is added.
 - **The banner on the menu** leads to atmos.cards, the page with all of Danny's games. It has Lettersphere's name, and is drawn in
   `index.html`, like that game's icon and in its own blue in every theme but High contrast, Monochrome, Color-safe and Night Red: those have
   colours of their own, and something from their cards beside the words (`css/game.css`). The scene shows through
-  the blue a little, and more so in the themes where the words stay readable then: `TOOLS.md` says how to find out for a new one. On a short
+  the blue a little, and more so in the themes where the words stay readable then: `TOOLS.md` says how to find out for a new one.
+  The app from Google Play has no banner: see [The Android app](#the-android-app). On a short
   screen the buttons are lower, and the menu's card takes what they leave. So when something on the
-  menu gets higher, so does `--others` there. On a phone on its side the menu has two columns. There
+  menu gets higher, so does `--others` there (and with the banner, `--banner`). On a phone on its side the menu has two columns. There
   the banner is only a badge in the corner, so that the card has the room (it looked bad under it).
 - **Back can come at any moment.** The table has an entry in the browser's history,
   so Back goes to the menu, and loading the page again stays at the table. It can
@@ -316,7 +317,12 @@ No Android project is kept in the repo.
   phone's bars get the theme's colours, and its own vibrations are used.
 - **There are two apps.** The `.apk` on GitHub looks for new versions there (`js/updates.js`). The `.aab` is for Google
   Play, which has new versions of its own: `PLAY_BUILD` is true in that one, and it doesn't mention GitHub's.
-- **Keep the words "More games" on the menu's banner** (`menu.moreGames`), and the banner out of the table: Google counts a small banner
+- **No link in the app from Google Play may lead to a page with donation links**, also not by way of another page: Google turns
+  apps down for that. GitHub, dannyhand.us and atmos.cards have some or lead there, so with `PLAY_BUILD` the options and Help have
+  "Danny Hand" in place of the first two, the menu has no banner, and the privacy policy opens as `privacy/?store`, without links.
+  A new link has to be left out there too: `tests/play.py store` goes through every page and pop-up, and names any but the policy.
+- **The banner can come back there** once the other games are on Google Play: put the address in `PLAY_GAMES_URL` (`js/native.js`).
+  Then **keep the words "More games" on it** (`menu.moreGames`), and the banner out of the table: Google counts a small banner
   for one's own other game as an ad, but not a way to more games in the main menu. The game's page there says "No ads".
 - **The game's page on Google Play**: `tools/play-store.py` makes its pictures, and `tools/play-store.md` has its texts.
 - **The app's ID, `us.dannyhand.solitaire`, and its key can never change**: phones would take it for another app.

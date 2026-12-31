@@ -146,6 +146,7 @@ export default {
   'options.motionNote': 'Tu dispositivo pide menos movimiento.',
   'options.howToPlay': 'Cómo jugar',
   'options.privacy': 'Privacidad',
+  'options.versionBy': 'Atmospheric Solitaire {version} por\u00a0Danny\u00a0Hand',
   'options.backup': 'Copia de seguridad',
   'options.save': 'Guardar',
   'options.saveTo': 'Guardar en un archivo',

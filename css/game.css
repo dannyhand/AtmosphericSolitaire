@@ -96,7 +96,9 @@ noscript {
 /* ---------------- the menu ---------------- */
 #menu {
   --title: min(13.5vw, 7.6dvh, 76px);
-  --others: 439px; /* how high the buttons and the banner are, with the least room there is around everything */
+  --banner: 70px; /* how high the banner is, with the gap above it */
+  /* how high the buttons and the banner are, with the least room there is around everything */
+  --others: calc(369px + var(--banner));
   /* its card is drawn like the board's. On a short screen it has what the rest leaves */
   --left: calc(
     100dvh - var(--others) - 1.65 * var(--title) - max(16px, var(--safe-top)) - max(20px, var(--safe-bottom))
@@ -110,6 +112,10 @@ noscript {
   overflow: hidden auto;
   padding: max(16px, var(--safe-top)) max(20px, calc(8px + env(safe-area-inset-right, 0px)))
     max(20px, var(--safe-bottom)) max(20px, calc(8px + env(safe-area-inset-left, 0px)));
+}
+/* (the app from Google Play has none: js/app.js) */
+#menu:not(:has(#banner)) {
+  --banner: 0px;
 }
 #menu h1 {
   flex: none;
@@ -1493,6 +1499,9 @@ input[role='switch']:checked::before {
   font-size: 13px;
   white-space: nowrap;
 }
+#version {
+  white-space: normal; /* (with a name after it, it's too long for the narrowest phones) */
+}
 .footer-links {
   display: flex;
   flex-wrap: wrap; /* (on the narrowest phones) */
@@ -1573,7 +1582,8 @@ input[role='switch']:checked::before {
 /* on a short screen everything on the menu is a little lower */
 @media (max-height: 759px) {
   #menu {
-    --others: 376px;
+    --banner: 56px;
+    --others: calc(320px + var(--banner));
   }
   .choices,
   #menu nav {
@@ -1608,7 +1618,8 @@ input[role='switch']:checked::before {
 /* and lower still on a small phone where the browser's bars take some of the screen */
 @media (min-height: 501px) and (max-height: 639px), (max-height: 500px) and (orientation: portrait) {
   #menu {
-    --others: 340px;
+    --banner: 49px;
+    --others: calc(291px + var(--banner));
   }
   .choices,
   #menu nav {
@@ -1786,7 +1797,8 @@ input[role='switch']:checked::before {
 }
 @media (min-width: 700px) and (min-height: 880px) {
   #menu {
-    --others: 505px;
+    --banner: 84px;
+    --others: calc(421px + var(--banner));
   }
   .choices,
   #menu nav {

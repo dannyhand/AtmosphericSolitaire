@@ -967,7 +967,10 @@ FITS = '''() => { const bad = [], m = document.getElementById('menu');
   if (h.bottom > c.top + 1) bad.push('the title is over the card');
   if (n.width && c.bottom > n.top + 1 && c.right > n.left + 1) bad.push('the card is over the buttons');
   // the banner is clear of all of them, and its words of its edge, its arrow and what a theme has beside them
-  const b = document.getElementById('banner'), at = b.getBoundingClientRect(), beside = [...b.querySelectorAll('.go, .beside > :not(.of-blue)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+  // (the app from Google Play has none)
+  const b = document.getElementById('banner');
+  if (!b) return bad;
+  const at = b.getBoundingClientRect(), beside = [...b.querySelectorAll('.go, .beside > :not(.of-blue)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
   const arrow = b.querySelector('.go'), go = arrow.getBoundingClientRect();
   if (go.width && getComputedStyle(arrow).visibility === 'visible' && beside.some((r) => r.left < go.left && r.right > go.left - 5)) bad.push("the arrow isn't clear of what's beside it");
   for (const [what, r] of [['the title', h], ['the card', c], ['the buttons', n]]) if (r.bottom > at.top + 1 && r.right > at.left + 1 && r.left < at.right - 1) bad.push(`the banner is over ${what}`);
@@ -1164,21 +1167,12 @@ def app():
         page.wait_for_timeout(3200)
         check(opened() == (['dlg-update'] if on else []), f"a new version {'is shown at the start' if on else 'is not looked for when that is switched off'}")
         done(page)
-    def on_play(page):
-        """As in_app, but the app is the one from Google Play."""
-        in_app(page)
-        script = (ROOT / 'js/native.js').read_text(encoding='utf8').replace('PLAY_BUILD = false', 'PLAY_BUILD = true')
-        page.route('**/js/native.js', lambda route: route.fulfill(body=script, content_type='text/javascript'))
     asked.clear()
-    said = {}
-    for language in LANGUAGES:
-        page = open_page(before=on_play, settings={'language': language})
-        page.wait_for_timeout(3000)
-        said[language] = page.inner_text('#banner small')
-        page.click('#btn-options')
-        check(not page.is_visible('#updates') and page.get_attribute('.footer-links a:last-child', 'href') == 'https://atmosolitaire.com/privacy/', f"{language}: Google Play's app has nothing about updates, and a link to the privacy page")
-        done(page)
-    check(not asked and said == {'en-US': 'More games in the same worlds', 'es': 'Más juegos en estos mundos', 'fil': 'Iba pang laro sa mundong ito', 'vi': 'Thêm trò chơi cùng thế giới này'}, f'it asks GitHub nothing, and its banner leads to more games {said}')
+    page = open_page(before=lambda p: (in_app(p), from_google_play(p)))
+    page.wait_for_timeout(3000)
+    page.click('#btn-options')
+    check(not asked and not page.is_visible('#updates'), "Google Play's app asks GitHub nothing, and has nothing about updates (`store` tries the rest of it)")
+    done(page)
     # (the app is at https://localhost, as Capacitor has it)
     saves = {}
     for where, before in (('the website', lambda p: None), ('the app', in_app)):
@@ -1209,6 +1203,146 @@ def app():
                 page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
         done(page)
     check(not bad, f'its pop-ups fit at every size, in every language {bad[:5] or ""}')
+
+
+def from_google_play(page, games=''):
+    """Make it the app from Google Play, as tools/android.py does. games: where the banner leads, once it does (PLAY_GAMES_URL)."""
+    script = (ROOT / 'js/native.js').read_text(encoding='utf8').replace('PLAY_BUILD = false', 'PLAY_BUILD = true')
+    script = script.replace("PLAY_GAMES_URL = ''", f"PLAY_GAMES_URL = '{games}'")
+    page.route(re.compile(r'//[^/]+/js/native\.js$'), lambda route: route.fulfill(body=script, content_type='text/javascript'))
+
+
+# Every way from the page to another site, shown or not: links, and whatever else could lead there
+WAYS_OUT = """() => [...document.body.querySelectorAll('a[href], area[href], form[action], iframe[src], [formaction]')]
+  .map((el) => new URL(el.getAttribute('href') ?? el.getAttribute('formaction') ?? el.getAttribute('action') ?? el.getAttribute('src'), location.href))
+  .filter((to) => /^https?:$/.test(to.protocol) && to.origin !== location.origin).map((to) => to.href)"""
+
+
+def ways_out(page):
+    """Go through every page and pop-up of the game, and give the links to other sites: { address: where it was found first }."""
+    found, seen = {}, set()
+
+    def look(place):
+        """Note the links that are in the page now, and which pop-ups are open."""
+        page.wait_for_timeout(150)
+        for way in page.evaluate(WAYS_OUT):
+            found.setdefault(way, []).append(place)
+        seen.update(page.evaluate("[...document.querySelectorAll('dialog[open]')].map((d) => d.id)"))
+
+    def close():
+        """Close all pop-ups."""
+        page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+
+    look('menu')
+    # (those that are filled in when a button opens them)
+    for button in ('btn-games', 'btn-help', 'btn-calendar', 'btn-themes', 'btn-stats', 'btn-options'):
+        page.click(f'#{button}')
+        look(button)
+        if button == 'btn-themes':
+            page.click('#theme-hearts')
+            look('favorites')
+        close()
+    page.click('#btn-play')
+    at_table(page)
+    look('table')
+    # and all the others there are, also ones that nobody has thought of here
+    for dialog in page.evaluate("[...document.querySelectorAll('dialog')].map((d) => d.id)"):
+        if dialog not in seen:
+            page.evaluate('(id) => document.getElementById(id).showModal()', dialog)
+            look(dialog)
+            close()
+    missed = set(page.evaluate("[...document.querySelectorAll('dialog')].map((d) => d.id)")) - seen
+    check(not missed and len(seen) > 10, f'went through the menu, the table and {len(seen)} pop-ups {missed or ""}')
+    return {way: places[0] for way, places in found.items()}
+
+
+# How many lines the words "Danny Hand" are on (0: they aren't there)
+NAME_LINES = """(where) => { const walk = document.createTreeWalker(document.querySelector(where), NodeFilter.SHOW_TEXT);
+  for (let node; (node = walk.nextNode()); ) { const at = node.data.search(/Danny\\sHand/); if (at < 0) continue;
+    const words = document.createRange(); words.setStart(node, at); words.setEnd(node, at + 10);
+    return new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size; }
+  return 0; }"""
+
+
+def store():
+    """The app from Google Play: no way to a page with donation links, and how it looks without the menu's banner."""
+    ours, privacy = ['https://github.com/dannyhand/AtmosphericSolitaire', 'https://dannyhand.us/', 'https://atmos.cards/'], 'https://atmosolitaire.com/privacy/'
+
+    def android(page):
+        """The app from Google Play, with the stand-in for the phone."""
+        page.add_init_script(APP)
+        from_google_play(page)
+
+    still = {'theme': 'seaside', 'themeShuffle': False, 'updateCheck': False}
+    page = open_page(before=android, settings=still)
+    found = ways_out(page)
+    check(list(found) == [f'{privacy}?store'], f'no page of it leads to another site but the privacy policy {found}')
+    done(page)
+    # the others stay as they are
+    for name, more in (('the website', ''), ('the app from GitHub', APP)):
+        page = open_page(before=lambda p: more and p.add_init_script(more), settings=still)
+        found = ways_out(page)
+        check(sorted(found) == sorted([*ours, privacy]) and not page.evaluate("document.getElementById('version').textContent.includes('Danny')"), f'{name} still has all of its links {list(found)}')
+        done(page)
+
+    # the privacy policy, as this app opens it, and as the others do
+    page = open_page(wait=False)
+    links = {}
+    for query in ('?store', ''):
+        page.goto(URL.replace('#test', f'privacy/{query}'))
+        links[query] = page.evaluate("[...document.querySelectorAll('section')].map((s) => [...s.querySelectorAll('a')].map((a) => a.getAttribute('href')))")
+        names = page.evaluate("[...document.querySelectorAll('section')].map((s) => ['dannyhand.us', 'atmosolitaire.com'].every((name) => s.textContent.includes(name)))")
+        check(len(names) == 4 and all(names), f'privacy/{query} names the sites in all four languages')
+        if query:
+            shoot(page, 'store-privacy')
+    mail = 'mailto:Lettersphere@moist.biz'
+    check(links['?store'] == [['#es', '#fil', '#vi', mail], [mail], [mail], [mail]], f"from this app it leads nowhere but to its languages and the email address {links['?store']}")
+    check(links[''] == [['../', '#es', '#fil', '#vi', 'https://dannyhand.us', ours[0], mail]] + [['https://dannyhand.us', ours[0], mail]] * 3, 'and on the website it has its links')
+    page.context.close()
+
+    # its menu, options and Help, at every size
+    by = {'en-US': 'by', 'es': 'por', 'fil': 'ni', 'vi': 'của'}
+    for language in LANGUAGES:
+        page, bad = open_page(before=android, settings={**still, 'reduceMotion': True, 'language': language}), []
+        version = page.evaluate("document.querySelector('meta[name=version]').content")
+        says = page.evaluate("document.getElementById('version').textContent").replace('\u00a0', ' ')
+        check(says == f'Atmospheric Solitaire {version} {by[language]} Danny Hand', f'{language}: the options say who made it: {says}')
+        for w, h in SIZES:
+            page.set_viewport_size({'width': w, 'height': h})
+            found = page.evaluate(FITS) + page.evaluate(TOO_SMALL, '#menu')
+            shoot(page, f'store-{language}-{w}x{h}-menu')
+            page.click('#btn-options')
+            found += page.evaluate(SHEET_FITS, 'dlg-options') + page.evaluate(TOO_SMALL, '#dlg-options') + page.evaluate(FOOTER)
+            shoot(page, f'store-{language}-{w}x{h}-options')
+            lines = [page.evaluate(NAME_LINES, '#version')]
+            page.click('#dlg-options [data-close]')
+            page.click('#btn-help')
+            page.evaluate("document.querySelector('.help-footer').scrollIntoView()")
+            lines.append(page.evaluate(NAME_LINES, '.help-footer'))
+            shoot(page, f'store-{language}-{w}x{h}-help')
+            page.click('#dlg-help [data-close]')
+            bad += [f'{w}x{h}: {what}' for what in found + ([] if lines == [1, 1] else [f'the name is on {lines} lines in the options and Help'])]
+        check(not bad, f"{language}: the menu without a banner, the options and Help fit at every size, with the name on one line {bad[:6] or ''}")
+        done(page)
+    # another language, chosen in the game
+    page = open_page(before=android, settings=still)
+    page.click('#btn-options')
+    page.select_option('#languages', 'es')
+    page.wait_for_function("document.documentElement.lang === 'es'")
+    check(page.evaluate("document.getElementById('version').textContent").endswith('por\u00a0Danny\u00a0Hand'), 'another language changes that too')
+    done(page)
+
+    # the menu in windows of all heights, without the banner and with one that leads to Google Play
+    games = 'https://play.google.com/store/apps/dev?id=1'
+    for name, where in (('without a banner', ''), ('with a banner to Google Play', games)):
+        page, bad = open_page(before=lambda p: from_google_play(p, where), settings={**still, 'reduceMotion': True}), []
+        check(page.evaluate("document.getElementById('banner')?.href ?? ''") == where, f'{name}, as PLAY_GAMES_URL says')
+        for w, h in [(w, h) for w in (256, 340, 412, 1366) for h in range(540, 1121, 40)] + [(w, h) for w in (568, 667, 844) for h in range(320, 501, 40)]:
+            page.set_viewport_size({'width': w, 'height': h})
+            page.wait_for_function('([w, h]) => innerWidth === w && innerHeight === h', arg=[w, h])
+            bad += [f'{w}x{h}: {what}' for what in page.evaluate(FITS)]
+        check(not bad, f"the menu fits in windows of all heights {name} {bad[:6] or ''}")
+        done(page)
 
 
 # Stands in for the window that the desktop apps have around the game: what desktop/shim.js, which goes in the page with it,
@@ -1821,7 +1955,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, favorites, backup, calendar, app, desktop, reading, sizes, windows, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, favorites, backup, calendar, app, store, desktop, reading, sizes, windows, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

@@ -16,7 +16,7 @@ import { readBackup, saveBackup, useBackup, wonHere } from './backup.js';
 import { backToThemes, makeSelector, markTheme, openSelector } from './theme-selector.js';
 import * as Shuffle from './theme-shuffle.js';
 import { whenIdle } from './idle.js';
-import { Native, PLAY_BUILD } from './native.js';
+import { Native, PLAY_BUILD, PLAY_GAMES_URL } from './native.js';
 import { sound } from './sound.js';
 import { LANGUAGES, language, pickLanguage, tr, useLanguage } from './i18n.js';
 
@@ -422,6 +422,7 @@ languages.addEventListener('change', async () => {
   // picker and Help when they're opened
   updateMenu();
   page.update();
+  sayWho();
   sizeBoard();
   $('game-list').replaceChildren();
   $('help-body').replaceChildren();
@@ -463,7 +464,19 @@ $('btn-backup-yes').addEventListener('click', () => {
 
 // the version, from the top of index.html. (The beta says that it is one, as nothing else tells the two apart)
 const { content: version } = document.querySelector('meta[name="version"]');
-document.querySelector('#dlg-options footer span').append(` ${version}${BETA ? ' beta' : ''}`);
+$('version').append(` ${version}${BETA ? ' beta' : ''}`);
+
+// Google Play turns down apps with a way to donation links, also when they're a page or two away. GitHub, dannyhand.us and
+// atmos.cards have some or lead there, so the app from Google Play has no link to those (Help and the privacy page neither).
+if (PLAY_BUILD) {
+  $('github-link').remove();
+  $('site-link').remove();
+  $('privacy-link').href += '?store';
+  if (PLAY_GAMES_URL) $('banner').href = PLAY_GAMES_URL;
+  else $('banner').remove(); // (css/game.css gives its room to the menu's card)
+}
+/** In the app from Google Play: say who made the game, after the version, in place of those links. */
+const sayWho = () => PLAY_BUILD && ($('version').textContent = tr('options.versionBy', { version }));
 
 // ---------------- the apps ----------------
 /** The phone's Back: from the favorites to all of the themes, or close the pop-up on top, else go to the menu, and from there ask whether to leave. */
@@ -508,6 +521,7 @@ if (Native.isApp) {
 // ---------------- go ----------------
 await useLanguage(pickLanguage(Settings.get('language')));
 languages.value = language();
+sayWho();
 makeSelector(pickTheme, heartsChanged);
 await showTheme(500);
 Game.start(page);

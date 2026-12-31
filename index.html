@@ -223,7 +223,8 @@
         <!-- The banner that leads to Danny's other games: atmos.cards has them all. It looks like Lettersphere's icon: a blue sheet of paper with
            constellations on it, and a round window with three letters and a swipe from one to the next. High contrast,
            Monochrome, Color-safe and Night Red change the colours, and have something else in place of the
-           constellations (css/game.css). -->
+           constellations (css/game.css). In the app from Google Play it's PLAY_GAMES_URL in js/native.js that says where
+           it leads, and without one there's no banner. -->
         <a id="banner" href="https://atmos.cards/" target="_blank" rel="noopener">
           <svg class="beside" viewBox="0 0 200 60" aria-hidden="true">
             <g class="of-blue">
@@ -540,14 +541,20 @@
       </div>
       <!-- it stays in view while the options scroll. (js/app.js adds the version) -->
       <footer>
-        <span>Atmospheric Solitaire</span>
+        <span id="version">Atmospheric Solitaire</span>
         <span class="footer-links">
-          <a href="https://github.com/dannyhand/AtmosphericSolitaire" target="_blank" rel="noopener"
+          <!-- (these two aren't in the app from Google Play: js/app.js) -->
+          <a
+            id="github-link"
+            href="https://github.com/dannyhand/AtmosphericSolitaire"
+            target="_blank"
+            rel="noopener"
             >GitHub</a
           >
-          <a href="https://dannyhand.us" target="_blank" rel="noopener">dannyhand.us</a>
+          <a id="site-link" href="https://dannyhand.us" target="_blank" rel="noopener">dannyhand.us</a>
           <button data-help="" data-i18n="options.howToPlay"></button>
           <a
+            id="privacy-link"
             href="https://atmosolitaire.com/privacy/"
             target="_blank"
             rel="noopener"

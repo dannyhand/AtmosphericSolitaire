@@ -11,6 +11,12 @@
  * so it doesn't look for them on GitHub.
  */
 export const PLAY_BUILD = false;
+/**
+ * Where the menu's banner leads in that app. Google Play allows no way to a page with donation links, not even by way of
+ * another page, and atmos.cards leads to some. So it has no banner while this is empty. An address on Google Play can go
+ * here, once there's one for the other games.
+ */
+export const PLAY_GAMES_URL = '';
 
 const { Capacitor, AtmosphericDesktop } = globalThis;
 /** One of the app's plugins, or null when it isn't there. */
