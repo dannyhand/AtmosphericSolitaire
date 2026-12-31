@@ -30,10 +30,10 @@ export function draw() {
     ? tr('unlock.theme', { theme: tr(`theme.${wanted}`), n })
     : tr('unlock.themes', { n });
   $('btn-unlock').textContent = price ? tr('unlock.buyFor', { price }) : tr('unlock.buy');
-  $('btn-unlock').disabled = !price || Purchases.isBusy();
+  $('btn-unlock').disabled = !price || Purchases.isBusy() || Purchases.isPending();
   $('btn-restore').disabled = Purchases.isBusy();
   const waiting = price ? '' : Purchases.isAsking() ? 'loading' : 'unreachable';
-  const note = Purchases.isBusy() ? 'waiting' : message || waiting;
+  const note = Purchases.isBusy() ? 'waiting' : Purchases.isPending() ? 'pending' : message || waiting;
   $('unlock-note').textContent = note && tr(NOTES[note]);
 }
 
@@ -77,11 +77,6 @@ export function startUnlock({ show, opened }) {
       const theme = $('dlg-unlock').open ? wanted : null;
       opened(theme);
       $('dlg-unlock').close();
-    },
-    /** The payment takes a while. */
-    onPending() {
-      message = 'pending';
-      draw();
     },
   });
 }

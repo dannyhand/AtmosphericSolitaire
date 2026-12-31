@@ -1426,6 +1426,11 @@ def unlock():
     check(got <= set(OPEN) and len(got) > 8, f'the button for any theme only takes open ones {sorted(got - set(OPEN))}')
 
     # what can happen when buying
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+    look()
+    page.click('#btn-restore')
+    page.wait_for_timeout(700)
+    check(note() == 'There’s nothing to restore on this Google account.', 'restoring without having bought it says so')
     for answer, says in (('cancelled', ''), ('failed', 'The purchase didn’t go through. Try again later.'), ('pending', 'Google Play is still waiting for the payment. The themes will unlock when it’s there.')):
         page.evaluate('(a) => (standIn.answers = a)', answer)
         page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
@@ -1433,10 +1438,7 @@ def unlock():
         page.click('#btn-unlock')
         busy = page.is_disabled('#btn-unlock') and page.is_disabled('#btn-restore') and note() == 'Waiting for Google Play…'
         page.wait_for_timeout(700)
-        check(busy and note() == says and page.is_enabled('#btn-unlock') and locks() and not page.evaluate(owns), f'{answer}: nothing is unlocked, and it says {note()!r}')
-    page.click('#btn-restore')
-    page.wait_for_timeout(700)
-    check(note() == 'There’s nothing to restore on this Google account.', 'restoring without having bought it says so')
+        check(busy and note() == says and page.is_enabled('#btn-unlock') == (answer != 'pending') and locks() and not page.evaluate(owns), f'{answer}: nothing is unlocked, and it says {note()!r}')
     page.click('#dlg-unlock [data-close]')
     page.wait_for_timeout(300)
     page.evaluate('standIn.pay()')

@@ -41,14 +41,20 @@ function give() {
 export const isBusy = () => busy;
 /** Is there still hope for a price, or was the store asked too long ago? */
 export const isAsking = () => Date.now() - asked < HOPE;
+/**
+ * Is it paid for, but the money isn't there yet (cash at a shop, say)? Google only says so in the purchase itself, and says
+ * nothing more until it's paid or given up, which can take days.
+ */
+export const isPending = () =>
+  !!P?.store.localTransactions.some((t) => t.isPending && t.state === P.TransactionState.INITIATED);
 /** The price as the store writes it, like $2.99, or nothing while it isn't known. */
 export const price = () => product()?.pricing?.price ?? '';
 
 /**
- * Connect to the store. onChange() is called when the price is here, or something else is different, onBought() when All
- * Themes was opened, and onPending() when the store says that the payment takes a while (cash at a shop, say).
+ * Connect to the store. onChange() is called when the price is here, or something else is different, and onBought() when All
+ * Themes was opened.
  */
-export async function start({ onChange, onBought, onPending }) {
+export async function start({ onChange, onBought }) {
   changed = onChange;
   bought = onBought;
   asked = Date.now();
@@ -68,12 +74,12 @@ export async function start({ onChange, onBought, onPending }) {
       give();
       transaction.finish();
     })
-    .pending(() => {
-      busy = false;
-      onPending();
-    })
-    // what this account has bought before
-    .receiptUpdated(() => store.owned(PRODUCT) && give());
+    // what this account has bought before, or is still paying for
+    .receiptUpdated(() => {
+      if (store.owned(PRODUCT)) return give();
+      if (isPending()) busy = false;
+      changed();
+    });
   // (as long as Google Play can't be reached, this goes on trying)
   await store.initialize([Platform.GOOGLE_PLAY]).catch(() => {});
   ready = true;

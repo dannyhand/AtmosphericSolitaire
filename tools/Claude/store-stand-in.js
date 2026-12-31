@@ -12,13 +12,14 @@ window.CdvPurchase = (() => {
   /** The only way to order it. */
   const getOffer = () => ({ id: 'all_themes' });
   const when = {};
-  for (const what of ['productUpdated', 'approved', 'pending', 'receiptUpdated'])
+  for (const what of ['productUpdated', 'approved', 'receiptUpdated'])
     when[what] = (fn) => {
       heard[what] = fn;
       return when;
     };
   /** Paid: as the store says it. */
   standIn.pay = () => {
+    standIn.pending = false;
     standIn.owned = true;
     tell('approved', {
       products: [{ id: 'all_themes' }],
@@ -32,7 +33,12 @@ window.CdvPurchase = (() => {
     Platform: { GOOGLE_PLAY: 'android-playstore' },
     ProductType: { NON_CONSUMABLE: 'non consumable' },
     ErrorCode: { PAYMENT_CANCELLED: 6777006 },
+    TransactionState: { INITIATED: 'initiated' },
     store: {
+      /** The purchases that aren't paid yet. */
+      get localTransactions() {
+        return standIn.pending ? [{ isPending: true, state: 'initiated' }] : [];
+      },
       /** What the game wants to sell. */
       register: (products) => (standIn.products = products),
       /** Who wants to know about errors. */
@@ -59,8 +65,9 @@ window.CdvPurchase = (() => {
         await moment();
         if (standIn.answers === 'cancelled') return { code: 6777006 };
         if (standIn.answers === 'failed') return { code: 1, message: 'It did not work.' };
-        if (standIn.answers === 'pending') tell('pending');
-        else standIn.pay();
+        if (standIn.answers !== 'pending') return standIn.pay();
+        standIn.pending = true;
+        tell('receiptUpdated');
       },
       /** Ask what's owned. */
       async restorePurchases() {

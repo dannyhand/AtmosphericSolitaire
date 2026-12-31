@@ -1592,7 +1592,8 @@ body:has(#dlg-unlock[open]) #dlg-themes {
     .pair button,
     .game-help b,
     .game-options,
-    .help-icon
+    .help-icon,
+    #all-themes
   ):not(.main, [aria-current='true']) {
   box-shadow: inset 0 0 0 2px var(--text);
 }
