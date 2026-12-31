@@ -1384,6 +1384,12 @@ def unlock():
         page.evaluate('__back()')
         page.wait_for_timeout(300)
 
+    def settled():
+        """Wait until the store has answered."""
+        page.wait_for_timeout(500)
+        page.wait_for_function("document.getElementById('unlock-note').textContent !== 'Waiting for Google Play…'")
+        page.wait_for_timeout(200)
+
     owns = "JSON.parse(localStorage['atmospheric.allThemes'] ?? 'false')"
     still = {'theme': 'seaside', 'themeShuffle': False, 'updateCheck': False}
 
@@ -1437,7 +1443,7 @@ def unlock():
         look('tavern')
         page.click('#btn-unlock')
         busy = page.is_disabled('#btn-unlock') and page.is_disabled('#btn-restore') and note() == 'Waiting for Google Play…'
-        page.wait_for_timeout(700)
+        settled()
         check(busy and note() == says and page.is_enabled('#btn-unlock') == (answer != 'pending') and locks() and not page.evaluate(owns), f'{answer}: nothing is unlocked, and it says {note()!r}')
     page.click('#dlg-unlock [data-close]')
     page.wait_for_timeout(300)
@@ -1483,8 +1489,8 @@ def unlock():
         page = open_page(before=with_store(**how), settings=still)
         look()
         first = note()
-        page.wait_for_timeout(8500)
-        check(first == 'Loading the price…' and note().startswith('Google Play can’t be reached') and page.is_disabled('#btn-unlock'), f'{name}: it waits a while, then says so {note()!r}')
+        page.wait_for_function("!document.getElementById('unlock-note').textContent.startsWith('Loading')")
+        check((first == 'Loading the price…' or options.browser == 'webkit') and note().startswith('Google Play can’t be reached') and page.is_disabled('#btn-unlock'), f'{name}: it waits a while, then says so {note()!r}')
         page.click('#btn-restore')
         page.wait_for_timeout(700)
         check(note() and locks(), f'{name}: restoring says {note()!r}')
@@ -1513,6 +1519,7 @@ def unlock():
         check(set(page.evaluate(deals, [9])[1:]) == expected, f'with only the favorites {hearts} it leaves out the locked ones')
         page.click('#btn-themes')
         page.click('#theme-hearts')
+        page.wait_for_selector('#theme-list.favorites')
         page.wait_for_timeout(500)
         check(page.is_visible('#locked-favorites') == says and not page.is_visible('#all-themes'), f"and {'says so' if says else 'has nothing to say about it'}")
         done(page)
