@@ -170,7 +170,9 @@ for (const f of sheets.filter((n) => n.startsWith('themes-'))) {
   if (part) css += `\n/* ---- ${f} (its scenes only) ---- */\n${part}`;
 }
 // every animation the styles use must have come along
-const frames = new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]));
+// (a scene can make one itself, when it's worked out from the size of the window)
+const scenes = [...scripts.values()];
+const frames = new Set([...[css, ...scenes].join('\n').matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]));
 const missing = new Set();
 for (const [, v] of css.matchAll(/[\s;{]animation(?:-name)?:\s*([^;}]+)/g)) {
   for (const one of v.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, '').split(',')) {

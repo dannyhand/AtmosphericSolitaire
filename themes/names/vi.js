@@ -50,6 +50,7 @@ export default {
   'theme.needlework': "Thêu thùa",
   'theme.shortwave': "Sóng ngắn",
   'theme.lava-lamp': "Đèn dung nham",
+  'theme.kayak': "Thuyền kayak",
   'theme.portbound': "Hướng về cảng",
   'theme.midnight': "Nửa đêm",
   'theme.graphite': "Than chì",
