@@ -26,6 +26,9 @@ const HOOKS =
   around(16, '<path d="M-1.2-36.4H1.2V-28.6H-1.2Z"/><circle cy="-35.4" r="1.9"/>');
 
 // ---------------- the court ----------------
+// the double bass, one side of it and back up the other
+const BASS =
+  'M44 64C46.6 70 52 69.4 56.6 72.4C61.4 75.6 62 80.4 60.2 84.4L63.4 87C58 89.4 57.8 94 62.8 97L61.4 99.4C67.4 102.6 69 107.6 66.6 112C63.4 117 54 118 44 118S24.6 117 21.4 112C19 107.6 20.6 102.6 26.6 99.4L25.2 97C30.2 94 30 89.4 24.6 87L27.8 84.4C26 80.4 26.6 75.6 31.4 72.4C36 69.4 41.4 70 44 64Z';
 const COURTS = {
   // the cricket
   11: (put) =>
@@ -58,15 +61,16 @@ const COURTS = {
     `<circle class="k-cut" cx="44" cy="105" r="7"/>${put(44, 105, 11.4)}${hat(12, 35.4, 68.6, 0.84, -19)}`,
   // the double bass
   13: (put) =>
-    // the neck, the scroll and the pegs
-    '<g class="k-gold"><path d="M34.6 55.4H53.4V57.8H34.6ZM35.4 60.4H52.6V62.8H35.4Z"/><circle cx="34" cy="56.6" r="2.2"/><circle cx="54" cy="56.6" r="2.2"/><circle cx="34.6" cy="61.6" r="2.2"/><circle cx="53.4" cy="61.6" r="2.2"/></g><path class="k-edge" d="M40.6 53H47.4V76H40.6Z"/>' +
-    // the body
-    '<g transform="translate(4.8 0) scale(.89 1)"><path class="k-edge" d="M44 68.4C49 70.4 58 69 62.4 73.6C66.6 78.6 63.6 84.4 60.6 87C58.6 89 59.6 91.6 62.4 93.4C68.6 97.4 72 103.6 70 110C67.4 117.6 56 119 44 119S20.6 117.6 18 110C16 103.6 19.4 97.4 25.6 93.4C28.4 91.6 29.4 89 27.4 87C24.4 84.4 21.4 78.6 25.6 73.6C30 69 39 70.4 44 68.4Z"/>' +
-    '<path class="k-cut k-line" style="stroke-width:1.2" opacity=".6" d="M44 72.6C49.6 74 56 73 59 76.4C61.4 79.6 59.6 83 57.4 85.4C55.4 87.6 56.4 92.6 60 95.4C65.4 99.6 67.6 103.6 66 108.6C63.8 114 54 115.2 44 115.2S24.2 114 22 108.6C20.4 103.6 22.6 99.6 28 95.4C31.6 92.6 32.6 87.6 30.6 85.4C28.4 83 26.6 79.6 29 76.4C32 73 38.4 74 44 72.6Z"/></g>' +
+    // the bow, leaning on him
+    '<g transform="rotate(-13 74 118)"><path class="k-gold" d="M72.6 56H74.8V117.6H72.6Z"/><path class="k-line k-soft" style="stroke-width:1.4" d="M77.6 60V112"/><path class="k-gold" d="M72.6 56L78.6 59.4V61.4L72.6 60ZM72.6 109H79V114H72.6Z"/></g>' +
+    // the neck with its pegs, and the spike that he stands on
+    '<g class="k-gold"><path d="M34.6 55.4H53.4V57.8H34.6ZM35.4 60.4H52.6V62.8H35.4Z"/><circle cx="34" cy="56.6" r="2.2"/><circle cx="54" cy="56.6" r="2.2"/><circle cx="34.6" cy="61.6" r="2.2"/><circle cx="53.4" cy="61.6" r="2.2"/><path d="M42.8 115H45.2V121H42.8Z"/></g><path class="k-edge" d="M40.6 53H47.4V76H40.6Z"/>' +
+    // the body, with sloping shoulders and a waist that ends in points
+    `<path class="k-edge" d="${BASS}"/>` +
     // his eyes, the holes in the front like whiskers, and the board under the strings
-    `<g class="k-cut">${both('<ellipse cx="36" cy="81" rx="3.1" ry="3.9"/><path class="k-line" style="stroke-width:2" d="M31.6 94.6C28.6 95.6 29.4 99 31.4 101S33.6 106.6 30.4 107.2"/><circle cx="32.2" cy="95" r="1.4"/><circle cx="29.8" cy="106.8" r="1.4"/>')}</g><circle cx="36.8" cy="81.8" r="1.9"/><circle cx="51.2" cy="81.8" r="1.9"/>` +
-    '<path class="k-cut" d="M41.4 64H46.6L47.4 88.4H40.6Z"/><g class="k-gold k-line" style="stroke-width:.9"><path d="M42.6 52V96M44 52V96M45.4 52V96"/></g>' +
-    `<path class="k-gold k-edge" d="M36.4 94.6C38.4 91 49.6 91 51.6 94.6L52.4 97.4H35.6Z"/><g class="k-cut">${put(44, 106.4, 13)}</g>` +
+    `<g class="k-cut">${both('<ellipse cx="35.6" cy="80.4" rx="3" ry="3.7"/><path class="k-line" style="stroke-width:1.9" d="M33.8 92.6C31.2 93.2 31.6 96.4 33.2 98.4S34.8 103.6 32 104"/><circle cx="34.2" cy="93" r="1.3"/><circle cx="31.6" cy="103.6" r="1.3"/>')}</g><circle cx="36.3" cy="81.2" r="1.8"/><circle cx="51.7" cy="81.2" r="1.8"/>` +
+    '<path class="k-cut" d="M41.4 64H46.6L47.4 87.4H40.6Z"/><g class="k-gold k-line" style="stroke-width:.9"><path d="M42.6 52V96M44 52V96M45.4 52V96"/></g>' +
+    `<path class="k-gold k-edge" d="M37.4 94.2C39 91 49 91 50.6 94.2L51.4 96.8H36.6Z"/><g class="k-cut">${put(44, 106, 12.6)}</g>` +
     hat(13, 44, 53.4, 0.68),
 };
 
