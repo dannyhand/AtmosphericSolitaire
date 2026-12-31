@@ -9,7 +9,8 @@
   phone-1.png ...      1080 x 1920
   tablet-1.png ...     1920 x 1080, for both sizes of tablets and for Chromebooks
 
-They show the game as it is now, so make them again when it looks different. The texts that go with them are in
+They show the game as the app from Google Play has it (without the menu's banner: PLAY_BUILD in js/native.js) and as it is
+now, so make them again when it looks different. The texts that go with them are in
 tools/play-store.md. Google wants no other words on the pictures than the game's own.
 
 Needs what make-images.py needs, which does most of the work.
@@ -40,6 +41,24 @@ TABLET = [
     ('midnight', ['#btn-themes', '#theme-kinds button:nth-child(2)']),
     ('seaside', None),
 ]
+
+
+class Store(images.Quiet):
+    """Serves the game as it is in the app from Google Play."""
+
+    def do_GET(self):
+        """Answer with a file, but with that switched on where the game asks for it, as tools/android.py does."""
+        if self.path.split('?')[0] != '/js/native.js':
+            return super().do_GET()
+        script = (images.ROOT / 'js/native.js').read_text(encoding='utf8')
+        if script.count('PLAY_BUILD = false') != 1:
+            raise SystemExit('js/native.js has no PLAY_BUILD to switch on')
+        script = script.replace('PLAY_BUILD = false', 'PLAY_BUILD = true').encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/javascript')
+        self.send_header('Content-Length', str(len(script)))
+        self.end_headers()
+        self.wfile.write(script)
 
 
 def won(browser, address, size, theme, scale):
@@ -74,7 +93,7 @@ def main():
     args = args.parse_args()
     args.folder.mkdir(parents=True, exist_ok=True)
     what = args.what or ['icon', 'graphic', 'phone', 'tablet']
-    address = images.serve()
+    address = images.serve(Store)
 
     def keep(picture, name):
         """Save a picture, and say how large it is. (Google takes 1 MB for the icon, and 8 for the others.)"""

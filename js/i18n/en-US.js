@@ -140,6 +140,7 @@ export default {
   'options.motionNote': 'Your device asks for less motion.',
   'options.howToPlay': 'How to play',
   'options.privacy': 'Privacy',
+  'options.versionBy': 'Atmospheric Solitaire {version} by\u00a0Danny\u00a0Hand', // (only in the app from Google Play. The \u00a0 keep the name on one line)
   'options.backup': 'Backup', // (with two buttons beside it, Save and Load. The longer texts are for a mouse that waits on them)
   'options.save': 'Save',
   'options.saveTo': 'Save to a file',

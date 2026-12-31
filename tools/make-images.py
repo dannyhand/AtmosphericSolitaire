@@ -249,9 +249,9 @@ def still(page):
     page.wait_for_timeout(200)
 
 
-def serve():
-    """Serve the game on this computer, and give its address."""
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+def serve(handler=None):
+    """Serve the game on this computer, and give its address. handler: what answers, if not Quiet."""
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(handler or Quiet, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return f'http://127.0.0.1:{server.server_port}/'
 

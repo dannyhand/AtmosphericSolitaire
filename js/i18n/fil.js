@@ -149,6 +149,7 @@ export default {
   'options.motionNote': 'Hinihiling ng device mo na bawasan ang paggalaw.',
   'options.howToPlay': 'Paano maglaro',
   'options.privacy': 'Privacy',
+  'options.versionBy': 'Atmospheric Solitaire {version} ni\u00a0Danny\u00a0Hand',
   'options.backup': 'Backup',
   'options.save': 'I-save',
   'options.saveTo': 'I-save sa isang file',

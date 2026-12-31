@@ -142,6 +142,7 @@ export default {
   'options.motionNote': 'Thiết bị của bạn yêu cầu bớt chuyển động.',
   'options.howToPlay': 'Cách chơi',
   'options.privacy': 'Quyền riêng tư',
+  'options.versionBy': 'Atmospheric Solitaire {version} của\u00a0Danny\u00a0Hand',
   'options.backup': 'Sao lưu',
   'options.save': 'Lưu',
   'options.saveTo': 'Lưu vào tệp',

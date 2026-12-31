@@ -319,8 +319,8 @@ For people who can't see them.
 | Default language | English (United States) |
 | Category | Card |
 | Website | https://atmosolitaire.com |
-| Privacy policy | https://atmosolitaire.com/privacy/ |
-| Ads | No. (The banner in the menu says "More games", and leads to a page with all of them, which Google doesn't count as an ad.) |
+| Privacy policy | https://atmosolitaire.com/privacy/?store (without links to pages that have donation links, as the app opens it. It has to be on the website first) |
+| Ads | No |
 | Sign-in details | Nothing needs signing in |
 | Data safety | Collects or shares user data: No |
 | Advertising ID | No |
