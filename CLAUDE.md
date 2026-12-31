@@ -59,7 +59,7 @@ one changes or a new one is added.
 | `js/deck-maker.js` | Works out each theme's card colours from the theme's own, and that of the main buttons (`--button`): its accent, deep enough for the words on it |
 | `js/card-art.js` | Draws the cards, the ghost cards and the backs' patterns |
 | `js/decks.js` | What's special about a theme's deck, and fetching the handmade ones |
-| `decks/` | The handmade decks, a file for each theme; `kit.js` is what they share, `letters/` their lettering |
+| `decks/` | The handmade decks, a file for each theme; `kit.js` is what they share, `pixel-kit.js` what those in pixel art do, `letters/` their lettering |
 | `js/native.js`, `js/updates.js` | What only the apps do; looking for a new version of them |
 | `native/android/`, `desktop/` | The Android app's screen, in Java; the desktop apps' window, in Rust |
 | `js/storage.js`, `js/sound.js`, `js/idle.js` | Settings and saves; sound and vibration; work that can wait |
@@ -259,7 +259,8 @@ Every theme has an automatic deck, until it's given its own: `decks/<theme id>.j
 id added to `HANDMADE` in `js/decks.js`. All have one now, and `node tools/sync-themes.mjs --list`
 names any new ones. The comments in `js/decks.js` and `js/card-art.js` say what a deck can have, and
 `decks/kit.js` has what they share, such as `both()` for a character's two sides, `ribbon()` for a
-tail, `slice()` for a suit in stripes, `within()` for a pattern on one, and `pixels()` and `dots()` for pixel art (`tools/Claude/pixel_art.py` helps to draw that). `seaside.js` is a good one
+tail, `slice()` for a suit in stripes, `within()` for a pattern on one, and `pixels()` and `dots()` for pixel art (`tools/Claude/pixel_art.py` helps to draw that, and `decks/pixel-kit.js` has the
+suits and the court's panel for it). `seaside.js` is a good one
 to start from.
 
 What they have in common, so that they're one family:

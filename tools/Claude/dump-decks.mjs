@@ -11,7 +11,7 @@ if (!out) throw new Error('Say which file to write, such as before.txt');
 const put = (x, y, size) => `<put ${x} ${y} ${size}/>`;
 const lines = [];
 for (const file of readdirSync(folder).sort()) {
-  if (!file.endsWith('.js') || file === 'kit.js') continue;
+  if (!file.endsWith('.js') || file.endsWith('kit.js')) continue;
   const { colours, art } = (await import(new URL(file, folder))).default;
   // (a colour that the deck leaves to be worked out is only named)
   const named = new Proxy(colours, { get: (all, name) => all[name] ?? `[${String(name)}]` });

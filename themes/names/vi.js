@@ -26,6 +26,8 @@ export default {
   'theme.prehistoric': "Tiền sử",
   'theme.sonata': "Bản sonata",
   'theme.starboard': "Bình yên mạn phải",
+  'theme.seaside-station': "Ga bên biển",
+  'theme.after-the-rain': "Sau cơn mưa",
   'theme.dusk': "Chạng vạng",
   'theme.sage': "Xô thơm",
   'theme.clay': "Đất sét",

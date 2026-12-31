@@ -588,7 +588,8 @@ opens the game in a hidden browser: build new ones on that.
 | `deck-times.py` | How long putting on each deck takes on a slow phone, and how large its drawings are |
 | `compare-decks.py main` | Do the decks still look as they did on another branch, dot by dot? For changes to `decks/kit.js` or `js/card-art.js` that shouldn't show. |
 | `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |
-| `pixel_art.py picture.png -w 78` | For a deck in pixel art: a picture as rows of characters, which `pixels()` in `decks/kit.js` reads. A script can also draw with it, by putting ovals, lines and shapes on a grid: its first lines show how. |
+| `pixel_art.py picture.png -w 78` | For a deck in pixel art: a picture as rows of characters, which `pixels()` in `decks/kit.js` reads. A script can also draw with it, by putting ovals, lines and shapes on a grid, and hats: its first lines show how. |
+| `small-scene.py out.png after-the-rain --win 1.6,2.8` | A scene in pixel art, painted by its own code as small as half a card's back, at any moment of its win and seen from elsewhere (`--over`). `--plain` makes a picture for `pixel_art.py`. |
 | `tidy-decks.py` | After writing drawings in `decks/`: drops needless zeros and formats them |
 | `dump-decks.mjs before.txt` | Every drawing of every deck as text. Run it before and after tidying up `decks/`, and compare: nothing should look different. |
 

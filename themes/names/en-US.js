@@ -26,6 +26,8 @@ export default {
   'theme.prehistoric': "Prehistoric",
   'theme.sonata': "Sonata",
   'theme.starboard': "Starboard Serenity",
+  'theme.seaside-station': "Seaside Station",
+  'theme.after-the-rain': "After the Rain",
   'theme.dusk': "Dusk",
   'theme.sage': "Sage",
   'theme.clay': "Clay",
