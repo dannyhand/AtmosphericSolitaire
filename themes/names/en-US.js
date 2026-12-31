@@ -50,6 +50,7 @@ export default {
   'theme.needlework': "Needlework",
   'theme.shortwave': "Shortwave",
   'theme.lava-lamp': "Lava Lamp",
+  'theme.kayak': "Kayak",
   'theme.portbound': "Portbound",
   'theme.midnight': "Midnight",
   'theme.graphite': "Graphite",
