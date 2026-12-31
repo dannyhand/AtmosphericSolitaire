@@ -324,7 +324,10 @@
 :root {
   --veil: 80%;
 }
-:root[data-premium] {
+:root[data-premium],
+:root[data-theme='blossom'],
+:root[data-theme='glacier'],
+:root[data-theme='seaside'] {
   --veil: 45%;
 }
 :root[data-theme='mint'],
