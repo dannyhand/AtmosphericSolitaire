@@ -185,6 +185,13 @@ for (const [n, tag] of inStore.entries()) {
     long[n]?.includes(` ${THEMES.length} `),
     `tools/play-store.md should say that there are ${THEMES.length} themes`
   );
+  // (js/locks.js)
+  const locked = THEMES.filter((t) => t.premium).length;
+  for (const number of [locked, THEMES.length - locked])
+    check(
+      long[n]?.includes(` ${number} `),
+      `tools/play-store.md should say that ${locked} themes are locked, and ${THEMES.length - locked} aren't`
+    );
 }
 check(Object.keys(GAMES).length === 16, 'tools/play-store.md says that there are sixteen games');
 

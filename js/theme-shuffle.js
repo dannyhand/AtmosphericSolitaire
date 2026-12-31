@@ -8,9 +8,12 @@
 //   it. Choosing one turns this off.
 // - Starting the same deal again keeps its theme.
 // - With "Shuffle only these" it keeps to the player's favorites, the themes with a heart.
+// - In the app from Google Play it goes through the locked themes too (js/locks.js). Only when it keeps to the favorites,
+//   it leaves the locked ones out.
 // - A deal's theme belongs to its cards: when the player goes to another game and
 //   back, it comes back with them.
 import { Store, Settings, DEFAULT_THEME } from './storage.js';
+import { isOpen } from './locks.js';
 import { THEMES } from '../themes/js/themes.js';
 
 // These are made to be easy to see or to read, so they're only for who chooses them (or gives them a heart)
@@ -20,9 +23,9 @@ export const POOL = THEMES.map((t) => t.id).filter((id) => !SKIPPED.includes(id)
 /** The themes with a heart (their ids). */
 export const favorites = () => Settings.get('favorites').filter((id) => THEMES.some((t) => t.id === id));
 /** Does it keep to those? (Without any there's nothing to keep to.) */
-export const isPicky = () => Settings.get('onlyFavorites') && favorites().length > 0;
+export const isPicky = () => Settings.get('onlyFavorites') && favorites().some(isOpen);
 /** The themes that it goes through. */
-const pool = () => (isPicky() ? favorites() : POOL);
+const pool = () => (isPicky() ? favorites().filter(isOpen) : POOL);
 
 const saved = Store.get('shuffle', null);
 let now = saved?.now ?? null; // the theme on the screen, unless it's off (null: the player's own)
@@ -39,11 +42,12 @@ const save = () => Store.set('shuffle', { now, next: after, seen, worn });
 const isNew = () => worn[Settings.get('game')] === undefined;
 
 /**
- * The theme on the screen (its id): the shuffled one, or the player's own. One that's gone from
- * Lettersphere becomes the one that new players get.
+ * The theme on the screen (its id): the shuffled one, or the player's own. One that's gone from Lettersphere, or that's
+ * locked (it can come with a backup from the website), becomes the one that new players get.
  */
 export function shown() {
-  const id = (Settings.get('themeShuffle') && now) || Settings.get('theme');
+  const own = Settings.get('theme');
+  const id = (Settings.get('themeShuffle') && now) || (isOpen(own) ? own : DEFAULT_THEME);
   return THEMES.some((t) => t.id === id) ? id : DEFAULT_THEME;
 }
 

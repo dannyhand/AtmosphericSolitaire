@@ -3,6 +3,8 @@
 
     python3 tools/android.py out          the app for GitHub (.apk) and the one for Google Play (.aab), into out/
     python3 tools/android.py out --test   only an .apk to try on a phone: "Solitaire test", which goes beside the real one
+    python3 tools/android.py out --test --play   the same as the app from Google Play has it, with locked themes. It buys
+                                          nothing: tools/Claude/store-stand-in.js stands in for the store
 
 GitHub runs the first for every release (.github/workflows/release.yml), with the key that the apps are signed with:
 KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_PASSWORD, from the repo's secrets. Without those the apps aren't signed, and
@@ -25,6 +27,7 @@ ID = 'us.dannyhand.solitaire'  # (it can never change: a phone would take it for
 NAME = 'Solitaire'  # under the icon, as in manifest.webmanifest
 FIRST = '#fbf2e2'  # the game's colour in its first moment: Seaside's (index.html)
 PLUGINS = ['app', 'filesystem', 'haptics', 'share']  # (js/native.js uses these)
+BILLING = 'cordova-plugin-purchase@^13'  # what js/purchases.js sells All Themes with: only in the app for Google Play
 
 
 def run(*command, cwd, show=False):
@@ -179,8 +182,11 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument('out', type=pathlib.Path, help='the folder for the apps')
     args.add_argument('--test', action='store_true', help='one to try on a phone, beside the real one')
+    args.add_argument('--play', action='store_true', help='with --test: as the app from Google Play, with a stand-in for its store')
     args.add_argument('--project', type=pathlib.Path, help='keep the Android project in this folder (an empty or a new one)')
     args = args.parse_args()
+    if args.play and not args.test:
+        sys.exit('--play is for --test: without it, both apps are made.')
     if not (pathlib.Path(os.environ.get('ANDROID_HOME', '')) / 'platforms').is_dir():
         sys.exit('ANDROID_HOME has to say where the Android SDK is: see the top of tools/android.py.')
     os.environ.pop('NODE_PATH', None)  # (with TypeScript in it, Capacitor wants its settings in another file)
@@ -192,7 +198,7 @@ def main():
         key = key_for(pathlib.Path(temporary), args.test)
         android = project(folder, f'{ID}.test' if args.test else ID, f'{NAME} test' if args.test else NAME)
         built = android / 'app/build/outputs'
-        name = f"AtmosphericSolitaire-{website.version()}-android{'-test' if args.test else ''}"
+        name = f"AtmosphericSolitaire-{website.version()}-android{'-test' if args.test else ''}{'-play' if args.play else ''}"
 
         def finish(file, to):
             """Put an app that was made in the folder, signed if there's a key."""
@@ -203,13 +209,23 @@ def main():
                 shutil.copy(file, to)
             print(f'{to}: {to.stat().st_size / 1e6:.1f} MB', flush=True)
 
+        def for_google_play():
+            """Make it the app for Google Play: it gets its new versions from there, and some themes are locked (js/native.js)."""
+            change(folder / 'www/js/native.js', r'PLAY_BUILD = false', 'PLAY_BUILD = true')
+
+        if args.play:
+            for_google_play()
+            shutil.copy(ROOT / 'tools/Claude/store-stand-in.js', folder / 'www')
+            change(folder / 'www/index.html', r'(?=</head>)', '<script src="store-stand-in.js"></script>')
+            run('npx', 'cap', 'copy', 'android', cwd=folder)
         gradle(android, 'assembleRelease')
         finish(built / 'apk/release/app-release-unsigned.apk', name)
         if args.test:
             return
-        # the one for Google Play gets its new versions from there (js/native.js)
-        change(folder / 'www/js/native.js', r'PLAY_BUILD = false', 'PLAY_BUILD = true')
-        run('npx', 'cap', 'copy', 'android', cwd=folder)
+        # and the one for Google Play. Google's billing comes in only now, so that the other app hasn't got it
+        for_google_play()
+        run('npm', 'install', BILLING, cwd=folder)
+        run('npx', 'cap', 'sync', 'android', cwd=folder)
         gradle(android, 'bundleRelease')
         finish(built / 'bundle/release/app-release.aab', name)
 

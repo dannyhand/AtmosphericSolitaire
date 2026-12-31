@@ -1217,6 +1217,70 @@ input[role='switch']:checked::before {
 .heart:active svg {
   scale: 0.85;
 }
+/* the lock on a theme that has to be bought first (only in the app from Google Play), across from the heart */
+.lock {
+  position: absolute;
+  top: 7px;
+  left: 12px;
+}
+.lock svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  stroke: #fff;
+  stroke-width: 2.4;
+}
+/* and the button to buy them all */
+#all-themes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 32px);
+  margin: 2px 16px 4px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: left;
+}
+:is(#all-themes[hidden], #all-themes.away) {
+  display: none;
+}
+#all-themes svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+#all-themes > span {
+  flex: 1;
+  min-width: 0;
+}
+#all-themes b {
+  font-size: 16px;
+  font-weight: 650;
+}
+#all-themes span b {
+  display: block;
+}
+/* The page to buy them is over the selector, which makes way for the theme that the player is looking at */
+body:has(#dlg-unlock[open]) #dlg-themes {
+  visibility: hidden;
+}
+#dlg-unlock .stack {
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+}
+#btn-unlock:disabled,
+#btn-restore:disabled {
+  opacity: 0.55;
+}
+#locked-favorites {
+  padding-bottom: 8px;
+  font-size: 14px;
+}
 /* Only the favorites: all in one, without their kinds */
 #theme-list.favorites {
   display: grid;
@@ -1528,7 +1592,8 @@ input[role='switch']:checked::before {
     .pair button,
     .game-help b,
     .game-options,
-    .help-icon
+    .help-icon,
+    #all-themes
   ):not(.main, [aria-current='true']) {
   box-shadow: inset 0 0 0 2px var(--text);
 }
