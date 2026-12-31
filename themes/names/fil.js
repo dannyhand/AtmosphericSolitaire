@@ -26,6 +26,8 @@ export default {
   'theme.prehistoric': "Prehistoriko",
   'theme.sonata': "Sonata",
   'theme.starboard': "Payapang Estribor",
+  'theme.seaside-station': "Istasyon sa Dagat",
+  'theme.after-the-rain': "Pagkatapos ng Ulan",
   'theme.dusk': "Takipsilim",
   'theme.sage': "Sage",
   'theme.clay': "Luwad",

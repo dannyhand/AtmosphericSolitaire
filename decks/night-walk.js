@@ -3,9 +3,7 @@
 // yellow feathers of its own) and the old pickup that comes round the bend, with somebody's ears behind the wheel.
 // Mist lies around the feet of the suits, and a road goes round the aces.
 import { back, dots, pixels, twoWay } from './kit.js';
-
-/** A drawing in rows of characters, as a list of them. */
-const rowsOf = (text) => text.trim().split('\n');
+import { AGAIN, SUITS, portrait, rowsOf } from './pixel-kit.js';
 
 // ---------------- ranks and suits ----------------
 const RANKS = {
@@ -32,12 +30,6 @@ const letters = Object.fromEntries(
   })
 );
 
-const SUITS = [
-  '........#........ .......###....... ......#####...... .....#######..... ....#########.... ...###########... ..#############.. .###############. .###############. .###############. ..#############.. ...###########... ....#########.... .....#######..... ......#####...... .......###....... ........#........',
-  '...###.....###... .#####...#####.. .#######.#######. ################# ################# ################# ################# ################# .###############. .###############. ..#############.. ...###########... ....#########.... .....#######..... ......#####...... .......###....... ........#........',
-  '........#........ .......###....... ......#####...... .....#######..... ....#########.... ...###########... ..#############.. .###############. ################# ################# ################# ################# .######.#.######. ..####..#..####.. .......###....... .......###....... ......#####...... .....#######.....',
-  '......#####...... .....#######..... .....#######..... .....#######..... .....#######..... ......#####...... ..####.###.####.. .######.#.######. ################# ################# ################# .######.#.######. ..####..#..####.. .......###....... .......###....... ......#####...... .....#######.....',
-].map((rows) => rows.split(' '));
 // how much of the mist each square of a pattern of 4 by 4 needs before it's hidden in it
 const PATTERN = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** A suit in squares: plain, or standing in the mist, which hides every other square of it lower down. */
@@ -58,20 +50,6 @@ const suit = (rows, misty) => {
 const PLAIN = SUITS.map((rows) => suit(rows, false));
 const MISTY = SUITS.map((rows) => suit(rows, true));
 
-// the arrow of an empty deck
-const AGAIN = dots(
-  Array.from({ length: 23 }, (_, j) =>
-    Array.from({ length: 23 }, (_, i) => {
-      const [x, y] = [i - 11, j - 11];
-      const far = Math.hypot(x, y);
-      const ring = far > 7.4 && far < 10.6 && !(x > 0 && y < 1 && y > -7);
-      return ring || (x > 2 && y <= -4 && y > -11 && x + y > -1 && x < 11) ? '#' : '.';
-    }).join('')
-  ),
-  2,
-  21,
-  41
-);
 // a road that goes round the aces: its edges, the line in its middle, and the asphalt
 const ROAD = [
   (far) => (far > 18.9 && far <= 20) || (far > 14.2 && far <= 15.2),
@@ -236,25 +214,6 @@ oooooooooooooooooooooooooooooooooooooooo
 ...o+++++o....................o+++++o...
 ...o+++++o....................o+++++o...
 ...o+++++o....................o+++++o...`;
-// the suits in squares as big as those
-const SMALL = [
-  '....#.... ...###... ..#####.. .#######. ######### .#######. ..#####.. ...###... ....#....',
-  '.##...##. ####.#### ######### ######### ######### .#######. ..#####.. ...###... ....#....',
-  '....#.... ...###... ..#####.. .#######. ######### ######### .##.#.##. ....#.... ...###...',
-  '...###... ...###... ...###... .##.#.##. ######### ######### .##.#.##. ....#.... ...###...',
-].map((rows) => rows.split(' '));
-const PAINTS = {
-  '+': 'class="k-soft"',
-  '#': '',
-  o: 'class="k-cut" fill="currentColor"',
-  g: 'class="k-gold" fill="currentColor"',
-  f: 'class="k-gold k-soft" fill="currentColor"',
-};
-/** One of them in the panel, as a function that puts a suit at this place on it. */
-function portrait(text, x, y) {
-  const start = `<g transform="translate(10 39.9) scale(1.7)">${pixels(rowsOf(text), PAINTS)}`;
-  return (which) => `${start}<path class="k-cut" d="${dots(SMALL[which], 1, x, y)}"/></g>`;
-}
 const COURT = { 11: portrait(BEAVER, 13, 37), 12: portrait(HERON, 18, 23), 13: portrait(PICKUP, 15, 24) };
 
 // ---------------- the back ----------------

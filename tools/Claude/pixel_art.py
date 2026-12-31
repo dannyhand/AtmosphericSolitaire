@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Drawing pixel art for a deck, as rows of characters that pixels() and dots() in decks/kit.js can read. (Night Walk's
-court was drawn with it, and its back made from the theme's own scene.)
+"""Drawing pixel art for a deck, as rows of characters that pixels() and dots() in decks/kit.js can read. (The courts
+of Night Walk, Seaside Station and After the Rain were drawn with it. The backs of the first two
+are the themes' own scenes: see small-scene.py.)
 
     python3 tools/Claude/pixel_art.py picture.png          a picture as rows, and its colours, from dark to light
     python3 tools/Claude/pixel_art.py picture.png -n 12    with only 12 colours (26 without it)
@@ -10,10 +11,11 @@ Or from a script of your own, with shapes put on a grid: ovals and polygons for 
 a hat over them. Drawing it that way, and changing a number at a time, goes better than typing the rows.
 
     import sys; sys.path.insert(0, 'tools/Claude')
-    from pixel_art import Grid, look
+    from pixel_art import HATS, Grid, look
     fish = Grid(40, 47)
     fish.oval(20, 24, 12, 8, '#')          # the suit's colour
     fish.oval(14, 22, 2, 2, 'o')           # a hole, in the card's own
+    fish.rows(8, 4, HATS['cap'])           # what it wears: cap, tiara, small tiara or crown
     look([fish], '/tmp/fish.png')          # in a light suit and a red one
     print(fish.text())                     # the rows for the deck's file
 
@@ -24,6 +26,50 @@ Needs: pip install pillow
 """
 import argparse, math, string
 from PIL import Image
+
+# What a jack, a queen and a king wear, for Grid.rows(): on the station's and the rainy road's court
+HATS = {
+    'cap': """
+................fffff
+..............fffgff.
+.............fffgff..
+............fffgff...
+.....ggggg..ffgff....
+...ggggggggg.gff.....
+..gggggggggggggg.....
+.ggggggggggggggggg...
+.gggggggggggggggggg..
+oooooooooooooooooooo.
+gggggggggggggggggggg.""",
+    'tiara': """
+........gg........
+.......gggg.......
+..g....gggg....g..
+.ggg..ggoogg..ggg.
+..ggg.ggoogg.ggg..
+..gggggggggggggg..
+..ggoggoggoggogg..
+...gggggggggggg...""",
+    'small tiara': """
+......gg......
+.g...gggg...g.
+ggg..goog..ggg
+.gggggoogggggg
+.gggggggggggg.
+.ggoggooggogg.
+..gggggggggg..""",
+    'crown': """
+g........gg........g
+gg......gggg......gg
+ggg.....gggg.....ggg
+gggg...gggggg...gggg
+ggggg.gggggggg.ggggg
+gggggggggggggggggggg
+gggggggggggggggggggg
+gggooggggooggggooggg
+gggooggggooggggooggg
+gggggggggggggggggggg""",
+}
 
 
 class Grid:

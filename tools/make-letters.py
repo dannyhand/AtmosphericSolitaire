@@ -110,6 +110,7 @@ SETS = {
     'breezy': ('lobster', 400, "written with a full brush, like a boat's name"),
     'nameboard': ('holtwood-one-sc', 400, "broad and sturdy, as on the board with a ship's name"),
     'charted': ('caudex', 700, 'as in an old manuscript, like the names on a chart'),
+    'destination': ('jersey-15', 400, 'in squares, as on the front of a train'),
     'routed': ('national-park', 800, 'routed into wood, as on the signs along a trail'),
 }
 LETTERS = 'A234567890JQK1'

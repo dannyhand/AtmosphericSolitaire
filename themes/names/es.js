@@ -26,6 +26,8 @@ export default {
   'theme.prehistoric': "Prehistoria",
   'theme.sonata': "Sonata",
   'theme.starboard': "Calma a estribor",
+  'theme.seaside-station': "Estación junto al mar",
+  'theme.after-the-rain': "Después de la lluvia",
   'theme.dusk': "Atardecer",
   'theme.sage': "Salvia",
   'theme.clay': "Arcilla",

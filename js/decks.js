@@ -103,6 +103,8 @@ export const HANDMADE = new Set([
   'portbound',
   'chart-table',
   'kayak',
+  'seaside-station',
+  'after-the-rain',
 ]);
 
 const PATTERN_FOR = {
