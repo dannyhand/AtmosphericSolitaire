@@ -635,6 +635,7 @@ opens the game in a hidden browser: build new ones on that.
 | `contact-sheet.py out.png pics/*.png` | Many pictures as one, to look at together |
 | `pixel_art.py picture.png -w 78` | For a deck in pixel art: a picture as rows of characters, which `pixels()` in `decks/kit.js` reads. A script can also draw with it, by putting ovals, lines and shapes on a grid, and hats: its first lines show how. |
 | `small-scene.py out.png after-the-rain --win 1.6,2.8` | A scene in pixel art, painted by its own code as small as half a card's back, at any moment of its win and seen from elsewhere (`--over`). `--plain` makes a picture for `pixel_art.py`. |
+| `alley-cats.py out.png sit ginger 40 --light '#ff4f9a,#3fe0d0'` | One of Alleycat's cats, drawn by the scene's own code in any size, for that theme's cards: sitting, lying, asleep, walking or looking over an edge. `--parts` prints what each dot is, as rows for `pixel_art.py`. |
 | `tidy-decks.py` | After writing drawings in `decks/`: drops needless zeros and formats them |
 | `dump-decks.mjs before.txt` | Every drawing of every deck as text. Run it before and after tidying up `decks/`, and compare: nothing should look different. |
 

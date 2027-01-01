@@ -1,9 +1,9 @@
 {
   "about": "Made by tools/sync-themes.mjs. Which Lettersphere the files here came from.",
   "repo": "https://github.com/dannyhand/Lettersphere",
-  "version": "1.0.8",
-  "commit": "e593c6eefc6c24a9d74f75f3f17dd2008240ec10",
-  "date": "2027-01-01T00:59:13-06:00",
+  "version": "1.0.9",
+  "commit": "232525a18995c223c053fff4c14c9eb3f217a06f",
+  "date": "2027-01-01T16:05:04-06:00",
   "themes": [
     "daylight",
     "mint",

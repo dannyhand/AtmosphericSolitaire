@@ -57,6 +57,7 @@ SETS = {
     'space': ('gugi', 400, 'smooth, from the future'),
     'fairy': ('galindo', 400, 'round on top, like mushrooms'),
     'pixels': ('jersey-25', 400, 'made of squares, as in an old adventure game'),
+    'alley': ('jersey-10', 400, 'made of big squares, as on a flickering sign'),
     'hoard': ('germania-one', 400, 'angular, as if struck into a coin'),
     'speedy': ('racing-sans-one', 400, 'leaning forward, as on a sports car'),
     'tubes': ('tilt-neon', 400, 'bent from glass tubes'),
