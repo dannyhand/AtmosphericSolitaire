@@ -559,8 +559,13 @@ if (screen === 'table') Game.arrive();
 else runMenu(true);
 prepareNext();
 
-/** Is the menu showing, and nothing going on there? */
-const quiet = () => screen === 'menu' && !turning && !document.querySelector('dialog[open]');
+// Has the player done anything since the page was opened, or since they came back to it?
+let touched = false;
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => (touched = true), true);
+document.addEventListener('visibilitychange', () => document.hidden && (touched = false));
+/** May the page be loaded again now? On the menu it may, and at the table until somebody begins to play. */
+const quiet = () =>
+  (screen === 'menu' || !touched) && !turning && !document.querySelector('dialog[open], #board.winning');
 // The game is saved on the device (js/offline.js), once everything is here and it has been up for a moment. Only on the
 // website, as a change has to show at once where it's being worked on: to try it there, open the page with #saved.
 // (The app has all of its files already.)
@@ -571,7 +576,9 @@ if ((location.protocol === 'https:' && !Native.isApp) || location.hash === '#sav
       ({ saveGame }) => saveGame(quiet),
       () => {}
     );
-  scenes.catch(() => {}).then(() => setTimeout(() => whenIdle(save), 2000));
+  // (when it's saved already, it only looks for a new version, and the sooner that comes the better)
+  const wait = navigator.serviceWorker?.controller ? 200 : 2000;
+  scenes.catch(() => {}).then(() => setTimeout(() => whenIdle(save), wait));
 }
 
 // (a backup was just loaded: js/backup.js)

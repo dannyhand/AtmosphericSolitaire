@@ -277,6 +277,10 @@ Puts all that belongs on the website into `AtmosphericSolitaire-v0.1.0-web.zip`,
 `.htaccess`. What isn't committed yet is in it too. GitHub makes the same zip for every release
 (`.github/workflows/release.yml`), and `README.md` says how to upload it.
 
+The zip has one file more than the game: `files.json`, with a sum of what's in each of the others. Players' devices see
+from it which files are new, and fetch only those (`sw.js`). **So upload the whole folder**: with files changed by hand
+beside an old list, a new version still gets there, but slowly.
+
 The tests ask it for the game's files as well, so a new kind of file that doesn't belong on the
 website has to be left out here, in `files()`.
 
@@ -512,6 +516,9 @@ own copy of the site, so it can switch off the connection and upload new version
 - that all of the game is saved, and can be played without a connection, with any theme and in any
   language;
 - that a new version comes by itself, all of it at once, but never in the middle of a game;
+- that only what's new is asked for when the website has its list of sums (`files.json`), and that a list that
+  doesn't go with the files does no harm;
+- that a page that stayed open looks for a new version when the player comes back to it;
 - that nothing changes when an upload goes wrong, and that an upload that's still going on comes
   whole;
 - that nothing makes the game load itself again and again;
@@ -577,6 +584,7 @@ opens the game in a hidden browser: build new ones on that.
 | `wins.py out.png meadow glacier` | After a sync: wins as they really go, with the scenes' own effects behind the cards |
 | `leaks.py` | Does the game use more and more memory the longer it's played, also when going from game to game? |
 | `stress.py` | Does the game make a browser crash? Repeats one action in many short runs, also in another version or without some styles, to find what does it. |
+| `update-time.py` | How long it takes on a phone's line until a player sees a new version, and how many files are asked for. For changes to `sw.js`; `--as-now` for an old version that updates itself as the files here do. |
 | `first-visit.py` | How long a new player waits on a phone's line, and how much is fetched. And how long it takes the next time, when the game comes from the copy that it saved. |
 | `fresh-copy.py main` | Does a fresh copy from GitHub work in three browsers, at the top of a site and as the beta inside it? For before a release. |
 | `phones.py out.png menu reef:spider help` | Screens side by side as on a phone, to show how it's coming along. `--across 3` for three in a row, `--language es` for another language. |
