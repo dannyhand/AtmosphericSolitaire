@@ -277,6 +277,8 @@ function mint(r) {
       beam(62, 6, 0.35)
   );
   // the near ones, each rocking a little: [x, y, size, lean, dewdrops, seconds, more about it]
+  // (smaller in a square window, or the one above hides the flower below it)
+  const fit = wide ? 1 : Math.max(0.74, Math.min(1, H / W / 1.4));
   const near = wide
     ? [
         [0.04, 1.03, 0.92, 14, 4, 8, { bloom: true }],
@@ -289,10 +291,10 @@ function mint(r) {
         [0.02, 1.02, 0.94, 15, 4, 8, { bloom: true }],
         [0.24, 1.03, 0.42, 30, 2, 6.5],
         [0.99, 1.02, 0.74, -17, 3, 9, { ladybird: true }],
-        [-0.03, -0.02, 0.62, 137, 3, 7.5],
+        [-0.03, -0.02, 0.62 - (1 - fit) * 0.4, 137, 3, 7.5],
       ];
   for (const [x, y, s, a, drops, secs, more] of near) {
-    const S = M * s;
+    const S = M * s * fit;
     h += rocker(
       W * x,
       H * y,
@@ -519,53 +521,93 @@ function branchCoral(r, x, y, size, colour, spread = 34, light = '') {
   );
 }
 
-/** A sea fan growing up from (0, 0), `size` tall: a net of fine ribs on a short stalk, with a lobe round the end of each. */
+/**
+ * A sea fan growing up from (0, 0), `size` tall: ribs that fork again and again on their way to the
+ * edge, none of them crossing another, with fine threads between them, and a lobe round the tips.
+ */
 function seaFan(r, size, face, rib) {
-  const n = 11;
-  const angle = (i) => -78 + (156 * i) / (n - 1); // which way rib `i` goes
-  const reaches = []; // how long each is
-  let ribs = '';
-  let twigs = '';
-  for (let i = 0; i < n; i++) {
-    const a = angle(i);
-    const reach = size * (0.86 + 0.14 * Math.cos((a * Math.PI) / 180)) * between(r, 0.92, 1);
-    reaches.push(reach);
-    const [mx, my] = go(0, -size * 0.1, a * 0.72, reach * 0.55);
-    const [ex, ey] = go(0, -size * 0.1, a, reach);
-    ribs += `M0 ${fx(-size * 0.08)}Q${fx(mx)} ${fx(my)} ${fx(ex)} ${fx(ey)}`;
+  const RIBS = 11; // (as many as there are lobes)
+  const foot = -size * 0.1; // where the ribs come out of the stalk
+  const wide = 82; // how many degrees the fan reaches to either side
+  const long = Array.from({ length: RIBS }, () => between(r, 0.9, 1)); // how long each lobe is
+  /** The angle that's f of the way across the fan (0 to 1). */
+  const angle = (f) => (f - 0.5) * 2 * wide;
+  /** The point f of the way across the fan and k of the way out to its edge; `more` px further. */
+  const at = (f, k, more = 0) => {
+    const a = angle(f);
+    const lobe = Math.min(RIBS - 1, Math.max(0, f * RIBS - 0.5));
+    const i = Math.min(RIBS - 2, Math.floor(lobe));
+    const reach = long[i] + (long[i + 1] - long[i]) * (lobe - i);
+    return go(0, foot, a, size * (0.66 + 0.24 * Math.cos((a * Math.PI) / 180)) * reach * k + more);
+  };
+  const [thick, middling, fine] = [[], [], []]; // the ribs, by how thick they are
+  let threads = '';
+  /** A rib from [across, out] to [across, out]: it sets off straight outwards, and arrives so too. */
+  const reachOut = ([f0, k0], [f1, k1]) => {
+    const [p, q, s, t] = [
+      at(f0, k0),
+      at(f0, k0 + (k1 - k0) * 0.5),
+      at(f1, k0 + (k1 - k0) * 0.45),
+      at(f1, k1),
+    ];
+    return `M${p.map(fx).join(' ')}C${[q, s, t].map((c) => c.map(fx).join(' ')).join(' ')}`;
+  };
+  for (let i = 0; i < RIBS; i++) {
+    const f = (i + 0.5) / RIBS;
+    const half = 0.25 / RIBS; // how far to either side its forks go
+    // the ribs next to each other share a stem, but for the one in the middle
+    const stem = i === 5 ? 0.5 : (i < 5 ? Math.floor(i / 2) * 2 + 1 : Math.ceil(i / 2) * 2) / RIBS;
+    const fork = 0.3 + 0.04 * (i % 3);
+    if (i === 5 || i % 2 === (i < 5 ? 0 : 1))
+      thick.push(reachOut([0.5 + (stem - 0.5) * 0.45, 0.02], [stem, 0.2]));
+    thick.push(reachOut([stem, 0.2], [f, fork]));
     for (const side of [-1, 1]) {
-      const [fx1, fy1] = go(mx, my, a + side * 26, reach * 0.42);
-      ribs += `M${fx(mx)} ${fx(my)}Q${fx((mx + fx1) / 2)} ${fx((my + fy1) / 2 - size * 0.03)} ${fx(fx1)} ${fx(fy1)}`;
+      const g = f + side * half;
+      const next = fork + 0.24 + (side > 0 ? 0.05 : 0);
+      middling.push(reachOut([f, fork], [g, next]));
+      for (const turn of [-1, 1]) {
+        const tip = g + (turn * half) / 2;
+        fine.push([g, next, tip]);
+      }
     }
-    // finer twigs all the way out
-    for (let k = 0; k < 7; k++) {
-      const [px, py] = go(0, -size * 0.1, a * (0.8 + k * 0.03), reach * (0.34 + k * 0.09));
-      const [qx, qy] = go(px, py, a + (k % 2 ? 40 : -40), reach * 0.12);
-      twigs += `M${fx(px)} ${fx(py)}L${fx(qx)} ${fx(qy)}`;
-    }
   }
-  let rings = '';
-  for (const k of [0.4, 0.6, 0.8]) {
-    const [x0, y0] = go(0, -size * 0.1, -72, size * k);
-    const [x1, y1] = go(0, -size * 0.1, 72, size * k);
-    rings += `M${fx(x0)} ${fx(y0)}A${fx(size * k)} ${fx(size * k)} 0 0 1 ${fx(x1)} ${fx(y1)}`;
-  }
-  // the edge of the fan: a lobe round the end of each rib
-  let edge = 'M0 0';
-  for (let i = 0; i <= n; i++) {
-    const dip = Math.max(reaches[i - 1] ?? 0, reaches[i] ?? 0) * 0.97; // (how far out it is between two ribs)
-    const [x, y] = go(0, -size * 0.1, angle(i - 0.5), dip);
-    if (i) {
-      const [cx, cy] = go(0, -size * 0.1, angle(i - 1), reaches[i - 1] * 1.1);
-      edge += `Q${fx(cx)} ${fx(cy)} ${fx(x)} ${fx(y)}`;
-    } else edge += `L${fx(x)} ${fx(y)}`;
-  }
-  /** The fan's shape, `k` times its size, for the darker part in its middle. */
-  const heart = (k) => `M0 0${around(reaches.map((q, i) => go(0, -size * 0.1, angle(i), q * k)))}`;
+  /** Where the fine rib [from, where it begins, its tip] is, k of the way out. */
+  const along = ([g, begin, tip], k) => {
+    const t = (k - begin) / (0.95 - begin);
+    return at(g + (tip - g) * t * t * (3 - 2 * t), k);
+  };
+  // threads from each fine rib to the next, a little further out each time
+  fine.forEach((one, i) => {
+    const next = fine[i + 1];
+    if (!next) return;
+    for (let k = Math.max(one[1], next[1]) + 0.05 + (i % 2) * 0.04; k < 0.9; k += 0.085)
+      threads += `M${along(one, k).map(fx).join(' ')}L${along(next, k + 0.015)
+        .map(fx)
+        .join(' ')}`;
+  });
+  // the edge of the fan: a lobe for each rib
+  let edge = `M0 0L${at(0, 0.3).map(fx).join(' ')}L${at(0, 0.9).map(fx).join(' ')}`;
+  for (let i = 0; i < RIBS; i++)
+    edge += `Q${at((i + 0.5) / RIBS, 1.12)
+      .map(fx)
+      .join(' ')} ${at((i + 1) / RIBS, 0.98)
+      .map(fx)
+      .join(' ')}`;
+  edge += `L${at(1, 0.3).map(fx).join(' ')}Z`;
+  /** The fan's shape, k of its size, for the darker part in its middle. */
+  const heart = (k) => `M0 0${around(long.map((_, i) => at((i + 0.5) / RIBS, k)))}`;
+  /** Ribs, `w` times the fan's size thick. */
+  const drawn = (list, w) =>
+    `<path d="${list.join('')}" style="fill:none;stroke:${rib};stroke-width:${fx(Math.max(0.7, size * w))};stroke-linecap:round"/>`;
   return (
-    `<path d="${edge}Z" style="fill:${face}"/><path d="${heart(0.72)}" style="fill:${mix(face, rib, 0.22)}"/>` +
-    `<path d="${rings}${twigs}" style="fill:none;stroke:${rib};stroke-opacity:.5;stroke-width:${fx(Math.max(0.6, size * 0.008))}"/>` +
-    `<path d="${ribs}" style="fill:none;stroke:${rib};stroke-width:${fx(Math.max(0.8, size * 0.016))};stroke-linecap:round"/>` +
+    `<path d="${edge}" style="fill:${face}"/><path d="${heart(0.62)}" style="fill:${mix(face, rib, 0.22)}"/>` +
+    `<path d="${threads}" style="fill:none;stroke:${rib};stroke-opacity:.45;stroke-width:${fx(Math.max(0.5, size * 0.005))}"/>` +
+    drawn(
+      fine.map(([g, begin, tip]) => reachOut([g, begin], [tip, 0.95])),
+      0.0085
+    ) +
+    drawn(middling, 0.014) +
+    drawn(thick, 0.022) +
     `<path d="M0 ${fx(size * 0.03)}V${fx(-size * 0.12)}" style="stroke:${rib};stroke-width:${fx(size * 0.05)};stroke-linecap:round"/>`
   );
 }
@@ -946,29 +988,18 @@ function coral(r) {
   front += plant(wide ? 0.735 : 0.67, 0.02, (x, y) => tubes(r, x, y, M * 0.15 * side, '#59c3b8', '#1f8d83'));
   front += plant(wide ? 0.215 : 0.3, 0.02, (x, y) => tubes(r, x, y, M * 0.2 * side, '#f2ae5e', '#c9762f'));
   front += plant(wide ? 0.3 : 0.45, 0.012, (x, y) => brainCoral(x, y, M * 0.2, '#f9b8a5', '#e07a68'));
-  // small ones growing out of the sides
-  near.left.forEach(
-    (p, i) =>
-      i % 2 &&
-      i < near.left.length - 1 &&
-      (front += fromSide(
-        p,
-        1,
-        48,
-        branchCoral(r, 0, 0, M * between(r, 0.09, 0.13), '#ee7a63', 34, '#ffb8a4')
-      ))
-  );
-  near.right.forEach(
-    (p, i) =>
-      i % 2 ||
-      (i < near.right.length - 1 &&
-        (front += fromSide(
-          p,
-          -1,
-          48,
-          branchCoral(r, 0, 0, M * between(r, 0.09, 0.13), '#e8604f', 34, '#ff9a86')
-        )))
-  );
+  // small ones growing out of the sides, down to the tops of the big ones
+  near.left.forEach((p, i) => {
+    if (!(i % 2) || i > near.left.length - 2) return;
+    const small = branchCoral(r, 0, 0, M * between(r, 0.09, 0.13), '#ee7a63', 34, '#ffb8a4');
+    if (p[1] < ground(0) - M * 0.5 * side) front += fromSide(p, 1, 48, small);
+  });
+  // (and the same down the other side)
+  near.right.forEach((p, i) => {
+    if (i % 2 || i > near.right.length - 2) return;
+    const small = branchCoral(r, 0, 0, M * between(r, 0.09, 0.13), '#e8604f', 34, '#ff9a86');
+    if (p[1] < ground(W) - M * 0.42 * side) front += fromSide(p, -1, 48, small);
+  });
   front += paperSheet(near, '#f2a08d', M);
   // the sand: ripples, specks and pebbles, a starfish and shells
   let ripples = '';
@@ -994,12 +1025,12 @@ function coral(r) {
     lying(SCALLOP, wide ? 0.14 : 0.06, 0.6, 0.0014, 30) +
     lying(STARFISH, wide ? 0.87 : 0.93, 0.62, 0.0015, 40);
   h += screen(front);
-  // a hermit crab on its way across the sand
+  // a hermit crab on its way across the sand, in front of all the corals
   const crab = M * (wide ? 0.075 : 0.1);
   h += sprite(
     'bv-crawl',
     W * (wide ? 0.6 : 0.62),
-    ground(W * 0.5) + (H - ground(W * 0.5)) * 0.42 - crab * 0.72,
+    ground(W * 0.5) + (H - ground(W * 0.5)) * 0.64 - crab * 0.72,
     crab,
     crab * 0.8,
     '-28 -41 60 48',
@@ -1526,13 +1557,14 @@ function hillLine(r, W, y, apart, rough) {
 }
 
 /**
- * The part of a path that goes up over one hill: from (x0, y0), w0 wide, to where it goes
- * over the top (as hillLine's) at x1, w1 wide, swinging `aside` px on the way. Returns
+ * The part of a path that goes up over one hill: from x0, w0 wide, where it comes out from
+ * behind what's in front of it (foot(x): how far down that is), to where it goes over the top
+ * (as hillLine's) at x1, w1 wide, swinging `aside` px on the way. Returns
  * { art: its shape, as a path's d; under(x, y, s): whether a bush at (x, y), s tall, would
  * stand on it }.
  */
-function pathOver([x0, y0, w0], [x1, w1], top, aside) {
-  const y1 = top(x1);
+function pathOver([x0, foot, w0], [x1, w1], top, aside) {
+  const [y0, y1] = [foot(x0), top(x1)];
   /** Its middle and how wide it is, `t` of the way up (more of the way when it's further off). */
   const at = (t) => {
     const up = t ** 0.8;
@@ -1547,9 +1579,13 @@ function pathOver([x0, y0, w0], [x1, w1], top, aside) {
   const right = [];
   for (let i = 0; i <= 20; i++) {
     const [x, y, w] = at(i / 20);
-    left.push([x - w / 2, Math.max(y, top(x - w / 2))]);
-    right.unshift([x + w / 2, Math.max(y, top(x + w / 2))]);
+    for (const [side, edge] of [
+      [left, x - w / 2],
+      [right, x + w / 2],
+    ])
+      side.push([edge, i ? Math.max(Math.min(y, foot(edge)), top(edge)) : foot(edge)]);
   }
+  right.reverse();
   const over = [0, 1, 2, 3, 4].map((i) => x1 + w1 * (i / 4 - 0.5));
   /** A line through `pts`, going on from where the outline has got to. */
   const goOn = (pts) => lumps(pts).replace('M', 'L');
@@ -1711,11 +1747,11 @@ function lilacValley({ W, H, M, wide }) {
         [0.55, 0.69, 0.098, 0.058, -0.06],
         [0.685, gx / W, 0.058, 0.042, 0.03],
       ];
-  // (each piece starts a little below the edge of the hill in front of it)
+  // (each piece starts right behind the edge of the hill in front of it, where the piece on that one ends)
   way.forEach(([x0, x1, w0, w1, aside], i) => {
     const hill = hills[3 - i];
     const next = hills[4 - i];
-    const foot = next ? next.top(W * x0) + M * 0.03 : H + 4;
+    const foot = next ? (x) => next.top(x) + M * 0.006 : () => H + 4;
     hill.path = pathOver([W * x0, foot, M * w0], [W * x1, M * w1], hill.top, M * aside);
   });
   const [mx, my, mr] = [W * (wide ? 0.36 : 0.33), H * HILLS[0].y[tall] - M * 0.045, M * 0.082];
@@ -2109,37 +2145,33 @@ function lilacWin(r, W, H) {
 // ======================================================================
 /** A palm's frond growing from (0, 0) at angle `a` (0 is up), `L` long, its spine w thick: leaflets along both sides of it. */
 function palmFrond(a, L, w, colour) {
-  // the frond's spine: out along its angle, then bending down under its weight
-  // (one that goes straight up falls over to one side)
-  const [mx, my] = go(0, 0, a, L * 0.55);
-  const s = Math.sin((a * Math.PI) / 180);
-  const tx = mx + (s < 0 ? -1 : 1) * L * (0.34 + 0.08 * Math.abs(s));
-  const ty =
-    my + L * (0.16 + Math.abs(Math.sin((a * Math.PI) / 180)) * 0.3) - Math.cos((a * Math.PI) / 180) * L * 0.2;
-  // points on it, and the leaflets hanging from it on both sides
+  // its spine goes out along its angle, then bends over under its weight: the more, the further it
+  // reaches to the side, but never so far that it curls back under itself
+  const side = a < 0 ? -1 : 1;
+  const over = Math.min(172, Math.abs(a) + 58 + 46 * Math.abs(Math.sin((a * Math.PI) / 180)));
+  const n = 19; // (how many steps there are along it)
+  /** Which way the spine is going, t of the way along it (0 to 1). */
+  const heading = (t) => side * (Math.abs(a) + (over - Math.abs(a)) * t ** 1.25);
+  const spine = [[0, 0]];
+  for (let k = 1; k <= n; k++) spine.push(go(...spine[k - 1], heading((k - 0.5) / n), (L * 1.1) / n));
+  // a leaflet to each side at every step, and one straight ahead at the tip (but none close to the
+  // tree, where it's a bare stem)
   let d = '';
-  const n = 15;
-  for (let k = 1; k <= n; k++) {
+  for (let k = 3; k <= n; k++) {
     const t = k / n;
-    const x = 2 * t * (1 - t) * mx + t * t * tx;
-    const y = 2 * t * (1 - t) * my + t * t * ty;
-    // (which way it's going there)
-    const dir = (Math.atan2((1 - t) * mx + t * (tx - mx), -((1 - t) * my + t * (ty - my))) * 180) / Math.PI;
-    if (k === n) {
-      // (one leaflet straight ahead at the tip)
-      const [ex, ey] = go(x, y, dir, L * 0.11);
-      const [sx, sy] = go(0, 0, dir + 90, L * 0.013);
-      d += `M${fx(x - sx)} ${fx(y - sy)}L${fx(ex)} ${fx(ey)}L${fx(x + sx)} ${fx(y + sy)}Z`;
-      break;
-    }
-    const len = L * 0.3 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.12)) + L * 0.03;
-    for (const side of [-1, 1]) {
-      const [px, py] = go(x, y, dir + side * 52, len);
-      const [w1, w2] = go(x, y, dir, L * 0.045);
-      d += `M${fx(x)} ${fx(y)}L${fx(px)} ${fx(py + len * 0.12)}L${fx(w1)} ${fx(w2)}Z`;
+    const [x, y] = spine[k];
+    const dir = heading(t);
+    const len = L * (0.05 + 0.23 * Math.sin(Math.PI * Math.min(1, 0.14 + t * 0.84)) ** 0.8);
+    for (const s of k < n ? [-1, 1] : [0]) {
+      // (they lie closer to the spine the nearer they are to its tip, and those on the inside of
+      // the bend are shorter, or they'd run into each other)
+      const [px, py] = go(x, y, dir + s * (62 - 36 * t), len * (s === side ? 0.84 : 1));
+      const [bx, by] = go(x, y, dir, L * 0.036);
+      d += `M${fx(x)} ${fx(y)}Q${fx((x + px) / 2 - 0.1 * (py - y) * s)} ${fx((y + py) / 2 + 0.1 * (px - x) * s)} ${fx(px)} ${fx(py + len * 0.1)}Q${fx((bx + px) / 2)} ${fx((by + py) / 2)} ${fx(bx)} ${fx(by)}Z`;
     }
   }
-  return `<path d="M0 0Q${fx(mx)} ${fx(my)} ${fx(tx)} ${fx(ty)}" style="fill:none;stroke:${colour};stroke-width:${fx(Math.max(1, w))};stroke-linecap:round"/><path d="${d}" style="fill:${colour}"/>`;
+  const stem = spine.map(([x, y], i) => `${i ? 'L' : 'M'}${fx(x)} ${fx(y)}`).join('');
+  return `<path d="${stem}" style="fill:none;stroke:${colour};stroke-width:${fx(Math.max(1, w))};stroke-linecap:round;stroke-linejoin:round"/><path d="${d}" style="fill:${colour}"/>`;
 }
 /** The fronds of a palm whose heart is at (0, 0), each about `R` long. lean: which way the tree leans (-1 or 1). */
 export function palmCrown(r, R, lean, colour, back) {
@@ -2167,14 +2199,15 @@ function isle(r, x0, x1, sea, top, colour) {
   pts.push([x1, sea + 1]);
   return `<path d="${lumps(pts)}Z" style="fill:${colour}"/>`;
 }
-/** The low sun's light on the water below it: dashes from `sea` down for `deep`, about x, wider nearer to us. R: the sun's radius; n: 0 or 1, for the two sets that take turns. */
+/** The low sun's light on the water below it: glints with pointed ends, from `sea` down for `deep`, about x, wider, thicker and further apart nearer to us. R: the sun's radius; n: 0 or 1, for the two sets that take turns. */
 function sunDashes(r, x, sea, deep, R, n) {
   let d = '';
   for (let i = 0; i < 17; i++) {
     const t = ((i + (n ? 0.5 : 0)) / 17) ** 1.25;
     const half = R * (1.05 + t * 1.5) * between(r, 0.4, 1);
     const mid = x + between(r, -0.35, 0.35) * R * (1 + t);
-    d += `M${fx(mid - half)} ${fx(sea + 4 + deep * t)}h${fx(half * 2)}`;
+    const [x0, x1, y, k] = [mid - half, mid + half, sea + R * 0.05 + deep * t, R * (0.07 + t * 0.1)];
+    d += `M${fx(x0)} ${fx(y)}Q${fx(mid)} ${fx(y - k)} ${fx(x1)} ${fx(y)}Q${fx(mid)} ${fx(y + k)} ${fx(x0)} ${fx(y)}Z`;
   }
   return d;
 }
@@ -2233,14 +2266,19 @@ function lagoon(r) {
   }
   art += `<path d="${lines}" style="stroke:#a5e4de;stroke-opacity:.2;stroke-width:1.4;stroke-linecap:round"/>`;
   h += screen(art);
-  // the sun's light on the water: two sets of dashes, one bright while the other is dim
+  // the sun's light on the water, all the way to us but fainter there: two sets of glints, one
+  // bright while the other is dim
   for (const n of [0, 1]) {
-    const d = sunDashes(r, sun[0], sea, (H - sea) * 0.86, R, n);
+    const d = sunDashes(r, sun[0], sea, H - sea, R, n);
     h += el(
       'bv-shimmer',
       { inset: '0', '--delay': `${n * -1.7}s` },
       strip(
-        `<path d="${d}" style="stroke:#ffcfa0;stroke-width:${fx(M * 0.0075)};stroke-linecap:round"/>`,
+        `<defs>${lin(`bv-sunpath${n}`, [
+          [0, '#ffdcb0', 1],
+          [0.35, '#ffcfa0', 0.8],
+          [1, '#ffb98a', 0.3],
+        ])}</defs><path d="${d}" style="fill:url(#bv-sunpath${n})"/>`,
         sea
       )
     );
@@ -2292,20 +2330,19 @@ function lagoon(r) {
       palm(W * 1.02, H * 1.02, W * 0.9, H * 0.3, M * 0.3, -1, 8)
     : palm(-W * 0.06, H * 0.92, W * 0.07, H * 0.16, M * 0.4, 1, 7) +
       palm(W * 1.08, H * 0.98, W * 0.97, H * 0.4, M * 0.32, -1, 8);
-  // the bank: a dark hump from x0 to x1, `top` high, with grasses on it (there's one in each bottom
-  // corner)
+  // the bank: a dark hump from x0 to x1, `top` high, running down into the water, with grasses on
+  // it (there's one in each bottom corner)
   const bank = (x0, x1, top) => {
+    const high = (u) => top * Math.sin(Math.PI * u) ** 0.8; // (how high it is there: u goes from 0 to 1 along it)
     const pts = [[x0, H + 6]];
-    for (let i = 0; i <= 5; i++)
-      pts.push([
-        x0 + ((x1 - x0) * i) / 5,
-        H - top * Math.sin((Math.PI * (i + 0.6)) / 6.2) * between(r, 0.8, 1.15),
-      ]);
+    for (let i = 1; i <= 5; i++)
+      pts.push([x0 + ((x1 - x0) * i) / 6, H - high(i / 6) * between(r, 0.88, 1.12)]);
     pts.push([x1, H + 6]);
     let blades = '';
     for (let i = 0; i < 16; i++) {
-      const x = between(r, Math.max(-5, x0), Math.min(W + 5, x1));
-      const y = H - top * 0.5;
+      const u = between(r, Math.max(0.1, (-5 - x0) / (x1 - x0)), Math.min(0.9, (W + 5 - x0) / (x1 - x0)));
+      const x = x0 + (x1 - x0) * u;
+      const y = H - high(u) * 0.8;
       const [ex, ey] = go(x, y, between(r, -34, 34), M * between(r, 0.07, 0.17));
       const [cx, cy] = go(x, y, between(r, -8, 8), M * 0.07);
       blades += `M${fx(x - 2.5)} ${fx(y + 14)}Q${fx(cx)} ${fx(cy)} ${fx(ex)} ${fx(ey)}Q${fx(cx + 3)} ${fx(cy)} ${fx(x + 2.5)} ${fx(y + 14)}Z`;
@@ -2313,7 +2350,7 @@ function lagoon(r) {
     return `<path d="${lumps(pts)}Z" style="fill:${DARK}"/><path d="${blades}" style="fill:${DARK}"/>`;
   };
   trunks +=
-    bank(-W * 0.12, W * (wide ? 0.24 : 0.36), M * 0.13) + bank(W * (wide ? 0.8 : 0.72), W * 1.12, M * 0.1);
+    bank(-W * 0.12, W * (wide ? 0.27 : 0.42), M * 0.13) + bank(W * (wide ? 0.77 : 0.66), W * 1.12, M * 0.11);
   return h + stays(screen(trunks)) + crowns;
 }
 
@@ -2336,26 +2373,35 @@ function lagoonWin(r, W, H) {
     [W * 0.7, sea + (H - sea) * 0.24, -1],
   ];
   leaps.forEach(([x, y, way], i) => {
+    // (one leap: its fish, and the rings they leave)
     const t = 0.2 + i * 0.42;
     const far = M * 0.2 * (0.6 + ((y - sea) / (H - sea)) * 0.7);
-    const s = far * 0.62;
-    h += sprite(
-      'bv-leap',
-      x - (way * far) / 2 - s / 2,
-      y - s / 4,
-      s,
-      s / 2,
-      '0 0 40 20',
-      `<g ${way < 0 ? 'transform="translate(40 0) scale(-1 1)"' : ''}>${LAGOON_FISH}</g>`,
-      {
-        '--dx': `${fx(way * far)}px`,
-        '--up': `${fx(-far * 1.05)}px`,
-        '--r0': deg(way * -52),
-        '--r1': deg(way * 52),
-        '--d': '1.1s',
-        '--t': `${fx(t)}s`,
-      }
-    );
+    // (a little shoal: one in front, a smaller one behind it, and one nearer to us. [size, how much
+    // later, how far ahead, how far down])
+    for (const [k, late, ahead, down] of [
+      [1, 0, 0, 0],
+      [0.72, 0.1, -0.42, -0.05],
+      [0.6, 0.18, -0.08, 0.34],
+    ]) {
+      const s = far * 0.62 * k;
+      h += sprite(
+        'bv-leap',
+        x - (way * far) / 2 - s / 2 + way * ahead * far,
+        y - s / 4 + down * far,
+        s,
+        s / 2,
+        '0 0 40 20',
+        `<g ${way < 0 ? 'transform="translate(40 0) scale(-1 1)"' : ''}>${LAGOON_FISH}</g>`,
+        {
+          '--dx': `${fx(way * far)}px`,
+          '--up': `${fx(-far * 1.05 * (0.5 + k / 2))}px`,
+          '--r0': deg(way * -52),
+          '--r1': deg(way * 52),
+          '--d': '1.1s',
+          '--t': `${fx(t + late)}s`,
+        }
+      );
+    }
     // the rings it leaves, going out and coming in
     for (const [dx, dt] of [
       [-far / 2, 0.02],
@@ -2487,7 +2533,7 @@ const OWL =
 
 /** A stone 100 wide lying on y = 0, moss over its top. */
 const MOSSY_STONE =
-  '<path d="M-50 2C-52-16-40-32-22-36C-2-42 22-38 36-24C46-14 52-6 50 2Z" style="fill:#2c4d40"/><path d="M-50 2C-51-8-46-18-38-25C-30-10-10-6 12-10C28-12 40-8 50 2Z" style="fill:#1b352b"/>' +
+  '<ellipse cy="2" rx="53" ry="4.500" style="fill:#07120d;fill-opacity:.55"/><path d="M-43 4C-54 2-52-12-44-21C-38-29-31-34-22-36C-2-42 22-38 36-24C46-15 55 1 43 4Q0 7-43 4Z" style="fill:#2c4d40"/><path d="M-43 4C-54 2-50-14-38-25C-30-10-10-6 12-10C28-12 42-8 49-3Q49 3 43 4Q0 7-43 4Z" style="fill:#1b352b"/>' +
   '<path d="M-44-18C-38-30-30-34-22-36C-2-42 22-38 36-24C32-20 28-25 23-21C19-15 14-24 8-22C2-18-3-27-9-24C-14-17-20-27-26-23C-32-16-37-24-44-18Z" style="fill:#3f8a5c"/><path d="M-30-31C-14-40 12-39 27-30C14-34-12-35-30-31Z" style="fill:#74c48e"/>';
 /** A toadstool standing on (0, 0), about 40 tall. */
 const TOADSTOOL =
@@ -2513,7 +2559,11 @@ function fern(r, s) {
         const [ex, ey] = go(px, py, way + side * 62, len);
         const [wx, wy] = go(px, py, way, L * 0.055);
         const [bx, by] = go(px, py, way + side * 34, len * 0.62);
-        d += `M${fx(px)} ${fx(py)}L${fx(ex)} ${fx(ey)}Q${fx(bx)} ${fx(by)} ${fx(wx)} ${fx(wy)}Z`;
+        // (all drawn the same way round: where two that aren't lie over each other, there's a hole)
+        d +=
+          side < 0
+            ? `M${fx(px)} ${fx(py)}L${fx(ex)} ${fx(ey)}Q${fx(bx)} ${fx(by)} ${fx(wx)} ${fx(wy)}Z`
+            : `M${fx(px)} ${fx(py)}L${fx(wx)} ${fx(wy)}Q${fx(bx)} ${fx(by)} ${fx(ex)} ${fx(ey)}Z`;
       }
     }
     d += `M${fx(-L * 0.012)} 0Q${fx(mx)} ${fx(my)} ${fx(tx)} ${fx(ty)}Q${fx(mx + L * 0.02)} ${fx(my)} ${fx(L * 0.012)} 0Z`;
@@ -2601,7 +2651,10 @@ function forest(r) {
   h += screen(
     row(H * ground[2], [H * 0.36, H * 0.5], M * 0.2, '#16382c', 0.17, wide ? [0.4, 0.66] : [0.17, 0.84])
   );
-  const [dx, dy, ds] = wide ? [W * 0.485, H * 0.775, M * 0.17] : [W * 0.27, H * 0.65, M * 0.2];
+  // (on a shorter screen than a phone's further to the right, clear of the bough that hangs in there)
+  const [dx, dy, ds] = wide
+    ? [W * 0.485, H * 0.775, M * 0.17]
+    : [W * (H < M * 1.9 ? 0.46 : 0.27), H * 0.65, M * 0.2];
   layout.forest = { stag: [dx, dy, ds], glow: [gx, gy] };
   const stag = [dx - ds * 0.55, dy - ds * 1.1, ds, ds * 1.117, '0 -14 120 134']; // (its feet at (dx, dy))
   h += sprite('', ...stag, `<g style="fill:#0d231b">${STAG_BODY}</g>`);
@@ -2631,16 +2684,19 @@ function forest(r) {
     `<path d="${pool}" transform="translate(0 ${fx(-M * 0.008)})" style="fill:#0f2a20"/><path d="${pool}" style="fill:url(#bv-pool)"/>` +
     `<g clip-path="url(#bv-shore)"><path d="${mirrored}" transform="translate(${fx(px)} ${fx(py - pw * 0.17)}) scale(1 -.38)" style="fill:#1d4839;fill-opacity:.55"/></g>` +
     `<path d="${ripples}" style="stroke:#dffbee;stroke-opacity:.5;stroke-width:1.200;stroke-linecap:round"/>`;
-  /** A path of ferns: n of them along y, from x0 to x1, s tall. */
-  const ferns = (n, x0, x1, y, s, colour) =>
+  const short = H < M * 1.7; // (there's less room than on a phone)
+  /** A path of ferns: n of them along y, from x0 to x1, s tall, but only `low` as tall where on a short screen they'd hide the pool, or the stones and toadstools before it. */
+  const ferns = (n, x0, x1, y, s, colour, low) =>
     Array.from({ length: n }, (_, i) => {
+      // (one fern)
       const x = x0 + ((x1 - x0) * (i + between(r, 0.2, 0.8))) / n;
-      return `<path d="${fern(r, s * between(r, 0.8, 1.15))}" transform="translate(${fx(x)} ${fx(y + M * between(r, -0.01, 0.02))})" style="fill:${colour}"/>`;
+      const tall = short && Math.abs(x - W * 0.55) < pw * 1.1 + W * 0.05 ? s * low : s;
+      return `<path d="${fern(r, tall * between(r, 0.8, 1.15))}" transform="translate(${fx(x)} ${fx(y + M * between(r, -0.01, 0.02))})" style="fill:${colour}"/>`;
     }).join('');
   const across = Math.max(3, Math.round((W / M) * 3));
   // the forest floor nearer by, with ferns growing behind its edge
   const floor = wide ? 0.9 : 0.79;
-  near += ferns(Math.round(across * 1.6), 0, W, H * floor + M * 0.035, M * 0.17, '#1a4334');
+  near += ferns(Math.round(across * 1.6), 0, W, H * floor + M * 0.035, M * 0.17, '#1a4334', 0.36);
   near += land(
     Array.from({ length: 6 }, (_, i) => [(W * i) / 5, H * floor + M * 0.03 * Math.sin(i * 1.9)]),
     W,
@@ -2738,7 +2794,7 @@ function forest(r) {
   // the nearest ferns, dark, along the bottom
   h += strip(
     `<path d="M-5 ${fx(H - M * 0.05)}Q${fx(W / 2)} ${fx(H - M * 0.09)} ${W + 5} ${fx(H - M * 0.045)}V${H + 5}H-5Z" style="fill:#08130e"/>` +
-      ferns(Math.round(across * 1.4), -M * 0.05, W + M * 0.05, H + 2, M * 0.2, '#0a1912'),
+      ferns(Math.round(across * 1.4), -M * 0.05, W + M * 0.05, H + 2, M * 0.2, '#0a1912', 0.42),
     H - M * 0.3
   );
   // eyes that open in the dark, look about and are gone: [x, y, size]
@@ -2923,22 +2979,26 @@ function coal(r, cx, cy, size, body) {
 /**
  * A log burnt black, lying along y = 0 from x = 0 to L, q thick each way: fire
  * inside it, and over that the char, split into plates. end: which end is cut
- * and glowing (1 the right one, -1 the left). Gives [the fire, the char].
+ * and glowing (1 the right one, -1 the left); the other one is turned away from
+ * us, so it's round. Gives [the fire, the char].
  */
 function burntLog(r, L, q, end) {
-  const cut = end > 0 ? L : 0;
-  const shape = `M0 ${fx(-q)}Q${fx(L * 0.3)} ${fx(-q * 1.12)} ${fx(L * 0.55)} ${fx(-q * 0.98)}T${fx(L)} ${fx(-q)}V${fx(q)}Q${fx(L * 0.7)} ${fx(q * 1.08)} ${fx(L * 0.4)} ${fx(q * 0.96)}T0 ${fx(q)}Z`;
+  const [cut, far] = end > 0 ? [L, 0] : [0, L];
+  const turn = `A${fx(q * 0.42)} ${fx(q)} 0 0 1`; // (round the far end, clockwise)
+  const shape = `M0 ${fx(-q)}Q${fx(L * 0.3)} ${fx(-q * 1.12)} ${fx(L * 0.55)} ${fx(-q * 0.98)}T${fx(L)} ${fx(-q)}${end > 0 ? '' : turn} ${end > 0 ? 'V' : `${fx(L)} `}${fx(q)}Q${fx(L * 0.7)} ${fx(q * 1.08)} ${fx(L * 0.4)} ${fx(q * 0.96)}T0 ${fx(q)}${end > 0 ? `${turn} 0 ${fx(-q)}` : ''}Z`;
   const fire = `<path d="${shape}" style="fill:url(#bv-log)"/><ellipse cx="${fx(cut)}" cy="0" rx="${fx(q * 0.42)}" ry="${fx(q)}" style="fill:#ff8a34"/>`;
   let char = '';
   // plates: along the log and round it, the ones underneath with wider gaps for the fire to show
   const rows = [-1, -0.52, 0.02, 0.5, 1];
   for (let j = 0; j < 4; j++) {
     const gap = q * (0.035 + 0.035 * j);
-    let x = end > 0 ? -q * r() : q * 0.4;
-    const last = end > 0 ? L - q * 0.3 : L;
+    const round = q * (j % 3 ? 0.17 : 0.1); // (how far this row goes on round the far end)
+    const first = end > 0 ? -round : q * 0.4;
+    let x = end > 0 ? first - q * 0.6 * r() : first;
+    const last = end > 0 ? L - q * 0.3 : L + round;
     while (x < last) {
       const w = q * between(r, 0.5, 1.5) * (j ? 1 : 1.3);
-      const [x0, x1] = [Math.max(x, -q * 0.2) + gap, Math.min(x + w, last) - gap];
+      const [x0, x1] = [Math.max(x, first) + gap, Math.min(x + w, last) - gap];
       const lean = q * between(r, -0.1, 0.1);
       if (x1 - x0 > q * 0.12) {
         const y0 = rows[j] * q + gap * (j ? 0.6 : 0.1) + (j ? q * between(r, -0.06, 0.06) : 0);
@@ -2949,6 +3009,8 @@ function burntLog(r, L, q, end) {
       x += w;
     }
   }
+  // the char that goes on round the far end
+  char += `<path d="M${fx(far)} ${fx(-end * -q)}${turn} ${fx(far)} ${fx(-end * q)}A${fx(q * 0.16)} ${fx(q)} 0 0 0 ${fx(far)} ${fx(-end * -q)}Z" style="fill:#2a1f1b;stroke:#2a1f1b;stroke-width:${fx(q * 0.05)};stroke-linejoin:round"/>`;
   // the cut end: rings of char with fire between them
   for (const [k, w] of [
     [0.9, 0.16],
@@ -2965,7 +3027,7 @@ const FIRES = [
   'M36 0C33 11 24 17 23 29C20 26 19 21 20 16C12 23 7 32 7 42C7 53 17 60 30 60C43 60 53 53 53 41C53 32 48 27 46 20C45 25 43 28 40 30C42 19 39 10 36 0Z',
 ];
 const FIRE_COLOURS = ['#e8481a', '#ff7f27', '#ffbe4d', '#fff0b8'];
-/** A flame: four of the same shape, one inside another, from the outside in. i: which of FIRES. */
+/** A flame of a wood fire out of doors: four of the same shape, one inside another, from the outside in. i: which of FIRES. */
 export const fireOf = (i, colours = FIRE_COLOURS) =>
   [
     [1, 1, 0.72],
@@ -2978,9 +3040,109 @@ export const fireOf = (i, colours = FIRE_COLOURS) =>
         `<path d="${FIRES[i % 3]}" transform="translate(${fx(30 - 30 * x)} ${fx(60 - 60 * y)}) scale(${x} ${y})" style="fill:${colours[k]};fill-opacity:${o}"/>`
     )
     .join('');
+// The paints of a hearth's flames, from the outside in: they fade out at the foot, where they come out of the wood.
+const HEARTH_PAINTS = `<svg width="0" height="0"><defs>${[
+  ['#c9300c', '#ff5f17', '#ff6f1e'],
+  ['#ff6a1a', '#ff9a30', '#ffa63c'],
+  ['#ffb63f', '#ffe08a', '#fff1bd'],
+]
+  .map((c, i) =>
+    lin(`bv-fire${i}`, [
+      [0, c[0], 0.8],
+      [0.42, c[1], 0.92],
+      [0.64, c[2], 0.9],
+      [0.97, c[2], 0],
+    ])
+  )
+  .join('')}</defs></svg>`;
 /**
- * A flame standing at (x, y), `w` wide and `tall` high, that grows and sinks back as it flickers.
- * i: which of FIRES it is; cls, vars: the class that makes it come and go, and its times.
+ * Tongues of fire in one shape, standing on y: `list` holds [the middle of its foot, how wide it is
+ * there, how tall, how far its tip leans to one side, and how far below y it stands, if it does] for
+ * each. Part of a path. k: how wide and how tall they are, of that: smaller for the hotter fire inside them.
+ */
+const tongues = (list, y, [kw, kh] = [1, 1]) =>
+  list
+    .map(([x, w0, tall0, lean0, down = 0]) => {
+      // (one tongue: up its left side to the tip, and down the right)
+      const [w, tall, lean] = [w0 * kw, tall0 * kh, lean0 * kh];
+      /** A point `a` px to the side of its foot, `b` of the way up. */
+      const p = (a, b) => `${fx(x + a)} ${fx(y + down - tall * b)}`;
+      return `M${p(-w * 0.44, 0)}C${p(-w * 0.62, 0.24)} ${p(-w * 0.34 + lean * 0.05, 0.4)} ${p(-w * 0.2 + lean * 0.3, 0.58)}C${p(-w * 0.1 + lean * 0.5, 0.74)} ${p(lean * 0.72, 0.84)} ${p(lean, 1)}C${p(w * 0.1 + lean * 1.12, 0.84)} ${p(w * 0.34 + lean * 0.7, 0.7)} ${p(w * 0.27 + lean * 0.4, 0.52)}C${p(w * 0.28 + lean * 0.2, 0.38)} ${p(w * 0.64, 0.26)} ${p(w * 0.44, 0)}Z`;
+    })
+    .join('');
+/** Those tongues as they're seen: three fires, one inside another. from, to: which of the three. */
+const fireInside = (list, y, from = 0, to = 3) =>
+  [
+    [1, 1],
+    [0.68, 0.7],
+    [0.38, 0.42],
+  ]
+    .map(([kw, kh], i) => {
+      // (the inner ones burn a little way off the wood)
+      const up = i * 0.035 * Math.max(...list.map(([, , tall]) => tall));
+      return `<path d="${tongues(list, y - up, [kw, kh])}" style="fill:url(#bv-fire${i})"/>`;
+    })
+    .slice(from, to)
+    .join('');
+// Small flames in a 60 x 60 box, a few tongues each.
+const LICKS = [
+  [
+    [19, 22, 36, -5],
+    [32, 27, 58, 5],
+    [46, 19, 28, 4],
+  ],
+  [
+    [15, 19, 27, -4],
+    [28, 28, 48, -7],
+    [43, 25, 59, 4],
+  ],
+  [
+    [17, 24, 57, 5],
+    [33, 25, 38, -4],
+    [46, 21, 47, 5],
+  ],
+];
+/**
+ * The fire that burns behind a log, always there: `w` px wide about x, its tallest tongues `tall` high,
+ * and its foot at y, following the log (`turn`: how many degrees that slopes down to the right). It's in
+ * two parts that flicker by themselves, the hot heart in front.
+ */
+function hearthFire(r, x, y, w, tall, turn = 0) {
+  const slope = Math.tan((turn * Math.PI) / 180);
+  const n = Math.max(3, Math.round(w / (tall * 0.42)));
+  const list = Array.from({ length: n }, (_, i) => {
+    // (one tongue: taller in the middle, and every other one shorter)
+    const t = (i + 0.5) / n;
+    const high = tall * (0.5 + 0.5 * Math.sin(Math.PI * t)) * (i % 2 ? 0.74 : 1) * between(r, 0.88, 1.08);
+    // (they lean in to the middle, where the draught is)
+    return [
+      w * t,
+      (w / n) * 1.9,
+      high,
+      w * (0.5 - t) * 0.16 + tall * between(r, -0.07, 0.07),
+      w * (t - 0.5) * slope,
+    ];
+  });
+  /** One part of it, flickering once in `secs` seconds. */
+  const part = (secs, delay, inner) =>
+    el(
+      'bg-shape',
+      {
+        left: `${fx(x - w / 2)}px`,
+        top: `${fx(y - tall * 1.1)}px`,
+        width: `${fx(w)}px`,
+        height: `${fx(tall * 1.1)}px`,
+      },
+      `<div class="bw-flame" style="--d:${fx(secs)}s;--delay:${delay}s"><svg viewBox="0 0 ${fx(w)} ${fx(tall * 1.1)}">${inner}</svg></div>`
+    );
+  return (
+    part(between(r, 1.9, 2.4), 0, fireInside(list, tall * 1.1, 0, 2)) +
+    part(between(r, 1.2, 1.6), -0.5, fireInside(list, tall * 1.1, 2, 3))
+  );
+}
+/**
+ * A small flame standing at (x, y), `w` wide and `tall` high, that grows and sinks back as it flickers.
+ * i: which of LICKS it is; cls, vars: the class that makes it come and go, and its times.
  */
 const lick = (i, x, y, w, tall, cls, vars) =>
   el(
@@ -2992,14 +3154,14 @@ const lick = (i, x, y, w, tall, cls, vars) =>
       height: `${fx(tall)}px`,
       ...vars,
     },
-    `<div class="bw-flame" style="--d:${vars['--f']}"><svg viewBox="0 0 60 60" preserveAspectRatio="none">${fireOf(i)}</svg></div>`
+    `<div class="bw-flame" style="--d:${vars['--f']}"><svg viewBox="0 0 60 60" preserveAspectRatio="none">${fireInside(LICKS[i % 3], 60)}</svg></div>`
   );
 
 /**
  * Ember: the heart of a fireplace, close up: a bed of coals brightening and
- * dimming as if it breathed, two logs burnt black with fire in their cracks,
- * small flames that come and go, sparks and ash drifting up, and the light of
- * it all on the bricks behind.
+ * dimming as if it breathed, two logs burnt black with fire in their cracks and
+ * flames all along behind them, small ones that come and go, sparks and ash
+ * drifting up, and the light of it all on the bricks behind.
  */
 function ember(r) {
   const { W, H, M, wide } = view();
@@ -3113,16 +3275,27 @@ function ember(r) {
     fire += `<g ${at}>${f}</g>`;
     char += `<g ${at}>${c}</g>`;
   }
+  // the fire: behind both logs, and lower between them
+  h += HEARTH_PAINTS;
+  for (const [[x, y, a, L], t, w, tall] of [
+    [logs[0], wide ? 0.55 : 0.6, 0.48, 0.3],
+    [logs[1], 0.48, 0.48, 0.33],
+  ])
+    h += hearthFire(r, ...go(x, y, a + 90, L * t), M * w, M * tall, a);
+  {
+    const x = wide ? W * 0.49 : M * 0.54;
+    h += hearthFire(r, x, edge(x) + M * 0.03, M * 0.26, M * 0.19);
+  }
   h += strip(fire, from - M * 0.06) + strip(char + before[0], from - M * 0.06);
   h += `<div class="bg-full bv-embers"></div>`; // (where the win makes them all glow)
   h += breathing(0, before[1]) + breathing(1, before[2]);
   // (for the win: where the coals begin at 41 places across. Numbers only: the Gallery keeps them on the page)
   layout.ember = { top, all, line: Array.from({ length: 41 }, (_, i) => Math.round(edge((W * i) / 40))) };
-  // small flames that come and go along the logs and among the coals
-  for (let i = 0; i < 9; i++) {
+  // small flames that come and go among the coals
+  for (let i = 0; i < 6; i++) {
     const x = W * ((i * 0.618 + 0.09) % 1);
-    const tall = M * between(r, 0.1, 0.22);
-    h += lick(i, x, edge(x) + M * between(r, 0, 0.07), tall * between(r, 0.6, 0.95), tall, 'bv-lick', {
+    const tall = M * between(r, 0.09, 0.15);
+    h += lick(i, x, edge(x) + M * between(r, 0.09, 0.18), tall * between(r, 0.75, 1), tall, 'bv-lick', {
       '--f': `${fx(between(r, 0.9, 1.5))}s`,
       '--d': `${fx(between(r, 5, 9))}s`,
       '--delay': `${fx(-r() * 9)}s`,
@@ -3672,9 +3845,21 @@ function deepSea(r) {
   }
   h += strip(rocks, Math.min(...near.map((p) => p[1])) - M * 0.05);
   // tube worms on the ridge
+  /** The heap of rock that a clump s tall grows out of, about (x, y). It's in front of them, and doesn't sway. */
+  const heap = (x, y, s) => {
+    /** A place in it, in parts of their height. */
+    const at = (a, b) => `${fx(x + s * a)} ${fx(y + s * b)}`;
+    return (
+      `<path d="M${at(-0.36, 0.1)}C${at(-0.33, -0.02)} ${at(-0.2, -0.03)} ${at(-0.15, -0.1)}C${at(-0.07, -0.18)} ${at(0.05, -0.17)} ${at(0.11, -0.11)}C${at(0.17, -0.05)} ${at(0.31, -0.03)} ${at(0.36, 0.1)}Z" style="fill:#0c2f3e"/>` +
+      `<path d="M${at(-0.29, 0.005)}C${at(-0.22, -0.03)} ${at(-0.19, -0.06)} ${at(-0.15, -0.1)}C${at(-0.07, -0.18)} ${at(0.05, -0.17)} ${at(0.11, -0.11)}" style="fill:none;stroke:#1d5566;stroke-width:${fx(s * 0.025)};stroke-linecap:round"/>` +
+      `<path d="M${at(-0.05, -0.02)}Q${at(0.01, -0.07)} ${at(0.08, -0.03)}M${at(0.15, 0.03)}Q${at(0.2, 0)} ${at(0.25, 0.03)}" style="fill:none;stroke:#174656;stroke-width:${fx(s * 0.02)};stroke-linecap:round"/>`
+    );
+  };
+  let heaps = '';
   /** A clump of them at x. */
   const worms = (x, n, s) => {
     const y = heightAt(near, x) + M * 0.02;
+    heaps += heap(x, y, s);
     return rocker(x, y, [s * 0.75, s * 1.4, s * 0.75, s * 0.1], tubeWorms(r, n, s), {
       turn: 2.5,
       secs: between(r, 4, 6),
@@ -3694,6 +3879,7 @@ function deepSea(r) {
         [0.8, 9, 0.13],
       ])
     h += worms(W * x, n, M * s);
+  h += strip(heaps, Math.min(...near.map((p) => p[1])) - M * 0.02);
 
   // ---- the anglerfish, over the rocks at the bottom
   const A = M * (wide ? 0.24 : 0.3);

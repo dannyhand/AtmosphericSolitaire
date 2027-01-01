@@ -49,6 +49,44 @@ const layout = {};
 // ======================================================================
 
 /**
+ * One side of a big fir close by, as part of a path: its trunk stands on (x, y), h high, and its boughs
+ * reach to the right (way 1) or the left (-1), `fat` of h at the bottom. Each droops and turns up again at
+ * its tip, with needles hanging from it.
+ */
+function firSide(r, x, y, h, fat, way) {
+  let d = `M${fx(x)} ${fx(y)}V${fx(y - h)}`;
+  const n = 32;
+  // (the dark heart of it, behind the boughs)
+  for (let i = 0; i <= 8; i++)
+    d += `L${fx(x + way * h * fat * 0.4 * (i / 8) ** 0.9)} ${fx(y - h + (h * i) / 8)}`;
+  d += 'Z';
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.6) / n; // how far down the trunk it grows
+    const [x0, y0] = [x, y - h + h * t * 0.95];
+    const long = h * fat * (0.1 + 0.9 * t ** 0.92) * between(r, 0.7, 1.16);
+    const drop = long * between(r, 0.3, 0.52);
+    const thick = h * 0.0045 * (0.5 + t);
+    /** The place k of the way along the bough (0 at the trunk, 1 its tip). */
+    const at = (k) => [x0 + way * long * k, y0 + drop * (1.5 * k - 0.62 * k ** 3)];
+    // out along its upper side, with short needles, and back underneath with long ones
+    const m = Math.max(7, Math.round(long / (h * 0.0135)));
+    let [over, under] = ['', ''];
+    for (let j = 1; j <= m; j++) {
+      const k = j / m;
+      const [px, py] = at(k);
+      const [qx, qy] = at(k - 0.5 / m);
+      const needle =
+        h * 0.021 * (0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, k * 0.86 + 0.1))) * between(r, 0.75, 1.25);
+      over += `L${fx(qx + way * needle * 0.35)} ${fx(qy - thick - needle * 0.3)}L${fx(px)} ${fx(py - thick)}`;
+      under = `L${fx(px)} ${fx(py + thick)}L${fx(qx + way * needle * 0.62)} ${fx(qy + thick + needle)}${under}`;
+    }
+    const [tx, ty] = at(1);
+    d += `M${fx(x0)} ${fx(y0 - thick)}${over}L${fx(tx + way * h * 0.013)} ${fx(ty - h * 0.004)}${under}L${fx(x0)} ${fx(y0 + thick)}Z`;
+  }
+  return d;
+}
+
+/**
  * A line of mountains across w, its valleys along y and its peaks up to amp
  * above: { line, lit, snow } as SVG paths: their outline, the sides of the
  * peaks that face the moon (on the right), and the snow on the tall ones.
@@ -61,12 +99,15 @@ function mountains(r, w, y, amp, peaks) {
     const high = i % 2 ? between(r, 0.5, 1) : between(r, 0.08, 0.3);
     turns.push([(i * span) / 2 + between(r, -0.18, 0.18) * span, y - amp * high]);
   }
-  // the slopes between them, each with a few knocks in it
+  // the slopes between them, each with a few knocks in it, and steepest at the peak
   const slopes = turns.slice(1).map(([x1, y1], i) => {
     const [x0, y0] = turns[i];
+    // (its two ends, and the knocks t of the way along)
     return [0, 0.22, 0.47, 0.74, 1].map((t) => [
       x0 + (x1 - x0) * t,
-      y0 + (y1 - y0) * t + (t % 1 ? amp * between(r, -0.035, 0.035) : 0),
+      y0 +
+        (y1 - y0) * (y1 > y0 ? 1 - (1 - t) ** 1.75 : t ** 1.75) +
+        (t % 1 ? amp * between(r, -0.03, 0.03) : 0),
     ]);
   });
   /** Points as the middle of a path. */
@@ -80,8 +121,9 @@ function mountains(r, w, y, amp, peaks) {
     let ridge = '';
     for (let t = 0.94, side = 1; t > 0.06; t -= 0.15, side = -side)
       ridge += `L${fx(px + span * (0.06 * t + side * between(r, 0.015, 0.04) * (0.4 + t)))} ${fx(py + (foot - py) * t)}`;
-    const right = down[4][0];
-    lit += `M${fx(px)} ${fx(py)}${along(down)}L${fx(right + span * 0.09)} ${foot}H${fx(px + span * 0.06)}${ridge}Z`;
+    // (from the valley on, its slope goes on down in front of the next mountain's side in the shade)
+    const [right, low] = down[4];
+    lit += `M${fx(px)} ${fx(py)}${along(down)}L${fx(right + span * 0.13)} ${fx(low + (foot - low) * 0.42)}L${fx(right + span * 0.2)} ${fx(low + (foot - low) * 0.55)}L${fx(right + span * 0.38)} ${foot}H${fx(px + span * 0.06)}${ridge}Z`;
     if (y - py < amp * 0.62) continue;
     // a cap of snow: down each slope to its second knock, with a ragged lower edge
     const [left, end] = [up.slice(2).reverse(), down.slice(0, 3)];
@@ -313,7 +355,8 @@ const marshmallow = (x, y, L, dir, tilt) =>
  * lake and mountains under the Milky Way.
  */
 function campfire(r) {
-  const { W, H, M, wide } = view();
+  const { W, H, M } = view();
+  const wide = W > H * 1.32; // (enough for all of the camp in a row: in less the log would be behind the left-hand pine)
   // the clearing's edge, the lake behind it, and the far shore
   const gy = H - Math.max(M * 0.26, H * 0.2);
   const hz = gy - M * 0.17;
@@ -440,7 +483,7 @@ function campfire(r) {
       ],
       [0, 0, 1, 0]
     )}</defs>` +
-    `<path d="${pine(r, lp[0], lp[1], ph * 0.92, (pw * 0.47) / ph)}" style="fill:#04090c"/><path d="${pine(r, rp[0], rp[1], ph, (pw * 0.47) / ph)}" style="fill:#04090c"/>` +
+    `<path d="${firSide(r, lp[0], lp[1], ph * 0.92, (pw * 0.47) / ph, 1)}${firSide(r, rp[0], rp[1], ph, (pw * 0.47) / ph, -1)}" style="fill:#04090c"/>` +
     // the owl's branch, bare, reaching out of the right-hand pine
     `<path d="${branch([rp[0], perch[1] + M * 0.045], [perch[0] + M * 0.06, perch[1] + M * 0.012], [perch[0] - M * 0.085, perch[1] - M * 0.012], q)}${branch([perch[0] - M * 0.02, perch[1] + M * 0.002], [perch[0] - M * 0.045, perch[1] - M * 0.012], [perch[0] - M * 0.055, perch[1] - M * 0.045], q * 0.42)}${branch([perch[0] + M * 0.07, perch[1] + M * 0.014], [perch[0] + M * 0.05, perch[1] + M * 0.03], [perch[0] + M * 0.045, perch[1] + M * 0.055], q * 0.42)}" style="fill:#04090c"/>` +
     `<path d="${branch([-M * 0.04, hook[1] + M * 0.05], [M * 0.07, hook[1] - M * 0.008], [hook[0] + M * 0.055, hook[1] - M * 0.006], q)}${branch([hook[0] - M * 0.05, hook[1] + M * 0.002], [hook[0] - M * 0.03, hook[1] - M * 0.02], [hook[0] - M * 0.005, hook[1] - M * 0.045], q * 0.4)}" style="fill:url(#bw-lantern-branch)"/>`;
@@ -1171,6 +1214,7 @@ function reef(r) {
   ];
   if (wide) crops.push({ x: W * 0.57, s: 0.56 });
   const sway = []; // [x, y, w, h, inner, seconds, degrees]
+  let nearer = ''; // (what stands in front of those: the tubes beside the anemone)
   const base = floor + M * 0.05;
   const ROCK = ['#4a5aa0', '#6f80c6', '#333f7c'];
   // What grows on each: [what, where (0 the screen's edge, 1 the inward end),
@@ -1199,6 +1243,7 @@ function reef(r) {
       ['brain', 0.54, 0.18, '#f2c14e', 0.26],
     ],
   ];
+  // each outcrop, and what grows on it
   crops.forEach((crop, ci) => {
     const rw = M * 0.64 * crop.s;
     const rh = M * 0.25 * crop.s;
@@ -1227,8 +1272,21 @@ function reef(r) {
         art += `<ellipse cx="${fx(x)}" cy="${fx(y + s * 0.015)}" rx="${fx(foot * 0.62)}" ry="${fx(foot * 0.1 + M * 0.004)}" style="fill:#27306b;fill-opacity:.5"/>`;
       if (what === 'branch') art += put(branchCoral(r, s, colour, size < 0.15 ? 1.15 : 1), x, y, 1);
       else if (what === 'table') art += put(tableCoral(r, s, colour), x, y, 1);
-      else if (what === 'sponge') art += put(sponge(r, more, s, colour), x, y, 1);
-      else if (what === 'brain') art += put(brainCoral(r, s, s * 0.52, colour), x, y, 1);
+      else if (what === 'sponge') {
+        const tubes = sponge(r, more, s, colour);
+        const [sw, sh] = [s * more * 0.6, s * 1.3]; // (how much room they take)
+        if (ci === 1)
+          nearer += sprite(
+            'bg-shape',
+            x - sw / 2,
+            y - s * 1.2,
+            sw,
+            sh,
+            `${fx(-sw / 2)} ${fx(-s * 1.2)} ${fx(sw)} ${fx(sh)}`,
+            tubes
+          );
+        else art += put(tubes, x, y, 1);
+      } else if (what === 'brain') art += put(brainCoral(r, s, s * 0.52, colour), x, y, 1);
       // a sea fan goes with the pieces that move with the water, put on the page later
       else if (what === 'fan') sway.push([x, y + s * 0.03, s * 1.9, s, seaFan(r, s, colour), more, 2.4]);
       else {
@@ -1253,33 +1311,33 @@ function reef(r) {
   // small corals along the very front, and sea grass that sways
   let front = '';
   const taken = []; // where something already is: [x, y, how far round it]
+  // (in the middle of the sand there's a clam, with none of them in front of it)
+  let clamX = 0;
   {
+    const y = H + M * 0.01;
     const n = Math.max(3, Math.round(W / (M * 0.3)));
-    for (let i = 0; i < n; i++) {
+    const row = Array.from({ length: n }, (_, i) => {
+      // (one of them: [where, its drawing, how long it takes to sway if it's grass])
       const x = (W * (i + between(r, 0.2, 0.8))) / n;
-      const y = H + M * 0.01;
       const kind = (i + (wide ? 1 : 0)) % 3;
-      taken.push([x, y - M * 0.03, M * 0.1]);
       if (kind === 0)
-        front += put(
+        return [
+          x,
           branchCoral(r, M * between(r, 0.1, 0.14), pick(r, ['#ff8f7f', '#e667a5', '#ffa64d']), 1.2),
-          x,
-          y,
-          1
-        );
-      else if (kind === 1)
-        front += put(brainCoral(r, M * 0.13, M * 0.07, pick(r, ['#f0a95a', '#f29ab0'])), x, y, 1);
-      else
-        sway.push([
-          x,
-          y,
-          M * 0.2,
-          M * 0.17,
-          arms(r, 7, M * 0.16, 0.5, M * 0.07, '#7fcf9a', ''),
-          between(r, 4, 6),
-          4,
-          'grass',
-        ]);
+        ];
+      if (kind === 1) return [x, brainCoral(r, M * 0.13, M * 0.07, pick(r, ['#f0a95a', '#f29ab0']))];
+      return [x, arms(r, 7, M * 0.16, 0.5, M * 0.07, '#7fcf9a', ''), between(r, 4, 6)];
+    });
+    /** How far the nearest of them is from a place across the window, up to as much room as the clam needs. */
+    const room = (at) => Math.min(M * 0.17, ...row.map(([x]) => Math.abs(x - at * W)));
+    const spots = [0.52, 0.48, 0.44, 0.56, 0.4];
+    clamX = W * spots.reduce((a, b) => (room(b) > room(a) ? b : a));
+    for (const [x0, inner, secs] of row) {
+      // (one that still is too near makes way)
+      const x = Math.abs(x0 - clamX) < M * 0.17 ? clamX + Math.sign(x0 - clamX || 1) * M * 0.17 : x0;
+      taken.push([x, y - M * 0.03, M * 0.1]);
+      if (secs) sway.push([x, y, M * 0.2, M * 0.17, inner, secs, 4, 'grass']);
+      else front += put(inner, x, y, 1);
     }
   }
   // on the open sand: a clam, starfish, urchins, pebbles, and room for the crab to walk
@@ -1287,11 +1345,7 @@ function reef(r) {
   const sandY = (t) => floor + (H - floor) * t;
   const crab = wide ? [W * 0.28, W * 0.42] : [W * 0.36, W * 0.6];
   taken.push([(crab[0] + crab[1]) / 2, sandY(0.33), (crab[1] - crab[0]) / 2 + M * 0.03]);
-  // (the clam where nothing at the very front hides it)
-  const clear = [0.52, 0.48, 0.44, 0.56, 0.4].find(
-    (k) => !taken.some(([x, , R]) => R < M * 0.11 && Math.abs(x - k * W) < M * 0.17)
-  );
-  layout.clam = [W * (clear ?? 0.52), sandY(wide ? 0.68 : 0.58)];
+  layout.clam = [clamX, sandY(wide ? 0.68 : 0.58)];
   taken.push([...layout.clam, M * 0.1]);
   art += put(CLAM, ...layout.clam, M * 0.0015);
   /**
@@ -1474,6 +1528,7 @@ function reef(r) {
       }
     );
   });
+  h += nearer;
   // a crab on the sand, out sideways and back
   {
     const cw = M * 0.055;
@@ -2369,7 +2424,8 @@ function greenhouse(r) {
     const things = [];
     const magenta = ['#c2378f', '#7d1f5d'];
     const white = ['#f8e9f4', '#c2378f'];
-    const u = M * 0.11; // the size things on the bench are measured in
+    // the size things on the bench are measured in (smaller where a wide window isn't so wide, to keep apart)
+    const u = M * 0.11 * (wide ? Math.min(1, W / M / 1.6) : 1);
     if (wide) {
       things.push(
         [0.17, snakePlant(u)],
@@ -2428,15 +2484,17 @@ function greenhouse(r) {
     width: `${fx(M * 0.4)}px`,
     '--run': `${fx(W * 0.45 + M * 0.2)}px`,
   });
-  // palms at the sides: fronds arching in over the bench
+  // palms at the sides: fronds arching in over the bench, and only as far up as the hanging baskets
+  const room = (sill - eaves) / M;
+  const tall = M * Math.min(0.5, room * (wide ? 0.9 : 0.76));
   const palms = wide
     ? [
-        [-M * 0.02, sill + M * 0.02, 1, M * 0.62],
-        [W + M * 0.02, sill + M * 0.02, -1, M * 0.58],
+        [-M * 0.02, sill + M * 0.02, 1, tall],
+        [W + M * 0.02, sill + M * 0.02, -1, tall * 0.94],
       ]
     : [
-        [-M * 0.03, sill - M * 0.02, 1, M * 0.5],
-        [W + M * 0.03, sill - M * 0.06, -1, M * 0.46],
+        [-M * 0.03, sill - M * 0.02, 1, tall],
+        [W + M * 0.03, sill - M * 0.06, -1, tall * 0.92],
       ];
   palms.forEach(([x, y, dir, len]) => {
     for (let i = 0; i < 3; i++) {
@@ -2463,7 +2521,9 @@ function greenhouse(r) {
     }
   });
   // hanging baskets, swinging a little on their chains
-  const hung = wide ? [0.2, 0.4, 0.62, 0.82] : [0.2, 0.8];
+  // (further in where there's less height, to hang clear of the palms)
+  const inward = 0.2 + Math.max(0, 0.8 - room) * 0.35;
+  const hung = wide ? [0.22, 0.4, 0.61, 0.79] : [inward, 1 - inward];
   layout.baskets = [];
   hung.forEach((f, i) => {
     const rb = M * between(r, 0.07, 0.085);

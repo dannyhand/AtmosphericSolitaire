@@ -425,7 +425,7 @@ function glacier(r) {
         [1, '#2a62a8'],
       ]) +
         lin('bd-shaft', [
-          [0, '#ffffff', 0.45],
+          [0, '#ffffff', 0.17],
           [1, '#ffffff', 0],
         ])
     ) +
@@ -481,15 +481,17 @@ function glacier(r) {
     [0.74, 0.11, 0.18],
     [0.94, 0.07, 0.2],
   ].forEach(([x, w, t], i) => {
-    shafts[i % 2] += poly(
-      [
-        [W * x - M * w * 0.4, wy],
-        [W * x + M * w * 0.4, wy],
-        [W * x + M * (t + w), H],
-        [W * x + M * (t - w), H],
-      ],
-      'fill:url(#bd-shaft)'
-    );
+    // (each one is four, one inside the other, so that its edges are soft)
+    for (const k of [1.25, 0.95, 0.65, 0.35])
+      shafts[i % 2] += poly(
+        [
+          [W * x - M * w * 0.4 * k, wy],
+          [W * x + M * w * 0.4 * k, wy],
+          [W * x + M * (t + w * k), H],
+          [W * x + M * (t - w * k), H],
+        ],
+        'fill:url(#bd-shaft)'
+      );
   });
   shafts.forEach((s, i) => {
     h += band('bg-pulse', { '--o': 1, '--rs': 0.8, '--d': '9s', '--delay': `${-i * 4.5}s` }, s, wy);
@@ -502,11 +504,13 @@ function glacier(r) {
   h += strip(berg(r, bx, wy, bw, up, deep, M * 0.012), wy - up * 1.2);
   layout.glacier = { wy, up, bx, bw };
   // the humpback and her calf, crossing under the ice now and then, and a shoal
-  const ns = M * (wide ? 0.4 : 0.42);
+  // (smaller on a tablet and in a square window, where the water's less deep, to keep them all apart)
+  const fit = wide ? 1 : Math.max(0.7, Math.min(1, H / W / 1.6));
+  const ns = M * (wide ? 0.4 : 0.42 * fit);
   h += el(
     'bd-pass',
     {
-      top: `${fx(H * (wide ? 0.735 : 0.87) - ns * 0.22)}px`,
+      top: `${fx(H * (wide ? 0.82 : 0.87) - ns * 0.22)}px`,
       width: `${fx(ns)}px`,
       height: `${fx(ns * 0.44)}px`,
       '--from': `${fx(-ns * 1.3)}px`,
@@ -520,9 +524,9 @@ function glacier(r) {
   h += sprite(
     'bg-float',
     W * 0.01,
-    H * (wide ? 0.72 : 0.69),
-    M * 0.27,
-    M * 0.14,
+    H * (wide ? 0.585 : 0.69),
+    M * 0.27 * fit,
+    M * 0.14 * fit,
     `0 0 ${fx(M * 0.27)} ${fx(M * 0.14)}`,
     smallShoal(r, M),
     {
@@ -533,13 +537,22 @@ function glacier(r) {
     }
   );
   // a penguin that comes through after the fish now and then
-  const ds = M * 0.36;
-  h += sprite('bd-dive', 0, wy + (H - wy) * 0.24, ds, ds * 0.2, '-120 -15 150 30', WAKE + DIVER, {
-    '--from': `${fx(-ds * 1.1)}px`,
-    '--span': `${fx(W + ds * 1.2)}px`,
-    '--dy': `${fx(M * 0.05)}px`,
-    '--d': `${fx(11 + (W / M) * 4)}s`,
-  });
+  const ds = M * 0.36 * fit;
+  h += sprite(
+    'bd-dive',
+    0,
+    wy + (H - wy) * (wide ? 0.2 : 0.24),
+    ds,
+    ds * 0.2,
+    '-120 -15 150 30',
+    WAKE + DIVER,
+    {
+      '--from': `${fx(-ds * 1.1)}px`,
+      '--span': `${fx(W + ds * 1.2)}px`,
+      '--dy': `${fx(M * 0.05)}px`,
+      '--d': `${fx(11 + (W / M) * 4)}s`,
+    }
+  );
   // bubbles on their way up
   for (let i = 0; i < 5; i++) {
     const s = M * between(r, 0.01, 0.026);
@@ -777,15 +790,35 @@ const PUMP_WHEEL = (() => {
 
 /** A morning cloud in a 100 x 40 box: heaped on top, flat underneath, its foot warmed by the sun. */
 function sunriseCloud(r) {
+  const foot = 34;
   const heaps = [];
   for (let i = 0; i < 7; i++) {
     const t = (i + 0.5) / 7;
-    const q = 6 + Math.sin(t * Math.PI) * (9 + r() * 4);
-    heaps.push([8 + t * 84, 30 - q * 0.55, q]);
+    const q = 6 + Math.sin(t * Math.PI) * (8 + r() * 6);
+    // (the ones at its ends stand on its foot, the others are cut off by it)
+    heaps.push([8 + t * 84, i % 6 ? 30 - q * 0.55 : foot - q, q]);
   }
-  /** All of its heaps, moved and at k of their size. */
-  const all = (dx, dy, k) => heaps.map(([x, y, q]) => ring(x + dx, y + dy, q * k)).join('');
-  return `<svg viewBox="0 0 100 40"><path d="${all(0, 0, 1)}M10 34Q50 40 90 34Q50 24 10 34Z" style="fill:#ffd9a3;fill-opacity:.9"/><path d="${all(0.4, -1.6, 0.93)}" style="fill:#fff0d2"/><path d="${all(-0.6, -3.4, 0.78)}" style="fill:#fffdf6"/></svg>`;
+  /** Heaps in one shape, with what's between them filled in, flat underneath. */
+  const row = (list) => {
+    const [first, last] = [list[0], list[list.length - 1]];
+    let d = `M${fx(first[0])} ${fx(first[1])}H${fx(last[0])}V${foot}H${fx(first[0])}Z`;
+    for (const [x, y, q] of list) {
+      const half = Math.sqrt(Math.max(0, q * q - (foot - y) ** 2)); // (half of where it's cut off)
+      d +=
+        half > 0.1
+          ? `M${fx(x - half)} ${foot}A${fx(q)} ${fx(q)} 0 1 1 ${fx(x + half)} ${foot}Z`
+          : ring(x, y, q);
+    }
+    return d;
+  };
+  /** Lower heaps in front of those, about k of their size, one in each gap; from the `from`th on, but for as many at the end. */
+  const lower = (from, k) =>
+    heaps.slice(from, 6 - from).map(([x, , q], i) => {
+      // (as big as the smaller of the two it's between)
+      const small = Math.min(q, heaps[from + i + 1][2]) * k;
+      return [x + 6 + (i % 2) * 1.6, foot - small * 0.62, small];
+    });
+  return `<svg viewBox="0 0 100 40"><path d="${row(heaps)}" style="fill:#fffdf6"/><path d="${row(lower(0, 0.74))}" style="fill:#fff0d2"/><path d="${row(lower(1, 0.42))}" style="fill:#ffdfae"/></svg>`;
 }
 
 /** A sunflower of the field, its head about (0, 0) and 12.8 q from its middle to its petals' tips: two rings of petals, its seeds and their green heart. */
@@ -823,10 +856,13 @@ function sunField(r, W, H, hy, M) {
   }
   const last = places.length - 1;
   const rows = [];
+  /** One row: its ground, its stalks and its flowers, paler the further off it is. */
   places.forEach(([y, s], j) => {
     const t = Math.min(1, j / last);
     let [stalks, petals, faces, near] = ['', '', '', ''];
     const real = s > 15; // (near enough for their petals to be seen)
+    // (the last of the pale rows are nearly as bright as the first of those)
+    const bright = Math.min(1, j / Math.max(1, places.findIndex((p) => p[1] > 15) - 0.5));
     let looks = '';
     // three flowers for the row, each turned its own way, used over and over
     // (their outlines are measured from point to point, so they can go anywhere)
@@ -868,7 +904,7 @@ function sunField(r, W, H, hy, M) {
     const ground = `<rect x="${fx(-s)}" y="${fx(y)}" width="${fx(W + s * 2)}" height="${fx(H - y)}" style="fill:${mix('#8aa844', '#4d7a28', t)}"/>`;
     const flowers = real
       ? `<defs>${looks}</defs>${near}`
-      : `<path d="${petals}" style="fill:${mix('#ffd96a', '#ffca30', t)}"/><path d="${faces}" style="fill:${mix('#a87a3c', '#6a4014', t)}"/>`;
+      : `<path d="${petals}" style="fill:${mix('#ffdc78', '#fcb81c', bright)}"/><path d="${faces}" style="fill:${mix('#b08646', '#5c370f', bright)}"/>`;
     rows.push([
       y,
       s,
@@ -1072,7 +1108,9 @@ function sunflower(r) {
     );
   });
   h += strip(field.leaves, field.from);
-  // the near ones, turned our way: [x, y, size, lean]
+  // the near ones, turned our way: [x, y, size, lean] (smaller on a tablet and in a square window,
+  // where they'd hide the farm)
+  const fit = Math.max(0.72, Math.min(1, H / W / 1.55));
   const near = wide
     ? [
         [0.06, 0.62, 0.24, 8],
@@ -1081,12 +1119,13 @@ function sunflower(r) {
         [0.82, 0.93, 0.19, -4],
       ]
     : [
-        [0.05, 0.74, 0.27, 10],
-        [0.99, 0.685, 0.24, -8],
-        [0.88, 0.935, 0.25, -6],
-        [0.2, 0.965, 0.22, 4],
+        [0.05, 0.74 + (1 - fit) * 0.17, 0.27 * fit, 10],
+        [0.99, 0.685, 0.24 * fit, -8],
+        [0.88, 0.935, 0.25 * fit, -6],
+        [0.2, 0.965, 0.22 * fit, 4],
       ];
   layout.sunflower = { hy, sun: [sx, sy, sr], heads: near.map(([x, y, k]) => [W * x, H * y, M * k]) };
+  /** One of them on its stalk, swaying; the goldfinch is on the first. */
   near.forEach(([x, y, k, a], i) => {
     const R = M * k;
     // (the stalk and leaves only as far as the window goes)
@@ -1096,7 +1135,7 @@ function sunflower(r) {
     let more = '';
     if (i === 0) {
       // the goldfinch, holding on by its seeds
-      const f = M * (wide ? 0.13 : 0.145);
+      const f = M * (wide ? 0.13 : 0.145 * fit);
       more = sprite(
         'bd-peck',
         R * 1.47 - (f * 28) / 58,
@@ -1348,7 +1387,10 @@ function pumpTower(wx, foot, top, M) {
     tower += `M${leg(a, -1)}L${leg(b, 1)}M${leg(a, 1)}L${leg(b, -1)}M${leg(b, -1)}L${leg(b, 1)}`;
   }
   // (its tail streams out to the left: the wind comes from the right)
-  return `<path d="${tower}" style="fill:none;stroke:#171b22;stroke-width:${fx(M * 0.006)}"/><path d="M${fx(wx)} ${fx(top)}l${fx(-M * 0.12)} ${fx(-M * 0.012)}l${fx(-M * 0.055)} ${fx(-M * 0.03)}v${fx(M * 0.075)}l${fx(M * 0.055)} ${fx(-M * 0.026)}" style="fill:#c4473a;stroke:#171b22;stroke-width:1.4"/>`;
+  /** A block of stone under one leg. */
+  const block = (side) =>
+    `M${fx(wx + side * hw - M * 0.011)} ${fx(foot + M * 0.008)}v${fx(-M * 0.013)}h${fx(M * 0.022)}v${fx(M * 0.013)}Z`;
+  return `<path d="${block(-1)}${block(1)}" style="fill:#59594e"/><path d="${tower}" style="fill:none;stroke:#171b22;stroke-width:${fx(M * 0.006)}"/><path d="M${fx(wx)} ${fx(top)}l${fx(-M * 0.12)} ${fx(-M * 0.012)}l${fx(-M * 0.055)} ${fx(-M * 0.03)}v${fx(M * 0.075)}l${fx(M * 0.055)} ${fx(-M * 0.026)}" style="fill:#c4473a;stroke:#171b22;stroke-width:1.4"/>`;
 }
 // The wind pump's fan about (0, 0), 104 across.
 const PUMP_FAN = (() => {
@@ -1393,22 +1435,27 @@ function storm(r) {
     el('bg-glow', {
       background: `linear-gradient(#262c38, #333b49 ${at(base * 0.8)}%, #4d5a68 ${at(base * 1.04)}%, #8d9a96 ${at(hy * 0.88)}%, #d8cb9a ${at(hy * 0.97)}%, #e9d69a ${at(hy)}%)`,
     });
-  // rain coming down far off, in curtains: [x, width, how far the wind carries it]
+  // rain coming down far off, in curtains: [x, width, how far the wind carries it]. Each is eight thin
+  // ones, one narrower than the other, so that it has soft sides
   let curtains = '';
   for (const [x, w, s] of [
-    [0.02, 0.3, 0.1],
-    [0.24, 0.2, 0.08],
-    [0.93, 0.22, 0.09],
+    [0.02, 0.34, 0.1],
+    [0.24, 0.24, 0.08],
+    [0.93, 0.26, 0.09],
   ])
-    curtains += poly(
-      [
-        [W * x - M * w * 0.5, base],
-        [W * x + M * w * 0.5, base],
-        [W * x + M * (w * 0.5 - s), hy],
-        [W * x - M * (w * 0.5 + s), hy],
-      ],
-      'fill:url(#bd-rain)'
-    );
+    for (let k = 0; k < 8; k++) {
+      const half = w * (0.5 - k * 0.052);
+      const mid = W * x + M * w * 0.035 * Math.sin(k * 2.4);
+      curtains += poly(
+        [
+          [mid - M * half, base],
+          [mid + M * half, base],
+          [mid + M * (half * 1.12 - s), hy],
+          [mid - M * (half * 1.12 + s), hy],
+        ],
+        'fill:url(#bd-rain);fill-opacity:.17'
+      );
+    }
   h += strip(curtains, base - 2, hy);
   // two bolts, taking turns, and the light of the first inside the cloud above it
   const bx = W * 0.7;
@@ -1504,7 +1551,9 @@ function storm(r) {
   ).map(([x, y, s]) => [W * x, hy + M * y, M * s]);
   plain += powerLine(poles);
   plain += put(FARMHOUSE, W * (wide ? 0.55 : 0.6), hy + M * 0.015, (M * 0.13) / 40);
-  const [wx, foot, top] = [W * (wide ? 0.94 : 0.885), H * (wide ? 0.93 : 0.9), H * (wide ? 0.56 : 0.655)];
+  // (it stands just behind where the wheat begins: between the stalks its legs would only be seen in pieces)
+  const [wx, foot] = [W * (wide ? 0.94 : 0.885), H * (wide ? 0.95 : 0.93) - M * 0.14];
+  const top = Math.min(H * (wide ? 0.53 : 0.64), foot - M * 0.27); // (never a stump: in a window that's nearly square, it reaches up before the cloud)
   plain += pumpTower(wx, foot, top, M);
   plain += `<rect x="0" y="${fx(H * 0.935)}" width="${fx(W)}" height="${fx(H * 0.07)}" style="fill:url(#bd-wheat);fill-opacity:.8"/>`;
   h += stays(strip(plain, Math.min(hy - M * 0.3, top - M * 0.08)));
@@ -1605,7 +1654,7 @@ const BOAT =
   '<path d="M-10 -4.8L-58 14.6" style="stroke:#3a2146;stroke-width:1.9;stroke-linecap:round"/><path d="M-55 11.4Q-66 14 -72 21.4Q-62 22 -53.6 16Z" style="fill:#3a2146"/><circle cx="-16" cy="-2.2" r="2.1" style="fill:#2c1a35"/>' +
   '<path d="M-36 -26Q0 -52 36 -26Q0 -34 -36 -26Z" style="fill:#3a2146"/>';
 
-// The paints of Lantern's drawings: lit paper, the light round it, and the lake.
+// The paints of Lantern's drawings: lit paper, the light round it, the shore's shade on the water, and the lake.
 const LANTERN_PAINT = defs(
   lin('bd-paper', [
     [0, '#e8762c'],
@@ -1618,6 +1667,10 @@ const LANTERN_PAINT = defs(
       [0.5, '#ff8f3c', 0.2],
       [1, '#ff8f3c', 0],
     ]) +
+    lin('bd-shade', [
+      [0, '#2c1a35', 0.8],
+      [1, '#2c1a35', 0],
+    ]) +
     lin('bd-lake', [
       [0, '#d58a6a'],
       [0.12, '#8d5f7c'],
@@ -1629,7 +1682,10 @@ const LANTERN_PAINT = defs(
 function rollingHills(r, W, base, amp, step) {
   const pts = [];
   for (let x = 0; x < W; x += step * between(r, 0.6, 1.3)) pts.push([x, base - amp * between(r, 0.15, 1)]);
-  pts.push([W, base - amp * 0.4]);
+  // (a top close to the window's edge goes all the way to it: there's no room to come down)
+  const last = pts[pts.length - 1];
+  if (W - last[0] < step * 0.7) last[0] = W;
+  else pts.push([W, base - amp * 0.4]);
   return pts;
 }
 
@@ -1657,22 +1713,30 @@ function lantern(r) {
     land(rollingHills(r, W, wy - M * 0.02, M * 0.12, M * 0.16), W, H, '#5f3f63');
   h += screen(sky) + '<div class="bg-full bd-nightfall"></div>'; // (the win warms the sky here, behind the shore)
   sky = '';
-  // pagodas and houses on the shore: [x, roofs, width, size]
+  // lanterns far off, behind the shore, that stay where they are (others climb, below)
+  for (let i = 0; i < Math.round(wide ? 26 : 16); i++) {
+    const y = r() ** 0.8;
+    sky += farLantern(r() * W, wy * (0.04 + y * 0.8), M * (0.012 + 0.03 * r() * (1 - y * 0.5)));
+  }
+  // pagodas and houses on the shore: [x, roofs, width, size]. The tall one comes first
+  let shore = '';
+  const tall = wide ? 0.58 : 0.24;
   for (const [x, n, w, s] of wide
     ? [
-        [0.58, 5, 64, 0.36],
-        [0.58 + (M / W) * 0.17, 1, 60, 0.24],
+        [tall, 5, 64, 0.36],
+        [tall + (M / W) * 0.17, 1, 60, 0.24],
         [0.97, 2, 50, 0.27],
         [0.12, 2, 50, 0.24],
         [0.3, 1, 60, 0.2],
       ]
     : [
-        [0.24, 5, 64, 0.36],
+        [tall, 5, 64, 0.36],
         [0.41, 1, 60, 0.24],
         [0.86, 2, 50, 0.27],
         [0.72, 1, 60, 0.2],
       ])
-    sky += put(pagoda(n, w), W * x, wy, (M * s) / 140);
+    shore += put(pagoda(n, w), W * x, wy, (M * s) / 140);
+  sky += shore;
   sky += land(
     [
       [0, wy - M * 0.012],
@@ -1689,7 +1753,7 @@ function lantern(r) {
     ? [
         [0.08, 0.3, 0.2],
         [0.9, 0.22, 0.17],
-        [0.96, 0.56, 0.12],
+        [0.96, 0.5, 0.12],
         [0.3, 0.14, 0.1],
         [0.45, 0.34, 0.1],
       ]
@@ -1701,13 +1765,12 @@ function lantern(r) {
         [0.42, 0.6, 0.075],
         [0.07, 0.42, 0.1],
       ];
-  // ...and far off, some of them still, some climbing (below)
-  for (let i = 0; i < Math.round(wide ? 26 : 16); i++) {
-    const y = r() ** 0.8;
-    sky += farLantern(r() * W, wy * (0.04 + y * 0.8), M * (0.012 + 0.03 * r() * (1 - y * 0.5)));
-  }
-  // the lake over the foot of all that, and every light in it: two sets of glints taking turns
-  sky += `<rect x="0" y="${fx(wy)}" width="${fx(W)}" height="${fx(H - wy)}" style="fill:url(#bd-lake)"/><rect x="0" y="${fx(wy)}" width="${fx(W)}" height="${fx(M * 0.02)}" style="fill:#2c1a35;fill-opacity:.55"/>`;
+  // the lake over the foot of all that, with the shore upside down in it, and every light: two sets of
+  // glints taking turns
+  sky +=
+    `<rect x="0" y="${fx(wy)}" width="${fx(W)}" height="${fx(H - wy)}" style="fill:url(#bd-lake)"/>` +
+    `<g transform="translate(0 ${fx(wy * 1.62)}) scale(1 -.62)" style="opacity:.34">${shore}</g>` +
+    `<rect x="0" y="${fx(wy)}" width="${fx(W)}" height="${fx(M * 0.05)}" style="fill:url(#bd-shade)"/>`;
   const lights = big.map(([x, , s]) => [W * x, s]);
   for (let i = 0; i < 26; i++) lights.push([r() * W, between(r, 0.02, 0.07)]);
   const glints = ['', '', '']; // (the third set stays as it is)
@@ -1721,13 +1784,16 @@ function lantern(r) {
   }
   h += stays(screen(sky + glints[2])) + '<div class="bg-full bd-onlake"></div>'; // (and the lake here, behind the boat)
   for (let k = 0; k < 2; k++) h += band('bv-shimmer', { '--delay': `${-k * 1.7}s` }, glints[k], wy);
-  // small ones climbing from the far shore
+  // small ones climbing from the far shore, on either side of the tall pagoda
+  const clear = (M / W) * 12 + 3; // (how far from it, in % of the window)
   for (let i = 0; i < 9; i++) {
     const s = between(r, 5, 9);
+    const x = between(r, 2, 94);
+    const away = x + 1 - tall * 100;
     h += drifter(
       r,
       {
-        x: between(r, 2, 94),
+        x: Math.abs(away) < clear ? x - away + (away < 0 ? -clear : clear) : x,
         size: s,
         y0: `${fx(wy - M * 0.06)}px`,
         y1: '-14vh',
@@ -1757,14 +1823,15 @@ function lantern(r) {
     );
   }
   // the boat, and the lanterns let go on the water, each with its reflection
+  const boat = `${BOAT}${put(PAPER, 40, -40, 0.32)}`;
   h += sprite(
     'bg-float',
     W * (wide ? 0.52 : 0.4) - M * 0.152,
     wy + M * (wide ? 0.05 : 0.012),
     M * 0.282,
-    M * 0.1736,
-    '-76 -55 141 86.8',
-    `${BOAT}${put(PAPER, 40, -40, 0.32)}`,
+    M * 0.22,
+    '-76 -55 141 110',
+    `<g transform="translate(0 27) scale(1 -.5)" style="opacity:.3">${boat}</g>${boat}`,
     {
       '--dx': `${fx(M * 0.16)}px`,
       '--dy': `${fx(M * 0.004)}px`,
@@ -2201,7 +2268,12 @@ function pillar(px, top, by, foot, pw) {
 }
 /** A candle standing on (x, y), its top at `tip`, w wide. */
 const waxCandle = (x, y, tip, w) =>
-  `<path d="M${fx(x - w / 2)} ${fx(y)}V${fx(tip)}Q${fx(x)} ${fx(tip - w * 0.3)} ${fx(x + w / 2)} ${fx(tip)}V${fx(y)}Z" style="fill:#efe4cf"/><path d="M${fx(x + w * 0.1)} ${fx(y)}V${fx(tip - w * 0.1)}L${fx(x + w / 2)} ${fx(tip)}V${fx(y)}Z" style="fill:#b9a7b8;fill-opacity:.7"/>`;
+  `<path d="M${fx(x - w / 2)} ${fx(y)}V${fx(tip)}Q${fx(x)} ${fx(tip - w * 0.3)} ${fx(x + w / 2)} ${fx(tip)}V${fx(y)}Z" style="fill:#efe4cf"/>` +
+  // its far side in shade, the glow of the flame in the wax, the wax that ran down it, the wick
+  `<path d="M${fx(x + w * 0.1)} ${fx(y)}V${fx(tip - w * 0.1)}L${fx(x + w / 2)} ${fx(tip)}V${fx(y)}Z" style="fill:#b9a7b8;fill-opacity:.7"/>` +
+  `<path d="M${fx(x - w * 0.5)} ${fx(tip + w)}V${fx(tip)}Q${fx(x)} ${fx(tip - w * 0.3)} ${fx(x + w * 0.5)} ${fx(tip)}V${fx(tip + w * 0.7)}Q${fx(x)} ${fx(tip + w * 1.7)} ${fx(x - w * 0.5)} ${fx(tip + w)}Z" style="fill:#ffd9a0;fill-opacity:.75"/>` +
+  `<path d="M${fx(x - w * 0.58)} ${fx(tip + w * 0.02)}Q${fx(x)} ${fx(tip - w * 0.36)} ${fx(x + w * 0.58)} ${fx(tip + w * 0.02)}Q${fx(x + w * 0.62)} ${fx(tip + w * 0.3)} ${fx(x + w * 0.44)} ${fx(tip + w * 0.26)}V${fx(tip + w * 0.92)}a${fx(w * 0.09)} ${fx(w * 0.11)} 0 0 1 ${fx(-w * 0.18)} 0V${fx(tip + w * 0.3)}Q${fx(x)} ${fx(tip + w * 0.42)} ${fx(x - w * 0.16)} ${fx(tip + w * 0.3)}V${fx(tip + w * 1.5)}a${fx(w * 0.1)} ${fx(w * 0.13)} 0 0 1 ${fx(-w * 0.2)} 0V${fx(tip + w * 0.28)}Q${fx(x - w * 0.64)} ${fx(tip + w * 0.32)} ${fx(x - w * 0.58)} ${fx(tip + w * 0.02)}Z" style="fill:#fff6e2"/>` +
+  `<path d="M${fx(x)} ${fx(tip - w * 0.08)}v${fx(-w * 0.3)}" style="stroke:#3a2a30;stroke-width:${fx(w * 0.09)};stroke-linecap:round"/>`;
 /** The flame of a candle w wide with its top at (x, y), and its light, flickering: once in so many seconds, that far into it. */
 const candleFlame = (x, y, w, secs, into) =>
   el(
@@ -2236,18 +2308,19 @@ function temple(r) {
   }
   let wall = `<path d="${joints}" style="fill:none;stroke:#0d0a22;stroke-opacity:.35;stroke-width:1.2"/>`;
   // the windows. The tall ones, in two sets of colours, are drawn once each and used again: [x, height]
-  const [rx, ry, rr] = wide ? [vx, H * 0.27, H * 0.24] : [vx, H * 0.195, W * 0.36];
+  // (the rose stays clear of the arch overhead: in a wider window it's no bigger than that leaves)
+  const [rx, ry, rr] = wide ? [vx, H * 0.27, H * 0.24] : [vx, H * 0.2, Math.min(W * 0.335, H * 0.185)];
   wall += `<circle cx="${fx(rx)}" cy="${fx(ry)}" r="${fx(rr * 1.7)}" style="fill:url(#bd-roseglow)"/>`;
   const tall = wide
     ? [
-        [-0.62, 0.36],
-        [-0.4, 0.42],
+        [-0.585, 0.36],
+        [-0.39, 0.42],
         [-0.13, 0.22],
         [0, 0.25],
         [0.13, 0.22],
-        [0.4, 0.42],
-        [0.62, 0.36],
-      ]
+        [0.39, 0.42],
+        [0.585, 0.36],
+      ].filter(([x]) => W / 2 - H * (Math.abs(x) + 0.04) > W * 0.045 + M * 0.08) // (none half behind a pillar)
     : [
         [-0.28, 0.19],
         [-0.14, 0.215],
@@ -2340,7 +2413,7 @@ function temple(r) {
   });
   // pillars at the two sides, their arches springing overhead, and candles at their feet
   const pw = M * (wide ? 0.085 : 0.062);
-  const by = H * (wide ? 0.93 : 0.935); // the top of the pillars' bases
+  const [by, foot] = [H * (wide ? 0.875 : 0.9), H * (wide ? 0.95 : 0.942)]; // the top and the foot of the pillars' bases
   let frame = '';
   for (const s of [-1, 1]) {
     const from = s < 0 ? 0 : W;
@@ -2348,21 +2421,23 @@ function temple(r) {
     const reach = wide ? 0.42 : 0.4;
     frame += `<path d="M${x(0)} 0V${fx(H * 0.3)}Q${x(0.02)} ${fx(H * 0.1)} ${x(reach)} 0Z" style="fill:#18142f"/><path d="M${x(0.05)} ${fx(H * 0.32)}Q${x(0.06)} ${fx(H * 0.1)} ${x(reach + 0.02)} -4" style="fill:none;stroke:#5a5190;stroke-width:${fx(M * 0.018)}"/><path d="M${x(0.056)} ${fx(H * 0.32)}Q${x(0.066)} ${fx(H * 0.1)} ${x(reach + 0.026)} -4" style="fill:none;stroke:#8f86cc;stroke-opacity:.7;stroke-width:1.4"/>`;
     const px = from - s * W * (wide ? 0.045 : 0.03);
-    frame += pillar(px, 0, by, H, pw);
+    frame += pillar(px, 0, by, foot, pw);
   }
-  // the candles: [in from the side (of M), height, width]
+  // the candles, on the floor in front of them: [in from the side (of M), height, width]
   const flames = [];
   for (const s of [-1, 1]) {
-    [
+    for (const [i, [d, t, k]] of [
       [0.05, 0.13, 0.03],
       [0.105, 0.09, 0.026],
       [0.155, 0.055, 0.028],
-    ].forEach(([d, t, k], i) => {
+    ].entries()) {
       const [x, y, w] = [(s < 0 ? 0 : W) - s * M * d, H * 0.995 - M * 0.01 * i, M * k];
       const tip = y - M * (t + (s > 0 ? 0.02 * ((i + 1) % 2) : 0));
-      frame += waxCandle(x, y, tip, w);
+      frame +=
+        `<ellipse cx="${fx(x + w * 0.15)}" cy="${fx(y - w * 0.02)}" rx="${fx(w * 1.05)}" ry="${fx(w * 0.24)}" style="fill:#0d0a22;fill-opacity:.55"/>` +
+        waxCandle(x, y, tip, w);
       flames.push([x, tip, w]);
-    });
+    }
   }
   h += screen(frame);
   for (const [x, y, w] of flames) h += candleFlame(x, y, w, between(r, 1.3, 2.2), r() * 2);
