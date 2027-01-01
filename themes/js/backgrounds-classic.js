@@ -165,7 +165,11 @@ function sleepingLand(r, R, M, span, far) {
   };
   let land = '';
   for (const one of lands) {
-    const edge = Array.from({ length: 90 }, (_, i) => at(...place(one, i / 90, between(r, 0.965, 1.035))));
+    // (the coast is ragged, but each point goes along with its neighbours: seen from the side, single ones look like steps)
+    const ragged = Array.from({ length: 90 }, () => between(r, 0.95, 1.05));
+    const edge = ragged.map((k, i) =>
+      at(...place(one, i / 90, (ragged[(i + 89) % 90] + k * 2 + ragged[(i + 1) % 90]) / 4))
+    );
     land += closed(edge);
   }
   let ground = `<path d="${land}" style="fill:#14233d"/>`;
@@ -906,7 +910,8 @@ function daylight(r) {
   // the clouds below: a bank standing still far off, and nearer ones in front of it
   // the hills standing out of them: [x, y of its foot, w, h], and the far one: [x, y, w]
   const hill = wide ? [0.6, 1.02, 0.95, 0.42] : [0.75, 0.79, 0.9, 0.37];
-  const afar = wide ? [0.21, 0.67, 0.3] : [0.19, 0.685, 0.34];
+  // (clear of the clouds in front of it, which reach higher in a square window)
+  const afar = wide ? [0.21, 0.67, 0.3] : [0.29, 0.775 - (0.193 * M) / H, 0.34];
   const sky = H * (wide ? 0.62 : 0.655); // where the clouds end and the sky begins
   h += strip(
     cloudRow(r, W, M, H * (wide ? 0.72 : 0.71), M * 0.2, 'url(#bc-puff3)', 0.8) +
@@ -929,10 +934,11 @@ function daylight(r) {
   const above = H * 0.79 - M * 0.78;
   const over =
     above > H * 0.13 + M * 0.16
-      ? [W * 0.9, Math.min(H * 0.385, above), 0.17]
-      : [W * 0.6, Math.max(M * 0.09, above), 0.13];
-  // (in a window that's hardly wide, the two on the left are smaller, to keep apart)
-  const apart = Math.min(1, W / H / 1.45);
+      ? [W * 0.9, Math.min(H * 0.385, above), 0.17, 0.66]
+      : [W * 0.6, Math.max(M * 0.09, above), 0.13, 0.33]; // (its string goes off over the skunk there)
+  // (in a window that's hardly wide, the two on the left are smaller, to keep apart, and so they are
+  // in one that's hardly tall, where one flies over the other)
+  const apart = wide ? Math.min(1, W / H / 1.45) : Math.max(0.6, Math.min(1, H / W / 1.9));
   // the kites: [x, y, size, tilt, sail, colours, where its string goes to: x, y]
   const kites = wide
     ? [
@@ -947,15 +953,24 @@ function daylight(r) {
           ...second,
         ],
         [W * 0.93, H * 0.56, 0.19, -8, 'six', [teal, white, gold], W * 1.03, H * 0.9],
-        [W * 0.05, H * 0.74, 0.15, -12, 'butterfly', [gold, red, blue], W * 0.12, H * 1.02],
+        [
+          Math.max(W * 0.05, M * 0.11),
+          H * 0.74,
+          0.15,
+          -12,
+          'butterfly',
+          [gold, red, blue],
+          W * 0.12,
+          H * 1.02,
+        ],
         [W * 0.62, H * 0.17, 0.12, -10, 'delta', [blue, white, red], W * 0.86, H * 1.02],
         [W * 0.255, H * 0.53, 0.05, -10, 'diamond', [red, white, blue], W * 0.262, H * 0.64],
       ]
     : [
-        [W * 0.17, H * 0.115, 0.25, -14, 'diamond', [blue, gold, red], ...first],
-        [W * 0.15, H * 0.5, 0.2, -16, 'carp', [red, white, gold], ...second],
-        [...over, -8, 'delta', [teal, gold, blue], W * 1.04, H * 0.66],
-        [W * 0.07, H * 0.8, 0.15, -10, 'butterfly', [gold, red, blue], W * 0.2, H * 1.02],
+        [W * 0.17, H * 0.115, 0.25 * apart, -14, 'diamond', [blue, gold, red], ...first],
+        [W * 0.14, H * 0.47, 0.2 * apart, -16, 'carp', [red, white, gold], ...second],
+        [...over.slice(0, 3), -8, 'delta', [teal, gold, blue], W * 1.04, H * over[3]],
+        [W * 0.12, H * 0.8, 0.15, -10, 'butterfly', [gold, red, blue], W * 0.2, H * 1.02],
         [W * 0.94, H * 0.87, 0.14, -8, 'six', [blue, white, gold], W * 1.04, H * 1.02],
       ];
   let lines = '';
@@ -1132,35 +1147,200 @@ function daylightWin(r, W, H) {
 // ======================================================================
 // Dusk
 // ======================================================================
-/** Little pines standing at `spots` ([x, y] each), about s tall, in one shape. */
+/** Firs standing at `spots` ([x, y] each), about s tall: three tiers of branches, one above the other, on a bit of trunk. All in one shape. */
 const pines = (r, spots, s, colour) =>
   `<path d="${spots
     .map(([x, y]) => {
+      // (one fir, t tall)
       const t = s * between(r, 0.65, 1.2);
-      const w = t * 0.2;
-      return `M${fx(x)} ${fx(y - t)}l${fx(w * 0.7)} ${fx(t * 0.4)}h${fx(-w * 0.3)}l${fx(w * 0.8)} ${fx(t * 0.6)}H${fx(x - w * 1.2)}l${fx(w * 0.8)} ${fx(-t * 0.6)}h${fx(-w * 0.3)}Z`;
+      // (the right-hand side from the top down, then the left-hand one back up: [across, up], of its height)
+      const edge = [
+        [0.12, 0.6],
+        [0.055, 0.625],
+        [0.17, 0.33],
+        [0.08, 0.36],
+        [0.215, 0.07],
+        [0.025, 0.1],
+        [0.025, -0.02],
+      ];
+      const points = [[0, 1], ...edge, ...edge.map(([a, b]) => [-a, b]).reverse()];
+      return `M${points.map(([a, b]) => `${fx(x + a * t)} ${fx(y - b * t)}`).join('L')}Z`;
     })
     .join('')}" style="fill:${colour}"/>`;
 // A telescope pointing straight up, held at (0, 0).
-const TELESCOPE = `<rect x="-6" y="-44" width="12" height="52" rx="2" style="fill:#39425f"/><rect x="-8" y="-50" width="16" height="9" rx="2" style="fill:#2a3149"/><rect x="-6" y="-44" width="4" height="52" style="fill:#5b678c"/>`;
+const TELESCOPE = `<path d="M-6 -44H6V-2H-6Z" style="fill:#39425f"/><rect x="-8" y="-50" width="16" height="9" rx="2" style="fill:#2a3149"/><path d="M-6 -41H-2V-2H-6Z" style="fill:#5b678c"/>`;
+// (the rest of it, inside the dome)
+const TELESCOPE_FOOT =
+  '<path d="M-6 -3H6V36H-6Z" style="fill:#2f3751"/><path d="M-6 -3H-2V36H-6Z" style="fill:#4b5577"/><path d="M-9 9H9V13H-9Z" style="fill:#232a40"/>';
+// The slit in the observatory's dome.
+const SLIT = 'M-32 -41A54 54 0 0 1 -6 -90A54 54 0 0 1 9 -90.4A62 62 0 0 0 -9 -41Z';
 // An observatory standing on (0, 0), its dome 100 across: the dome open, the
 // telescope looking out, light in the windows, and the keeper's house against
 // its right-hand side.
 const OBSERVATORY =
   `<path d="M44 1V-20H86V1Z" style="fill:#6f7b9e"/><path d="M41 -19L65 -34L90 -19Z" style="fill:#4a5474"/><path d="M60 -15h10v9h-10Z" style="fill:#ffdf9a"/>` +
+  // (the light inside, seen through the slit in the dome, and the telescope's foot in there. The walls
+  // and the dome come in front of that, and the rest of the telescope comes out of the slit)
+  `<path d="${SLIT}" style="fill:#ffcf75"/><path d="M-32 -41A54 54 0 0 1 -6 -90L1 -90.8A60 60 0 0 0 -21 -41Z" style="fill:#fff0c4"/>` +
+  `<g transform="translate(-17 -62) rotate(-32)">${TELESCOPE_FOOT}</g>` +
   `<path d="M-47 1V-34H47V1Z" style="fill:url(#bc-wall)"/><path d="M-54 -34H54V-41H-54Z" style="fill:#8f9bbd"/><path d="M-54 -34H54V-37H-54Z" style="fill:#5c6787"/>` +
-  `<path d="M-50 -41A50 50 0 0 1 50 -41Z" style="fill:url(#bc-dome)"/>` +
-  `<path d="M-32 -41A54 54 0 0 1 -6 -90A54 54 0 0 1 9 -90.4A62 62 0 0 0 -9 -41Z" style="fill:#ffcf75"/><path d="M-32 -41A54 54 0 0 1 -6 -90L1 -90.8A60 60 0 0 0 -21 -41Z" style="fill:#fff0c4"/>` +
+  `<path d="M-50 -41A50 50 0 0 1 50 -41Z${SLIT}" style="fill:url(#bc-dome);fill-rule:evenodd"/><path d="${SLIT}" style="fill:none;stroke:#8c98ba;stroke-width:1.4"/>` +
   `<g transform="translate(-17 -62) rotate(-32)">${TELESCOPE}</g>` +
   `<path d="M16 -88A50 50 0 0 1 34 -41M30 -81A50 50 0 0 1 44 -41" style="fill:none;stroke:#7683a8;stroke-width:1.4"/>` +
   `<path d="M-8 1V-20A8 8 0 0 1 8 -20V1Z" style="fill:#ffd98a"/><path d="M0 1V-28" style="stroke:#6b5a4a;stroke-width:1.6"/>` +
   `<path d="M-35 -24h11v12h-11ZM24 -24h11v12h-11Z" style="fill:#ffdf9a"/>`;
-/** A cottage standing on (0, 0), about 40 wide, with a chimney. wall, roof: their colours. */
-const cottage = (wall, roof) =>
-  `<path d="M-16 0V-15H16V0Z" style="fill:${wall}"/><path d="M8 -20V-31H13V-17ZM-20 -14L0 -30L20 -14Z" style="fill:${roof}"/>`;
-/** That cottage's windows (one or two), lit. */
-const windows = (lit, two) =>
-  `<path d="M-10 -11h7v7h-7Z${two ? 'M4 -11h7v7h-7Z' : ''}" style="fill:${lit}"/>`;
+/**
+ * The houses of the village, each standing on (0, 0): how far it reaches to the `left` and the `right`, and
+ * paths of its walls, their `side` that's in the shade, its roof (with the chimneys), and the rows of tiles on
+ * that. panes: its windows ([left, top, width, height] each), door: the lit part of its door, and arches: a
+ * church's tall windows.
+ */
+const HOUSES = {
+  cottage: {
+    left: 20,
+    right: 20,
+    walls: 'M-16 0V-15H16V0Z',
+    side: 'M8 0V-15H16V0Z',
+    roof: 'M8 -26V-35H12.6V-26ZM7 -34.6V-36.600H13.600V-34.600ZM-20 -13.500L-15 -28.500H15L20 -13.500Z',
+    tiles: 'M-18.300 -18.500H18.300M-16.700 -23.300H16.700',
+    panes: [
+      [-12.5, -11, 7.4, 7],
+      [5.6, -11, 7.4, 7],
+    ],
+    door: [-2.6, -9.6, 5.2, 9.6],
+  },
+  tall: {
+    left: 15,
+    right: 15,
+    walls: 'M-12 0V-26L0 -38L12 -26V0Z',
+    side: 'M5 0V-33L12 -26V0Z',
+    roof: 'M6 -34V-44H10.400V-29.500ZM5 -43.600V-45.600H11.400V-43.600ZM-15.500 -22.500L0 -41.500L15.500 -22.500L13 -21.500L0 -36.500L-13 -21.500Z',
+    tiles: '',
+    panes: [
+      [-8.4, -23, 6, 7],
+      [2.4, -23, 6, 7],
+      [-8.4, -11, 6, 7],
+      [-2, -32, 4, 4.6],
+    ],
+    door: [2.6, -10, 5.4, 10],
+  },
+  long: {
+    left: 30,
+    right: 30,
+    walls: 'M-27 0V-14H27V0Z',
+    side: 'M15 0V-14H27V0Z',
+    roof: 'M-21 -24V-33H-16.600V-24ZM17 -24V-33H21.400V-24ZM-22 -32.600V-34.600H-15.600V-32.600ZM16 -32.600V-34.600H22.400V-32.600ZM-31 -12.500L-26 -26.500H26L31 -12.500Z',
+    tiles: 'M-29.300 -17.200H29.300M-27.700 -21.800H27.700',
+    // (a window in the roof)
+    dormer: 'M-5 -13V-24L0 -29L5 -24V-13Z',
+    gable: 'M-7.500 -21.500L0 -30.500L7.500 -21.500L5.800 -20.600L0 -27.600L-5.800 -20.600Z',
+    panes: [
+      [-24, -10.6, 7, 6.6],
+      [-13.6, -10.6, 7, 6.6],
+      [6.6, -10.6, 7, 6.6],
+      [17.6, -10.6, 7, 6.6],
+      [-2.7, -21, 5.4, 5.6],
+    ],
+    door: [-3, -10.4, 6, 10.4],
+  },
+  ell: {
+    left: 25,
+    right: 25,
+    walls: 'M-21 0V-15L-13 -26L-5 -15H22V0Z',
+    side: 'M13 0V-15H22V0Z',
+    roof: 'M11 -24V-33H15.400V-24ZM10 -32.600V-34.600H16.400V-32.600ZM-9 -13.500L-14 -27H21L25.500 -13.500Z',
+    tiles: 'M-8 -18H24M-6 -22.600H22.400',
+    dormer: 'M-21 -14V-17L-13 -27L-5 -17V-14Z',
+    gable: 'M-24.500 -13.500L-13 -30L-1.500 -13.500L-4 -12.600L-13 -25.500L-22 -12.600Z',
+    panes: [
+      [-17, -11.6, 8, 7.2],
+      [6, -10.8, 7, 6.6],
+      [-15, -21, 4, 4.6],
+    ],
+    door: [-1.6, -10, 5.2, 10],
+  },
+  church: {
+    left: 20,
+    right: 29,
+    walls: 'M-17 0V-35H-4V-16H26V0Z',
+    side: 'M-7.500 0V-35H-4V0ZM18 0V-16H26V0Z',
+    roof: 'M-5 -15L-3 -30H23L29 -15ZM-19.500 -34L-10.500 -62L-1.500 -34Z',
+    tiles: 'M-4 -20H26.600M-4 -25H24.700M-16.800 -42H-4.200M-14.500 -49H-6.500',
+    spire: 'M-10.500 -61V-69M-13 -66.300H-8',
+    panes: [],
+    arches: [
+      [0.4, -13, 4.6, 9.4],
+      [8.6, -13, 4.6, 9.4],
+      [16.8, -13, 4.6, 9.4],
+      [-12.6, -31, 4.2, 7],
+    ],
+    door: [-13.2, -10, 5.4, 10],
+  },
+};
+// The colours of the row of houses beyond, and of those close by: wall, wall in the shade, roof, tiles, a dark window, frames.
+const FAR_HOUSES = ['#2f3757', '#272e4a', '#1b2137', '#2c3555', '#1a2034', '#1a2034'];
+const NEAR_HOUSES = ['#262d48', '#1e243b', '#101424', '#232a45', '#0f1322', '#101424'];
+/** A window or a door, with a round top if it's one of a church's, as a path. */
+const opening = ([x, y, w, h], arched) =>
+  arched
+    ? `M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}Z`
+    : `M${x} ${y}h${w}v${h}h${-w}Z`;
+/** One of the HOUSES by night, in these colours, with nobody at home. */
+function darkHouse(name, [wall, side, roof, tiles, dark]) {
+  const {
+    walls,
+    side: shaded,
+    roof: top,
+    tiles: rows,
+    dormer,
+    gable,
+    spire,
+    panes,
+    arches = [],
+    door,
+  } = HOUSES[name];
+  const openings = panes.map((p) => opening(p)).join('') + arches.map((p) => opening(p, true)).join('');
+  return (
+    `<path d="${walls}" style="fill:${wall}"/><path d="${shaded}" style="fill:${side}"/><path d="${top}" style="fill:${roof}"/>` +
+    `<path d="${rows}" style="stroke:${tiles};stroke-width:1"/>` +
+    (dormer ? `<path d="${dormer}" style="fill:${wall}"/><path d="${gable}" style="fill:${roof}"/>` : '') +
+    (spire ? `<path d="${spire}" style="stroke:${roof};stroke-width:1.300"/>` : '') +
+    `<path d="${openings}${opening(door, arches.length)}" style="fill:${dark}"/>`
+  );
+}
+/** The lamps in that house: its windows that are lit (all but a few), the light over its door, and what falls on the ground before that. frame: the colour of the bars across the windows. */
+function lampsIn(r, name, frame) {
+  const { panes, arches = [], door } = HOUSES[name];
+  const lit = pick(r, LAMPS);
+  const on = panes.filter((_, i) => r() < 0.8 || !i);
+  const bars = on.map(([x, y, w, h]) => `M${fx(x + w / 2)} ${y}v${h}M${x} ${fx(y + h * 0.48)}h${w}`).join('');
+  const [dx, dy, dw] = door;
+  return (
+    `<ellipse cx="${fx(dx + dw / 2)}" cy="1.500" rx="15" ry="4.500" style="fill:url(#bc-lamplight)"/>` +
+    `<path d="${on.map((p) => opening(p)).join('')}${arches.map((p) => opening(p, true)).join('')}" style="fill:${lit}"/>` +
+    `<path d="M${fx(dx + 1)} ${fx(dy + 1.2)}h${fx(dw - 2)}v2.600h${fx(2 - dw)}Z" style="fill:${lit}"/>` +
+    (bars && `<path d="${bars}" style="stroke:${frame};stroke-width:.9"/>`)
+  );
+}
+/**
+ * A row of houses along the window, from the left: { name, x, k: px a unit } each. names: which may be in it, by
+ * turns (but only one church); size: how many px a unit is, [least, most]; gap: how much room is between two,
+ * [least, most] px. taken: a stretch of the row that stays empty.
+ */
+function street(r, W, names, size, gap, taken = [0, 0]) {
+  const out = [];
+  let x = -between(r, 0, 20) * size[0];
+  for (let i = 0; x < W; i++) {
+    const next = names[i % names.length];
+    const name = next === 'church' && out.some((o) => o.name === next) ? 'ell' : next;
+    const k = between(r, ...size);
+    const { left, right } = HOUSES[name];
+    if (x < taken[1] && x + (left + right) * k > taken[0]) x = taken[1];
+    out.push({ name, x: x + left * k, k });
+    x += (left + right) * k + between(r, ...gap);
+  }
+  return out;
+}
 // What goes round in Dusk's sky, each in a 100-unit drawing about (0, 0).
 const PLANETS = {
   gold: `<circle r="46" style="fill:url(#bc-gold)"/>`,
@@ -1332,63 +1512,88 @@ function dusk(r) {
   // (the path up to the door, from the village)
   const foot = wide ? H * 0.9 : H * 0.87;
   const bend = (foot - oy) * 0.5;
-  near += `<path d="M${fx(ox - k * 6)} ${fx(oy + 1)}Q${fx(ox - M * 0.05)} ${fx(oy + bend * 0.45)} ${fx(ox + M * 0.05)} ${fx(oy + bend * 0.85)}T${fx(ox + M * 0.03)} ${fx(foot)}H${fx(ox + M * 0.13)}Q${fx(ox + M * 0.17)} ${fx(oy + bend * 1.35)} ${fx(ox + M * 0.085)} ${fx(oy + bend * 0.8)}T${fx(ox + k * 6)} ${fx(oy + 1)}Z" style="fill:#465071"/>`;
-  // lamps along the path, on one side and then the other: [how far down it, across from its left-hand edge]
-  for (const [t, dx] of [
-    [0.3, -0.016],
-    [0.5, 0.1],
-    [0.74, -0.012],
-    [0.97, 0.1],
-    [1.25, -0.012],
-    ...(wide
-      ? []
-      : [
-          [1.55, 0.115],
-          [1.84, -0.014],
-        ]),
-  ]) {
-    // (its left-hand edge there: two curves, one after the other)
-    const u = t > 1 ? t - 1 : t;
-    /** How far a curve has got by `u` of its way from a to c, bending towards b. */
-    const curve = (a, b, c) => a * (1 - u) ** 2 + 2 * b * u * (1 - u) + c * u * u;
-    const x = t > 1 ? curve(0.05, 0.15, 0.03) : curve(-0.0138, -0.05, 0.05);
-    const y = t > 1 ? curve(0.85, 1.25, 2) : curve(0, 0.45, 0.85);
-    near += put(LAMP_POST, ox + M * (x + dx), oy + bend * y, (M * (0.026 + 0.018 * t)) / 30);
+  // its edges, from the door down: two bends one after the other. [how far to the right of the door (of M), how far down (of `bend`)]
+  const edges = [
+    [
+      [-0.0138, 0],
+      [-0.05, 0.45],
+      [0.05, 0.85],
+      [0.15, 1.25],
+      [0.03, 2],
+    ],
+    [
+      [0.0138, 0],
+      [0, 0.25],
+      [0.085, 0.8],
+      [0.17, 1.35],
+      [0.13, 2],
+    ],
+  ];
+  const [a, b] = edges.map((edge) => edge.map(([x, y]) => `${fx(ox + M * x)} ${fx(oy + 1 + bend * y)}`));
+  near += `<path d="M${a[0]}Q${a[1]} ${a[2]}Q${a[3]} ${a[4]}L${b[4]}Q${b[3]} ${b[2]}Q${b[1]} ${b[0]}Z" style="fill:#465071"/>`;
+  // lamps beside the path, on one side and then the other: how far down it each stands (of `bend`)
+  for (const [i, down] of [0.26, 0.48, 0.7, 0.92, 1.14, ...(wide ? [] : [1.42, 1.74])].entries()) {
+    const edge = edges[i % 2];
+    const bends = down > edge[2][1] ? edge.slice(2) : edge.slice(0, 3);
+    /** Where that bend is, u of its way along (0 to 1): across (n: 0) or down (n: 1). */
+    const at = (u, n) => bends[0][n] * (1 - u) ** 2 + 2 * bends[1][n] * u * (1 - u) + bends[2][n] * u * u;
+    // (how far along it is that far down: found by halving what's left, as it goes down all the way)
+    let [from, to] = [0, 1];
+    for (let n = 0; n < 12; n++) {
+      const u = (from + to) / 2;
+      if (at(u, 1) < down) from = u;
+      else to = u;
+    }
+    const size = 0.028 + 0.018 * down;
+    near += put(
+      LAMP_POST,
+      ox + M * (at(from, 0) + (i % 2 ? 1 : -1) * size * 0.28),
+      oy + bend * down,
+      (M * size) / 30
+    );
   }
   near += pines(
     r,
+    // (three on each side of the observatory, each standing on the slope)
     [-0.24, -0.2, -0.155, 0.27, 0.31, 0.35].map((d) => [
       ox + M * d,
-      oy + M * (d < 0 ? 0.03 + (wide ? (-d - 0.15) * 0.5 : 0) : 0.075 + (d - 0.27) * 1.05),
+      oy + M * (d < 0 ? 0.034 + (-d - 0.15) * (wide ? 0.5 : 0.28) : 0.075 + (d - 0.27) * 1.05),
     ]),
     M * 0.11,
     '#2a3048'
   );
   near += put(OBSERVATORY, ox, oy, k);
-  // the village below: a row of houses beyond, and one close by
-  near += land(line(H * 0.86, 0.03, 6, 3), W, H, '#2f3650');
-  for (let i = 0; i < Math.round(W / (M * 0.115)); i++)
+  // the village below: a row of houses beyond, with its church, and one close by, low enough not to hide their windows
+  const row = Math.min(H * 0.885, H * 0.965 - M * 0.12);
+  near += land(line(row - M * 0.012, 0.012, 6, 3), W, H, '#2f3650');
+  const lane = [ox + M * 0.02, ox + M * 0.14]; // (where the path comes down)
+  const beyond = street(r, W, ['long', 'church', 'cottage', 'tall', 'ell', 'cottage', 'long', 'tall'], [M * 0.0019, M * 0.0022], [M * 0.012, M * 0.045], lane); // prettier-ignore
+  near += pines(
+    r,
+    beyond.map(({ name, x, k }) => [x + (HOUSES[name].right + 6) * k, row + M * 0.004]).filter(([x]) => x < lane[0] - M * 0.02 || x > lane[1] + M * 0.02), // prettier-ignore
+    M * 0.075,
+    '#262d47'
+  );
+  for (const { name, x, k } of beyond)
     near += put(
-      cottage('#262c42', '#1d2236') + windows(pick(r, LAMPS), r() < 0.5),
-      M * 0.115 * (i + between(r, 0.2, 0.8)),
-      H * (0.885 + 0.012 * Math.sin(i * 2)) + M * between(r, 0, 0.02),
-      (M * between(r, 0.07, 0.1)) / 40
+      darkHouse(name, FAR_HOUSES) + lampsIn(r, name, FAR_HOUSES[5]),
+      x,
+      row + M * between(r, 0.004, 0.014),
+      k
     );
-  near += land(line(H * 0.93, 0.025, 7, 0.2), W, H, '#232941');
+  near += land(line(H * 0.93, 0.012, 7, 0.2), W, H, '#232941');
   // the close houses' lamps go on and off, a third of them at a time; one third stay lit
   const lamps = ['', '', ''];
-  layout.dusk = { hy, lamps: '' };
-  for (let i = 0; i < Math.round(W / (M * 0.19)); i++) {
-    const spot = [
-      M * 0.19 * (i + between(r, 0.15, 0.85)),
-      H * 0.965 + M * between(r, -0.02, 0.02),
-      (M * between(r, 0.11, 0.14)) / 40,
-    ];
-    near += put(cottage('#1c2135', '#141828'), ...spot);
-    const lit = put(windows(pick(r, LAMPS), r() < 0.6), ...spot);
+  const close = street(r, W, ['cottage', 'ell', 'long'], [M * 0.0028, M * 0.0032], [M * 0.03, M * 0.075]);
+  layout.dusk = { hy, lamps: '', from: H * 0.965 - M * 0.11 };
+  close.forEach(({ name, x, k }, i) => {
+    // (one house, and its lamps)
+    const y = H * 0.965 + M * between(r, -0.01, 0.015);
+    near += put(darkHouse(name, NEAR_HOUSES), x, y, k);
+    const lit = put(lampsIn(r, name, NEAR_HOUSES[5]), x, y, k);
     lamps[i % 3] += lit;
     layout.dusk.lamps += lit;
-  }
+  });
   near += lamps[0] + land(line(H * 0.99, 0.012, 8, 1.4), W, H, '#191d30');
   h += stays(strip(hills + near, Math.min(oy - M * 0.24, hy - M * 0.12)));
   for (const [i, l] of lamps.slice(1).entries())
@@ -1396,7 +1601,7 @@ function dusk(r) {
       'bg-pulse bc-lamps',
       { '--o': 1, '--rs': 1, '--d': `${i ? 19 : 14}s`, '--delay': `${-i * 6 - 4}s` },
       l,
-      H * 0.92
+      layout.dusk.from
     );
   // the light inside the dome, brightening and dimming as the keeper moves about
   const g = M * 0.2;
@@ -1418,7 +1623,7 @@ function dusk(r) {
  */
 function duskWin(r, W, H) {
   const M = Math.min(W, H);
-  const { hy, lamps } = layout.dusk;
+  const { hy, lamps, from } = layout.dusk;
   const G = Math.max(W * 0.9, M * 1.3);
   let sky = el('bc-flare bc-afterglow', {
     left: `${fx(W * 0.5 - G / 2)}px`,
@@ -1440,7 +1645,7 @@ function duskWin(r, W, H) {
       '--t': `${fx(0.05 + (i / n) * 2.7)}s`,
     });
   }
-  return [sky, band('bc-lampson', {}, lamps, H * 0.92)];
+  return [sky, band('bc-lampson', {}, lamps, from)];
 }
 
 // ======================================================================
@@ -1658,7 +1863,12 @@ function sage(r) {
   h += sprite('bc-drip', dx - drop / 2, dy + cs * 0.98, drop, drop * 1.6, '-10 -20 20 32', HONEY_DROP, {
     '--fall': `${fx(H * 0.62)}px`,
   });
-  // sage in flower: [x, y, size, lean, bend]
+  // sage in flower: [x, y, size, lean, bend], the tallest one first. That one ends below the piece of
+  // comb over it, and the others stay shorter than it is
+  const under = (x) =>
+    Math.sqrt(Math.max(0, (M * 0.37) ** 2 - ((x - W * (wide ? 1 : 1.02)) * 0.8) ** 2)) / 1.05 + cs;
+  const [sx, tallest] = wide ? [W * 0.95 - M * 0.17, M * 0.7] : [W * 0.93 - M * 0.16, M * 0.98];
+  const tall = Math.min(tallest, H * 1.01 - under(sx) - M * 0.05);
   const sprigs = wide
     ? [
         [0.95, 1.02, 0.7, -9, -0.1],
@@ -1673,7 +1883,7 @@ function sage(r) {
         [0.16, 1.03, 0.5, 12, 0.08],
       ];
   for (const [x, y, k, a, b] of sprigs) {
-    const S = M * k;
+    const S = Math.min(M * k, k * M === tallest ? tall : tall * 0.76);
     const lean = ((a + b * 60) * Math.PI) / 180;
     h += rocker(
       W * x,
@@ -1914,8 +2124,9 @@ function clay(r) {
   let h = CLAY_PAINT + el('bg-glow', { background: 'linear-gradient(#4b3734, #5f4843 45%, #7a5a50)' });
   // the rainbow, rolled in coils, standing behind the hills, with thumbprints on the wall behind
   const [cx, cy] = wide ? [W * 0.5, H * 1.02] : [W * 0.5, H * 0.79];
-  const w = wide ? H * 0.075 : W * 0.066;
-  const R0 = wide ? H * 0.52 : W * 0.42;
+  // (in a window about as wide as it's tall, it leaves room for the sun)
+  const w = wide ? H * 0.075 : Math.min(W * 0.066, H * 0.052);
+  const R0 = wide ? H * 0.52 : Math.min(W * 0.42, H * 0.36);
   let back = '';
   for (let i = 0; i < 11; i++)
     back += thumb(r() * W, r() * H * 0.5, M * between(r, 0.045, 0.065), between(r, -50, 50));
@@ -1970,8 +2181,12 @@ function clay(r) {
    */
   const slab = (base, amp, n, ph, c) => claySlab(W, H, base, M * amp, n, ph, c, M * 0.012);
   h += strip(slab(H * 0.845, 0.055, 4, 0.6, C.teal), H * 0.845 - M * 0.08);
-  // trees, rocking on the spot: [x (of M), y, size, colour]
+  // trees, rocking on the spot, with cactuses between them (below): the same few again and again, side by
+  // side, as often as they fit
   const spots = Math.max(1, Math.round(W / M));
+  const part = W / spots;
+  /** Where the top of that hill is, `x` px from the left. */
+  const hill = (x) => H * 0.845 + M * 0.055 * Math.sin((x / W) * 4 * 1.9 + 0.6);
   // a tree or a flower standing at (x, y), rocking `turn` degrees; box: how
   // far its drawing reaches: [left, up, right, down], in parts of s
   const rock = (x, y, s, box, inner, turn) => {
@@ -1993,23 +2208,25 @@ function clay(r) {
     );
   };
   for (let k = 0; k < spots; k++) {
-    for (const [x, y, s, c] of [
-      [0.07, 0.83, 0.2, C.coral],
-      [0.92, 0.835, 0.23, C.rose],
-      [0.79, 0.86, 0.14, C.sand],
+    // [where it stands (of its part of the window), size, colour]; the first one further from the edge
+    // when there are others next to it
+    for (const [at, s, c] of [
+      [k ? 0.32 : 0.07, 0.2, C.coral],
+      [0.92, 0.23, C.rose],
+      [0.79, 0.14, C.sand],
     ]) {
       const q = M * s;
-      h += rock((W * k) / spots + M * x, H * y, q, [0.5, 1.2, 0.5, 0.1], clayTree(q, c), 1.6);
+      const x = part * (k + at);
+      h += rock(x, hill(x) + M * 0.006, q, [0.5, 1.2, 0.5, 0.1], clayTree(q, c), 1.6);
     }
   }
   let front = slab(H * 0.915, 0.04, 5, 2.4, C.terra);
-  for (let k = 0; k < spots; k++)
-    front +=
-      cactus((W * k) / spots + M * 0.2, H * 0.925, M * 0.13) +
-      cactus((W * k) / spots + M * 0.66, H * 0.92, M * 0.09);
-  front += slab(H * 0.965, 0.022, 6, 0.9, C.sand);
+  // (fingerprints on that slab, half under the next one)
   for (let i = 0; i < 6; i++)
-    front += thumb(r() * W, H * between(r, 0.86, 0.96), M * 0.055, between(r, -60, 60));
+    front += thumb(r() * W, H * between(r, 0.95, 0.965), M * 0.045, between(r, -60, 60));
+  for (let k = 0; k < spots; k++)
+    front += cactus(part * (k + 0.2), H * 0.925, M * 0.13) + cactus(part * (k + 0.6), H * 0.92, M * 0.09);
+  front += slab(H * 0.965, 0.022, 6, 0.9, C.sand);
   h += strip(front, H * 0.915 - M * 0.18);
   for (let i = 0; i < Math.round((W / M) * 8); i++) {
     const s = M * between(r, 0.09, 0.13);
@@ -2167,31 +2384,35 @@ const STONE_PAINT = defs(
     [1, '#f2c46d'],
   ])
 );
-/** The gate, standing on (gx, gy) with golden light in it: gw half its width, gh its height, gd how deep it looks. */
+/**
+ * The gate, standing on (gx, gy) with golden light in it: gw half its width, gh its height, gd how deep it
+ * looks. It faces us squarely, so of the rest of it only its top can be seen, straight above its front
+ * (the blocks stand with a corner towards us, and show two sides).
+ */
 function stoneGate(gx, gy, gw, gh, gd) {
-  const arch = `V${fx(gy - gh * 0.42)}A${fx(gw * 0.55)} ${fx(gw * 0.6)} 0 0 0 ${fx(gx - gw * 0.55)} ${fx(gy - gh * 0.42)}V${fx(gy)}`;
+  const [aw, spring] = [gw * 0.55, gy - gh * 0.42]; // the arch: half its width, and where it begins to bend
+  const arch = `V${fx(spring)}A${fx(aw)} ${fx(gw * 0.6)} 0 0 0 ${fx(gx - aw)} ${fx(spring)}V${fx(gy)}`;
+  // the joints between its stones: those round the arch point to its middle
+  let joints = `M${fx(gx - gw * 0.76)} ${fx(spring)}A${fx(gw * 0.76)} ${fx(gw * 0.84)} 0 0 1 ${fx(gx + gw * 0.76)} ${fx(spring)}`;
+  for (let i = 0; i <= 7; i++) {
+    const a = (i / 7) * Math.PI;
+    const [c, d] = [Math.cos(a), Math.sin(a)];
+    joints += `M${fx(gx + c * aw)} ${fx(spring - d * gw * 0.6)}L${fx(gx + c * gw * 0.76)} ${fx(spring - d * gw * 0.84)}`;
+  }
+  // (the rest lie in rows, as far as the arch's own stones)
+  for (const side of [-1, 1]) {
+    joints += `M${fx(gx + side * gw)} ${fx(gy - gh * 0.21)}H${fx(gx + side * aw)}`;
+    joints += `M${fx(gx + side * gw)} ${fx(spring)}H${fx(gx + side * gw * 0.76)}`;
+    joints += `M${fx(gx + side * gw)} ${fx(gy - gh * 0.7)}H${fx(gx + side * gw * 0.42)}V${fx(gy - gh - gd)}`;
+    joints += `M${fx(gx + side * gw * 0.78)} ${fx(gy - gh * 0.21)}V${fx(gy)}`;
+  }
   return (
-    poly(
-      [
-        [gx + gw, gy],
-        [gx + gw, gy - gh],
-        [gx + gw + gd, gy - gh - gd * 0.5],
-        [gx + gw + gd, gy - gd * 0.5],
-      ],
-      'fill:#565047'
-    ) +
-    poly(
-      [
-        [gx - gw, gy - gh],
-        [gx + gw, gy - gh],
-        [gx + gw + gd, gy - gh - gd * 0.5],
-        [gx - gw + gd, gy - gh - gd * 0.5],
-      ],
-      'fill:#b8b0a1'
-    ) +
-    `<path d="M${fx(gx - gw)} ${fx(gy)}V${fx(gy - gh)}H${fx(gx + gw)}V${fx(gy)}H${fx(gx + gw * 0.55)}${arch}Z" style="fill:#8b8477"/><path d="M${fx(gx + gw * 0.55)} ${fx(gy)}${arch}Z" style="fill:url(#bc-gold2)"/>` +
-    `<path d="M${fx(gx - gw)} ${fx(gy - gh * 0.33)}h${fx(gw * 0.45)}M${fx(gx - gw)} ${fx(gy - gh * 0.66)}h${fx(gw * 0.5)}M${fx(gx + gw * 0.55)} ${fx(gy - gh * 0.33)}h${fx(gw * 0.45)}M${fx(gx + gw * 0.5)} ${fx(gy - gh * 0.66)}h${fx(gw * 0.5)}M${fx(gx - gw * 0.5)} ${fx(gy - gh)}v${fx(gh * 0.28)}M${fx(gx + gw * 0.5)} ${fx(gy - gh)}v${fx(gh * 0.28)}" style="stroke:#3a352f;stroke-opacity:.5;stroke-width:1.1"/>` +
-    put(carved(CARVINGS[1]), gx - gw * 0.24, gy - gh * 0.96, (gw * 0.48) / 20)
+    `<path d="M${fx(gx - gw)} ${fx(gy - gh)}v${fx(-gd)}h${fx(gw * 2)}v${fx(gd)}Z" style="fill:#b8b0a1"/>` +
+    `<path d="M${fx(gx - gw)} ${fx(gy)}V${fx(gy - gh)}H${fx(gx + gw)}V${fx(gy)}H${fx(gx + aw)}${arch}Z" style="fill:#8b8477"/><path d="M${fx(gx + aw)} ${fx(gy)}${arch}Z" style="fill:url(#bc-gold2)"/>` +
+    // (the thickness of the wall inside the arch, catching the light)
+    `<path d="M${fx(gx + aw)} ${fx(gy)}${arch}" style="fill:none;stroke:#fff3cf;stroke-opacity:.8;stroke-linecap:butt;stroke-width:${fx(Math.max(1.5, gw * 0.05))}"/>` +
+    `<path d="${joints}" style="fill:none;stroke:#3a352f;stroke-opacity:.45;stroke-width:1.1"/>` +
+    put(carved(CARVINGS[1]), gx - gw * 0.24, gy - gh * 0.97, (gw * 0.48) / 20)
   );
 }
 /** Blocks that hang in the air, their middle about (0, 0): a stair ('stair'), or one with a tree on it ('tree'). */
@@ -2246,13 +2467,14 @@ function stone(r) {
         'fill:#3c3833;fill-opacity:.35'
       );
   }
-  // the gate at the back of the court, golden light inside it
-  const y0 = H * (wide ? 0.72 : 0.7); // where the court's floor begins
+  // the gate at the back of the court, golden light inside it, standing across its second row of stones
+  const y0 = H * (wide ? 0.72 : 0.7) - v * 2; // where the court's floor begins
   const gx = W / 2;
-  const gy = y0 - v * 0.5;
-  const [gw, gh, gd] = [u * 1.55, u * 3.74, u * 0.5]; // half its width, its height, how deep it looks
+  const gy = y0 + v;
+  const [gw, gh, gd] = [u * 1.55, u * 3.74, v * 0.7]; // half its width, its height, how deep it looks
   // the ruin: columns of blocks, high at the two sides, low in the middle
   let near = '';
+  let gate = ''; // (the gate, with the floor behind it)
   const glows = [];
   const tops = [];
   const pools = [];
@@ -2266,12 +2488,13 @@ function stone(r) {
       const climb = Math.max(0, side - (wide ? 0.5 : 0.55)) / (wide ? 0.5 : 0.45);
       heights.set(
         `${i} ${j}`,
-        Math.round(climb * (wide ? 6.4 : 6) * (j < 9 ? 1 : 0.7)) + (climb > 0.1 && r() < 0.22 ? 1 : 0)
+        Math.round(climb * (wide ? 6.4 : 6) * (j < 11 ? 1 : 0.7)) + (climb > 0.1 && r() < 0.22 ? 1 : 0)
       );
     }
   /** How many blocks high the column at (i, j) is. */
   const height = (i, j) => heights.get(`${i} ${j}`) ?? 0;
   for (let j = 0; j < rows; j++) {
+    if (j === 2) [gate, near] = [near + stoneGate(gx, gy, gw, gh, gd), ''];
     for (let i = -half; i <= half; i++) {
       if ((i + j) % 2) continue;
       const x = gx + i * u;
@@ -2280,14 +2503,15 @@ function stone(r) {
       const high = height(i, j);
       const y = ground - high * z;
       if (y - v > H + 4) continue;
-      // a pool in the middle of the court
+      // a pool in the middle of the court, its water a little lower than the stones round it
       if (
         !high &&
         side < (wide ? 0.3 : 0.42) &&
         Math.abs(ground - (wide ? H * 0.9 : H * 0.93)) / v + Math.abs(i) * 0.6 < 3.6
       ) {
-        pools.push([x, y]);
-        near += poly(rhombus(x, y, u, v), `fill:${pick(r, POOL)}`);
+        const water = y + z * 0.3;
+        pools.push([x, water]);
+        near += poly(rhombus(x, water, u, v), `fill:${pick(r, POOL)}`);
         continue;
       }
       const roll = r();
@@ -2308,7 +2532,7 @@ function stone(r) {
     }
   }
   const from = Math.min(gy - gh * 1.4, y0 - z * 8.5);
-  h += strip(far + stoneGate(gx, gy, gw, gh, gd) + near, from);
+  h += strip(far + gate + near, from);
   layout.stone = { u, v, tops, gate: [gx, gy - gh * 0.4, gw] };
   // the gate's light swelling
   h += el('bg-pulse bc-gatelight', {
@@ -2352,7 +2576,8 @@ function stone(r) {
     }
   }
   h += '<div class="bg-full bc-ruin"></div>'; // (the win's light goes here: behind what hangs in the air)
-  // blocks that hang in the air, rising and sinking: [x, y, size, kind]
+  // blocks that hang in the air, rising and sinking: [x, y, size, kind]. (In a window about as wide as
+  // it's tall, there's no room for the small one below the stair, and they keep clear of the gate)
   const islands = wide
     ? [
         [0.25, 0.24, 0.9, 'stair'],
@@ -2360,9 +2585,9 @@ function stone(r) {
         [0.62, 0.16, 0.55, 'tree'],
       ]
     : [
-        [0.16, 0.12, 0.85, 'stair'],
+        [H < W * 1.3 ? 0.11 : 0.16, 0.12, 0.85, 'stair'],
         [0.85, 0.2, 0.75, 'tree'],
-        [0.3, 0.37, 0.55, 'tree'],
+        [...(H < W * 1.3 ? [0.55, 0.12] : [0.3, 0.37]), 0.55, 'tree'],
       ];
   for (const [x, y, k, kind] of islands) {
     const S = u * 4 * k;
@@ -2734,6 +2959,10 @@ function graphite(r) {
   const about = `${fx(-Q)} ${fx(-Q)} ${fx(Q * 2)} ${fx(Q * 2)}`;
   h += sprite('bg-spin-rev', cx - Q, cy - Q, Q * 2, Q * 2, about, sketch(ticks, 0.8, 0.4), { '--d': '200s' });
   // the solids, redrawn all the time, never quite the same: they jump a hair to and fro
+  // (the less high a window that isn't wide, the smaller they are, and the cone stays left of the pencil:
+  // tall is 0 for a square one and 1 for a phone's)
+  const tall = Math.min(1, Math.max(0, H / M - 1) / 1.1);
+  const part = 0.68 + 0.32 * tall;
   const solids = wide
     ? [
         ['ball', 0.08, 0.24, 0.11],
@@ -2742,10 +2971,10 @@ function graphite(r) {
         ['gem', 0.545, 0.76, 0.075],
       ]
     : [
-        ['ball', 0.15, 0.1, 0.125],
-        ['box', 0.85, 0.19, 0.12],
-        ['cone', 0.13, 0.545, 0.105],
-        ['gem', 0.86, 0.53, 0.105],
+        ['ball', 0.15, 0.1, 0.125 * part],
+        ['box', 0.85, 0.19, 0.12 * part],
+        ['cone', 0.08 + 0.035 * tall, 0.36 + 0.17 * tall, 0.105 * part],
+        ['gem', 0.86, 0.53, 0.105 * part],
       ];
   solids.forEach(([kind, x, y, s], i) => {
     const q = M * s;
@@ -3000,12 +3229,15 @@ const plumCloud = (o) =>
 /** A round-headed tree, s tall, its foot at (x, y). side: 1 if the moon is to its right, -1 to its left; fruit: whether it has any. */
 function plumTree(r, x, y, s, side, [dark, lit], fruit) {
   let h = `<path d="M${fx(x - s * 0.05)} ${fx(y)}L${fx(x - s * 0.03)} ${fx(y - s * 0.5)}H${fx(x + s * 0.03)}L${fx(x + s * 0.05)} ${fx(y)}Z" style="fill:${dark}"/>`;
-  for (const [a, b, k] of [
+  const head = [
     [-0.25, -0.58, 0.24],
     [0.26, -0.6, 0.25],
     [0, -0.75, 0.32],
     [0.05, -0.5, 0.26],
-  ])
+  ];
+  // (a faint edge all round, so that it stands out from a tree behind it)
+  h += `<path d="${head.map(([a, b, k]) => ring(x + a * s, y + b * s, k * s + s * 0.008)).join('')}" style="fill:${mix(dark, lit, 0.42)}"/>`;
+  for (const [a, b, k] of head)
     h += `<path d="${ring(x + a * s, y + b * s, k * s)}" style="fill:${lit}"/><path d="${ring(x + a * s - side * s * 0.02, y + b * s + s * 0.018, k * s)}" style="fill:${dark}"/>`;
   if (fruit)
     for (let i = 0; i < 9; i++) {
@@ -3048,8 +3280,9 @@ const PLUM_LANTERN =
  */
 function plum(r) {
   const { W, H, M, wide } = view();
-  const [mx, my] = wide ? [W * 0.575, H * 0.36] : [W * 0.68, H * 0.53];
   const mr = M * (wide ? 0.15 : 0.2);
+  // (it's clear of the ground behind the trees)
+  const [mx, my] = wide ? [W * 0.575, H * 0.36] : [W * 0.68, Math.min(H * 0.53, H * 0.68 - mr * 1.05)];
   layout.plum = { mx, my, mr };
   let h = el('bg-glow', {
     background: `radial-gradient(circle at ${fx(mx)}px ${fx(my)}px, rgba(255, 190, 225, 0.42), rgba(170, 100, 220, 0.22) ${fx(mr * 2.1)}px, transparent ${fx(mr * 4.4)}px), linear-gradient(#1a1130, #2a1b45 50%, #3a2350 78%, #22132f)`,
@@ -3080,13 +3313,15 @@ function plum(r) {
   // the orchard, two rows of it
   /**
    * n trees along y, between s0 and s1 tall (of the screen's shorter side), in `colours` ([dark,
-   * lit]); fruit: with plums on them.
+   * lit]); fruit: with plums on them; clear: [from, to] in px, where none of them stands.
    */
-  const row = (n, y, s0, s1, colours, fruit) =>
+  const row = (n, y, s0, s1, colours, fruit, clear = [0, 0]) =>
+    // (each somewhere in its own n-th part of the width)
     Array.from({ length: n }, (_, i) => {
       const s = M * between(r, s0, s1);
       const x = (W * (i + between(r, 0.2, 0.8))) / n;
-      return plumTree(r, x, y + M * between(r, 0, 0.03), s, x < mx ? 1 : -1, colours, fruit);
+      const tree = plumTree(r, x, y + M * between(r, 0, 0.03), s, x < mx ? 1 : -1, colours, fruit);
+      return x > clear[0] && x < clear[1] ? '' : tree;
     }).join('');
   /** Grass along a rise of the ground: tufts of blades standing up from y. */
   const grass = (y, tall, c) => {
@@ -3109,9 +3344,9 @@ function plum(r) {
     H,
     '#2b1a42'
   );
-  trees += row(Math.round((W / M) * 4), H * 0.81, 0.3, 0.4, near, true);
   // where someone was picking: a ladder up into a tree of its own, a crate of plums, and a lantern
   const [px, py, ps] = wide ? [W * 0.665, H * 0.812, M * 0.36] : [W * 0.2, H * 0.808, M * 0.42];
+  trees += row(Math.round((W / M) * 4), H * 0.81, 0.3, 0.4, near, true, [px - ps * 0.6, px + ps * 0.6]);
   trees +=
     plumTree(r, px, py, ps, px < mx ? 1 : -1, near, true) +
     plumLadder([px + ps * 0.34, py + ps * 0.03], [px + ps * 0.12, py - ps * 0.62], ps * 0.11) +
@@ -3183,13 +3418,15 @@ function plum(r) {
         [0.05, 0.05, 0.27],
         [0.99, 0.045, 0.27],
       ];
+  // (smaller in a window that's nearly square, or they'd hide the crate and the trees)
+  const snug = wide ? 1 : Math.min(1, Math.max(0.62, H / (M * 1.6)));
   let pile = '';
   for (let i = 0; i < 9; i++)
-    pile += `<g transform="translate(${fx(W * pick(r, [0.02, 0.1, 0.25, 0.75, 0.9, 0.98]))} ${fx(H - M * between(r, 0.02, 0.14))}) rotate(${fx(between(r, -75, 75))})">${plumLeaf(M * between(r, 0.16, 0.22), pick(r, PLUM_LEAVES))}</g>`;
-  heap.forEach(([x, y, s], i) => {
+    pile += `<g transform="translate(${fx(W * pick(r, [0.02, 0.1, 0.25, 0.75, 0.9, 0.98]))} ${fx(H - M * snug * between(r, 0.02, 0.14))}) rotate(${fx(between(r, -75, 75))})">${plumLeaf(M * snug * between(r, 0.16, 0.22), pick(r, PLUM_LEAVES))}</g>`;
+  for (const [i, [x, y, s]] of heap.entries()) {
     const cut = i === (wide ? 7 : 6);
-    pile += `<g transform="translate(${fx(W * x)} ${fx(H - M * 0.07 + M * y)}) rotate(${fx(cut ? 14 : between(r, -34, 34))}) scale(${fx((M * s) / 100)})">${cut ? PLUM_HALF : plumFruit(i)}</g>`;
-  });
+    pile += `<g transform="translate(${fx(W * x)} ${fx(H + M * snug * (y - 0.07))}) rotate(${fx(cut ? 14 : between(r, -34, 34))}) scale(${fx((M * s * snug) / 100)})">${cut ? PLUM_HALF : plumFruit(i)}</g>`;
+  }
   h += strip(pile, H - M * 0.42);
   // leaves on their way down, and sparks of light drifting among the trees
   for (let i = 0; i < 4; i++)
@@ -3385,12 +3622,14 @@ function noir(r) {
   let masts = '';
   let tanks = '';
   let sign = null; // the roof the hotel's sign stands on, over the letters: [x, y]
+  let first = null; // the roof of the house on the left, where the café is
   const lit = ['', '', ''];
   const all = []; // every window, for the win: [x, y]
   const g = M * 0.028; // a window's size, about
   for (let x = -M * 0.02; x < W + 10;) {
     const w = M * between(r, 0.12, 0.22);
     const top = gy - M * between(r, 0.42, wide ? 0.62 : 0.78);
+    first ??= top;
     const step = r() < 0.4 ? w * 0.22 : 0; // some are stepped at the top
     edges += `M${fx(x)} ${fx(gy)}V${fx(top + step)}${step ? `H${fx(x + step)}V${fx(top)}H${fx(x + w - step)}V${fx(top + step)}` : ''}H${fx(x + w)}V${fx(gy)}`;
     const roof = r();
@@ -3532,7 +3771,8 @@ function noir(r) {
     });
   }
   // the café's neon sign, which flickers now and then
-  const [nx, ny, ns] = [W * (wide ? 0.06 : 0.13), H * (wide ? 0.5 : 0.56), M * 0.19];
+  const [nx, ns] = [W * (wide ? 0.06 : 0.13), M * 0.19];
+  const ny = Math.max(H * (wide ? 0.5 : 0.56), first + M * 0.14); // (on the house, not over its roof)
   h += sprite('bc-neon', nx - ns / 2, ny - ns * 0.58, ns, ns, '-32 -41 64 74', neon(CUP, '#4dd0e1', 1.9), {
     '--delay': '0s',
   });

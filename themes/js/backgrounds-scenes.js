@@ -423,7 +423,7 @@ function fennec(x, y, tall) {
       '--turn': '12deg',
       '--delay': '-5.5s',
     }) +
-    sprite('bg-shape', ...at, FENNEC)
+    stays(sprite('bg-shape', ...at, FENNEC))
   );
 }
 
@@ -521,6 +521,13 @@ function dunes(r) {
     const [px, s0] = [town[0] + town[2] * k, town[2] * s * 2.4];
     art += `<path d="M${fx(px)} ${fx(town[1])}Q${fx(px + s0 * 0.06)} ${fx(town[1] - s0 * 0.5)} ${fx(px + s0 * 0.12)} ${fx(town[1] - s0 * 0.7)}" style="fill:none;stroke:#c9a583;stroke-width:${fx(s0 * 0.07)}"/><g transform="translate(${fx(px + s0 * 0.12)} ${fx(town[1] - s0 * 0.7)})">${palmCrown(r, s0 * 0.42, 0.3, '#b9b98a', '#a5aa7c')}</g>`;
   }
+  // (sand that lies up against the foot of it all, where the dune in front dips)
+  {
+    const [tx, ty, tw] = town;
+    /** A place in it: across in parts of the town's width, and up in parts of the same. */
+    const at = (a, b) => `${fx(tx + tw * a)} ${fx(ty - tw * b)}`;
+    art += `<path d="M${at(-0.95, -0.03)}C${at(-0.8, 0.02)} ${at(-0.62, 0.045)} ${at(-0.48, 0.03)}S${at(-0.2, 0.015)} ${at(-0.06, 0.035)}S${at(0.24, 0.01)} ${at(0.36, 0.03)}S${at(0.62, 0.05)} ${at(0.74, 0.03)}S${at(0.9, 0)} ${at(1.05, -0.03)}V${fx(ty + tw * 0.3)}H${fx(tx - tw * 0.95)}Z" style="fill:#ecceb1"/>`;
+  }
   const { rows, peaks } = duneRows(r, W, H, hz, 'sand-dune');
   // the caravan walks between the second row and the third
   const path = hz + D * 0.36;
@@ -572,7 +579,12 @@ function dunes(r) {
 
   // ---- close by: the oasis, the near dunes, and what grows on them ----
   let front = rows[2];
-  const oasis = { x: W * (wide ? 0.2 : 0.27), y: hz + D * (wide ? 0.62 : 0.6), s: M * (wide ? 0.34 : 0.4) };
+  // (smaller on a tablet and in a square window, or its palms and tents would hide the caravan)
+  const oasis = {
+    x: W * (wide ? 0.2 : 0.27),
+    y: hz + D * (wide ? 0.63 : 0.6),
+    s: M * (wide ? 0.3 : 0.4 * Math.max(0.6, Math.min(1, H / W / 2))),
+  };
   let crowns = '';
   /** Plant a palm at the oasis: where (in parts of its size), how tall, which way it leans. */
   const palm = (dx, dy, tall, lean, secs) => {
@@ -630,6 +642,7 @@ function dunes(r) {
   front += `<path d="${stones}" style="fill:#a9693a"/><path d="${tops}" style="fill:#d99f68"/>`;
   const pear = M * (wide ? 0.13 : 0.15);
   const plants = [];
+  let near = ''; // (what's nearer than the tumbleweed's way: it goes by behind this)
   const DRY = [
     ['#d9bd6b', '#a98a45'],
     ['#c9b765', '#94803f'],
@@ -643,8 +656,9 @@ function dunes(r) {
   ]) {
     const [x, y, size] = [W * fxx, H - D * up, M * s];
     const inner = tuft(r, size, pick(r, DRY), 13);
-    front += `<path d="${oval(x + size * 0.2, y, size * 0.5, size * 0.07)}" style="fill:#8f5a30;fill-opacity:.3"/>`;
-    if (moves)
+    const shade = `<path d="${oval(x + size * 0.2, y, size * 0.5, size * 0.07)}" style="fill:#8f5a30;fill-opacity:.3"/>`;
+    if (moves) {
+      front += shade;
       plants.push(
         rocker(x, y, [size * 0.95, size * 1.05, size * 0.95, size * 0.06], inner, {
           turn: 3,
@@ -652,16 +666,13 @@ function dunes(r) {
           delay: r() * 4,
         })
       );
-    else front += `<g transform="translate(${fx(x)} ${fx(y)})">${inner}</g>`;
+    } else near += `${shade}<g transform="translate(${fx(x)} ${fx(y)})">${inner}</g>`;
   }
   const cactusAt = [W * (wide ? 0.24 : 0.2), H - D * (wide ? 0.05 : 0.03)];
-  front += `<path d="${oval(cactusAt[0] + pear * 0.2, cactusAt[1], pear * 0.42, pear * 0.05)}" style="fill:#8f5a30;fill-opacity:.3"/>${put(`<g transform="translate(-30 -51)">${PRICKLY_PEAR}</g>`, ...cactusAt, pear / 60)}`;
+  near += `<path d="${oval(cactusAt[0] + pear * 0.2, cactusAt[1], pear * 0.42, pear * 0.05)}" style="fill:#8f5a30;fill-opacity:.3"/>${put(`<g transform="translate(-30 -51)">${PRICKLY_PEAR}</g>`, ...cactusAt, pear / 60)}`;
   const top = Math.min(...peaks.filter(([, , row]) => row > 1).map(([, y]) => y), oasis.y - oasis.s);
   h += strip(front, top - 4) + crowns + plants.join('');
   plumes(2, 3);
-  const fox = [W * 0.86, H - D * (wide ? 0.05 : 0.035), M * (wide ? 0.21 : 0.23)];
-  h += fennec(...fox);
-
   // a tumbleweed bowling across the foreground now and then
   h += el(
     'bn-roll',
@@ -673,6 +684,11 @@ function dunes(r) {
     },
     `<div class="bn-spin" style="--sd:2.4s">${tumbleweed(r)}</div>`
   );
+  h += '<div class="bg-full bn-between"></div>'; // (the win's tumbleweeds go here)
+  // nearer than those: the cactus, some of the grass, and the fennec
+  h += stays(strip(near, cactusAt[1] - pear * 0.95));
+  const fox = [W * 0.86, H - D * (wide ? 0.05 : 0.035), M * (wide ? 0.21 : 0.23)];
+  h += fennec(...fox);
   // where the win's flowers don't come up, so that they hide nobody: [left, top, right, bottom]
   layout.dunes = {
     hz,
@@ -781,9 +797,10 @@ function dunesWin(r, W, H) {
       }
     );
   }
+  let weeds = '';
   for (let i = 0; i < 3; i++) {
     const s = M * between(r, 0.06, 0.09);
-    h += el(
+    weeds += el(
       'bx-gust',
       {
         top: `${fx(H * between(r, 0.6, 0.92) - s)}px`,
@@ -796,7 +813,8 @@ function dunesWin(r, W, H) {
       `<div class="bn-spin" style="--sd:${fx(between(r, 0.5, 0.8))}s">${tumbleweed(r)}</div>`
     );
   }
-  return h;
+  // (the tumbleweeds go behind the fennec: see SCENE_WINS)
+  return [weeds, h];
 }
 
 // ======================================================================
@@ -939,12 +957,7 @@ function autumn(r) {
     ) + el('bg-glow', { background: 'linear-gradient(#8a4b28, #7a4026 35%, #5e3122 70%, #45241b)' });
   /** A trunk with the sun on the side of it that faces it. */
   const tree = (t) => trunk(r, { lean: between(r, -t.w, t.w), side: t.x < sun[0] ? 1 : -1, ...t });
-  // trees far back, faint in the haze
-  let far = `<rect width="${fx(W)}" height="${fx(H)}" style="fill:url(#bn-low)"/>`;
-  for (let x = between(r, 0, M * 0.08); x < W; x += M * between(r, 0.07, 0.15)) {
-    far += tree({ x, w: M * between(r, 0.012, 0.028), foot: H * 0.86, fill: '#8a5236', lit: '#a8683f' });
-  }
-  // the forest floor, rising a little to each side, and the sun on it
+  // the forest floor rises a little to each side
   const floorY = H * 0.84;
   /** How far down the floor begins at x. */
   const ground = (x) => {
@@ -953,13 +966,32 @@ function autumn(r) {
       (1 - t) ** 2 * (floorY - M * 0.04) + 2 * t * (1 - t) * (floorY + M * 0.05) + t * t * (floorY - M * 0.05)
     );
   };
+  // trees far back, faint in the haze, their roots just over the edge of it
+  let far = `<rect width="${fx(W)}" height="${fx(H)}" style="fill:url(#bn-low)"/>`;
+  for (let x = between(r, 0, M * 0.08); x < W; x += M * between(r, 0.07, 0.15)) {
+    const w = M * between(r, 0.012, 0.028);
+    far += tree({ x, w, foot: ground(x) - w * 0.1, fill: '#8a5236', lit: '#a8683f' });
+  }
+  // the floor, and the sun on it
   let art =
     `<path d="M0 ${fx(floorY - M * 0.04)}Q${fx(W * 0.5)} ${fx(floorY + M * 0.05)} ${fx(W)} ${fx(floorY - M * 0.05)}V${fx(H)}H0Z" style="fill:url(#bn-floor)"/>` +
     `<ellipse cx="${fx(sun[0] - M * 0.08)}" cy="${fx(ground(sun[0]) + M * 0.035)}" rx="${fx(M * 0.42)}" ry="${fx(M * 0.05)}" style="fill:url(#bn-sunpatch)"/>`;
-  // trees in the middle distance, their shadows reaching away from the sun
+  // trees in the middle distance, two to the left and three to the right, far enough apart that they
+  // don't lean into each other; their shadows reach away from the sun
   const middle = [];
   for (let i = 0; i < 5; i++)
     middle.push([W * (i < 2 ? between(r, 0.14, 0.34) : between(r, 0.6, 0.9)), M * between(r, 0.035, 0.055)]);
+  for (const [group, end] of [
+    [middle.slice(0, 2), W * 0.34],
+    [middle.slice(2), W * 0.9],
+  ]) {
+    const [room, last] = [M * 0.12, group.length - 1];
+    group.sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i <= last; i++) group[i][0] = Math.max(group[i][0], group[i - 1][0] + room);
+    const over = Math.max(0, group[last][0] - end); // (pushed too far: back again, all that are in the way)
+    group[last][0] -= over;
+    for (let i = last - 1; i >= 0; i--) group[i][0] = Math.min(group[i][0], group[i + 1][0] - room);
+  }
   for (const [x, w] of middle) {
     const foot = ground(x) + M * 0.03 + w * 0.2;
     const away = (x - sun[0]) / W + (x < sun[0] ? -0.25 : 0.25);
@@ -1284,9 +1316,10 @@ const harbourPaint = () =>
     [1, '#b4ccf6', 0],
   ]) +
   lin('bn-puff', [
-    [0, '#7f9cca', 0.95],
-    [0.3, '#3d5784', 0.92],
-    [1, '#1b2c4e', 0.88],
+    // (no star shows through it)
+    [0, '#7b98c6'],
+    [0.3, '#3a5480'],
+    [1, '#1c2f54'],
   ]);
 
 /** A full moon, 100 from its middle to its edge, about (0, 0). (Its page needs harbourPaint.) */
@@ -1299,7 +1332,7 @@ function nightCloud(r) {
   for (let i = 0; i < 6; i++) {
     const x = 15 + i * 14 + between(r, -3, 3);
     const q = (1 - Math.abs(i - 2.5) / 4.6) * between(r, 10, 14.5);
-    d += oval(x, -4 - q * 0.62, q * 1.18, q);
+    d += oval(x, -Math.max(4 + q * 0.62, q), q * 1.18, q); // (none hangs out below the foot)
   }
   return `<path d="${d}" style="fill:url(#bn-puff)"/>`;
 }
@@ -1493,7 +1526,11 @@ function lighthouse(r) {
   ];
   // (clouds sliding across, lit by the moon, behind it: none in front of the tower)
   for (let i = 0; i < 4; i++) {
-    const cw = M * (i ? between(r, 0.34, 0.56) : 0.44);
+    // (smaller in a window about as wide as it's high, or they'd lie over each other)
+    const cw =
+      M *
+      (i ? between(r, 0.34, 0.56) : 0.44) *
+      (W < H * 1.3 ? Math.min(1, Math.max(0.66, hz / (M * 1.1))) : 1);
     const x = i ? W * [0, 0.36, 0.62, 0.86][i] : moon[0] - cw * 0.62;
     const y = i ? hz * [0, 0.42, 0.62, 0.8][i] : moon[1] + M * 0.075;
     h += sprite('bg-float', x - cw / 2, y - cw * 0.24, cw, cw * 0.28, '0 -24 100 28', nightCloud(r), {
@@ -1644,7 +1681,9 @@ function lighthouse(r) {
   for (const [x, y] of edge.slice(1, 7)) turf += `L${fx(x)} ${fx(y - M * 0.002)}`;
   for (let t = 0.86; t > 0; t -= 0.035) {
     const [x, y] = along(edge, t);
-    turf += `L${fx(x)} ${fx(y + M * between(r, 0.008, 0.03) * (1.1 - t * 0.7))}`;
+    // (thinner and thinner towards its end, down the slope)
+    const thin = Math.min(1, (0.89 - t) / 0.3);
+    turf += `L${fx(x)} ${fx(y + M * between(r, 0.008, 0.03) * (1.1 - t * 0.7) * thin)}`;
   }
   land += `<path d="${turf}Z" style="fill:#1c3b47"/><path d="${path(edge.slice(0, 7))}" style="fill:none;stroke:#7fa6b8;stroke-opacity:.75;stroke-width:${fx(M * 0.0032)};stroke-linejoin:round"/>`;
   let tufts = '';
@@ -1692,7 +1731,10 @@ function lighthouse(r) {
       ];
       const [q, out] = [M * between(r, 0.002, 0.008), M * between(r, -0.002, 0.014)]; // (how thick, and how far out)
       const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2 + out];
-      d += `M${fx(x0)} ${fx(y0 + out)}Q${fx(mx)} ${fx(my - q)} ${fx(x1)} ${fx(y1 + out)}Q${fx(mx)} ${fx(my + q * 1.6)} ${fx(x0)} ${fx(y0 + out)}Z`;
+      // (not over the landing stage: it stands in front of the rocks there)
+      const over = x1 > jx - M * 0.025 && x0 < jx + M * 0.112 && Math.abs(my - jy) < M * 0.016;
+      if (!over)
+        d += `M${fx(x0)} ${fx(y0 + out)}Q${fx(mx)} ${fx(my - q)} ${fx(x1)} ${fx(y1 + out)}Q${fx(mx)} ${fx(my + q * 1.6)} ${fx(x0)} ${fx(y0 + out)}Z`;
       if (r() < 0.5)
         d += oval(mx + M * between(r, -0.02, 0.02), my + M * between(r, 0.008, 0.02), M * 0.0022, M * 0.0014);
     }
@@ -2030,15 +2072,15 @@ const ICE_CUBE =
     .map(([x, y, q]) => oval(x, y, q, q))
     .join('')}" style="fill:#fff;fill-opacity:.75"/></svg>`;
 
-/** A striped paper straw standing in the drink, `w` px thick, from (x0, y0) down to (x1, y1), pale as things are in a drink. */
-function paperStraw(x0, y0, x1, y1, w) {
+/** A striped paper straw standing in the drink, `w` px thick, from (x0, y0) down to (x1, y1), pale as things are in a drink; solid: how strong its colours are (1: it's out of it, and has no shadow in it). */
+function paperStraw(x0, y0, x1, y1, w, solid = 0.72) {
   const long = Math.hypot(x1 - x0, y1 - y0);
   const turn = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
   let stripes = '';
   for (let x = -w; x < long + w; x += w * 1.5)
     stripes += `M${fx(x)} ${fx(-w / 2)}h${fx(w * 0.75)}l${fx(w * 0.8)} ${fx(w)}h${fx(-w * 0.75)}Z`;
   return (
-    `<g transform="translate(${fx(x0)} ${fx(y0)}) rotate(${fx(turn)})" style="opacity:.72"><path d="M0 ${fx(-w * 0.42)}H${fx(long)}V${fx(w * 0.7)}H0Z" style="fill:#b47a16;fill-opacity:.14"/>` +
+    `<g transform="translate(${fx(x0)} ${fx(y0)}) rotate(${fx(turn)})" style="opacity:${solid}">${solid < 1 ? `<path d="M0 ${fx(-w * 0.42)}H${fx(long)}V${fx(w * 0.7)}H0Z" style="fill:#b47a16;fill-opacity:.14"/>` : ''}` +
     `<path d="M0 ${fx(-w / 2)}H${fx(long)}V${fx(w / 2)}H0Z" style="fill:#fffaf0"/><path d="${stripes}" style="fill:#ff9f8a"/>` +
     `<path d="M0 ${fx(-w / 2)}H${fx(long)}V${fx(-w * 0.28)}H0Z" style="fill:#b47a16;fill-opacity:.12"/><path d="M0 ${fx(w * 0.02)}H${fx(long)}V${fx(w * 0.2)}H0Z" style="fill:#fff;fill-opacity:.55"/><path d="M0 ${fx(w * 0.36)}H${fx(long)}V${fx(w / 2)}H0Z" style="fill:#b47a16;fill-opacity:.2"/></g>`
   );
@@ -2061,7 +2103,8 @@ function citrus(r) {
     const rx = M * between(r, 0.25, 0.5);
     art += `<ellipse cx="${fx(r() * W)}" cy="${fx(r() * H)}" rx="${fx(rx)}" ry="${fx(rx * between(r, 0.45, 0.8))}" transform="rotate(${fx(between(r, -30, 30))} ${fx(W / 2)} ${fx(H / 2)})" style="fill:url(#bn-lit);fill-opacity:${fx(between(r, 0.45, 0.8))}"/>`;
   }
-  art += paperStraw(W * (wide ? 0.84 : 0.87), -M * 0.02, W * (wide ? 0.72 : 0.69), H + M * 0.02, M * 0.048);
+  const straw = [W * (wide ? 0.84 : 0.87), -M * 0.02, W * (wide ? 0.72 : 0.69), H + M * 0.02, M * 0.048];
+  art += paperStraw(...straw);
   let h =
     el('bg-glow', { background: 'linear-gradient(#fffdf0, #fff4c4 42%, #f6f3b4 78%, #eef2ac)' }) +
     screen(art);
@@ -2107,7 +2150,7 @@ function citrus(r) {
     [0.99, wide ? 0.62 : 0.56, 0.44, 'grapefruit'],
     [0.1, 0.93, 0.46, 'blood'],
     [0.82, 0.97, 0.36, 'lemon'],
-    [wide ? 0.5 : 0.58, 0.035, 0.26, 'lemon', 'half'],
+    [wide ? 0.5 : 0.58, wide ? 0.1 : 0.07, 0.26, 'lemon', 'half'],
     [0.46, 0.605, 0.2, 'lime'],
     [0.3, 0.3, 0.17, 'orange', 'half'],
     ...(wide
@@ -2121,8 +2164,11 @@ function citrus(r) {
       : []),
   ];
   layout.citrus = [];
+  // (smaller in a square window, where those at the edges would lie one over another)
+  const fit = wide ? 1 : Math.max(0.78, Math.min(1, H / W / 1.4));
+  /** One slice, or half of one, drifting and turning. */
   slices.forEach(([x, y, size, kind, form], i) => {
-    const s = M * size;
+    const s = M * size * fit;
     layout.citrus.push({ x: x * W, y: y * H, s, kind });
     const svg = citrusSlice(r, kind);
     // (one piece that drifts and turns at once: .bn-drift in css/backgrounds-scenes.css)
@@ -2140,8 +2186,10 @@ function citrus(r) {
         '--sd': `${fx(between(r, 70, 150))}s`,
         '--sdelay': `${fx(-r() * 150)}s`,
       },
-      // (a half slice is the top half of a whole one)
-      form === 'half' ? `<div class="bn-half">${svg}</div>` : svg
+      // (a half slice is the top half of a whole one, tipped, so that they don't all lie level with Less motion)
+      form === 'half'
+        ? `<div class="bn-half" style="transform:rotate(${((i * 37) % 61) - 30}deg)">${svg}</div>`
+        : svg
     );
   });
   // mint leaves drifting among them
@@ -2201,7 +2249,15 @@ function citrus(r) {
       FIZZ_GLINT
     );
   }
-  h += drinkSurface(r, W, M * 0.075);
+  const deep = M * 0.075; // (the surface)
+  h += drinkSurface(r, W, deep);
+  // the end of the straw sticks out of it, bright, and a little to the side of the rest: water bends light
+  const out = deep * 0.62;
+  const [x0, y0, x1, y1, w] = straw;
+  const box = [x0 - w * 1.6, 0, w * 3.2, out]; // (no bigger than it has to be: it's a layer of its own)
+  h += sprite('', ...box, box.map(fx).join(' '), paperStraw(x0 + w * 0.14, y0, x1 + w * 0.14, y1, w, 1), {
+    overflow: 'hidden',
+  });
   return h;
 }
 
@@ -2502,7 +2558,8 @@ const WORLD = LANDS.map((land) => {
 
 // Things kept on the shelves among the books. Each is drawn standing on
 // `base` around `cx`, sized to a shelf `s` high, and takes `w` shelf-heights
-// of room. A moving part is pushed onto `live` (HTML put over the picture).
+// of room. A moving part is pushed onto `live` (HTML put over the picture, and over the wall's
+// shade: `dark` is how dark that is there).
 const ORNAMENTS = {
   // a bracket clock, its pendulum swinging behind a little window
   clock: {
@@ -2612,10 +2669,12 @@ const ORNAMENTS = {
   // ivy in a clay pot, trailing down over the shelf below
   ivy: {
     w: 0.5,
-    draw(r, cx, base, s, live) {
+    draw(r, cx, base, s, live, dark = 0) {
       // one ivy leaf at (x, y), turned `a` degrees and `k` times its size
       const leaf = (x, y, a, k) =>
         `<path transform="translate(${fx(x)} ${fx(y)}) rotate(${fx(a)}) scale(${fx(k)})" d="M0 0C-5-3-6-9 0-13C6-9 5-3 0 0Z"/>`;
+      /** `colour` as dark as the wall is there, for the part that trails. */
+      const shade = (colour) => mix(colour, '#0e0608', dark * 0.85);
       let vines = '';
       let leaves = '';
       for (let v = 0; v < 4; v++) {
@@ -2653,21 +2712,25 @@ const ORNAMENTS = {
             '--delay': `${fx(-r() * 6)}s`,
             '--a': '2deg',
           },
-          `<svg viewBox="0 0 60 100" style="overflow:visible"><path d="${vines}" style="fill:none;stroke:#3c6b3a;stroke-width:1.2;stroke-linecap:round"/><g style="fill:#5b9a53">${leaves}</g></svg>`
+          `<svg viewBox="0 0 60 100" style="overflow:visible"><path d="${vines}" style="fill:none;stroke:${shade('#3c6b3a')};stroke-width:1.2;stroke-linecap:round"/><g style="fill:${shade('#5b9a53')}">${leaves}</g></svg>`
         )
       );
-      // the pot, and the leaves standing up out of it
-      let up = '';
+      // the pot, and the leaves standing up out of it: side by side like a fan, taller and darker ones
+      // between them at the back, each with a vein down its middle
+      const [behind, front] = [[], []];
+      /** One that stands `t` of the way from the middle (-0.5: left, 0.5: right), `k` times its size. */
+      const upright = (t, k, colour) =>
+        `<g transform="translate(${fx(cx + t * s * 0.2)} ${fx(base - s * 0.24)}) rotate(${fx(t * 118)}) scale(${fx((k * s) / 100)})">` +
+        `<path d="M0 0C-5-3-6-9 0-13C6-9 5-3 0 0Z" style="fill:${colour}"/>` +
+        `<path d="M0 0V-10" style="stroke:#24482a;stroke-width:.6;stroke-opacity:.6"/></g>`;
       for (let i = 0; i < 7; i++) {
-        up += leaf(
-          cx + between(r, -0.11, 0.11) * s,
-          base - s * 0.25,
-          between(r, -50, 50),
-          (s / 100) * between(r, 0.9, 1.5)
-        );
+        const t = (i + between(r, 0.3, 0.7)) / 7 - 0.5;
+        front.push(upright(t, between(r, 1, 1.4), r() < 0.5 ? '#4a8446' : '#5b9a53'));
+        if (i) behind.push(upright(i / 7 - 0.5, i % 2 ? 1.55 : 1.85, i % 2 ? '#386b39' : '#2f5c31'));
       }
+      const up = behind.join('') + front.join('');
       return (
-        `<g style="fill:#4a8446">${up}</g>` +
+        up +
         `<path d="M${fx(cx - s * 0.14)} ${fx(base - s * 0.24)}H${fx(cx + s * 0.14)}L${fx(cx + s * 0.1)} ${fx(base)}H${fx(cx - s * 0.1)}Z" style="fill:#b5653a"/>` +
         `<rect x="${fx(cx - s * 0.155)}" y="${fx(base - s * 0.27)}" width="${fx(s * 0.31)}" height="${fx(s * 0.05)}" rx="1.5" style="fill:#c9774a"/>` +
         `<path d="M${fx(cx + s * 0.03)} ${fx(base - s * 0.22)}H${fx(cx + s * 0.14)}L${fx(cx + s * 0.1)} ${fx(base)}H${fx(cx + s * 0.05)}Z" style="fill:#000;fill-opacity:.18"/>`
@@ -2802,9 +2865,9 @@ const SMALL_ORNAMENTS = ['hourglass', 'frame', 'inkwell'];
  * leaning on its neighbours), piles lying flat, small things, gaps.
  * `special` is an ornament that must be there (at the `side` end); `plain`
  * keeps other ornaments off the shelf, and `behind` ([from, to]) out of the
- * way of the ladder, which would hide them.
+ * way of the ladder, which would hide them. `dark`: how dark the wall's shade is there (0-1).
  */
-function shelfRun(r, x0, x1, base, clear, M, live, special, side, plain = false, behind = [0, 0]) {
+function shelfRun(r, x0, x1, base, clear, M, live, special, side, plain = false, behind = [0, 0], dark = 0) {
   let g = '';
   let x = x0 + M * 0.005;
   let end = x1 - M * 0.005;
@@ -2812,10 +2875,10 @@ function shelfRun(r, x0, x1, base, clear, M, live, special, side, plain = false,
   if (special) {
     const w = ORNAMENTS[special].w * clear;
     if (side === 'start') {
-      g += ORNAMENTS[special].draw(r, x + w / 2, base, clear, live);
+      g += ORNAMENTS[special].draw(r, x + w / 2, base, clear, live, dark);
       x += w + gap;
     } else {
-      g += ORNAMENTS[special].draw(r, end - w / 2, base, clear, live);
+      g += ORNAMENTS[special].draw(r, end - w / 2, base, clear, live, dark);
       end -= w + gap;
     }
   }
@@ -2916,19 +2979,25 @@ function library(r) {
   // Where the bigger things go: [bay, how far down (0-1), what]. They stand
   // at the outer ends of the outer bays, where the game covers them least.
   const special = new Map();
+  // (a lamp close below the board above it: what's on that one would seem to stand on the lamp)
+  const perched = sy - M * 0.06 < top + lampRow * ch;
+  /** Whether the shelf `row` in `bay` is free for `what`: no lamp in the way, and ivy only hangs down over books. */
+  const fits = (bay, row, what) => {
+    const outer = bay === 0 || bay === bays - 1;
+    if (special.has(`${bay},${row}`)) return false;
+    if (outer && (row === lampRow || (perched && row === lampRow - 1))) return false;
+    return what === 'ivy' ? !special.has(`${bay},${row + 1}`) : special.get(`${bay},${row - 1}`) !== 'ivy';
+  };
   // Give one of the bigger things (`what`) a shelf in `bay`, about `down` of
-  // the way down the wall (0 top, 1 bottom); if that shelf is taken, or is the
-  // lamp's, the next free one below it.
+  // the way down the wall (0 top, 1 bottom), or else the next one below it
+  // that's free for it. With only a few shelves, there may be none: then it's left out.
   const place = (bay, down, what) => {
     let row = Math.min(rows - 1, Math.max(0, Math.round(down * (rows - 1))));
-    // (the lamp's own shelf, and one already taken, are passed over)
-    for (let tries = 0; tries < rows; tries++, row = (row + 1) % rows) {
-      const outer = bay === 0 || bay === bays - 1;
-      if (!special.has(`${bay},${row}`) && !(outer && row === lampRow)) {
+    for (let tries = 0; tries < rows; tries++, row = (row + 1) % rows)
+      if (fits(bay, row, what)) {
         special.set(`${bay},${row}`, what);
         return;
       }
-    }
   };
   place(0, 0.1, 'ivy');
   place(0, 0.72, 'clock');
@@ -2959,10 +3028,24 @@ function library(r) {
       const what = special.get(`${b},${row}`);
       // (only books on a shelf that has a wall lamp in front of it)
       const lit = row === lampRow && (b === 0 || b === bays - 1);
-      art += shelfRun(r, x0, x0 + bw, base, clear, M, live, what, b === 0 ? 'start' : 'end', lit, [
-        lx - wb * 0.6,
-        lx + wb * 0.6,
-      ]);
+      // (as dark as bn-dim, below, is just under this shelf)
+      const down = Math.min(1, (base + clear * 0.2) / H);
+      const dark = Math.max(0, 0.6 * (1 - down / 0.24), 0.66 * ((down - 0.72) / 0.28));
+      const behind = [lx - wb * 0.6, lx + wb * 0.6];
+      art += shelfRun(
+        r,
+        x0,
+        x0 + bw,
+        base,
+        clear,
+        M,
+        live,
+        what,
+        b === 0 ? 'start' : 'end',
+        lit,
+        behind,
+        dark
+      );
       shades += `<rect x="${fx(x0)}" y="${fx(base - clear)}" width="${fx(bw)}" height="${fx(clear * 0.42)}"/>`;
     }
   }
@@ -3617,7 +3700,7 @@ function glowshrooms(r) {
   /** The brook at a part `t` of the way down to us: [its middle, its width]. */
   const brook = (t) => [
     W * (wide ? 0.6 : 0.53) + M * (wide ? 0.13 : 0.1) * Math.sin(t * 6.2 + 0.4) * (0.35 + t),
-    M * (0.014 + 0.27 * t ** 1.2),
+    M * (0.003 + 0.281 * t ** 1.15),
   ];
   {
     const left = [];
@@ -3655,16 +3738,18 @@ function glowshrooms(r) {
       mid += wetStone(x + (i % 2 ? 1 : -1) * w * 0.52, ridge + t * (foot - ridge), s);
     }
   }
+  // (on a tablet held upright the ridge is just behind the frog, who sits on the biggest mushroom: see `stand` below)
+  const level = H - ridge > M * 0.47 && H - ridge < M * 0.61;
   // mushrooms along the ridge, each with its own patch of light
   const along = wide ? [0.2, 0.3, 0.37, 0.47, 0.56, 0.63, 0.72, 0.8] : [0.2, 0.32, 0.44, 0.58, 0.7, 0.8];
-  along.forEach((f, i) => {
+  for (const [i, f] of along.entries()) {
     const x = W * (f + between(r, -0.025, 0.025));
     const hue = ['aqua', 'lime', 'violet'][i % 3];
     const h = M * between(r, 0.05, 0.1);
     const cw = M * between(r, 0.05, 0.085);
     const lean = between(r, -10, 10);
     const [cx, cy] = tipOf(x, ry(x), h + cw * 0.2, lean);
-    mid +=
+    const drawn =
       `<circle cx="${fx(cx)}" cy="${fx(cy)}" r="${fx(cw * 1.7)}" style="fill:url(#bn-halo-${hue})"/>` +
       `<ellipse cx="${fx(x)}" cy="${fx(ry(x) + M * 0.004)}" rx="${fx(cw * 1.7)}" ry="${fx(cw * 0.26)}" style="fill:url(#bn-halo-${hue});fill-opacity:.75"/>` +
       (hue === 'violet'
@@ -3672,8 +3757,10 @@ function glowshrooms(r) {
         : parasol(r, x, ry(x), h, cw, hue, lean)) +
       button(x + cw * 0.8, ry(x + cw * 0.8), cw * 0.42, hue, between(r, -12, 12)) +
       button(x - cw * 0.7, ry(x - cw * 0.7), cw * 0.3, hue, between(r, -12, 12));
+    if (i === 0 && level) continue; // (it would be the frog's hat)
+    mid += drawn;
     caps.push({ x: cx, y: cy, R: cw * 1.5, hue, small: true });
-  });
+  }
   // more of them scattered down the slope towards us, bigger as they come nearer
   {
     const slope = [];
@@ -3914,7 +4001,7 @@ function glowshrooms(r) {
     screen(far) +
     screen(mid);
   // ferns on the ridge, swaying
-  for (const [xf, len] of [[0.13, 0.17], [0.9, 0.2], ...(wide ? [[0.52, 0.13]] : [])]) {
+  for (const [xf, len] of [[0.13, level ? 0.1 : 0.17], [0.9, 0.2], ...(wide ? [[0.52, 0.13]] : [])]) {
     const L = M * len;
     h += el(
       'bn-frond',
@@ -4522,7 +4609,7 @@ const PAPER_CLOUD = (() => {
     shadow += `<polygon points="${rim.map(([x, y]) => `${fx(x + 1.4)},${fx(y + 2.2)}`).join(' ')}"/>`;
     fans += faces(rim.slice(1).map((p, i) => [`${cx},40 ${rim[i]} ${p}`, i % 2 ? '#dfe8f6' : '#fdfeff']));
   }
-  return `<svg viewBox="0 0 100 48"><g style="fill:#6b5a3c;fill-opacity:.13">${shadow}</g>${fans}</svg>`;
+  return `<svg viewBox="0 0 100 48"><g style="fill:#6b5a3c;opacity:.13">${shadow}</g>${fans}</svg>`;
 })();
 
 /** A hill folded from green paper, `w` px wide and `t` tall, its foot at y: from the left edge x going right (way 1), or from the right edge going left (-1). */
@@ -4679,13 +4766,23 @@ function origami(r) {
   }
   // the hills (in front of the sticks' feet), with fir trees, a fox and a rabbit
   const k = M / 1000;
+  /** The shadow at the feet of one of them, folded too, `w` units long from (x, y). */
+  const under = (x, y, w, q) =>
+    put(
+      `<path d="M-3 0H${w}L${w + 20} 6L${w * 0.5} 11L8 7Z" style="fill:#2f5d34;fill-opacity:.28"/>`,
+      x,
+      y,
+      q
+    );
   h += strip(
     put(PAPER_FIR, hill * 0.6 - 24 * k, sea - high * 0.6 - 96 * k, 1.35 * k) +
       put(PAPER_FIR, W - hill * 0.62 - 30 * k, sea - high * 0.56 - 88 * k, 1.25 * k) +
       put(PAPER_FIR, W - hill * 0.76 - 22 * k, sea - high * 0.4 - 66 * k, 0.95 * k) +
       paperHill(0, sea + foot, hill, high + foot, 1) +
       paperHill(W, sea + foot, hill, high + foot, -1) +
+      under(hill * 0.4, sea - high * 0.36, 58, 1.15 * k) +
       put(PAPER_FOX, hill * 0.4, sea - high * 0.36 - 78 * k * 1.15, 1.15 * k) +
+      under(W - hill * 0.62 + 24 * k, sea - high * 0.36, 46, 0.9 * k) +
       put(PAPER_RABBIT, W - hill * 0.62, sea - high * 0.36 - 78 * k * 0.9, 0.9 * k),
     sea - high - M * 0.1,
     sea + foot
@@ -4739,10 +4836,12 @@ function origami(r) {
         [0.3, 0.2],
         [0.94, 0.43],
       ];
+  /** One string of them. */
   hang.forEach(([xf, lf]) => {
     const cw = M * between(r, 0.13, 0.16);
     const w = cw * 1.2;
-    const len = Math.min(H * lf, sea - M * 0.2);
+    // (clear of the sea, and one at the edge clear of the pinwheel that stands under it)
+    const len = Math.min(H * lf, sea - M * (xf < 0.1 ? 0.46 : xf > 0.9 ? 0.4 : 0.2));
     h += el(
       'bn-vine',
       {
@@ -5221,22 +5320,30 @@ function canyon(r) {
   const perch = walls[4].prof.slice(1, 3); // the ledge the ram stands on
   // the river winding down the floor towards us: [x, y, half its width], far to near
   const course = [
-    [0.515, hz + (H - hz) * 0.03, 0.006],
+    [0.522, hz, 0.0008],
+    [0.515, hz + (H - hz) * 0.05, 0.005],
     [0.47, hz + (H - hz) * 0.2, 0.022],
     [0.55, hz + (H - hz) * 0.42, 0.05],
     [0.45, hz + (H - hz) * 0.7, 0.1],
     [0.52, H * 1.04, 0.17],
   ].map(([xf, y, half]) => [xf * W, y, half * M]);
   layout.canyon.river = course;
-  // a waterfall off the last ledge of the middle wall on the right: where it
-  // is, and the stream that runs from its pool to the river
-  const [back, lip, base] = walls[3].prof.slice(-3);
-  const falls = {
-    x: lip[0] + Math.min(M * 0.05, (back[0] - lip[0]) * 0.6),
-    w: M * 0.04,
-    top: lip[1] - M * 0.004,
-    foot: base[1] + M * 0.012,
-  };
+  // Water coming over the rim of the middle wall on the right, and down it from ledge to ledge: where
+  // each fall is, from the top one down, the water on the way to it, and the stream that runs from the
+  // pool under the last to the river.
+  const cliffs = walls[3].prof;
+  const cascade = [0, 2, 4].map((i, k) => {
+    // (one fall: over the edge of the cliff that begins at point i of the wall)
+    const [lip, base] = [cliffs[i], cliffs[i + 1]];
+    const w = M * [0.024, 0.031, 0.04][k];
+    // (from the foot of the fall above, or along the rim)
+    const from = i ? [cliffs[i - 1][0] + M * 0.02, cliffs[i - 1][1]] : [W + 8, lip[1] - M * 0.012];
+    return {
+      ...{ w, from, lip, x: lip[0] + w * 0.3, top: lip[1] - M * 0.007 },
+      foot: base[1] + M * (k < 2 ? 0.002 : 0.012),
+    };
+  });
+  const falls = cascade[2];
   const mouth = falls.foot + M * 0.055;
   const [mx] = riverAt(course, mouth);
   const stream = `M${fx(falls.x - M * 0.014)} ${fx(falls.foot)}C${fx(falls.x - M * 0.02)} ${fx(mouth - M * 0.014)} ${fx(mx + M * 0.1)} ${fx(mouth - M * 0.018)} ${fx(mx)} ${fx(mouth - M * 0.012)}V${fx(mouth + M * 0.016)}C${fx(mx + M * 0.12)} ${fx(mouth + M * 0.006)} ${fx(falls.x + M * 0.01)} ${fx(mouth + M * 0.014)} ${fx(falls.x + M * 0.022)} ${fx(falls.foot)}Z`;
@@ -5258,7 +5365,20 @@ function canyon(r) {
     `<rect y="${fx(hz)}" width="${fx(W)}" height="${fx(H - hz)}" style="fill:url(#bn-floor2)"/>` +
     riverPicture(course, M, stream) +
     boulders.map((spot) => boulder(...spot)).join('') +
-    walls.map((wall) => wall.svg).join('') +
+    walls
+      .map((wall, i) => {
+        // (one wall)
+        if (i !== 3) return wall.svg;
+        // (the water on the rim and the ledges goes on this one, behind the nearer walls)
+        const wet = cascade
+          .map(
+            ({ from, lip }) =>
+              `M${fx(from[0])} ${fx(from[1] - M * 0.003)}L${fx(lip[0])} ${fx(lip[1] - M * 0.003)}`
+          )
+          .join('');
+        return `${wall.svg}<path d="${wet}" style="fill:none;stroke:#58a9ad;stroke-width:${fx(M * 0.009)};stroke-linecap:round"/><path d="${wet}" style="fill:none;stroke:#cfeeea;stroke-opacity:.8;stroke-width:${fx(M * 0.003)};stroke-linecap:round"/>`;
+      })
+      .join('') +
     // on the near rims, dark against the sky: a twisted juniper and a yucca in flower
     put(JUNIPER, W * 0.968, H * 0.295 - M * 0.009, M * 0.00125) +
     put(YUCCA, W * 0.045, H * 0.2 - M * 0.006, M * 0.00135) +
@@ -5297,18 +5417,38 @@ function canyon(r) {
   }
   h += '<div class="bg-full bn-beyond"></div>'; // (the win's blaze goes here, behind the walls)
   h += stays(screen(land));
-  // a waterfall down the middle wall on the right: the water itself (streaks
-  // sliding down inside a narrow window) and the mist where it lands
+  // the falls: the water itself (streaks sliding down inside a narrow window) and the mist where it lands
   {
-    const { x, w, top, foot } = falls;
     let streaks = '';
     for (let i = 0; i < 30; i++)
       streaks += `<rect x="${fx(between(r, 0, 37))}" y="${fx(i * 6.6)}" width="${fx(between(r, 1.2, 3.4))}" height="${fx(between(r, 12, 34))}" rx="1"/>`;
-    h += el(
-      'bn-falls',
-      { left: `${fx(x - w / 2)}px`, top: `${fx(top)}px`, width: `${fx(w)}px`, height: `${fx(foot - top)}px` },
-      `<svg viewBox="0 0 40 200" preserveAspectRatio="none" style="--d:1.3s"><g style="fill:#fff;fill-opacity:.75">${streaks}${streaks.replace(/y="([\d.]+)"/g, (m, v) => `y="${fx(+v - 200)}"`)}</g></svg>`
-    );
+    const water = `<g style="fill:#fff;fill-opacity:.75">${streaks}${streaks.replace(/y="([\d.]+)"/g, (m, v) => `y="${fx(+v - 200)}"`)}</g>`;
+    cascade.forEach(({ x, w, top, foot }, i) => {
+      // (one fall, and a little mist where it lands on a ledge)
+      h += el(
+        'bn-falls',
+        {
+          left: `${fx(x - w / 2)}px`,
+          top: `${fx(top)}px`,
+          width: `${fx(w)}px`,
+          height: `${fx(foot - top)}px`,
+        },
+        `<svg viewBox="0 0 40 200" preserveAspectRatio="none" style="--d:${fx(Math.min(1.8, Math.max(0.9, (foot - top) / (M * 0.17))))}s">${water}</svg>`
+      );
+      if (i > 1) return;
+      const s = w * 2.6;
+      h += el('bn-halo', {
+        left: `${fx(x - s * 0.55)}px`,
+        top: `${fx(foot - s * 0.5)}px`,
+        width: `${fx(s)}px`,
+        height: `${fx(s * 0.66)}px`,
+        background:
+          'radial-gradient(closest-side, rgba(255, 255, 255, .7), rgba(255, 224, 208, .22) 55%, transparent)',
+        '--d': '2.1s',
+        '--delay': `${-i}s`,
+      });
+    });
+    const { x, foot } = falls;
     for (let i = 0; i < 3; i++) {
       const s = M * [0.13, 0.08, 0.07][i];
       h += el('bn-halo', {
@@ -5342,9 +5482,10 @@ function canyon(r) {
     const y = river[k - 1][1] + (river[k][1] - river[k - 1][1]) * t;
     const half = river[k - 1][2] + (river[k][2] - river[k - 1][2]) * t;
     if (y > H) continue;
-    const s = between(r, 0.7, 1.5);
+    // (never wider than the river is there)
+    const s = Math.min(between(r, 0.7, 1.5), (half / M) * 50);
     h += el('bg-shape bg-twinkle', {
-      left: `${fx(x + between(r, -0.7, 0.7) * half)}px`,
+      left: `${fx(x + between(r, -0.7, 0.7) * half - s * M * 0.012)}px`,
       top: `${fx(y)}px`,
       width: `${fx(s * 2.4)}vmin`,
       height: `${fx(s * 0.5)}vmin`,
@@ -6091,8 +6232,8 @@ function chartPlan(W, H) {
         [0.815, 0.835],
       ],
       dial: [0.5, 0.5, 0.36],
-      planet: [0.665, 0.67, 0.15],
-      moon: [0.335, 0.665, 0.12],
+      planet: [0.675, 0.677, 0.125],
+      moon: [0.322, 0.678, 0.095],
     };
   // on a wide one four at each side, and the dial between them
   const beside = 0.225 + (0.275 - 0.23 / a) / 2; // (the middle of the gap between the outer ones and the dial)
@@ -6371,8 +6512,8 @@ export const SCENE_DESIGNS = {
 };
 
 export const SCENE_WINS = {
-  // a gust: sand streams across and tumbleweeds bowl through
-  dunes: { speed: 3, draw: dunesWin },
+  // a gust: sand streams across, and tumbleweeds bowl through behind the fennec
+  dunes: { speed: 3, into: ['.bn-between', null], draw: dunesWin },
   // a flurry of leaves blows across
   autumn: { speed: 3, into: '.bn-between', draw: autumnWin },
   // rings of light from the lamp and a glittering sea (the beam sweeps faster)

@@ -818,7 +818,8 @@ function blob(r, cx, cy, rx, ry, n = 12, jitter = 0.25) {
 /**
  * A bald cypress standing in water (px, base at y0): a buttressed trunk,
  * crooked branches holding flat clumps of feathery foliage, Spanish moss
- * hanging in drapes, and a few knees poking out of the water.
+ * hanging in ragged beards from under those, and a few knees poking out of the
+ * water.
  */
 function cypress(r, x, y0, s, color, moss) {
   const lean = between(r, -6, 6) * s;
@@ -861,23 +862,27 @@ function cypress(r, x, y0, s, color, moss) {
       const ly = ey + between(r, -5, 2) * s;
       const rx = between(r, 9, 15) * s;
       leaves += blob(r, lx, ly, rx, rx * 0.42, 12, 0.3);
-      // moss hanging from it in thin wavy strands
+      // moss hanging from it: beards, broad where they hang and ending in a point, the long ones the broadest
       const strands = Math.floor(between(r, 0, 4));
       for (let m = 0; m < strands; m++) {
         const mx = lx + between(r, -rx * 0.7, rx * 0.7);
-        const my = ly + rx * 0.2;
+        const my = ly; // (they begin behind the leaves)
         const ml = between(r, 6, 34) * s;
         const wv = between(r, 0.8, 2) * s * (r() < 0.5 ? -1 : 1);
-        drapes += `M${fx(mx)} ${fx(my)}q${fx(wv)} ${fx(ml / 4)} 0 ${fx(ml / 2)}t0 ${fx(ml / 2)}`;
+        const half = s * 1.1 + ml * 0.06;
+        const end = my + rx * 0.3 + ml;
+        drapes +=
+          `M${fx(mx - half)} ${fx(my)}Q${fx(mx - half * 1.1 + wv)} ${fx(my + (end - my) * 0.5)} ${fx(mx + wv * 0.7)} ${fx(end)}` +
+          `Q${fx(mx + half * 0.2 + wv)} ${fx(my + (end - my) * 0.72)} ${fx(mx + half * 0.5 + wv * 0.6)} ${fx(my + (end - my) * 0.74)}` +
+          `Q${fx(mx + half * 1.2 + wv)} ${fx(my + (end - my) * 0.4)} ${fx(mx + half)} ${fx(my)}Z`;
       }
     }
   }
   // a crown at the top
   leaves += blob(r, at(1), y0 - H - 2 * s, 14 * s, 6 * s, 12, 0.3);
   return (
-    `<g style="fill:${color}">${g}<path d="${leaves}"/></g>` +
     `<path d="${branches}" style="fill:none;stroke:${color};stroke-width:${fx(2.4 * s)};stroke-linecap:round"/>` +
-    `<path d="${drapes}" style="fill:none;stroke:${moss};stroke-width:${fx(1.3 * s)};stroke-linecap:round"/>`
+    `<g style="fill:${color}">${g}<path d="${drapes}" style="fill:${moss}"/><path d="${leaves}"/></g>`
   );
 }
 
@@ -1545,8 +1550,8 @@ function blossom(r) {
   const banks = wide
     ? [
         [
-          [0.652, 0],
-          [0.63, 0.055],
+          [0.7, 0],
+          [0.63, 0.05],
           [0.5, 0.16],
           [0.42, 0.3],
           [0.44, 0.48],
@@ -1555,8 +1560,8 @@ function blossom(r) {
           [0.1, 1.08],
         ],
         [
-          [0.656, 0],
-          [0.66, 0.055],
+          [0.701, 0],
+          [0.65, 0.06],
           [0.575, 0.17],
           [0.58, 0.3],
           [0.72, 0.46],
@@ -1567,8 +1572,8 @@ function blossom(r) {
       ]
     : [
         [
-          [0.632, 0],
-          [0.585, 0.05],
+          [0.7, 0],
+          [0.6, 0.045],
           [0.36, 0.13],
           [0.27, 0.25],
           [0.36, 0.42],
@@ -1577,8 +1582,8 @@ function blossom(r) {
           [0.2, 1.08],
         ],
         [
-          [0.64, 0],
-          [0.64, 0.05],
+          [0.703, 0],
+          [0.625, 0.058],
           [0.52, 0.14],
           [0.54, 0.25],
           [0.76, 0.38],
@@ -1588,7 +1593,14 @@ function blossom(r) {
         ],
       ];
   const [left, right] = banks.map((list) => list.map(at));
-  const river = `${lumps(left)}L${lumps([...right].reverse()).slice(1)}Z`;
+  /** The river's shape, with its banks `out` px further apart close by, and less with distance: where it goes out of sight they meet. */
+  const shore = (out) => {
+    const [l, rt] = banks.map((list, i) =>
+      list.map(([f, t]) => [W * f + (i ? 1 : -1) * out * Math.min(1, t * 3), far + D * t])
+    );
+    return `${lumps(l)}L${lumps(rt.reverse()).slice(1)}Z`;
+  };
+  const river = shore(0);
   /** Where a bank is at height y. */
   const bankAt = (edge, y) => {
     let k = 0;
@@ -1601,7 +1613,7 @@ function blossom(r) {
     const y = far + D * t;
     return [between(r, bankAt(left, y) + room, bankAt(right, y) - room), y];
   };
-  floor += `<path d="${river}" style="fill:none;stroke:#8fae6d;stroke-width:${fx(M * 0.016)}"/><path d="${river}" style="fill:url(#bx-river);stroke:#fff;stroke-opacity:.85;stroke-width:${fx(M * 0.005)}"/>`;
+  floor += `<path d="${shore(M * 0.009)}" style="fill:#8fae6d"/><path d="${shore(M * 0.0032)}" style="fill:#fbfdfb"/><path d="${river}" style="fill:url(#bx-river)"/>`;
   floor += `<rect x="0" y="${fx(far - M * 0.03)}" width="${fx(W)}" height="${fx(M * 0.11)}" style="fill:url(#bx-mist)"/>`;
   floor += `<clipPath id="bx-water"><path d="${river}"/></clipPath>`;
   // what the water shows of the sky and the trees, and petals lying on it
@@ -1929,12 +1941,16 @@ export const EXTRA_DESIGNS = {
         wisp(r)
       );
     }
+    // (the less high the sky is, the smaller they are, or they'd lie one over another)
+    const fit = Math.min(wide ? 1 : 0.76, Math.max(wide ? 0.6 : 0.55, hz / M));
     const clouds = [];
     for (let i = 0; i < 6; i++) clouds.push(0.03 + ((i + r() * 0.8) / 6) * 0.36);
     clouds.sort((a, b) => b - a); // the low, far ones first, so the near ones pass in front
     clouds.forEach((y, i) => {
-      const size = 20 + (0.42 - y) * 105 + r() * 8;
-      const d = between(r, 130 - size * 0.6, 180 - size * 0.6);
+      // (one cloud: the higher the bigger, and the slower the smaller)
+      const full = 20 + (0.42 - y) * 105 + r() * 8;
+      const size = full * fit;
+      const d = between(r, 130 - full * 0.6, 180 - full * 0.6);
       h += el(
         'bx-cloud',
         {
@@ -2253,13 +2269,16 @@ export const EXTRA_DESIGNS = {
     // bald cypresses: a misty row far off, then bigger, darker ones nearer
     let trees = '';
     for (let i = 0; i < 7; i++) {
+      const x = ((i + between(r, 0.2, 0.8)) / 7) * W;
+      const s = (M / 520) * between(r, 0.7, 1);
       trees += cypress(
         r,
-        ((i + between(r, 0.2, 0.8)) / 7) * W,
+        x,
         horizon,
-        (M / 520) * between(r, 0.7, 1),
-        '#38503f',
-        'rgba(150,175,140,.3)'
+        // (one right below the moon stays clear of it)
+        Math.abs(x - mx) < M * 0.1 ? Math.min(s, (horizon - my - mr * 1.6) / 158) : s,
+        '#2d4336',
+        '#48614f'
       );
     }
     for (const t of [0.04, 0.3, 0.7, 0.96]) {
@@ -2269,7 +2288,7 @@ export const EXTRA_DESIGNS = {
         horizon,
         (M / 330) * between(r, 0.85, 1.15),
         '#17241c',
-        'rgba(130,158,120,.5)'
+        '#4f644f'
       );
     }
     // the moon's light on the water: dashes below it, wider and fainter nearer to us
@@ -2328,14 +2347,21 @@ export const EXTRA_DESIGNS = {
     for (let i = 0; i < 16; i++) {
       const t = (i + r()) / 16;
       const y = horizon + M * 0.04 + Math.pow(t, 1.3) * (H - horizon - M * 0.06);
-      // (somewhere that isn't on top of another pad, if a few tries find it)
+      const w = M * (0.07 + t * 0.2);
+      // (somewhere that isn't on top of another pad: the place that's furthest from the others, of a
+      // few tries. gap: 1 is two pads that just touch)
       let x = 0;
-      for (let k = 0; k < 6; k++) {
-        x = between(r, 0.04, 0.96) * W;
-        if (!pads.some((p) => Math.abs(p.x - x) < M * 0.2 && Math.abs(p.y - y) < M * (0.05 + t * 0.09)))
-          break;
+      let gap = 0;
+      for (let k = 0; k < 24 && gap < 1.15; k++) {
+        const there = between(r, 0.04, 0.96) * W;
+        const room = pads.reduce(
+          (least, p) =>
+            Math.min(least, Math.hypot((p.x - there) / (p.w + w), (p.y - y) / ((p.w + w) * 0.42)) * 2),
+          2
+        );
+        if (room > gap) [x, gap] = [there, room];
       }
-      pads.push({ t, x, y });
+      pads.push({ t, x, y, w });
     }
     // the frog's pad: one near us and near the middle, where no reeds stand in front of it
     const sitting = pads
@@ -2343,9 +2369,10 @@ export const EXTRA_DESIGNS = {
       .reduce((best, p) => (p[1] < best[1] ? p : best))[0];
     layout.swamp = { pads: [] };
     pads.forEach((p, i) => {
-      const w = M * (0.07 + p.t * 0.2);
+      // one pad, with its flower or the frog if it has one; where it is is kept for the win
+      const { w } = p;
       const flat = 0.3 + p.t * 0.18;
-      const flower = r() < 0.35;
+      const flower = i % 3 === 1 || (i > 11 && r() < 0.4); // (so there are some far off and some near, always)
       if (i !== sitting) layout.swamp.pads.push([fx(p.x), fx(p.y), fx(w)]);
       h += el(
         // (the far pads lie still: they're small, and bobbed by a pixel or two, too little to see)
@@ -2437,18 +2464,36 @@ function auroraCurtain(r, id, low, high, glow = 1) {
     const w = (t * Math.PI) / 500;
     return 178 + 46 * Math.sin(2 * w + c) + 26 * Math.sin(5 * w + d);
   };
-  const step = 1000 / 88;
-  const heights = Array.from({ length: 88 }, () => between(r, 0.72, 1.12));
-  const lights = Array.from({ length: 88 }, () => between(r, 0.55, 1));
+  const n = 176; // (how many rays there are in a period)
+  const step = 1000 / n;
+  /** A number for each ray, from `a` to `b`: every other one is halfway between its neighbours, so that they go over into each other. */
+  const each = (a, b) => {
+    const some = Array.from({ length: n / 2 }, () => between(r, a, b));
+    return some.flatMap((v, i) => [v, (v + some[(i + 1) % some.length]) / 2]);
+  };
+  const heights = each(0.72, 1.12);
+  const lights = each(0.55, 1);
+  // (how far a ray's foot may climb before it's drawn slanted, below: those take longer to draw, and
+  // the win's curtains all come at once, and move too fast to look at closely)
+  const level = glow > 1 ? 3 : 1;
   let rays = '';
   for (const from of [-1000, 0, 1000, 2000])
-    for (let i = 0; i < 88; i++) {
+    for (let i = 0; i < n; i++) {
       const [x0, y0] = edge(i * step);
       const [x1, y1] = edge((i + 1) * step);
       const x = from + Math.min(x0, x1);
       if (x > 2000 || from + Math.max(x0, x1) < 0) continue;
-      const [h0, h1] = [tall(i * step) * heights[i], tall((i + 1) * step) * heights[(i + 1) % 88]];
-      rays += `<path d="M${fx(from + x0)} ${fx(y0)}V${fx(y0 - h0)}L${fx(from + x1 + (x1 > x0 ? 0.8 : -0.8))} ${fx(y1 - h1)}V${fx(y1)}Z" style="fill:url(#${id});fill-opacity:${fx(Math.min(1, lights[i] * glow))}"/>`;
+      const [h0, h1] = [tall(i * step) * heights[i], tall((i + 1) * step) * heights[(i + 1) % n]];
+      const style = `fill:url(#${id});fill-opacity:${fx(Math.min(1, lights[i] * glow))}`;
+      if (Math.abs(y1 - y0) < level) {
+        rays += `<path d="M${fx(from + x0)} ${fx(y0)}V${fx(y0 - h0)}L${fx(from + x1 + (x1 > x0 ? 0.5 : -0.5))} ${fx(y1 - h1)}V${fx(y1)}Z" style="${style}"/>`;
+        continue;
+      }
+      // (where the lower edge climbs, a ray is drawn with a level foot and then slanted, so that the
+      // bright end of its light slants along with it: otherwise the edge looks like a stair)
+      const wide = (x1 > x0 ? 1 : -1) * Math.max(0.1, Math.abs(x1 - x0));
+      const slant = Math.max(-40, Math.min(40, (y1 - y0) / wide));
+      rays += `<path d="M0 0V${fx(-h0)}L${fx(wide + Math.sign(wide) * 0.4)} ${fx(-h1)}V0Z" transform="matrix(1 ${slant.toFixed(2)} 0 1 ${fx(from + x0)} ${fx(y0)})" style="${style}"/>`;
     }
   return `<svg viewBox="0 0 2000 400" preserveAspectRatio="none"><defs>${lin(id, [
     [0, high, 0],
@@ -2746,10 +2791,11 @@ function aurora(r) {
   const [ix, iy, ik] = wide ? [W * 0.76, H * 0.885, M * 0.0027] : [W * 0.72, H * 0.885, M * 0.0036];
   front += put(IGLOO, ix, iy, ik);
   front += `<ellipse cx="${fx(ix - 16 * ik)}" cy="${fx(iy + 9 * ik)}" rx="${fx(34 * ik)}" ry="${fx(8 * ik)}" style="fill:url(#bx-doorlight)"/>`;
+  // (on a wide screen they're as far from the igloo and from each other as they are big)
   const dogs = wide
     ? [
-        [0.6, 0.905, 0.0021, '#3c536a', '#e2685f'],
-        [0.645, 0.915, 0.0018, '#6b7f90', '#f0b84c'],
+        [(ix - M * 0.295) / W, 0.905, 0.0021, '#3c536a', '#e2685f'],
+        [(ix - M * 0.198) / W, 0.915, 0.0018, '#6b7f90', '#f0b84c'],
       ]
     : [
         [0.36, 0.905, 0.0026, '#3c536a', '#e2685f'],
@@ -3069,7 +3115,10 @@ function cosmos(r) {
     height: `${fx(heart)}px`,
   });
   // the planet, and its moon
-  const [px, py, q, a] = wide ? [W * 0.085, H * 0.77, M * 0.095, -18] : [W * 0.15, H * 0.115, M * 0.085, -20];
+  // (all of its ring is on the screen)
+  const [px, py, q, a] = wide
+    ? [M * 0.235, H * 0.77, M * 0.095, -18]
+    : [M * 0.21, Math.max(H * 0.115, M * 0.146), M * 0.085, -20];
   const [back, globe, front] = ringedPlanet();
   h += sprite(
     'bx-hang',
@@ -3139,9 +3188,11 @@ function cosmosWin(r, W, H) {
  * it from piece i0 to i1 and from f0 to f1 across, as path commands (f0 and f1
  * can each be a function of i), and line() a line along it.
  */
-function ringRibbon({ cx, cy, rx, ry, rot }, M) {
+function ringRibbon({ cx, cy, rx, ry, rot, low = 0.03 }, M) {
   const N = 360;
-  const [A0, A1] = [-0.03 * Math.PI, 1.03 * Math.PI]; // (the legs end off the screen: further round, they'd come back)
+  // (low: how much further than half round it goes on the right. The legs end off the screen, or behind
+  // the planet: further round, they'd come back)
+  const [A0, A1] = [-low * Math.PI, 1.03 * Math.PI];
   const [cos, sin] = [Math.cos((rot * Math.PI) / 180), Math.sin((rot * Math.PI) / 180)];
   /** Its angle at piece i (0 is to the right, a quarter turn is the top). */
   const angle = (i) => A0 + (i / N) * (A1 - A0);
@@ -3486,7 +3537,9 @@ function ringworld(r) {
   const q = Math.max(W, H) * 1.6;
   const planet = { x: W / 2, y: horizon + q, r: q };
   const sun = { x: W * 0.82, y: planet.y - Math.sqrt(q * q - (W * 0.32) ** 2) - 2 };
-  const ring = { cx: W * 0.52, cy: H * 0.84, rx: W * 0.62, ry: H * 0.62, rot: -6 };
+  // (in a window about as wide as it's high, its right leg comes down in view, all the way to the planet)
+  const low = W > H * 0.6 && W < H * 1.4 ? 0.075 : 0.03;
+  const ring = { cx: W * 0.52, cy: H * 0.84, rx: W * 0.62, ry: H * 0.62, rot: -6, low };
   // the sky: a faint band of the galaxy, and stars, thicker along it
   let h = el('bg-glow', { background: 'linear-gradient(#040a12, #061220 60%, #0a1a28)' });
   /** A place t (0 to 1) of the way along the band, which crosses the sky at a slant. */
@@ -3839,7 +3892,8 @@ function paintNight(r, { w, fill }, bottom, [mx, my], q) {
   for (let i = 0; i < Math.round(w / 22); i++) {
     const long = Math.round(between(r, 14, 34));
     const x = i ? Math.round(between(r, -10, w - 10)) : mx - Math.round(long * 0.35);
-    const y = i ? Math.round(between(r, 0.04, 0.5) * bottom) : my + Math.round(q * 0.5);
+    // (the first lies across the moon's foot, and leaves no sliver of it below)
+    const y = i ? Math.round(between(r, 0.04, 0.5) * bottom) : my + q - 3;
     [0.42, 0.86, 1, 0.7].forEach((part, j) => {
       const n = Math.round(long * part);
       fill(x + Math.round((long - n) * between(r, 0.2, 0.8)), y + j, n, 1, j ? '#3b2f63' : '#6d619c', 0.72);
@@ -4348,11 +4402,14 @@ function alleycat(r) {
     }
     return row;
   };
-  const [top, sag] = [Math.round(GH * (wide ? 0.13 : 0.085)), Math.round(GH * (wide ? 0.06 : 0.032))];
+  // (in a low window the top one hangs further down, or there's no room for the cat that walks on it)
+  const high = Math.round(GH * (wide ? 0.13 : 0.085));
+  const lower = Math.max(0, 15 - high);
+  const [top, sag] = [high + lower, Math.round(GH * (wide ? 0.06 : 0.032))];
   cable(top, top, sag);
   cable(GH * 0.3, GH * 0.24, GH * 0.05);
   const bulbs = [];
-  const string = cable(GH * (wide ? 0.24 : 0.16), GH * (wide ? 0.2 : 0.19), GH * 0.07);
+  const string = cable(GH * (wide ? 0.24 : 0.16) + lower, GH * (wide ? 0.2 : 0.19) + lower, GH * 0.07);
   for (let x = side + 4; x < GW - side - 3; x += 7) {
     const y = string(x);
     fill(x - 1, y + 1, 3, 4, '#ffb45a', 0.16);
@@ -4364,9 +4421,13 @@ function alleycat(r) {
   // cats: on the landings, the roofs, an air conditioner and the big bin
   for (const [x1, y, n] of flats.roofs)
     if (y < ground - 20) perches.push({ x: x1 + Math.floor(r() * (n - 18)), y, flip: r() < 0.5 });
+  // (the free ones: below the top of the window, and clear of the lamp and the signs)
   const free = perches.filter(
+    /** Whether a cat on this perch would be in plain sight. */
     (q) =>
       q.y > 21 + GH * 0.03 &&
+      // (the lamp's head is ten dots wide and four high)
+      (q.x > lamp + 9 || q.x + 20 < lamp || q.y < ground - 47 || q.y - 15 > ground - 43) &&
       !signs.some((s) => q.y > s.y && q.y - 19 < s.y + 23 && Math.abs(q.x + 9 - s.x - 4) < 15)
   );
   const cats = [];
@@ -4439,6 +4500,17 @@ function alleycat(r) {
     const cat = cats.find((c) => x < c.x + 21 && x + n > c.x - 1 && y < c.y && y + 9 > c.y - 19);
     if (cat) {
       x = cat.x + 21;
+      continue;
+    }
+    // (nor the lamp's head)
+    if (x < lamp + 10 && x + n > lamp - 1 && y < ground - 43 && y + 10 > ground - 48) {
+      x = lamp + 10;
+      continue;
+    }
+    // (nor behind a sign)
+    const sign = signs.find((s) => x < s.x + 10 && x + n > s.x - 1 && y < s.y + 23 && y + 10 > s.y);
+    if (sign) {
+      x = sign.x + 10;
       continue;
     }
     washing[k++ % 2].push([rows, colours, x, y]);
@@ -4718,6 +4790,8 @@ const PARTS = {
       [1, 2],
     ],
     draw: () =>
+      // (its two legs, bent down onto the pads)
+      '<path d="M-10 8V19M10 8V19" style="stroke:#8b9791;stroke-width:3.4;stroke-linecap:round"/><path d="M-10.600 8V18M9.400 8V18" style="stroke:#dfe6e2;stroke-width:1.100;stroke-linecap:round"/>' +
       '<rect x="-27" y="-11" width="54" height="22" rx="11" style="fill:#8b9791"/><rect x="-24" y="-8.500" width="48" height="17" rx="8.500" style="fill:#c2ccc6"/><path d="M-14-5.500H13" style="stroke:#fff;stroke-opacity:.8;stroke-width:2;stroke-linecap:round"/>' +
       print('16.000', 7, 0, 1.6, '#4c5752'),
   },

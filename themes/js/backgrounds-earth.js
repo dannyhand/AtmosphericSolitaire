@@ -537,8 +537,12 @@ function picnic(r) {
     mid[0] + u * bw * Math.cos(slant) - v * bh * Math.sin(slant),
     mid[1] + u * bw * Math.sin(slant) + v * bh * Math.cos(slant),
   ];
+  // the size the food is measured in (smaller in a window that's nearly square, to keep apart)
+  const u = M * 0.2 * Math.min(1, (wide ? bw : bh) / M / 1.15);
   // where the cat lies: [x, y, how big, how far it's turned]
-  const cat = wide ? [W * 0.085, H * 0.8, M * 0.24, -12] : [W * 0.15, H * 0.945, M * 0.23, -6];
+  const cat = wide
+    ? [W * 0.085, H * 0.8, u * 1.2, -12]
+    : [W * 0.15, Math.min(H * 0.945, H - u * 0.64), u * 1.15, -6];
   layout.picnic = { mid, bw, bh, cat };
 
   // ---- the grass ----
@@ -565,7 +569,6 @@ function picnic(r) {
   let cloth = '';
   {
     cloth += gingham(bw, bh, M);
-    const u = M * 0.2; // the size the food is measured in
     // where it all goes: round the edges, the middle left clear
     // [thing, where (as parts of the blanket's width and height from its middle), how far it's turned, its shadow's size]
     const spread = wide
@@ -615,7 +618,7 @@ function picnic(r) {
   let h = el('bg-glow', { background: 'linear-gradient(160deg, #cfe9b5, #c2e2a8 50%, #cde8b4)' });
   h += screen(art);
   const [jx, jy] = on(...layout.jug);
-  h += jugLemons(jx, jy, M * 0.2);
+  h += jugLemons(jx, jy, u);
   h += catAt(
     'be-asleep',
     cat,
@@ -664,10 +667,10 @@ function picnic(r) {
   h += el(
     'be-bee',
     {
-      left: `${fx(jx - M * 0.07)}px`,
-      top: `${fx(jy - M * 0.07)}px`,
-      width: `${fx(M * 0.14)}px`,
-      height: `${fx(M * 0.14)}px`,
+      left: `${fx(jx - u * 0.35)}px`,
+      top: `${fx(jy - u * 0.35)}px`,
+      width: `${fx(u * 0.7)}px`,
+      height: `${fx(u * 0.7)}px`,
       '--d': '7s',
     },
     `<svg viewBox="0 0 20 14" class="be-buzz">${BEE_ABOVE}</svg>`
@@ -1033,19 +1036,21 @@ const iguana = (x, y, s) =>
 
 /**
  * Black rock standing on the line `foot` from x0 to x1, about `top` high, its
- * upper edges catching the fire's light. Gives back [the drawing, the corners
+ * upper edges catching the fire's light. ledge: the corner in the middle of a
+ * flat place on it, if somebody sits there. Gives back [the drawing, the corners
  * along its top].
  */
-function rocks(r, x0, x1, foot, top) {
+function rocks(r, x0, x1, foot, top, ledge) {
   const n = 7;
   const pts = [];
   for (let i = 0; i <= n; i++) {
-    const hill = Math.sin((Math.PI * (i + 0.35)) / (n + 0.7)) ** 0.7;
+    const hill = Math.sin((Math.PI * i) / n) ** 0.7; // (it comes up out of the water)
     pts.push([
       x0 + ((x1 - x0) * (i + (i && i < n ? between(r, -0.2, 0.2) : 0))) / n,
       foot - top * hill * between(r, 0.86, 1.08),
     ]);
   }
+  if (ledge) pts[ledge - 1][1] = pts[ledge + 1][1] = pts[ledge][1];
   let art = `<path d="M${fx(x0)} ${fx(foot + 4)}L${corners(pts)}L${fx(x1)} ${fx(foot + 4)}Z" style="fill:#130f26"/>`;
   // (each top a paler face, sloping down towards us)
   for (let i = 0; i < n; i++) {
@@ -1296,13 +1301,14 @@ function volcano(r) {
       });
     }
   });
-  // a boat with its lamp lit, making for somewhere safer
+  // a boat with its lamp lit, making for somewhere safer: far enough out to pass above the iguana's back
+  const s = M * (wide ? 0.24 : 0.28); // (the iguana, below)
   {
     const bw = M * 0.11;
     h += el(
       'bw-swim',
       {
-        top: `${fx(sea + (H - sea) * 0.3 - bw * 0.62)}px`,
+        top: `${fx(Math.min(sea + (H - sea) * 0.3, H - M * 0.12 - s * 0.46) - bw * 0.62)}px`,
         width: `${fx(bw)}px`,
         height: `${fx(bw * 0.75)}px`,
         '--w': `${fx(bw)}px`,
@@ -1316,18 +1322,19 @@ function volcano(r) {
 
   // ---- the near shore ----
   const [left] = rocks(r, -M * 0.06, W * (wide ? 0.25 : 0.42), H, M * 0.13);
-  const [right, tops] = rocks(r, W * (wide ? 0.72 : 0.58), W + M * 0.06, H, M * 0.12);
+  const seat = 3; // (the corner of the rock that the iguana sits on)
+  const [right, tops] = rocks(r, W * (wide ? 0.72 : 0.58), W + M * 0.06, H, M * 0.12, seat);
   const palms = [
     palmTree(r, W * (wide ? 0.05 : 0.06), H - M * 0.07, 1, M * (wide ? 0.5 : 0.46), 4.5, 0),
     palmTree(r, W * (wide ? 0.13 : 0.22), H - M * 0.06, 0.6, M * (wide ? 0.32 : 0.27), 5.5, 1.3),
     palmTree(r, W * (wide ? 0.95 : 0.98), H - M * 0.07, -1, M * (wide ? 0.46 : 0.4), 6.5, 2.6),
   ];
+  // (the trunks come up from behind the rocks, which hide their feet)
   h +=
-    screen(left + right + palms.map(([trunk]) => trunk).join('')) + palms.map(([, crown]) => crown).join('');
-  // the iguana on the right-hand rocks
-  const s = M * (wide ? 0.24 : 0.28);
-  const [x, y] = tops[wide ? 2 : 3];
-  h += iguana(x - s * 0.3, y - s * 0.49, s);
+    screen(palms.map(([trunk]) => trunk).join('') + left + right) + palms.map(([, crown]) => crown).join('');
+  // the iguana on the right-hand rocks, the middle of its feet on that corner
+  const [x, y] = tops[seat];
+  h += iguana(x - s * 0.5, y - s * 0.487, s);
   return h;
 }
 
@@ -1693,12 +1700,16 @@ const SLEEPING_BAT =
   // its wings, folded round it like an umbrella
   '<path d="M2 3C10 3 14 13 12.500 23C11.500 30 7 34 2 35.500H-2C-7 34-11.500 30-12.500 23C-14 13-10 3-2 3Z" style="fill:#352f62"/><path d="M-1 3C-10 3-14 13-12.500 23C-11.500 30-6 35.500 1 35.500C-3 26-3 12 2 3Z" style="fill:#4a4282"/><path d="M-2 4C-8 10-10.500 18-9.500 28M0 4C-5 12-6.500 23-4.500 33.500M4 4.500C8 11 10 19 9 29" style="fill:none;stroke:#7d72c0;stroke-width:.9;stroke-linecap:round"/>';
 
-/** The threads glow-worms hang from the roof to catch their dinner, across `w` px from x: [threads, lights] as path data. */
-function glowWorms(r, x, w, y, long, M) {
+/**
+ * The threads glow-worms hang from the roof to catch their dinner, across `w` px from x: [threads, lights]
+ * as path data. `roofAt(x)`: how far down the rock comes there, which is where they sit.
+ */
+function glowWorms(r, x, w, roofAt, long, M) {
   let threads = '';
   let lights = '';
   for (let i = Math.round((w / M) * 34); i > 0; i--) {
-    const [tx, ty] = [x + r() * w, y + M * between(r, -0.02, 0.05)];
+    const tx = x + r() * w;
+    const ty = roofAt(tx) - M * between(r, 0, 0.018);
     const len = long * between(r, 0.25, 1);
     threads += `M${fx(tx)} ${fx(ty)}v${fx(len)}`;
     lights += oval(tx, ty, M * 0.0035, M * 0.0035);
@@ -1709,6 +1720,7 @@ function glowWorms(r, x, w, y, long, M) {
 
 /** Where each cluster of crystals grows in a cave W x H: { x, y, n: how many great ones, h: how long, gem, turn: which way up }, with `floor` where the floor begins and `roof` how far down the roof comes. */
 function gemPlaces(W, H, M, wide, floor, roof) {
+  const part = wide ? 1 : Math.min(1, H / (M * 1.4)); // (smaller where they'd reach each other: in a square window)
   return wide
     ? [
         { x: W * 0.15, y: floor + M * 0.07, n: 7, h: M * 0.46, gem: 'amethyst', turn: 7 },
@@ -1721,13 +1733,20 @@ function gemPlaces(W, H, M, wide, floor, roof) {
         { x: W * 0.31, y: floor + M * 0.04, n: 4, h: M * 0.19, gem: 'rose', turn: -8 },
       ]
     : [
-        { x: W * 0.14, y: floor + M * 0.07, n: 7, h: M * 0.47, gem: 'amethyst', turn: 9 },
-        { x: M * 0.035, y: H * 0.45, n: 4, h: M * 0.25, gem: 'aqua', turn: 84 },
-        { x: W * 0.24, y: roof + M * 0.02, n: 5, h: M * 0.29, gem: 'rose', turn: 182 },
-        { x: W * 0.8, y: roof + M * 0.02, n: 5, h: M * 0.27, gem: 'amethyst', turn: 175 },
-        { x: W - M * 0.03, y: H * 0.355, n: 4, h: M * 0.23, gem: 'rose', turn: -84 },
-        { x: W * 0.88, y: floor + M * 0.08, n: 6, h: M * 0.42, gem: 'aqua', turn: -10 },
-        { x: W * 0.57, y: floor + M * 0.03, n: 3, h: M * 0.15, gem: 'citrine', turn: 4 },
+        { x: W * 0.14, y: floor + M * 0.07, n: 7, h: M * 0.47 * part, gem: 'amethyst', turn: 9 },
+        { x: M * 0.035, y: H * (0.45 - 0.12 * (1 - part)), n: 4, h: M * 0.25 * part, gem: 'aqua', turn: 84 },
+        { x: W * 0.24, y: roof + M * 0.02, n: 5, h: M * 0.29 * part, gem: 'rose', turn: 182 },
+        { x: W * 0.8, y: roof + M * 0.02, n: 5, h: M * 0.27 * part, gem: 'amethyst', turn: 175 },
+        {
+          x: W - M * 0.03,
+          y: H * (0.355 + 0.25 * (1 - part)),
+          n: 4,
+          h: M * 0.23 * part,
+          gem: 'rose',
+          turn: -84,
+        },
+        { x: W * 0.88, y: floor + M * 0.08, n: 6, h: M * 0.42 * part, gem: 'aqua', turn: -10 },
+        { x: W * 0.57, y: floor + M * 0.03, n: 3, h: M * 0.15 * part, gem: 'citrine', turn: 4 },
       ];
 }
 
@@ -1758,6 +1777,7 @@ function crystalCave(r) {
 
   // ---- the back of the cave: far walls, pillars and dripstone, paler with distance ----
   let back = `<defs>${cavePaint()}</defs>`;
+  let overhead = []; // (the points along the nearer wall's roof)
   for (const [shade, side, ring, up, down, wide1] of [
     ['#22306a', '#2b3b7c', '#1c2859', 0.3, 0.34, 0.03],
     ['#182250', '#202c62', '#131b42', 0.2, 0.2, 0.042],
@@ -1785,6 +1805,7 @@ function crystalCave(r) {
           )
         );
     }
+    overhead = top;
     // (a pillar here and there, where one from above has met one from below)
     for (const f of shade === '#22306a' ? [0.37, 0.7] : [0.18, 0.84]) {
       const [x, q] = [W * f, M * wide1 * 1.5];
@@ -1799,9 +1820,18 @@ function crystalCave(r) {
       dripstones(list, [shade, side, ring]);
   }
   // glow-worms, thickest away from the daylight
+  /** How far down the roof's rock comes at x. */
+  const roofAt = (x) => {
+    const i = Math.max(
+      1,
+      overhead.findIndex((p) => p[0] >= x)
+    );
+    const [[x0, y0], [x1, y1]] = [overhead[i - 1], overhead[i]];
+    return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  };
   const worms = [
-    glowWorms(r, W * 0.04, W * 0.38, roof, M * 0.13, M),
-    glowWorms(r, W * 0.64, W * 0.32, roof, M * 0.13, M),
+    glowWorms(r, W * 0.04, W * 0.38, roofAt, M * 0.13, M),
+    glowWorms(r, W * 0.64, W * 0.32, roofAt, M * 0.13, M),
   ];
   back += `<path d="${worms.map((w) => w[0]).join('')}" style="stroke:#8fe3ff;stroke-opacity:.3;stroke-width:${fx(Math.max(0.6, M * 0.0018))};stroke-linecap:round"/>`;
 
@@ -1989,8 +2019,8 @@ function crystalCave(r) {
     'be-worms',
     {},
     `<path d="${worms.map((w) => w[1]).join('')}" style="fill:#c9f6ff"/>`,
-    roof - M * 0.03,
-    roof + M * 0.06
+    roof - M * 0.01,
+    roof + M * 0.22
   );
   // daylight coming down the hole in the roof
   {
@@ -2045,7 +2075,7 @@ function crystalCave(r) {
   // the axolotl, going up and down its pool
   {
     const w = M * 0.12;
-    const far = Math.min(pool.rx * 1.1, M * 0.6);
+    const far = Math.min(pool.rx * (wide ? 1.1 : 0.72), M * 0.6); // (clear of the rocks at the pool's ends)
     h += el(
       'be-paddle',
       {

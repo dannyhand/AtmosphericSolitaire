@@ -560,7 +560,7 @@
 .bx-perch {
   position: absolute;
   left: 34%;
-  top: 25.5%;
+  top: 30%;
   width: 14.5%;
   height: 18%;
   transform-origin: 40% 95%;
@@ -699,6 +699,7 @@
     rgba(125, 255, 90, 0.3) 52%,
     transparent
   );
+  opacity: 0; 
   will-change: transform, opacity;
 }
 .bx-led {
@@ -2378,14 +2379,24 @@
 }
 .bm-wings {
   transform-origin: 50% 50%;
-  animation: bm-flap var(--fd) ease-in-out infinite alternate;
+  animation: bm-flap calc(var(--fd) * 7) ease-in-out infinite;
 }
 @keyframes bm-flap {
-  from {
+  0%,
+  28%,
+  56%,
+  100% {
     transform: scaleY(1);
   }
-  to {
-    transform: scaleY(-0.55);
+  14%,
+  42% {
+    transform: scaleY(-0.6);
+  }
+  70% {
+    transform: scaleY(0.72);
+  }
+  86% {
+    transform: scaleY(0.8);
   }
 }
 .bm-swallow {
@@ -3247,6 +3258,9 @@
   100% {
     transform: scaleX(1);
   }
+}
+:root.reduce-motion #bg .bs-set {
+  display: none;
 }
 .bs-frame {
   overflow: hidden;
@@ -4610,6 +4624,7 @@
 }
 #bg .bn-half {
   position: relative;
+  transform-origin: 50% 100%; 
   width: 100%;
   height: 50%;
   overflow: hidden;
@@ -5277,8 +5292,10 @@
 }
 .bn-falls {
   overflow: hidden;
-  border-radius: 1.4vmin 1.4vmin 0 0;
-  background: linear-gradient(rgba(236, 252, 252, 0.85), rgba(190, 232, 236, 0.62));
+  
+  border-radius: 1.2vmin 0.3vmin 0 0;
+  
+  background: linear-gradient(#e9f8f4, #a9dcda 18%, #7cc4c6 70%, #b9e4e0);
 }
 #bg .bn-falls > svg {
   animation: bn-falls var(--d) linear infinite;
@@ -11610,7 +11627,7 @@
   }
 }
 .br-die {
-  transform-origin: 46% 58%;
+  transform-origin: 50% 50%;
 }
 .br-die > svg {
   position: absolute;
@@ -11666,9 +11683,9 @@
   }
 }
 .br-die:has(~ .bg-win) > svg + svg {
-  animation: br-six 4s steps(1) both;
+  animation: br-twenty 4s steps(1) both;
 }
-@keyframes br-six {
+@keyframes br-twenty {
   59% {
     opacity: 1;
   }
@@ -13864,7 +13881,7 @@
 }
 .bz-tap {
   will-change: transform;
-  animation: bz-tap var(--d) ease-in-out infinite alternate;
+  animation: bz-tap var(--d) ease-in-out var(--delay, 0s) infinite alternate;
 }
 @keyframes bz-tap {
   from {
@@ -13906,7 +13923,7 @@
     animation-timing-function: ease-in-out;
   }
   62% {
-    transform: rotate(-42deg);
+    transform: rotate(-12deg);
     animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
   }
   88%,
@@ -13944,14 +13961,14 @@
 @keyframes bz-sort {
   0%,
   20% {
-    transform: rotate(-6deg);
+    transform: rotate(-13deg);
   }
   50%,
   72% {
-    transform: rotate(26deg);
+    transform: rotate(9deg);
   }
   100% {
-    transform: rotate(-6deg);
+    transform: rotate(-13deg);
   }
 }
 .bz-pour {
@@ -13983,7 +14000,7 @@
     opacity: 1;
   }
   38% {
-    transform: translate(30%, 260%);
+    transform: translate(20%, 90%);
     opacity: 0.9;
   }
   39%,
@@ -13996,7 +14013,7 @@
   }
   61%,
   100% {
-    transform: translate(30%, 260%);
+    transform: translate(20%, 90%);
     opacity: 0;
   }
 }
