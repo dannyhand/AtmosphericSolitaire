@@ -7,10 +7,11 @@ versions of the game can be compared dot by dot.
     python3 tools/Claude/film.py draw uncover --against main   are they still the same as in that version?
     python3 tools/Claude/film.py win --at 500,3000,9000        at these moments (ms) only
     python3 tools/Claude/film.py turn --theme reef --scene     in this theme, with its scene behind it
+    python3 tools/Claude/film.py sway --video                  also as a video, to see it move (needs ffmpeg)
 
 With --against there are three rows: that version, this one, and what differs between them.
 """
-import argparse, pathlib, tempfile
+import argparse, math, pathlib, subprocess, tempfile
 from PIL import ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
 from game import GAMES, PHONE, ROOT, a_game, old_copy, open_game, picture, sheet, to_table
@@ -52,6 +53,7 @@ STILL = """(() => {
 FLIP = [0, 30, 60, 90, 115, 135, 150, 180, 215, 260]
 MOVE = [0, 40, 80, 120, 160, 200, 260, 320, 400, 500]
 DEAL = [60, 200, 400, 600, 800, 1000, 1200, 1400, 1700, 2000, 2400, 2800]
+SWAY = [0, 150, 250, 350, 450, 550, 650, 750, 850, 950, 1050, 1150, 1300, 1500, 1900, 2000, 2200, 2300]
 TOP = {'x': 0, 'y': 0, 'width': 412, 'height': 420}
 
 
@@ -62,6 +64,27 @@ def let_go(page):
     page.mouse.down()
     page.mouse.move(380, 330, steps=5)
     page.mouse.up()
+
+
+def carry(page, now):
+    """Pick up a card of the third column, and carry it: to the right and down, back to the left faster, there it waits, and then
+    straight up. It's let go after 2.2 seconds. now: how many ms it has been."""
+    place = "(() => { const t = game.Game.S.tab[2], r = game.board.cardEls[t[%s]].getBoundingClientRect(); return [r.x + r.width * .6, r.y + 14]; })()"
+    if now == 0:
+        x, y = page.carried = page.evaluate(place % ('1' if page.evaluate('game.Game.S.tab[2].length') > 3 else 't.length - 1'))
+        page.mouse.move(x, y)
+        return page.mouse.down()
+    if now > 2200:
+        return None
+    if now == 2200:
+        return page.mouse.up()
+
+    def part(start, ms):
+        """How far it is in a part of the way, from 0 to 1: a hand starts and stops smoothly."""
+        return (1 - math.cos(math.pi * min(1, max(0, (now - start) / ms)))) / 2
+
+    x, y = page.carried
+    return page.mouse.move(x + 190 * part(50, 450) - 290 * part(650, 380), y + 160 * part(50, 450) - 130 * part(1800, 300))
 
 
 # name: (what it shows, where it starts, what starts it, its moments in ms, the part of the page to look at). What starts it
@@ -95,6 +118,9 @@ OTHERS = {
     'pair': ('two cards go together, in Pyramid', 'pyramid', '', 'const { Game } = game; const m = Game.R.moves(Game.S)[0]; m.draw ? Game.drawFromDeck() : Game.move(m.src, m.dst)', MOVE),
     'gaps': ('the gaps close, in Monte Carlo', 'monte-carlo', 'for (const i of [2, 3, 11, 12]) { S.found[0] = [...S.found[0], ...S.tab[i]]; S.tab[i] = []; }', 'game.Game.drawFromDeck()',
              [0, 100, 200, 300, 450, 600, 800, 1000, 1200, 1400]),
+    'sway': ('a card swaying while it is carried around', 'klondike', '', '', SWAY),
+    'sway-run': ('...and a run of five', 'klondike',
+                 'const run = [34, 7, 45, 18, 30], rest = S.deck.filter((c) => !run.includes(c)); S.tab = S.tab.map((t, i) => (i === 2 ? [rest.pop(), ...run] : rest.splice(0, i + 1))); S.waste = []; S.stock = rest; run.forEach((c) => (S.up[c] = true)); S.tab.forEach((t) => (S.up[t.at(-1)] = true))', '', SWAY),
 }
 RUN = OTHERS['run']
 OTHERS |= {
@@ -102,6 +128,7 @@ OTHERS |= {
     'run-tap': ('another card tapped while the run is leaving', 'spider', RUN[2] + '; S.stock = [...S.stock, ...S.tab[8].splice(1), ...S.tab[9].splice(1)]; S.down[8] = S.down[9] = 0',
                 RUN[3] + "; setTimeout(() => game.Game.drawFromDeck(), 100)", [60, 110, 150, 200, 260, 340, 420, 520, 640, 760, 900, 1100]),
 }
+DURING = {'sway': carry, 'sway-run': carry}  # what goes on in the meantime, for the films that need it: called at every step
 FILMS |= {name: (what, 'table', start, moments, None) for name, (what, _, _, start, moments) in OTHERS.items()}
 
 
@@ -127,16 +154,39 @@ def film(browser, root, name):
     else:
         page.evaluate('async () => { %s; }' % start.replace('WON', str(a_game(won=True)).replace('None', 'null').replace('True', 'true').replace('False', 'false')))
     page.evaluate('__still()')
-    stills, now = [], 0
+    stills, now, all_steps = [], 0, []
+    during = DURING.get(name, lambda *_: None)
+    during(page, 0)
     for moment in options.at or moments:
         while now < moment:
             step = min(10 if moments[-1] < 5000 else 20, moment - now)
             page.clock.run_for(step)
-            page.evaluate('__still()')
             now += step
+            during(page, now)
+            page.evaluate('__still()')
+            if options.video:
+                all_steps.append(page.screenshot())
         stills.append((f'{moment} ms', picture(page, **({'clip': clip} if clip and options.size == PHONE else {}))))
     page.context.close()
+    if all_steps and root == ROOT:
+        as_video(all_steps, options.out / f'film-{name}.mp4', moments[-1])
     return stills
+
+
+def as_video(pictures, file, ms):
+    """Put pictures together as a video that takes this long, and then again at a quarter of the speed."""
+    folder = pathlib.Path(tempfile.mkdtemp(prefix='film-'))
+    for n, one in enumerate(pictures):
+        (folder / f'{n:05d}.png').write_bytes(one)
+    speed = len(pictures) / ms * 1000
+    size = 'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p'
+    twice = f'[0]{size},split[a][b];[b]setpts=4*PTS[slow];[a][slow]concat=n=2[out]'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', f'{speed}', '-i', folder / '%05d.png', '-filter_complex', twice,
+                    '-map', '[out]', '-r', '60', '-crf', '20', '-movflags', '+faststart', file], check=True)
+    for one in folder.iterdir():
+        one.unlink()
+    folder.rmdir()
+    print(file)
 
 
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -147,6 +197,7 @@ args.add_argument('--at', type=lambda s: [int(x) for x in s.split(',')], metavar
 args.add_argument('--theme', default='seaside')
 args.add_argument('--size', type=lambda s: tuple(map(int, s.split('x'))), default=PHONE, metavar='WxH', help='of the screen, like 1280x800')
 args.add_argument('--scene', action='store_true', help="show the theme's scene too (slower)")
+args.add_argument('--video', action='store_true', help='also a video of it, at its own speed and then four times slower')
 args.add_argument('--out', type=pathlib.Path, default=pathlib.Path(tempfile.gettempdir()), help='the folder for the pictures')
 options = args.parse_args()
 options.out.mkdir(parents=True, exist_ok=True)
