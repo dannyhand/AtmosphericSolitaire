@@ -52,6 +52,7 @@ everything else they're games like the rest, with a saved game, a Daily Deal and
 | `solver.js`, `jobs.js` | Finds a way to win any of them; winnable, easy and daily deals, and hints |
 | `hints.js` | Keeps to the way that the solver found, from one hint to the next |
 | `arrange.js` | Where every card goes on a screen, without touching the page |
+| `sway.js` | How a card sways while it's dragged |
 | `table.js` | The cards on the page: how they move, taps and drags. `setGame()` lays out the places for a game |
 | `play.js` | The game being played. `choose()` goes to another one. `R` is the chosen game's rules, and `S` the game on the table |
 | `deals.js`, `worker.js` | Where decks come from, with the solver on a thread of its own |

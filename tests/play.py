@@ -2117,6 +2117,69 @@ FAINT = '''() => { const pen = Object.assign(document.createElement('canvas'), {
   return [...new Set(bad)].slice(0, 5); }'''
 
 
+# How the card that's held lies: its angle, and how far the spot that was taken (from its top left corner) is from the finger
+HELD = """([x, y, left, top]) => {
+  const el = document.querySelector('.card.dragged');
+  const m = new DOMMatrix(el.style.transform), b = el.parentNode.getBoundingClientRect();
+  const half = [el.offsetWidth / 2, el.offsetHeight / 2]; // (it's turned around its middle)
+  const p = m.transformPoint(new DOMPoint(left - half[0], top - half[1]));
+  return { angle: Math.atan2(m.b, m.a) * 180 / Math.PI, off: Math.hypot(p.x + half[0] + b.x - x, p.y + half[1] + b.y - y) };
+}"""
+# Where the last card of the fourth column is, and its size
+FOURTH = '(() => { const r = game.board.cardEls[game.Game.S.tab[3].at(-1)].getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()'
+
+
+def sway():
+    """A card that's carried hangs from the finger, leans by how fast and which way that goes, and comes to rest."""
+    for size in (MAIN, (740, 360), (1280, 800)):
+        # (the page's clock only goes on when it's told to, so that a slow computer doesn't matter)
+        page = open_game(size, before=lambda p: p.clock.install())
+        page.clock.pause_at(page.evaluate('Date.now()') / 1000 + 1)
+        lies = {}
+        for name, across, by, ms in [('right', .5, (2.4, 0), 304), ('left', .5, (-2.4, 0), 304), ('slowly', .5, (1.2, 0), 896),
+                                     ('down, held at its left', .1, (0, 1), 160), ('down, held in the middle', .5, (0, 1), 160)]:
+            left, top, wide, high = page.evaluate(FOURTH)
+            x, y = round(left + wide * across), round(top + high * .2)  # (some browsers only tell whole pixels)
+            spot = [x - left, y - top]
+            page.mouse.move(x, y)
+            page.mouse.down()
+            for step in range(1, ms // 16 + 1):  # a move for each frame
+                end = [round(x + by[0] * wide * step * 16 / ms), round(y + by[1] * wide * step * 16 / ms)]
+                page.mouse.move(*end)
+                page.clock.run_for(16)
+            one = lies[name] = page.evaluate(HELD, [*end, *spot])
+            page.clock.run_for(100)
+            one['later'] = page.evaluate(HELD, [*end, *spot])['angle']
+            page.clock.run_for(2500)
+            rest = page.evaluate(HELD, [*end, *spot])
+            # does it still ask for frames?
+            page.evaluate("(window.asked = 0, window.ask ??= window.requestAnimationFrame, window.requestAnimationFrame = (f) => (/swing/.test(f) && asked++, ask(f)), 0)")
+            page.clock.run_for(100)
+            one['rest'] = rest['angle'] == 0 and rest['off'] < 1 and not page.evaluate('asked')
+            page.mouse.up()
+            page.clock.run_for(600)
+            page.wait_for_function("!game.board.cardEls.some((el) => el.getAnimations().length)")
+        lean = {name: round(one['angle'], 1) for name, one in lies.items()}
+        where = f'{size[0]}x{size[1]}'
+        check(4 < lean['right'] < 14 and -14 < lean['left'] < -4 and .5 < lean['slowly'] < lean['right'] / 2
+              and -6 < lean['down, held at its left'] < -1 and abs(lean['down, held in the middle']) < .2,
+              f'{where}: a card leans away from where it goes, and more when it goes faster: {lean}')
+        check(all(one['off'] < 1 for one in lies.values()), f"{where}: the finger stays at the same spot of it (off by {max(one['off'] for one in lies.values()):.2f} px at most)")
+        check(all(one['rest'] and (one['later'] != one['angle'] or 'middle' in name) for name, one in lies.items()),
+              f'{where}: it swings out, hangs straight, and then nothing is left to do')
+        check(not page.evaluate("[...document.querySelectorAll('.card')].filter((el) => el.style.transform.includes('rotate') || el.classList.contains('dragged')).length"),
+              f"{where}: and it lies straight when it's back")
+        done(page)
+    page = open_game(settings={'reduceMotion': True})
+    x, y, *_ = page.evaluate(FOURTH)
+    page.mouse.move(x + 20, y + 20)
+    page.mouse.down()
+    page.mouse.move(x + 110, y + 60, steps=6)
+    check(page.evaluate("new DOMMatrix(document.querySelector('.card.dragged').style.transform).b") == 0, 'with less motion it stays straight')
+    page.mouse.up()
+    done(page)
+
+
 def reading():
     """Every text of the menu, the pop-ups, the picker and Help, in every theme's colours."""
     page = open_page(settings={'reduceMotion': True})
@@ -2165,7 +2228,7 @@ def themes():
     done(page)
 
 
-PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, favorites, backup, calendar, app, store, unlock, desktop, reading, sizes, windows, play, themes]
+PARTS = [animations, menu, languages, deals, shuffle, decks, leaving, winning, loading, favorites, backup, calendar, app, store, unlock, desktop, sway, reading, sizes, windows, play, themes]
 
 args = argparse.ArgumentParser(description='Plays the game in a browser. TOOLS.md says more.')
 args.add_argument('parts', nargs='*', metavar='part', help=', '.join(p.__name__ for p in PARTS) + ' (all of them, without any)')

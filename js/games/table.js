@@ -10,6 +10,7 @@ import { spark, sizeSparks } from '../sparks.js';
 import { Motion } from '../../themes/js/motion.js';
 import { arrange, fit, hiddenIn, sidePlaces, tossed } from './arrange.js';
 import { CW, CH, faceOf, top } from './kit.js';
+import { hang, swing } from './sway.js';
 
 export { CW, CH };
 export const board = document.getElementById('board');
@@ -438,14 +439,42 @@ const TAP = 500; // ...that takes less than this (ms)
 const HELD = 1e6; // how high a card is that's being held: over all the others (see lift)
 /**
  * The finger is up, or the drag is over some other way: what was held, no longer held. From here it goes over the other
- * cards, whether to a new place or back to its own.
+ * cards, whether to a new place or back to its own, and is straight again when it gets there.
  */
 function letGo() {
   const d = drag;
   drag = null;
+  cancelAnimationFrame(d?.frame);
   d?.cards.forEach((c) => cardEls[c].classList.remove('dragged'));
   if (d?.moved) lift(d.cards, 230);
   return d;
+}
+/** Put the cards that are held where the finger has them, turned around it as far as they sway. */
+function hold() {
+  const { cards, from, grip, dx, dy, sway } = drag;
+  const angle = sway?.angle ?? 0;
+  const [sin, cos] = [Math.sin((angle * Math.PI) / 180), Math.cos((angle * Math.PI) / 180)];
+  cards.forEach((c, k) => {
+    // from the finger to the middle of the card, which is what CSS turns it around
+    const x = from[k].x + CW / 2 - grip.x;
+    const y = from[k].y + CH / 2 - grip.y;
+    const left = grip.x + dx + x * cos - y * sin - CW / 2;
+    const above = grip.y + dy + x * sin + y * cos - CH / 2;
+    cardEls[c].style.transform = at(left, above) + ` rotate(${angle.toFixed(2)}deg)`;
+  });
+}
+/** Have the cards that are held sway, frame by frame, until they hang still: the finger's next move starts it again. */
+function swayOn() {
+  if (!drag.sway || drag.frame) return;
+  let last = performance.now();
+  // one frame (`now` may be a little before the finger's last move)
+  const step = (now) => {
+    const moving = swing(drag.sway, { x: drag.dx, y: drag.dy }, (now - last) / 1000);
+    last = Math.max(last, now);
+    hold();
+    drag.frame = moving ? requestAnimationFrame(step) : 0;
+  };
+  drag.frame = requestAnimationFrame(step);
 }
 /**
  * Listen for taps and drags on the board, and say what they mean through `on`:
@@ -502,6 +531,7 @@ export function listen(on) {
     drag = { ...held, x: e.clientX, y: e.clientY, id: e.pointerId, time: e.timeStamp };
     Object.assign(drag, { dx: 0, dy: 0, moved: false, far: 0 });
     drag.from = held.cards.map((c) => ({ ...positions[c] }));
+    drag.grip = { x, y }; // (where the finger has them)
     board.setPointerCapture(e.pointerId);
   });
   // it moves, and the cards with it, once it's far enough to be no tap
@@ -510,13 +540,18 @@ export function listen(on) {
     const dx = (e.clientX - drag.x) / U;
     const dy = (e.clientY - drag.y) / U;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    if (!drag.moved) {
+      drag.cards.forEach((c, k) => {
+        cardEls[c].classList.add('dragged');
+        cardEls[c].style.zIndex = HELD + k;
+      });
+      const { from, grip } = drag;
+      const high = from.at(-1).y - from[0].y + CH;
+      if (!Motion.reduced) drag.sway = hang(grip.x - from[0].x, grip.y - from[0].y, high, { x: dx, y: dy });
+    }
     Object.assign(drag, { moved: true, dx, dy, far: Math.max(drag.far, Math.hypot(dx, dy) * U) });
-    drag.cards.forEach((c, k) => {
-      const el = cardEls[c];
-      el.classList.add('dragged');
-      el.style.zIndex = HELD + k;
-      el.style.transform = at(drag.from[k].x + dx, drag.from[k].y + dy);
-    });
+    hold();
+    swayOn();
   });
   // it's lifted: that was a tap, or the cards are let go over something
   board.addEventListener('pointerup', (e) => {

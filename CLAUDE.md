@@ -52,6 +52,7 @@ one changes or a new one is added.
 | `js/games/` | The games: a file for each with its rules, and what they share. **[GAMES.md](GAMES.md) says how it all works**, and how to add one |
 | `js/games/play.js` | The game being played, whichever it is: choosing one, moves, undo, hints, finishing, winning, statistics |
 | `js/games/table.js` | How the cards move, taps and drags |
+| `js/games/sway.js` | How a card that's dragged sways. The numbers at its top say how much |
 | `js/games/deals.js` | Where decks come from, through a solver in workers |
 | `js/games/hints.js` | What a hint shows, and keeping to a way to win |
 | `js/rules.js`, `js/solver.js`, `js/solver-jobs.js` | Klondike's own rules and scoring, and its own solver |
@@ -132,6 +133,9 @@ one changes or a new one is added.
   along it for as long as the player does (`js/games/hints.js`). When it was asked anew for every
   hint, they went round in circles, in Spider with four suits nearly always. If it knows no way to
   win, the hint says so, and shows a step forward that nothing takes back.
+- **A card that's dragged hangs from the finger**: it turns around the spot where it was taken, and leans by how fast and which way the
+  finger goes. Where it's let go is still worked out as if it hung straight (`from` in `js/games/table.js`). When it hangs still,
+  nothing runs any more until the next move.
 - **A hint stays lit** until a card is picked up, the deck is used, or anything else changes the cards (`showHint` and
   `endHint` in `js/games/table.js`): it flashes for two seconds, glows for five, and so on. Danny couldn't find the
   card in time when it only flashed once. `flash()` is for a card that can't go anywhere, and is over in a second.
@@ -185,7 +189,7 @@ one changes or a new one is added.
 - **Nothing from anybody else's game** may be added: no art, fonts, texts, sounds
   or way of scoring. (Fonts with an open license are fine, with a credit in the
   README.)
-- **Keep the animations** as they are: the deal, the two-way card flips and the
+- **Keep the animations** as they are: the deal, the two-way card flips, the sway of a dragged card and the
   drawn cards lying loosely (`js/games/table.js`), the win show, the menu's swaying card
   and the turn between the menu and the table.
 - Every suit must be readable on every theme, with dark and light cards.
@@ -372,7 +376,7 @@ makes them, `desktop/` is what's ours in them, and `TOOLS.md` says more.
 - **For any other card game**, nearly as they are: the page and its styles, `app.js`, `menu.js`, `calendar.js`,
   `game-picker.js`, `help.js`, `theme-selector.js`, `theme-shuffle.js`, `deck-maker.js`,
   `card-art.js`, `decks.js`, `win-show.js`, `sparks.js`, `sound.js`, `storage.js`, `idle.js`,
-  `offline.js` with `sw.js`, `i18n.js` with `i18n/`, `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `arrange.js` and
+  `offline.js` with `sw.js`, `i18n.js` with `i18n/`, `themes/`, `decks/`, and everything in `tools/`. In `js/games/`, `table.js`, `sway.js`, `arrange.js` and
   `miniature.js` know nothing about solitaire but its piles.
 - Give a game with a page of its own another `PREFIX` in `js/storage.js`: games at one address
   share one localStorage. And an icon of its own: draw another `icon.svg` and
