@@ -8,11 +8,11 @@ know when a browser has a file already? Are all files there?
 
 On the real ones, the files have to be as they are here: go to the version that's up there first (git checkout v0.1.0).
 """
-import argparse, atexit, base64, concurrent.futures, hashlib, http.client, pathlib, shutil, socket, subprocess, sys, tempfile, time, zlib
+import argparse, atexit, base64, concurrent.futures, hashlib, http.client, json, pathlib, shutil, socket, subprocess, sys, tempfile, time, zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
-from website import files
+from website import files, sums
 
 GAME, OLD = 'atmosolitaire.com', 'dannyhand.us'
 BETA = '/beta/solitaire/'
@@ -61,6 +61,7 @@ def start():
             to = base / f'html/solitaire{place}{f}'
             to.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / f, to)
+        (base / f'html/solitaire{place}files.json').write_text(sums(ROOT, files()))
     base.chmod(0o755)
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
@@ -145,6 +146,8 @@ def every_file():
             sent_again += again
     for what, which in wrong.items():
         check(not which, f'all {len(ours)} are {what}' + (f'. {len(which)} not: {", ".join(which[:8])}' if which else ''))
+    status, _, content, _ = ask(GAME, f'{folder}files.json')
+    check(status == 200 and json.loads(content) == json.loads(sums(ROOT, ours)), 'files.json is there, and goes with them (or a new version comes slowly)')
     print(f'     {all_sent / 1e6:.1f} MB for all of them, and {sent_again / 1e6:.1f} MB when nothing is new')
 
 

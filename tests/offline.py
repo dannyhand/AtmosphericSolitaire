@@ -90,6 +90,18 @@ def change(file, old, new):
     os.utime(at, (change.time, change.time))
 
 
+def tell_sums():
+    """Put files.json there, as it is in the zip (tools/website.py), for the files as they are now."""
+    there = [str(f.relative_to(home)) for f in home.rglob('*') if f.is_file() and 'beta' not in f.parts and f.name != 'files.json']
+    (home / 'files.json').write_text(website.sums(home, there))
+
+
+def later(page, seconds=70):
+    """So many seconds go by for the page, and the player comes back to it."""
+    # (the page's clock is ahead from now on)
+    page.evaluate('''(ms) => { const now = Date.now; /* the time, and that much more */ Date.now = () => now() + ms; document.dispatchEvent(new Event('visibilitychange')); }''', seconds * 1000)
+
+
 def new_version(n):
     """Danny raises the version."""
     now = (home / 'index.html').read_text().split('name="version" content="')[1].split('"')[0]
@@ -243,6 +255,95 @@ def main(context):
     wait(lambda: page.evaluate(VERSION) == '9.3', 'it is once the file is there')
     wait(lambda: styles(page) == '62px', "and one that's just being uploaded comes whole", 5)
     page.close()
+
+    print('\nWith the list of what is in each file')
+    other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    # (a file that's new, one that has changed, and one that's gone)
+    change('js/idle.js', "import './extra.js'", "import './extra-2.js'")
+    (home / 'js' / 'extra.js').rename(home / 'js' / 'extra-2.js')
+    change('css/game.css', '--bar-max: 62px', '--bar-max: 63px')
+    new_version('9.31')
+    tell_sums()
+    Server.asked.clear()
+    page = open_game(context)
+    wait(lambda: page.evaluate(VERSION) == '9.31', 'a new version comes')
+    wait(lambda: styles(page) == '63px' and len(copies(page)) == 1, 'all of it', 20)
+    extras = {f for f in copies(page)[0] if f.startswith('js/extra')}
+    check(extras == {'js/extra-2.js'}, f"with its new file, and without one that's gone {sorted(extras)}")
+    asked = sorted(set(Server.asked) - {'', 'sw.js'})
+    check(asked == ['css/game.css', 'files.json', 'js/extra-2.js', 'js/idle.js'], f"and only what's new was asked for {asked}")
+    missing = {f for f in OURS if f not in outside and f != 'index.html'} - set(copies(page)[0])
+    check(not missing, f'nothing else got lost {sorted(missing) or ""}')
+    # the player comes back to a page that was open all the time. (First it has to have looked once by itself)
+    page.wait_for_function("document.getElementById('bg').children.length")
+    page.wait_for_timeout(5000)
+    change('css/game.css', '--bar-max: 63px', '--bar-max: 64px')
+    new_version('9.32')
+    tell_sums()
+    later(page, 5)
+    page.wait_for_timeout(1500)
+    check(page.evaluate(VERSION) == '9.31', "a page that's still open doesn't look all the time")
+    later(page)
+    wait(lambda: page.evaluate(VERSION) == '9.32' and styles(page) == '64px', 'but does when the player comes back to it')
+    page.wait_for_selector('#btn-play')
+    # at the table: nobody has touched it yet since the page was opened
+    page.click('#btn-play')
+    page.wait_for_selector('#board:not(.empty)')
+    page.wait_for_timeout(2500)
+    page.keyboard.press('d')
+    page.wait_for_timeout(800)
+    cards = "localStorage.getItem('atmospheric.game')"
+    page.close()
+    other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    page = open_game(context)
+    page.wait_for_function("document.getElementById('bg').children.length")
+    page.click('#btn-play')
+    page.wait_for_timeout(5000)
+    new_version('9.33')
+    tell_sums()
+    later(page)
+    page.mouse.click(5, 5)
+    page.evaluate("dispatchEvent(new Event('pagehide'))")
+    was = json.loads(page.evaluate(cards))
+    wait(lambda: len(copies(page)) == 2, 'another one is there while somebody is at the table')
+    page.wait_for_timeout(2500)
+    check(page.evaluate(VERSION) == '9.32', 'and it waits, as they are playing')
+    page.reload()
+    page.wait_for_selector('#board:not(.empty)')
+    check(page.evaluate(VERSION) == '9.33', 'when the page is loaded again, it is there')
+    new_version('9.34')
+    tell_sums()
+    page.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    later(page)
+    wait(lambda: page.evaluate(VERSION) == '9.34' and page.is_visible('#board'), "one that comes before they've touched anything starts at once, at the table")
+    page.evaluate("dispatchEvent(new Event('pagehide'))")
+    now = json.loads(page.evaluate(cards))
+    check([now['deck'], now['tab'], now['moves']] == [was['deck'], was['tab'], was['moves']], 'with the same cards')
+    page.click('#btn-menu')
+    page.close()
+    # the list is there, but one of the files isn't yet, and comes only after it was asked for the first time
+    other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    before = (home / 'css' / 'game.css').read_text()
+    change('css/game.css', '--bar-max: 64px', '--bar-max: 65px')
+    new_version('9.35')
+    tell_sums()
+    (home / 'css' / 'game.css').write_text(before)
+    change('css/game.css', '--bar-max: 64px', '--bar-max: 64px')
+    # (when it's asked for the second time, the new one is there)
+    Server.before['css/game.css'] = lambda: Server.asked.count('css/game.css') > 1 and (Server.before.clear(), change('css/game.css', '--bar-max: 64px', '--bar-max: 65px'))
+    Server.asked.clear()
+    page = open_game(context)
+    wait(lambda: page.evaluate(VERSION) == '9.35', "a version whose list doesn't go with its files yet comes too")
+    wait(lambda: styles(page) == '65px', 'and whole', 5)
+    page.close()
+    # an old list that was left there
+    other.evaluate("localStorage.removeItem('atmospheric.renewed')")
+    change('css/game.css', '--bar-max: 65px', '--bar-max: 66px')
+    new_version('9.36')
+    page = open_game(context)
+    wait(lambda: page.evaluate(VERSION) == '9.36' and styles(page) == '66px', 'and one with a list from before')
+    page.close()
+    (home / 'files.json').unlink()
 
     print('\nWithout a new number')
     other.evaluate("localStorage.removeItem('atmospheric.renewed')")

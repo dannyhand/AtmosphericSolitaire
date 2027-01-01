@@ -156,6 +156,13 @@ one changes or a new one is added.
   Only on the website: to try it here, open the page with `#saved` at the end of its address.
   - **What tells the players' devices that there's a new version is the version in `index.html`.**
     Without another number there, it takes them a day to notice.
+  - **Which files are new is in `files.json`**, which only the website's zip has (`tools/website.py` makes it). With it a
+    new version is there in some 3 seconds, and without it, when every file is asked for, in 20 or more:
+    `tools/Claude/update-time.py` measures that. The page then loads itself again on the menu, or at the table as long as nobody
+    has touched anything (`quiet` in `js/app.js`). It looks when it's opened, and when the player comes back to it.
+  - **A version that changes `sw.js` is still fetched by the old one**, in the old way. The new one begins when the game has been closed.
+  - **Safari keeps scripts in memory, and mixes old ones with new ones** when the page loads itself again, which can keep the game from
+    starting. So `js/offline.js` has it forget those that changed first. Only its engine shows that: `tests/offline.py --browser webkit`.
   - **The beta is different**: there everything comes from the server, so that an upload shows at once,
     also without another number. Its copy is only for playing without a connection.
   - `sw.js` finds the files by itself, by following the addresses in them. One that the code puts
