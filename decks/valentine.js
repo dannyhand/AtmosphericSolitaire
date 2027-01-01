@@ -1,4 +1,4 @@
-// Valentine's Day: two swans on the river at sundown, and again in the water, under a string of hearts. The court is a
+// Valentine: two swans on the river at sundown, and again in the water, under a string of hearts. The court is a
 // letter with wings, a rose and the lock that two people hang on a bridge. The suits are chocolates, and a paper doily
 // lies around the aces.
 import letters from './letters/sweetheart.js';
