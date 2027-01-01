@@ -154,7 +154,10 @@ def missing(code, said=False):
     def right_above(i):
         """Is there a comment, and then nothing until this place?"""
         n = bisect.bisect_right(ends, i)
-        return n > 0 and not code[ends[n - 1]:i].strip()
+        if n == 0 or code[ends[n - 1]:i].strip():
+            return False
+        alone = not code[code.rfind('\n', 0, starts[n - 1]) + 1:starts[n - 1]].strip()
+        return alone or '\n' not in code[starts[n - 1]:i]  # (one at the end of the line before is about that line)
 
     found, seen = [], set()
     for start in sorted(set(functions(text))):
