@@ -1124,6 +1124,7 @@ HINT = """async () => {
 }"""
 # Counts how often the solver is asked for a hint
 ASKED = "window.asked = 0; { const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { asked += m.job[0] === 'hint'; return post.call(this, m); }; }"
+ELSEWHERE = (56, 127, 207)  # those of deals of Klondike, Draw 1, in which the first hint goes to another column than a tap would
 STUCK = 41  # the seed of a deal of Yukon in which hints come to an end
 # Puts a deck on the table, by its seed, as if it had just been dealt
 PUT = """async (seed) => { const { shuffled } = await import(new URL('js/games/kit.js', location.href)), { Game, board } = game, { R, S } = Game;
@@ -1400,27 +1401,21 @@ def wayback():
     # a tap on a card that the hint showed goes where the hint says, also when the card would have gone somewhere else by itself
     page = open_page(settings={'draw': 1})
     deal(page, 'klondike')
-    tapped = other = 0
-    for _ in range(300):
-        if tapped > 5 and other:
-            break
-        if page.evaluate('game.Game.S.won || game.Game.canFinish()'):
-            page.evaluate('game.Game.newGame()')
+    elsewhere = 0
+    for seed in ELSEWHERE:
+        page.evaluate(PUT, seed)
+        for _ in range(3):
+            page.click('#btn-hint')
+            page.wait_for_selector('.pointed', timeout=20000)
+            hint = page.evaluate(HINT)
+            if hint['to']:
+                elsewhere += page.evaluate("(m) => { const { R, S } = game.Game, a = R.autoTarget(S, m.src); return !a || a.pile !== m.dst.pile || (a.i ?? 0) !== m.dst.i; }", json.loads(hint['what']))
+            page.wait_for_timeout(450)  # (two taps in a row may be a double tap)
+            page.mouse.click(*hint['from'])
             page.wait_for_function('!game.Game.busy()')
-        page.click('#btn-hint')
-        page.wait_for_selector('.pointed', timeout=20000)
-        hint = page.evaluate(HINT)
-        if hint['to']:
-            elsewhere = page.evaluate("(m) => { const { R, S } = game.Game, a = R.autoTarget(S, m.src); return !a || a.pile !== m.dst.pile || (a.i ?? 0) !== m.dst.i; }", json.loads(hint['what']))
-            other += elsewhere
-            tapped += 1
-        page.wait_for_timeout(450)  # (two taps in a row may be a double tap)
-        page.mouse.click(*hint['from'])
-        page.wait_for_function('!game.Game.busy()')
-        if cards(page) != hint['want']:
-            check(False, f"a tap does what the hint says: {hint['what']}")
-            break
-    check(tapped > 5 and other, f'{tapped} taps on a card that glows do what the hint says, and {other} of them would have gone elsewhere')
+            if cards(page) != hint['want']:
+                check(False, f"a tap does what the hint says: {hint['what']}")
+    check(elsewhere >= len(ELSEWHERE), f'a tap on what a hint shows does that, also the {elsewhere} times that the card would have gone elsewhere')
     done(page)
 
 
