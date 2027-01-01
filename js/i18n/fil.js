@@ -84,6 +84,15 @@ export default {
   'new.deal': 'Bagong mga baraha',
   'new.again': 'Ulitin ang larong ito',
   'new.keep': 'Ituloy ang laro',
+  // (hint, kapag hindi na tiyak ang panalo)
+  'back.looking': 'Hinahanap kung saan ka pa puwedeng manalo…',
+  'back.found': {
+    one: '{n} galaw ang nakaraan, puwede ka pang manalo.',
+    other: '{n} na galaw ang nakaraan, puwede ka pang manalo.',
+  },
+  'back.none': 'Wala ring nahanap na daan sa panalo bago nito.',
+  'back.go': { one: 'Bawiin ang {n} galaw', other: 'Bawiin ang {n} na galaw' },
+  'back.hint': 'Magpakita pa rin ng hint',
   'won.title': 'Panalo ka!',
   'won.daily': 'Laro ng Araw.',
   'won.dailyOf': 'Laro ng Araw, {date}.',
@@ -219,7 +228,7 @@ export default {
     'Sa mga larong pinagsusunod-sunod ang mga baraha, lumalabas ang button na ito kapag madadaling galaw na lang ang natitira. I-tap ito, at kusang gagalaw ang mga baraha.',
   'help.undo.text': 'Binabawi ang huli mong galaw, tapos ang nauna roon, at tuloy-tuloy pa.',
   'help.hint.text':
-    'Ipinapakita ang susunod na galaw patungo sa panalo. Kung wala itong mahanap, sasabihin nito, at magpapakita ng galaw na makakatulong pa rin. Umiilaw ito hanggang humawak ka ng baraha o gumamit ng deck. Sa {games}, sinasabi rin nito kapag hindi na maipapanalo ang laro.',
+    'Ipinapakita ang susunod na galaw patungo sa panalo. I-tap ang barahang umiilaw para gawin iyon. Kung wala itong mahanap na daan sa panalo, sasabihin nito, at puwede kang bumalik kung saan ka pa puwedeng manalo, o magpakita ng galaw na makakatulong pa rin. Sa {games}, sinasabi rin nito kapag hindi na maipapanalo ang laro.',
   'help.new.text':
     'Namimigay ng ibang mga baraha, o ng pareho ulit. Bibilangin na talo ang larong nilalaro mo.',
   'help.menu.text':

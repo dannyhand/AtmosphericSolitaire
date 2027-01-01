@@ -2008,6 +2008,12 @@ def sizes():
             shoot(page, f'_{name}-{d[4:]}')
             bad += page.evaluate(SHEET_FITS, d) + page.evaluate(TOO_SMALL, f'#{d}')
             page.evaluate("id => document.getElementById(id).close()", d)
+        for what, looking in (('looking', 'new Promise(() => {})'), ('found', 'Promise.resolve(106)'), ('none', 'Promise.resolve(null)')):
+            page.evaluate(f"void game.page.askBack('say.notSure', true, {looking})")
+            page.wait_for_timeout(50)
+            shoot(page, f'_{name}-back-{what}')
+            bad += page.evaluate(SHEET_FITS, 'dlg-back') + page.evaluate(TOO_SMALL, '#dlg-back')
+            page.click('#dlg-back [data-close]')
         page.click('#btn-play')
         at_table(page)
         bad += page.evaluate(CHECK)

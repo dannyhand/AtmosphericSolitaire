@@ -53,8 +53,10 @@ function makeSolver() {
 // hints have one to themselves, so they never wait for a deal being worked out
 const dealer = makeSolver();
 const helper = makeSolver();
+const finder = makeSolver(); // (and the next hint doesn't wait for this either)
 /** Ask the solver to do a job (js/games/jobs.js) for a game (its id). A promise of its answer. */
-export const ask = (job, id, ...args) => (job === 'hint' ? helper : dealer)(job, id, ...args);
+export const ask = (job, id, ...args) =>
+  ({ hint: helper, back: finder })[job]?.(job, id, ...args) ?? dealer(job, id, ...args);
 
 const PATIENCE = 400; // ms that a player waits for a deal at most
 const ready = {}; // the next deal of each kind, on its way

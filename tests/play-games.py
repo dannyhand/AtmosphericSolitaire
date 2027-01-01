@@ -8,7 +8,7 @@
 
 tests/play.py tries the rest of the page, with Klondike. Needs the same: pip install playwright && playwright install
 """
-import argparse, datetime, functools, http.server, itertools, json, math, pathlib, random, re, sys, threading, time
+import argparse, datetime, functools, http.server, itertools, json, math, pathlib, random, re, sys, threading, time, traceback
 from playwright.sync_api import TimeoutError, sync_playwright
 from fits import TOO_SMALL
 
@@ -1131,8 +1131,15 @@ PUT = """async (seed) => { const { shuffled } = await import(new URL('js/games/k
 
 
 def ask_hint(page):
-    """Ask for a hint, and wait until it's there."""
-    page.evaluate("document.querySelectorAll('.flash').forEach((el) => el.classList.remove('flash')); game.Game.hint()")
+    """Ask for a hint, and wait until it's there, or the pop-up that comes when there's no sure way to win any more."""
+    page.evaluate("document.querySelectorAll('.flash').forEach((el) => el.classList.remove('flash')); window.hinting = true; game.Game.hint().then(() => { window.hinting = false; window.flashed = [...document.querySelectorAll('#bar .flash')].map((el) => el.id); }); 0")
+    page.wait_for_function("!hinting || document.getElementById('dlg-back').open")
+
+
+def way_back(page):
+    """What that pop-up says once it has looked, as a list: its title, the text, and the buttons there are."""
+    page.wait_for_function("!document.getElementById('btn-back').disabled", timeout=60000)
+    return page.evaluate("['#back-title', '#back-note', '#dlg-back button'].flatMap((q) => [...document.querySelectorAll(q)]).filter((el) => !el.hidden).map((el) => el.textContent)")
 
 
 def follow(page, hint):
@@ -1238,8 +1245,8 @@ def hints():
         return [n for n in notes if n != 'Thinking…']
 
     def lit():
-        """The buttons that glow."""
-        return page.evaluate("[...document.querySelectorAll('#bar .flash')].map((el) => el.id)")
+        """The buttons that glowed when the hint came."""
+        return page.evaluate('flashed')
 
     # a deal of Klondike that can't be won, as far as anyone knows
     page = open_page(settings={'draw': 1})
@@ -1254,8 +1261,16 @@ def hints():
     notes.append(sure(heard(page)))
     page.keyboard.press('z')
     ask_hint(page)
+    asks = way_back(page)
+    page.click('#btn-back-hint')
+    page.wait_for_selector('.pointed')
     notes.append(sure(heard(page)))
-    check(notes == [['No sure win from here'], [], ['No sure win from here']], f'without a sure win, the first hint says so, and the first after an undo {notes}')
+    page.keyboard.press('z')
+    ask_hint(page)
+    notes.append(sure(heard(page)))
+    check(notes == [['No sure win from here'], [], [], ['No sure win from here']], f'without a sure win, the first hint says so, and the first after an undo {notes}')
+    check(asks == ['No sure win from here', 'No way to win was found before this either.', 'Show a hint anyway', 'Keep playing'],
+          f"it looks for a way back then, and asks no more when there's none {asks}")
     done(page)
 
     # a deal of Yukon that ends without a useful move
@@ -1266,7 +1281,9 @@ def hints():
       for (let n = 0; n < 500; n++) { const { move } = await hintFor(Game.R, Game.S); if (!move) return; Game.move(move.src, move.dst); await new Promise((r) => setTimeout(r)); } }""")
     listen(page)
     ask_hint(page)
-    check(lit() == ['btn-undo'] and heard(page) == ['No useful moves left'], 'when nothing helps any more, it says so, and points at Undo')
+    asks = way_back(page)
+    check(asks[0] == 'No useful moves left' and 'Show a hint anyway' not in asks and not heard(page), f'when nothing helps any more, it says so, and looks for a way back {asks}')
+    page.click('#dlg-back [data-close]')
     # (the same game kept by a version that didn't note its moves)
     kept = state(page)
     done(page)
@@ -1287,7 +1304,11 @@ def hints():
       S.tab = [[take(0)], [take(13)], [], [], [], [], []]; S.stock = [take(5), take(18)]; S.waste = all; S.started = true; game.board.render(S, { instant: true }); game.Game.drawFromDeck(); }""")
     listen(page)
     ask_hint(page)
-    check(lit() == ['btn-undo'] and heard(page) == ['This can’t be won any more'], "a game that can't be won any more: the hint says so, and points at Undo")
+    asks = way_back(page)
+    check(asks == ['This can’t be won any more', 'No way to win was found before this either.', 'Keep playing'], f"a game that can't be won any more: the hint says so {asks}")
+    page.click('#dlg-back [data-close]')
+    ask_hint(page)
+    check(lit() == ['btn-undo'] and heard(page) == ['This can’t be won any more'], 'and after that it only says it, and points at Undo')
     page.keyboard.press('d')
     page.wait_for_function("document.getElementById('say').textContent === 'No moves left'")
     check(True, 'and with no moves left, it says that by itself')
@@ -1318,6 +1339,88 @@ def hints():
     page.keyboard.press('z')
     page.wait_for_timeout(1500)
     check(page.locator('.pointed').count() == 0 and not heard(page), 'and one that comes when the player has gone on is not shown')
+    done(page)
+
+
+# Makes moves by chance from a deal that can be won, until no way to win is found any more. Gives how many there were.
+LOSE = """async (seed) => {
+  const { doJob } = await import(new URL('js/games/jobs.js', location.href)), { Game } = game;
+  // numbers that are the same every time
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (let n = 1; n < 300; n++) {
+    const all = Game.R.moves(Game.S).filter((m) => m.src || !Game.R.whyNotDraw(Game.S));
+    if (!all.length || Game.S.won) break;
+    const m = all[Math.floor(random() * all.length)];
+    if (m.draw) Game.drawFromDeck(); else Game.move(m.src, m.dst);
+    while (Game.busy() && !Game.S.won) await new Promise((r) => setTimeout(r, 5));
+    if (Game.S.won) break;
+    if (n % 4 === 0 && !doJob('hint', Game.R.id, Game.S).wins) return n;
+  }
+  return 0; }"""
+
+
+def wayback():
+    """When a game can't be won any more as far as anyone knows, a hint offers to go back to where it could. And a way to win is kept."""
+    went = 0
+    for game in GAMES:
+        page = open_page(before=ASKED)
+        deal(page, game)
+        for seed in range(1, 6):
+            n = page.evaluate(LOSE, seed)
+            if n:
+                break
+            page.evaluate('game.Game.newGame()')
+            page.wait_for_function('!game.Game.busy()')
+        if not n:
+            print(f'     {game}: no game was lost, so there was nothing to try')
+            done(page)
+            continue
+        ask_hint(page)
+        asks = way_back(page)
+        before = page.evaluate('[game.Game.S.moves, game.Game.stats && JSON.stringify(game.Game.statsOf(game.Game.S))]')
+        page.click('#btn-back')
+        page.wait_for_selector('.pointed', timeout=20000)
+        after = page.evaluate('[game.Game.S.moves, JSON.stringify(game.Game.statsOf(game.Game.S))]')
+        back = before[0] - after[0]
+        ok = back > 0 and asks[1:3] == ([f'You could still win {back} moves ago.', f'Take back {back} moves'] if back > 1 else ['You could still win one move ago.', 'Take back one move'])
+        hint = page.evaluate(HINT)
+        check(ok and hint['wins'] and hint['glows'] and before[1] == after[1], f'{game}: lost after {n} moves, it goes back {back} of them, and shows the way to win from there')
+        went += 1
+        # closed, and opened again: the hint knows the way without looking for it
+        page.evaluate("dispatchEvent(new Event('pagehide'))")
+        page.reload()
+        at_table(page)
+        page.click('#btn-hint')
+        page.wait_for_selector('.pointed', timeout=20000)
+        again = page.evaluate(HINT)
+        check(again['want'] == hint['want'] and again['wins'] and page.evaluate('asked') == 0, f'{game}: and it still knows that way when the game is opened again')
+        done(page)
+    check(went > len(GAMES) / 2, f'that was tried in {went} of the games')
+
+    # a tap on a card that the hint showed goes where the hint says, also when the card would have gone somewhere else by itself
+    page = open_page(settings={'draw': 1})
+    deal(page, 'klondike')
+    tapped = other = 0
+    for _ in range(300):
+        if tapped > 5 and other:
+            break
+        if page.evaluate('game.Game.S.won || game.Game.canFinish()'):
+            page.evaluate('game.Game.newGame()')
+            page.wait_for_function('!game.Game.busy()')
+        page.click('#btn-hint')
+        page.wait_for_selector('.pointed', timeout=20000)
+        hint = page.evaluate(HINT)
+        if hint['to']:
+            elsewhere = page.evaluate("(m) => { const { R, S } = game.Game, a = R.autoTarget(S, m.src); return !a || a.pile !== m.dst.pile || (a.i ?? 0) !== m.dst.i; }", json.loads(hint['what']))
+            other += elsewhere
+            tapped += 1
+        page.wait_for_timeout(450)  # (two taps in a row may be a double tap)
+        page.mouse.click(*hint['from'])
+        page.wait_for_function('!game.Game.busy()')
+        if cards(page) != hint['want']:
+            check(False, f"a tap does what the hint says: {hint['what']}")
+            break
+    check(tapped > 5 and other, f'{tapped} taps on a card that glows do what the hint says, and {other} of them would have gone elsewhere')
     done(page)
 
 
@@ -1501,7 +1604,7 @@ def notch():
         done(page)
 
 
-PARTS = [picker, helping, statistics, notch, play, aiming, passing, doubling, holding, flying, pairs, spider, canfield, hole, keeping, hints, solving, finishing, winning]
+PARTS = [picker, helping, statistics, notch, play, aiming, passing, doubling, holding, flying, pairs, spider, canfield, hole, keeping, hints, wayback, solving, finishing, winning]
 # every game in js/games/index.js, by its id
 FOLDER = ROOT / 'js' / 'games'
 ALL = [re.search(r"export const id = '([\w-]+)'", (FOLDER / file).read_text(encoding='utf8'))[1]
@@ -1560,7 +1663,7 @@ with sync_playwright() as playwright:
         try:
             part()
         except Exception as e:
-            check(False, f"{part.__name__} couldn't go on: {str(e).splitlines()[0]}")
+            check(False, f"{part.__name__} couldn't go on (line {[f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename == __file__][-1]}): {str(e).splitlines()[0]}")
     browser.close()
 
 print(f'\n{len(problems)} problems:\n  ' + '\n  '.join(problems) if problems else '\nAll good.')

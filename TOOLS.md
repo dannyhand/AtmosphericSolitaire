@@ -420,6 +420,7 @@ What `rules.mjs` is for Klondike, for every game, also without a browser. It che
 - the deals: whole, winnable or easy as asked, the same Daily Deal every time (and still those that players had: `DAILY_DECKS`), and what there is when the
   solver finds none or fails;
 - that hints win every deal that was made to be won, from its first move, and never go round in circles;
+- that the way back to where a game could still be won is found, and that a way to win can be kept;
 - that every game has instructions, and that the numbers in them (in English) are what the rules do;
 - where every card goes at every screen size, clear of the bar and the other piles.
 
@@ -496,6 +497,7 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 | `pairs`, `spider`, `canfield`, `hole` | What's special about the games with pairs, and about Spider, Canfield and Black Hole |
 | `keeping` | Each game keeps its place, its choices and its statistics while others are played; and games that share a place in the picker |
 | `hints` | What glows for a hint, and what's said when no win is sure, when nothing helps, and when a game can't be won any more |
+| `wayback` | In every game, when it can't be won any more: going back to where it could be, and keeping the way to win when the game is closed. And tapping what a hint shows |
 | `solving`, `winning` | Every game played to its end by hints; the win show; the next deal |
 | `finishing` | The Finish button, and that the win counts when the game is left or closed in its last moment |
 
@@ -576,6 +578,7 @@ opens the game in a hidden browser: build new ones on that.
 | `games-speed.py spider` | `speed.py` for the other games. `--solver` says how long the solver takes on a slow phone. |
 | `odds.mjs golf` | How many of 1,000 random deals can be won, how many are easy, and how long the solver takes. For a new game, and for the table in `GAMES.md`. |
 | `tune.mjs forty-thieves` | Looks for better numbers in a game's `rate`, so that the solver wins more deals. For a new game, when `odds.mjs` says that it doesn't win many. |
+| `way-back.mjs` | How long it takes to find where a lost game could still be won, and how many moves back that is. For changes to the hints or the solver. |
 | `same-answers.mjs` | Does the solver still answer the same as on `main`: Daily Deals, hints and ways to win? For after a change to what the games share that should make no difference. |
 | `spare-deals.mjs golf` | Finds a game's own easy deals (`spares` in its file), which it has for when the solver has none to give |
 | `phone-page.mjs /tmp/phone` | A small copy of the game with one theme, which Claude can publish as a private page to try on a real phone |

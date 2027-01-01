@@ -6,9 +6,9 @@ import { winShow, stopShow } from '../win-show.js';
 import { sound, buzz } from '../sound.js';
 import { Motion } from '../../themes/js/motion.js';
 import { GAMES, KINDS, kindOf, optionOf, rulesOf } from './index.js';
-import { copyOf, isWhole, make, noteOf, pastOf, top } from './kit.js';
+import { copyOf, isWhole, make, noteOf, pastOf, samePlace, top } from './kit.js';
 import { dailyDeal, prepareDeal, takeDeal, today } from './deals.js';
-import { hintFor } from './hints.js';
+import { goOnWith, hintFor, lastSure, wayFrom } from './hints.js';
 import {
   cardEls,
   slotEls,
@@ -37,6 +37,8 @@ let deals = 0;
 let coming = null; // the game to deal when the player gets to the table: what newGame() takes, as a list
 let thinking = false; // about a hint
 let doubted = false; // was the player told that there's no sure way to win?
+let hopeless = false; // was no way to win found from any position in this game?
+let hinted = null; // the last hint: { move, S, moves }, the game it's for and how many moves that had
 let picked = null; // in the games with pairs: the first card of one, { src, mates }
 let following = null; // what's still to be shown of the last move: { timer, show }
 let preparing = 0; // the timer for working out a chosen game's deals
@@ -81,7 +83,7 @@ export function resetStats() {
 /** What a game is kept under. Each has a place of its own, so changing to another one loses nothing. */
 export const keptAs = (id) => (id === 'klondike' ? 'game' : `game.${id}`);
 /** Keep the game, to go on with it another time. */
-const save = () => S && Store.set(keptAs(R.id), { ...S, notes });
+const save = () => S && Store.set(keptAs(R.id), { ...S, notes, way: S.won ? null : wayFrom(R, S) });
 /** The one that was kept for a game (its id), or null when there's none that can be gone on with. */
 const keptGame = (id) => wholeGame(id, Store.get(keptAs(id), null));
 /** What was kept for a game (its id), if it can be gone on with, or else null. */
@@ -149,9 +151,11 @@ function bringBack() {
   undos = [];
   notes = null;
   plan = null;
-  doubted = false;
+  doubted = hopeless = false;
   if (!kept || kept.won || !(kept.started || suits(kept))) return clearBoard();
-  ({ notes, ...S } = kept);
+  let way; // (the hints' way to win)
+  ({ notes, way, ...S } = kept);
+  if (way) goOnWith(R, S, way);
   undos = pastOf(R, S, notes).slice(-MOST);
   if (!S.moves) notes = [];
   else if (!undos.length) notes = null; // (it's from a version that didn't keep them)
@@ -168,7 +172,7 @@ function begin(deck, option, daily, dealt) {
   undos = [];
   notes = [];
   plan = null;
-  doubted = false;
+  doubted = hopeless = false;
   unpick();
   save();
   render(S, { deal: true });
@@ -311,8 +315,8 @@ export function drawFromDeck() {
   buzz('invalid');
   page.say(...no);
 }
-/** Take back the last move. The clock goes on. */
-export function undo() {
+/** Take back the last move, or so many. The clock goes on. */
+export function undo(count = 1) {
   // (what was still to come of the last move doesn't come any more: a complete run that's leaving turns round)
   const rest = following;
   following = null;
@@ -321,7 +325,8 @@ export function undo() {
   unpick();
   endHint();
   const { time, uncounted } = S;
-  S = { ...undos.pop(), time, uncounted, started: true };
+  const [back] = undos.splice(-count);
+  S = { ...back, time, uncounted, started: true };
   notes = notes && notes.slice(0, S.moves);
   doubted = false;
   sound('slide', { gain: 0.7 });
@@ -365,13 +370,22 @@ function pairWith(c) {
   move(picked.src, mate);
   return true;
 }
+/** A card was tapped that the last hint showed: make that move. (Also by its goal, if that's a card to take too.) Says whether it did. */
+function asHinted(place) {
+  if (hinted?.S !== S || hinted.moves !== S.moves || hinted.move.draw) return false;
+  const { src, dst } = hinted.move;
+  const isIt = samePlace(place, src) && (src.pile !== 'tab' || place.j >= src.j);
+  if (!isIt && !(R.choices && samePlace(place, dst))) return false;
+  move(src, dst);
+  return true;
+}
 /**
- * A card was tapped that can be picked up: it goes where it can by itself, and glows when it can't go
- * anywhere. In the games with pairs, it's picked first when it goes with more than one.
+ * A card was tapped that can be picked up: it goes where the hint says, if that showed it, or else where it can by itself. It
+ * glows when it can't go anywhere. In the games with pairs, it's picked first when it goes with more than one.
  */
 function tap(src) {
   const [c] = R.cardsAt(S, src);
-  if (pairWith(c)) return;
+  if (pairWith(c) || asHinted(src)) return;
   const again = picked && picked.src.pile === src.pile && picked.src.i === src.i;
   unpick();
   if (again) return;
@@ -393,7 +407,7 @@ function tap(src) {
 function stuck(c) {
   if (pairWith(c)) return;
   const dst = placeOf(c);
-  if (!dst || dst.pile === 'waste' || !cardEls[c].up) return;
+  if (!dst || dst.pile === 'waste' || !cardEls[c].up || asHinted(dst)) return;
   // (one that lies under the very card it goes with)
   const src = R.choices && S.tab.map((_, i) => ({ pile: 'tab', i, j: 0 })).find((p) => R.legal(S, p, dst));
   if (src) return move(src, dst);
@@ -512,15 +526,31 @@ export async function hint() {
     thinking = false;
   });
   if (!wanted()) return;
-  if (!move) {
+  const why = move ? 'say.notSure' : !R.moves(S).length ? 'say.noMoves' : lost ? 'say.lost' : 'say.noHelp';
+  if (!move) buzz('invalid');
+  // without a sure way, the player may go back to where there was one (asked until they want a hint all the same, and again
+  // when there was a sure way in between, or a move was taken back)
+  if (!wins && undos.length && !hopeless && !(move && doubted)) {
+    const count = undos.length;
+    const back = lastSure(R, undos.slice()).then((n) => {
+      if (S === asked) hopeless = n < 0;
+      return n < 0 ? null : count - n;
+    });
+    const wish = await page.askBack(why, !!move, back);
+    if (S !== asked || !page.playing()) return;
+    if (wish === 'back') {
+      undo(await back);
+      // (and on from there, when the cards are back)
+      return setTimeout(() => page.playing() && hint(), Motion.reduced ? 0 : 500);
+    }
+    if (wish !== 'hint') return;
+  } else if (!move) {
     // point at what helps: taking a move back, or else another deal
-    buzz('invalid');
     flash(document.getElementById(undos.length ? 'btn-undo' : 'btn-new'));
-    return page.say(!R.moves(S).length ? 'say.noMoves' : lost ? 'say.lost' : 'say.noHelp');
-  }
-  // (it's said once, until there's a sure way again, or a move was taken back)
-  if (!wins && !doubted) page.say('say.notSure');
+    return page.say(why);
+  } else if (!wins && !doubted) page.say(why);
   doubted = !wins;
+  hinted = { move, S, moves };
   if (move.draw) return showHint([S.stock.length ? cardEls[top(S.stock)] : slotEls.stock]);
   showHint(
     R.cardsAt(S, move.src).map((c) => cardEls[c]),

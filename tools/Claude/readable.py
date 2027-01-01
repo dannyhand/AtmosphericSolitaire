@@ -35,6 +35,7 @@ SCREENS = {
     'stats': (False, "document.getElementById('btn-stats').click()"),
     'options': (False, "document.getElementById('btn-options').click()"),
     'daily': (False, "document.getElementById('dlg-daily').showModal()"),
+    'back': (False, "game.page.askBack('say.notSure', true, Promise.resolve(12))"),
     'reset': (False, "document.getElementById('dlg-reset').showModal()"),
     'won': (False, "document.getElementById('won-note').textContent = 'Daily Deal. 1088 points in 10:00.'; document.getElementById('dlg-won').showModal()"),
     'table': (True, "const say = document.getElementById('say'); say.textContent = game.tr('say.canMove', { n: 12 }); say.style.opacity = 1"),
