@@ -323,7 +323,7 @@ No Android project is kept in the repo.
   "Danny Hand" in place of the first two, the menu has no banner, and the privacy policy opens as `privacy/?store`, without links.
   A new link has to be left out there too: `tests/play.py store` goes through every page and pop-up, and names any but the policy.
 - **It sells one thing, All Themes** (a one-time purchase, `all_themes`), and nothing else has a price: no hints, no undo, no
-  ads. 25 themes are open and the 66 that cost a token in Lettersphere (`premium` in `themes/js/themes.js`) are locked, as is every
+  ads. 25 themes are open and the 74 that cost a token in Lettersphere (`premium` in `themes/js/themes.js`) are locked, as is every
   new one with that mark. `js/locks.js` says which, and everybody asks `isOpen()`. The website and all the other apps have no
   locks and never load `js/unlock.js` and `js/purchases.js`.
   - **Theme Shuffle goes through every theme, locked or not** (Danny wants it so). A lock only keeps a theme from being chosen, and

@@ -1,9 +1,9 @@
 {
   "about": "Made by tools/sync-themes.mjs. Which Lettersphere the files here came from.",
   "repo": "https://github.com/dannyhand/Lettersphere",
-  "version": "1.0.5",
-  "commit": "1832670c319405f8e1e9d11727f7bc779013a137",
-  "date": "2026-12-30T22:12:33-06:00",
+  "version": "1.0.7",
+  "commit": "84dbdd6f46bd7d02cefee95438cee1b8489e310a",
+  "date": "2026-12-31T15:53:14-06:00",
   "themes": [
     "daylight",
     "mint",
@@ -29,6 +29,9 @@
     "starboard",
     "seaside-station",
     "after-the-rain",
+    "balloons",
+    "popup",
+    "bakery",
     "dusk",
     "sage",
     "clay",
@@ -55,6 +58,7 @@
     "lava-lamp",
     "kayak",
     "portbound",
+    "diner",
     "midnight",
     "graphite",
     "plum",
@@ -81,6 +85,7 @@
     "haunted",
     "night-walk",
     "chart-table",
+    "drive-in",
     "contrast",
     "mono",
     "color-safe",
@@ -95,6 +100,9 @@
     "blueprint",
     "prism",
     "winter-lights",
-    "mardi-gras"
+    "mardi-gras",
+    "emerald-jig",
+    "bluegrass",
+    "valentine"
   ]
 }

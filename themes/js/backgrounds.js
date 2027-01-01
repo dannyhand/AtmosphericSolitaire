@@ -29,13 +29,19 @@
 //      TOMB_DESIGNS in js/backgrounds-pharaoh.js, FORT_DESIGNS in
 //      js/backgrounds-fort.js, HAUNTED_DESIGNS in js/backgrounds-haunted.js,
 //      LAVA_DESIGNS in js/backgrounds-lava.js, MARDI_DESIGNS in
-//      js/backgrounds-mardi-gras.js, NIGHT_DESIGNS in
+//      js/backgrounds-mardi-gras.js, JIG_DESIGNS in
+//      js/backgrounds-emerald-jig.js, BLUEGRASS_DESIGNS in
+//      js/backgrounds-bluegrass.js, VALENTINE_DESIGNS in
+//      js/backgrounds-valentine.js, NIGHT_DESIGNS in
 //      js/backgrounds-night-walk.js, SHIP_DESIGNS in
 //      js/backgrounds-ship.js, KAYAK_DESIGNS in js/backgrounds-kayak.js,
 //      STATION_DESIGNS in js/backgrounds-station.js, RAIN_DESIGNS in
-//      js/backgrounds-after-rain.js) that takes r (seeded random numbers, 0-1)
-//      and returns the HTML for #bg, or
-//      { html, after(box), paint(box) } (see Background.render)
+//      js/backgrounds-after-rain.js, ROADSIDE_DESIGNS in
+//      js/backgrounds-roadside.js, BALLOON_DESIGNS in js/backgrounds-balloons.js,
+//      POPUP_DESIGNS in js/backgrounds-popup.js, BAKERY_DESIGNS in
+//      js/backgrounds-bakery.js) that takes r (seeded random numbers, 0-1) and
+//      returns the HTML for #bg, or { html, after(box), paint(box) } (see
+//      Background.render)
 //   2. its seed in that file's list of them (EXTRA_SEEDS...): any number, fixed for good
 //   3. its styles and animations in css/backgrounds.css (or -extra.css, with
 //      bx- classes; -more.css, bm-), using the shared ones there where they fit
@@ -77,7 +83,14 @@ import { HAUNTED_DESIGNS, HAUNTED_WINS, HAUNTED_SEEDS } from './backgrounds-haun
 import { SHIP_DESIGNS, SHIP_WINS, SHIP_SEEDS } from './backgrounds-ship.js';
 import { LAVA_DESIGNS, LAVA_WINS, LAVA_SEEDS } from './backgrounds-lava.js';
 import { MARDI_DESIGNS, MARDI_WINS, MARDI_SEEDS } from './backgrounds-mardi-gras.js';
+import { VALENTINE_DESIGNS, VALENTINE_WINS, VALENTINE_SEEDS } from './backgrounds-valentine.js';
+import { JIG_DESIGNS, JIG_WINS, JIG_SEEDS } from './backgrounds-emerald-jig.js';
+import { BLUEGRASS_DESIGNS, BLUEGRASS_WINS, BLUEGRASS_SEEDS } from './backgrounds-bluegrass.js';
 import { KAYAK_DESIGNS, KAYAK_WINS, KAYAK_SEEDS } from './backgrounds-kayak.js';
+import { ROADSIDE_DESIGNS, ROADSIDE_WINS, ROADSIDE_SEEDS } from './backgrounds-roadside.js';
+import { BALLOON_DESIGNS, BALLOON_WINS, BALLOON_SEEDS } from './backgrounds-balloons.js';
+import { POPUP_DESIGNS, POPUP_WINS, POPUP_SEEDS } from './backgrounds-popup.js';
+import { BAKERY_DESIGNS, BAKERY_WINS, BAKERY_SEEDS } from './backgrounds-bakery.js';
 import { NIGHT_DESIGNS, NIGHT_WINS } from './backgrounds-night-walk.js';
 import { STATION_DESIGNS, STATION_WINS } from './backgrounds-station.js';
 import { RAIN_DESIGNS, RAIN_WINS } from './backgrounds-after-rain.js';
@@ -111,7 +124,14 @@ const DESIGNS = {
   ...SHIP_DESIGNS,
   ...LAVA_DESIGNS,
   ...MARDI_DESIGNS,
+  ...VALENTINE_DESIGNS,
+  ...JIG_DESIGNS,
+  ...BLUEGRASS_DESIGNS,
   ...KAYAK_DESIGNS,
+  ...ROADSIDE_DESIGNS,
+  ...BALLOON_DESIGNS,
+  ...POPUP_DESIGNS,
+  ...BAKERY_DESIGNS,
   ...NIGHT_DESIGNS,
   ...STATION_DESIGNS,
   ...RAIN_DESIGNS,
@@ -139,7 +159,14 @@ const SEEDS = {
   ...SHIP_SEEDS,
   ...LAVA_SEEDS,
   ...MARDI_SEEDS,
+  ...VALENTINE_SEEDS,
+  ...JIG_SEEDS,
+  ...BLUEGRASS_SEEDS,
   ...KAYAK_SEEDS,
+  ...ROADSIDE_SEEDS,
+  ...BALLOON_SEEDS,
+  ...POPUP_SEEDS,
+  ...BAKERY_SEEDS,
 };
 
 // ---------------- win effects ----------------
@@ -190,7 +217,14 @@ const WINS = {
   ...SHIP_WINS,
   ...LAVA_WINS,
   ...MARDI_WINS,
+  ...VALENTINE_WINS,
+  ...JIG_WINS,
+  ...BLUEGRASS_WINS,
   ...KAYAK_WINS,
+  ...ROADSIDE_WINS,
+  ...BALLOON_WINS,
+  ...POPUP_WINS,
+  ...BAKERY_WINS,
   ...NIGHT_WINS,
   ...STATION_WINS,
   ...RAIN_WINS,
@@ -406,7 +440,15 @@ const PIXEL_DESIGNS = new Set([
   'haunted',
   'lava-lamp',
   'mardi-gras',
+  'valentine',
+  'emerald-jig',
+  'bluegrass',
   'kayak',
+  'diner',
+  'drive-in',
+  'bakery',
+  'popup',
+  'balloons',
   'night-walk',
   'seaside-station',
   'after-the-rain',

@@ -1502,7 +1502,7 @@ def unlock():
     page.wait_for_timeout(500)
     page.click('#btn-themes')
     page.click('#all-themes')
-    check('66' in page.inner_text('#unlock-theme') and theme(page) == 'seaside', 'the button opens the page without a theme')
+    check('74' in page.inner_text('#unlock-theme') and theme(page) == 'seaside', 'the button opens the page without a theme')
     page.click('#btn-unlock')
     page.wait_for_timeout(900)
     check(theme(page) == 'meadow', "and it's back once they're open")

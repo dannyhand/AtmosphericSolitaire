@@ -19,9 +19,9 @@ Klondike, Spider, FreeCell and more, in front of calm, living scenes.
 
 Sixteen kinds of solitaire, played in front of living, animated scenes. Deal a hand by a campfire, on a coral reef, under the northern lights or in a quiet forest where the deer look up now and then.
 
-Every one of the 91 themes has a deck of its own, drawn for that place: a crab with a feathered cap on the beach, a stag with a crown in the forest, a sleeping moon at midnight. With Theme Shuffle on, each new deal takes you somewhere else. Give the ones you love a heart, and it can keep to those.
+Every one of the 99 themes has a deck of its own, drawn for that place: a crab with a feathered cap on the beach, a stag with a crown in the forest, a sleeping moon at midnight. With Theme Shuffle on, each new deal takes you somewhere else. Give the ones you love a heart, and it can keep to those.
 
-All sixteen games are yours to play, with every hint, undo and Daily Deal, and Theme Shuffle goes through all of the themes. You can also choose one and stay in it: 25 themes are there for that from the start. A single purchase, All Themes, unlocks the other 66 and every new one.
+All sixteen games are yours to play, with every hint, undo and Daily Deal, and Theme Shuffle goes through all of the themes. You can also choose one and stay in it: 25 themes are there for that from the start. A single purchase, All Themes, unlocks the other 74 and every new one.
 
 THE GAMES
 
@@ -76,7 +76,7 @@ He sincerely hopes you enjoy it.
 
 ### Release notes (500)
 
-The first version on Google Play: sixteen kinds of solitaire in front of 91 living scenes, each with a deck of its own.
+The first version on Google Play: sixteen kinds of solitaire in front of 99 living scenes, each with a deck of its own.
 
 ## Spanish (es-419, and the same for es-ES)
 
@@ -92,9 +92,9 @@ Klondike, Spider, FreeCell y más, ante escenas tranquilas y llenas de vida.
 
 Dieciséis solitarios ante escenas animadas y llenas de vida. Juega junto a una fogata, en un arrecife de coral, bajo la aurora boreal o en un bosque tranquilo donde los ciervos levantan la cabeza de vez en cuando.
 
-Cada uno de los 91 temas tiene su propia baraja, dibujada para ese lugar: un cangrejo con gorra de pluma en la playa, un ciervo con corona en el bosque, una luna dormida a medianoche. Con Temas al azar, cada partida te lleva a otro sitio. Ponles un corazón a los que más te gusten, y verás solo esos si quieres.
+Cada uno de los 99 temas tiene su propia baraja, dibujada para ese lugar: un cangrejo con gorra de pluma en la playa, un ciervo con corona en el bosque, una luna dormida a medianoche. Con Temas al azar, cada partida te lleva a otro sitio. Ponles un corazón a los que más te gusten, y verás solo esos si quieres.
 
-Los dieciséis juegos son tuyos, con todas las pistas, el deshacer y los retos diarios, y Temas al azar pasa por todos los temas. También puedes elegir un tema y quedarte en él: hay 25 para eso desde el principio. Una sola compra, Todos los temas, desbloquea los otros 66 y los que vengan.
+Los dieciséis juegos son tuyos, con todas las pistas, el deshacer y los retos diarios, y Temas al azar pasa por todos los temas. También puedes elegir un tema y quedarte en él: hay 25 para eso desde el principio. Una sola compra, Todos los temas, desbloquea los otros 74 y los que vengan.
 
 LOS JUEGOS
 
@@ -149,7 +149,7 @@ Espera de corazón que lo disfrutes.
 
 ### Release notes (500)
 
-La primera versión en Google Play: dieciséis solitarios ante 91 escenas llenas de vida, cada una con su propia baraja.
+La primera versión en Google Play: dieciséis solitarios ante 99 escenas llenas de vida, cada una con su propia baraja.
 
 ## Filipino (fil)
 
@@ -165,9 +165,9 @@ Klondike, Spider, FreeCell at iba pa, sa harap ng payapa at buhay na tanawin.
 
 Labing-anim na uri ng solitaire, sa harap ng mga buhay at gumagalaw na tanawin. Maglaro sa tabi ng siga, sa bahura, sa ilalim ng aurora, o sa tahimik na gubat kung saan tumitingala ang mga usa paminsan-minsan.
 
-May sariling mga baraha ang bawat isa sa 91 na tema, iginuhit para sa lugar na iyon: isang alimangong may sombrerong may balahibo sa dalampasigan, isang usang may korona sa gubat, isang natutulog na buwan sa hatinggabi. Kapag naka-on ang Halo-halong Tema, dinadala ka ng bawat bagong laro sa ibang lugar. Lagyan ng puso ang mga gusto mo, at puwedeng iyon lang ang lumabas.
+May sariling mga baraha ang bawat isa sa 99 na tema, iginuhit para sa lugar na iyon: isang alimangong may sombrerong may balahibo sa dalampasigan, isang usang may korona sa gubat, isang natutulog na buwan sa hatinggabi. Kapag naka-on ang Halo-halong Tema, dinadala ka ng bawat bagong laro sa ibang lugar. Lagyan ng puso ang mga gusto mo, at puwedeng iyon lang ang lumabas.
 
-Malalaro mo ang lahat ng labing-anim, kasama ang bawat hint, undo at Laro ng Araw, at dumadaan ang Halo-halong Tema sa lahat ng tema. Puwede ka ring pumili ng isa at manatili roon: 25 ang bukas para diyan mula sa simula. Isang bili lang, ang Lahat ng Tema, at maa-unlock ang 66 pang iba at ang bawat bago.
+Malalaro mo ang lahat ng labing-anim, kasama ang bawat hint, undo at Laro ng Araw, at dumadaan ang Halo-halong Tema sa lahat ng tema. Puwede ka ring pumili ng isa at manatili roon: 25 ang bukas para diyan mula sa simula. Isang bili lang, ang Lahat ng Tema, at maa-unlock ang 74 pang iba at ang bawat bago.
 
 ANG MGA LARO
 
@@ -222,7 +222,7 @@ Taos-puso siyang umaasa na magugustuhan mo ito.
 
 ### Release notes (500)
 
-Ang unang bersiyon sa Google Play: labing-anim na uri ng solitaire sa harap ng 91 na buhay na tanawin, na may sariling mga baraha ang bawat isa.
+Ang unang bersiyon sa Google Play: labing-anim na uri ng solitaire sa harap ng 99 na buhay na tanawin, na may sariling mga baraha ang bawat isa.
 
 ## Vietnamese (vi)
 
@@ -238,9 +238,9 @@ Klondike, Spider, FreeCell và nhiều nữa, trước những khung cảnh số
 
 Mười sáu trò solitaire, chơi trước những khung cảnh sống động. Hãy chơi bên lửa trại, trên rạn san hô, dưới ánh cực quang, hay trong khu rừng yên tĩnh nơi bầy hươu thỉnh thoảng ngẩng đầu nhìn.
 
-Mỗi chủ đề trong số 91 chủ đề có một bộ bài riêng, vẽ cho chính nơi đó: chú cua đội mũ lông chim trên bãi biển, chú hươu đội vương miện trong rừng, vầng trăng ngủ lúc nửa đêm. Khi bật Chủ đề ngẫu nhiên, mỗi ván mới đưa bạn đến một nơi khác. Hãy tặng trái tim cho những chủ đề bạn yêu thích, và trò chơi có thể chỉ dùng những chủ đề đó.
+Mỗi chủ đề trong số 99 chủ đề có một bộ bài riêng, vẽ cho chính nơi đó: chú cua đội mũ lông chim trên bãi biển, chú hươu đội vương miện trong rừng, vầng trăng ngủ lúc nửa đêm. Khi bật Chủ đề ngẫu nhiên, mỗi ván mới đưa bạn đến một nơi khác. Hãy tặng trái tim cho những chủ đề bạn yêu thích, và trò chơi có thể chỉ dùng những chủ đề đó.
 
-Bạn chơi được cả mười sáu trò, với mọi gợi ý, hoàn tác và ván mỗi ngày, và Chủ đề ngẫu nhiên đi qua tất cả chủ đề. Bạn cũng có thể chọn một chủ đề và ở lại đó: có sẵn 25 chủ đề ngay từ đầu. Chỉ một lần mua, Tất cả chủ đề, sẽ mở khóa 66 chủ đề còn lại và mọi chủ đề mới.
+Bạn chơi được cả mười sáu trò, với mọi gợi ý, hoàn tác và ván mỗi ngày, và Chủ đề ngẫu nhiên đi qua tất cả chủ đề. Bạn cũng có thể chọn một chủ đề và ở lại đó: có sẵn 25 chủ đề ngay từ đầu. Chỉ một lần mua, Tất cả chủ đề, sẽ mở khóa 74 chủ đề còn lại và mọi chủ đề mới.
 
 CÁC TRÒ CHƠI
 
@@ -295,7 +295,7 @@ Anh chân thành mong bạn thích trò chơi này.
 
 ### Release notes (500)
 
-Phiên bản đầu tiên trên Google Play: mười sáu trò solitaire trước 91 khung cảnh sống động, mỗi nơi có một bộ bài riêng.
+Phiên bản đầu tiên trên Google Play: mười sáu trò solitaire trước 99 khung cảnh sống động, mỗi nơi có một bộ bài riêng.
 
 ## What the pictures show (140)
 
