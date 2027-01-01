@@ -22,6 +22,7 @@ from game import ROOT, serve
 SCENES = {
     'seaside-station': ('station.js', 'stationPictures', 'backgrounds-station.js', 'stationPlay'),
     'after-the-rain': ('after-rain.js', 'rainPictures', 'backgrounds-after-rain.js', 'rainPlay'),
+    'alleycat': ('alley.js', 'alleyPictures', 'backgrounds-alley.js', 'alleyPlay'),
     'night-walk': ('night-walk.js', 'nightPictures', 'backgrounds-night-walk.js', 'nightPlay'),
 }
 # In the page: paints it once, and gives back a picture (as a data: address) for each moment

@@ -258,6 +258,9 @@
     opacity: 0;
   }
 }
+#bg svg.bg-rings {
+  overflow: hidden;
+}
 .bg-rings circle {
   fill: none;
   r: 0;
@@ -355,7 +358,7 @@
   --veil: 15%; 
 }
 :root[data-theme='alleycat'] {
-  --veil: 48%; 
+  --veil: 40%; 
 }
 :root[data-theme='blossom'],
 :root[data-theme='dunes'],
@@ -1388,8 +1391,7 @@
 }
 .bx-cloud > svg,
 .bx-blades > svg,
-.bx-flap > svg,
-.bx-cat > div > svg {
+.bx-flap > svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -1667,317 +1669,6 @@
   }
   100% {
     transform: translate(0, -62vh) scale(1.3);
-    opacity: 0;
-  }
-}
-.bx-neon {
-  animation: bx-neon var(--d) step-end var(--delay, 0s) infinite;
-}
-@keyframes bx-neon {
-  0% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 0.35;
-  }
-  92% {
-    opacity: 1;
-  }
-  94% {
-    opacity: 0.2;
-  }
-  96% {
-    opacity: 1;
-  }
-}
-.bx-cat {
-  position: absolute;
-}
-.bx-cat > * {
-  position: absolute;
-  inset: 0;
-}
-.bx-flip {
-  transform: scaleX(-1);
-}
-.bx-blink {
-  animation: bx-blink var(--d) step-end var(--delay, 0s) infinite;
-}
-@keyframes bx-blink {
-  0% {
-    opacity: 1;
-  }
-  94% {
-    opacity: 0;
-  }
-  97% {
-    opacity: 1;
-  }
-}
-.bx-book {
-  overflow: hidden;
-}
-.bx-pages {
-  position: absolute;
-  animation: bx-pages var(--d) step-end infinite;
-}
-@keyframes bx-pages {
-  0% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(-50%);
-  }
-}
-.bx-peep {
-  overflow: hidden;
-}
-.bx-duck {
-  animation: bx-duck var(--d) steps(8) var(--delay, 0s) infinite;
-}
-@keyframes bx-duck {
-  0%,
-  62% {
-    transform: translateY(0);
-  }
-  66%,
-  84% {
-    transform: translateY(100%);
-  }
-  88%,
-  100% {
-    transform: translateY(0);
-  }
-}
-.bx-stroll {
-  will-change: transform;
-  transform: translate(0, 0);
-  animation: bx-stroll var(--d) linear var(--delay, 0s) infinite;
-}
-@keyframes bx-stroll {
-  to {
-    transform: translateX(calc(var(--far) * 2.4));
-  }
-}
-.bx-dip {
-  animation: bx-dip var(--d) var(--delay, 0s) infinite;
-}
-@keyframes bx-dip {
-  0% {
-    transform: translateY(0);
-    animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
-  }
-  20.8% {
-    transform: translateY(var(--sag));
-    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
-  }
-  41.7%,
-  100% {
-    transform: translateY(0);
-  }
-}
-:root.reduce-motion #bg .bx-stroll {
-  transform: translateX(calc(var(--far) * 0.5));
-}
-:root.reduce-motion #bg .bx-dip {
-  transform: translateY(var(--sag));
-}
-.bx-cloth {
-  transform-origin: 50% 0;
-  animation: bx-cloth var(--d) ease-in-out var(--delay, 0s) infinite alternate;
-}
-.bx-cloth > svg {
-  display: block;
-}
-@keyframes bx-cloth {
-  from {
-    transform: skewX(-7deg);
-  }
-  to {
-    transform: skewX(6deg);
-  }
-}
-.bx-beacon {
-  background: #ff4a4a;
-  animation: bx-beacon var(--d) step-end infinite;
-}
-@keyframes bx-beacon {
-  0% {
-    opacity: 1;
-  }
-  40% {
-    opacity: 0.15;
-  }
-}
-.bx-tv {
-  background: #7fb4e8;
-  animation: bx-tv 3.7s step-end infinite;
-}
-@keyframes bx-tv {
-  0% {
-    opacity: 0.85;
-  }
-  13% {
-    opacity: 0.55;
-  }
-  31% {
-    opacity: 0.95;
-  }
-  38% {
-    opacity: 0.6;
-  }
-  57% {
-    opacity: 0.8;
-  }
-  71% {
-    opacity: 0.45;
-  }
-  88% {
-    opacity: 0.9;
-  }
-}
-.bx-drip {
-  background: #9fc4ea;
-  opacity: 0;
-  animation: bx-drip var(--d) ease-in var(--delay, 0s) infinite;
-}
-@keyframes bx-drip {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  20%,
-  50% {
-    transform: translateY(0);
-    opacity: 0.8;
-  }
-  72% {
-    transform: translateY(var(--fall));
-    opacity: 0.8;
-  }
-  73%,
-  100% {
-    transform: translateY(var(--fall));
-    opacity: 0;
-  }
-}
-.bx-zed {
-  opacity: 0;
-  animation: bx-zed var(--d) ease-out var(--delay, 0s) infinite;
-}
-.bx-zed > svg {
-  display: block;
-}
-@keyframes bx-zed {
-  0% {
-    transform: translate(0, 0) scale(0.6);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translate(calc(var(--up) * -0.3), var(--up)) scale(1);
-    opacity: 0;
-  }
-}
-.bx-home {
-  position: absolute;
-  width: calc(var(--p) * 3);
-  height: calc(var(--p) * 4);
-  background: #ffcf74;
-}
-.bx-home-pink {
-  background: #ff8fbe;
-}
-.bx-bulb {
-  width: var(--p);
-  height: calc(var(--p) * 2);
-  background: #fff;
-  box-shadow: 0 0 calc(var(--p) * 4) calc(var(--p) * 1.5) rgba(255, 190, 90, 0.8);
-}
-.bx-neonflash {
-  inset: 0;
-  background:
-    radial-gradient(40% 50% at 8% 30%, color-mix(in srgb, var(--accent) 30%, transparent), transparent),
-    radial-gradient(40% 50% at 92% 30%, color-mix(in srgb, var(--accent-2) 30%, transparent), transparent);
-  opacity: 0;
-  animation: bx-flare 3.6s ease-in-out 0.5s both;
-}
-.bx-catsign,
-.bx-catsign-glow {
-  opacity: 0;
-  animation: bx-catsign 3.4s linear both;
-}
-.bx-catsign > svg {
-  display: block;
-}
-.bx-catsign-glow {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 40%, transparent), transparent);
-}
-@keyframes bx-catsign {
-  0%,
-  6% {
-    opacity: 0;
-  }
-  7%,
-  9% {
-    opacity: 0.8;
-  }
-  10%,
-  14% {
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  17%,
-  19% {
-    opacity: 0.25;
-  }
-  20%,
-  78% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-.bx-spark {
-  opacity: 0;
-  animation: bx-spark var(--d, 0.9s) ease-out var(--t) both;
-}
-@keyframes bx-spark {
-  0% {
-    transform: translate(0, 0);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--x), calc(var(--y) + 6vmin));
-    opacity: 0;
-  }
-}
-.bx-paw {
-  opacity: 0;
-  margin: -2vmin 0 0 -2vmin;
-  animation: bx-paw 1.6s ease-out var(--t) both;
-}
-.bx-paw > svg {
-  display: block;
-}
-@keyframes bx-paw {
-  0% {
-    transform: scale(1.4);
-    opacity: 0;
-  }
-  10% {
-    transform: scale(1);
-    opacity: 0.95;
-  }
-  60% {
-    opacity: 0.8;
-  }
-  100% {
     opacity: 0;
   }
 }
@@ -10405,55 +10096,55 @@
 }
 @keyframes bl-gate {
   0% {
-    transform: scale(0.222);
+    transform: perspective(9999px) scale(0.222);
     opacity: 0;
   }
   10% {
-    transform: scale(0.246);
+    transform: perspective(9999px) scale(0.246);
   }
   20% {
-    transform: scale(0.275);
+    transform: perspective(9999px) scale(0.275);
     opacity: 0.9;
   }
   30% {
-    transform: scale(0.312);
+    transform: perspective(9999px) scale(0.312);
   }
   40% {
-    transform: scale(0.361);
+    transform: perspective(9999px) scale(0.361);
   }
   50% {
-    transform: scale(0.427);
+    transform: perspective(9999px) scale(0.427);
   }
   60% {
-    transform: scale(0.524);
+    transform: perspective(9999px) scale(0.524);
   }
   68% {
-    transform: scale(0.64);
+    transform: perspective(9999px) scale(0.64);
   }
   75% {
-    transform: scale(0.794);
+    transform: perspective(9999px) scale(0.794);
   }
   81% {
-    transform: scale(0.999);
+    transform: perspective(9999px) scale(0.999);
   }
   86% {
-    transform: scale(1.274);
+    transform: perspective(9999px) scale(1.274);
   }
   90% {
-    transform: scale(1.634);
+    transform: perspective(9999px) scale(1.634);
     opacity: 1;
   }
   93% {
-    transform: scale(2.073);
+    transform: perspective(9999px) scale(2.073);
   }
   96% {
-    transform: scale(2.834);
+    transform: perspective(9999px) scale(2.834);
   }
   98% {
-    transform: scale(3.754);
+    transform: perspective(9999px) scale(3.754);
   }
   100% {
-    transform: scale(5.556);
+    transform: perspective(9999px) scale(5.556);
     opacity: 0;
   }
 }
@@ -12419,6 +12110,7 @@
     [data-theme='haunted'],
     [data-theme='lava-lamp'],
     [data-theme='night-walk'],
+    [data-theme='alleycat'],
     [data-theme='kayak']
   )
   .cell:not(.void):not(.filled):not(.hinted) {
@@ -12441,6 +12133,7 @@
     [data-theme='emerald-jig'],
     [data-theme='bluegrass'],
     [data-theme='night-walk'],
+    [data-theme='alleycat'],
     [data-theme='kayak']
   )
   :is(#btn-shuffle, .menu-wrap .btn:not(.btn-primary, .btn-soft)) {
@@ -12493,6 +12186,10 @@
 :root[data-theme='night-walk'] {
   --room-cell: #21405c;
   --room-edge: rgba(150, 214, 232, 0.26);
+}
+:root[data-theme='alleycat'] {
+  --room-cell: #3a3566;
+  --room-edge: rgba(206, 194, 255, 0.28);
 }
 :root[data-theme='kayak'] {
   --room-cell: #41699a;
