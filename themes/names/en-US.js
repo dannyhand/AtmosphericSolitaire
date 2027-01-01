@@ -102,5 +102,5 @@ export default {
   'theme.mardi-gras': "Mardi Gras",
   'theme.emerald-jig': "Emerald Jig",
   'theme.bluegrass': "Bluegrass",
-  'theme.valentine': "Valentine's Day",
+  'theme.valentine': "Valentine",
 };
