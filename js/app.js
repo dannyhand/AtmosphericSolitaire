@@ -256,6 +256,32 @@ const page = {
     $('btn-hint').disabled = !S || S.won || Game.isFinishing();
     $('btn-finish').hidden = !S || !Game.canFinish();
   },
+  /**
+   * There's no sure way to win: should it go back to where there was one? why: what to say about it (a text's key). move: is
+   * there a hint all the same? looking: a promise of how many moves back that is, or of null. Gives what the player wants:
+   * 'back', 'hint' or nothing.
+   */
+  async askBack(why, move, looking) {
+    const dialog = $('dlg-back');
+    const button = $('btn-back');
+    $('back-title').textContent = tr(why);
+    $('back-note').textContent = tr('back.looking');
+    button.textContent = tr('say.thinking');
+    button.disabled = true;
+    button.hidden = false;
+    $('btn-back-hint').hidden = !move;
+    dialog.returnValue = '';
+    dialog.showModal();
+    looking.then((n) => {
+      if (!dialog.open) return;
+      $('back-note').textContent = n ? tr('back.found', { n }) : tr('back.none');
+      button.hidden = !n;
+      button.disabled = false;
+      button.textContent = tr('back.go', { n: n ?? 0 });
+    });
+    await new Promise((done) => dialog.addEventListener('close', done, { once: true }));
+    return dialog.returnValue;
+  },
   /** Play the scene's own win animation. */
   cheer: () => withScenes((Background) => Background.celebrate(theme().id)),
   /** Show the pop-up for a win. */
@@ -282,8 +308,13 @@ const settled = (fn) => () => {
   if (!dealing()) fn();
 };
 $('btn-menu').addEventListener('click', toMenu);
-$('btn-undo').addEventListener('click', settled(Game.undo));
+// (only the last move, whatever the event says)
+const undo = settled(() => Game.undo());
+$('btn-undo').addEventListener('click', undo);
 $('btn-hint').addEventListener('click', settled(Game.hint));
+// (see askBack)
+$('btn-back').addEventListener('click', () => $('dlg-back').close('back'));
+$('btn-back-hint').addEventListener('click', () => $('dlg-back').close('hint'));
 $('btn-finish').addEventListener('click', settled(Game.finish));
 // New: what the pop-up says, and offers, depends on the game that's on the table
 $('btn-new').addEventListener(
@@ -303,7 +334,7 @@ addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   if (key === '?') openHelp();
   else if (screen !== 'table') return;
-  else if (key === 'z') settled(Game.undo)();
+  else if (key === 'z') undo();
   else if (e.ctrlKey || e.metaKey) return;
   else if (key === 'h') settled(Game.hint)();
   else if (key === 'd') Game.drawFromDeck();
@@ -592,5 +623,17 @@ if (Native.isApp && !PLAY_BUILD && Settings.get('updateCheck')) setTimeout(lookF
 if (location.hash === '#test') {
   const board = await import('./games/table.js');
   await scenes;
-  window.game = { Game, Settings, Shuffle, THEMES, HANDMADE, pickTheme, showShuffle, dealing, board, tr };
+  window.game = {
+    Game,
+    page,
+    Settings,
+    Shuffle,
+    THEMES,
+    HANDMADE,
+    pickTheme,
+    showShuffle,
+    dealing,
+    board,
+    tr,
+  };
 }

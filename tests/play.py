@@ -2008,6 +2008,12 @@ def sizes():
             shoot(page, f'_{name}-{d[4:]}')
             bad += page.evaluate(SHEET_FITS, d) + page.evaluate(TOO_SMALL, f'#{d}')
             page.evaluate("id => document.getElementById(id).close()", d)
+        for what, looking in (('looking', 'new Promise(() => {})'), ('found', 'Promise.resolve(106)'), ('none', 'Promise.resolve(null)')):
+            page.evaluate(f"void game.page.askBack('say.notSure', true, {looking})")
+            page.wait_for_timeout(50)
+            shoot(page, f'_{name}-back-{what}')
+            bad += page.evaluate(SHEET_FITS, 'dlg-back') + page.evaluate(TOO_SMALL, '#dlg-back')
+            page.click('#dlg-back [data-close]')
         page.click('#btn-play')
         at_table(page)
         bad += page.evaluate(CHECK)
@@ -2213,17 +2219,24 @@ def reading():
 
 
 def themes():
-    """Every theme's scene, on the table."""
+    """Every theme's scene, on the table, and the glow of a hint."""
     page = open_game()
     page.keyboard.press('d')
-    empty = []
+    empty, dark = [], []
     for t in page.evaluate('game.THEMES.map(t => t.id)'):
         page.evaluate('id => game.pickTheme(id)', t)
         page.wait_for_timeout(700 if t not in ('castle', 'treasure') else 4000)
         if not page.evaluate("document.getElementById('bg').children.length") and t not in ('contrast', 'mono', 'color-safe'):
             empty.append(t)
+        # a card and an empty place that glow
+        shadows = page.evaluate('''() => { const { board, Game } = game; board.showHint([board.cardEls[Game.S.tab[3].at(-1)]]); board.slotEls.f0.classList.add('pointed');
+          return [...document.querySelectorAll('.pointed')].map((el) => getComputedStyle(el, '::after').boxShadow); }''')
+        if len(shadows) != 2 or 'none' in shadows:
+            dark.append(t)
         if options.pictures:
             page.screenshot(path=options.pictures / f'{t}.png')
+        page.evaluate('game.board.endHint()')
+    check(not dark, f'a hint glows in every theme {dark or ""}')
     check(not empty, f'every theme shows its scene {empty or ""}')
     done(page)
 

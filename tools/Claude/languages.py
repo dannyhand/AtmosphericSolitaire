@@ -34,6 +34,9 @@ SCREENS = {
     'calendar': ('klondike', False, "press('btn-calendar')"),
     'backup': ('klondike', False, "document.getElementById('dlg-backup').showModal()"),
     'won': ('spider', True, "document.getElementById('won-note').textContent = `${game.tr('won.daily')} ${game.tr('won.score', { points: 10880, time: '100:00', n: 1089 })} ${game.tr('won.count', { game: `${game.tr('spider.name')}, ${game.tr('spider.option.4')}`, n: 129, played: 1000 })}`; document.getElementById('dlg-won').showModal()"),
+    'back': ('klondike', False, "game.page.askBack('say.notSure', true, Promise.resolve(106))"),
+    'back-looking': ('klondike', False, "game.page.askBack('say.lost', false, new Promise(() => {}))"),
+    'back-none': ('klondike', False, "game.page.askBack('say.noHelp', true, Promise.resolve(null))"),
     'reset': ('klondike', False, "document.getElementById('dlg-reset').showModal()"),
     'bar': ('freecell', True, "const say = document.getElementById('say'); say.textContent = game.tr('say.canMove', { n: 14 }); say.style.opacity = 1"),
 }

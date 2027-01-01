@@ -51,6 +51,7 @@ everything else they're games like the rest, with a saved game, a Daily Deal and
 | `klondike.js` | Klondike was here first, and has its rules in `js/rules.js` and a solver of its own in `js/solver.js`. This puts them in the same form as the others |
 | `solver.js`, `jobs.js` | Finds a way to win any of them; winnable, easy and daily deals, and hints |
 | `hints.js` | Keeps to the way that the solver found, from one hint to the next |
+| `way.js` | Puts a way to win in a better order: the deck last |
 | `arrange.js` | Where every card goes on a screen, without touching the page |
 | `sway.js` | How a card sways while it's dragged |
 | `table.js` | The cards on the page: how they move, taps and drags. `setGame()` lays out the places for a game |

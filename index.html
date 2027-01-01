@@ -116,6 +116,7 @@
     <link rel="modulepreload" href="js/games/freecell.js" />
     <link rel="modulepreload" href="js/games/golf.js" />
     <link rel="modulepreload" href="js/games/hints.js" />
+    <link rel="modulepreload" href="js/games/way.js" />
     <link rel="modulepreload" href="js/games/index.js" />
     <link rel="modulepreload" href="js/games/jobs.js" />
     <link rel="modulepreload" href="js/games/kit.js" />
@@ -368,6 +369,17 @@
       <div class="stack">
         <button class="main" data-deal="daily" data-i18n="daily.start"></button>
         <button data-close data-i18n="daily.keep"></button>
+      </div>
+    </dialog>
+
+    <!-- a hint when there's no sure way to win any more -->
+    <dialog id="dlg-back" aria-labelledby="back-title">
+      <h2 id="back-title" tabindex="-1" autofocus></h2>
+      <p id="back-note" role="status"></p>
+      <div class="stack">
+        <button id="btn-back" class="main"></button>
+        <button id="btn-back-hint" data-i18n="back.hint"></button>
+        <button data-close data-i18n="new.keep"></button>
       </div>
     </dialog>
 

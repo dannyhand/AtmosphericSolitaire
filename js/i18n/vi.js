@@ -80,6 +80,12 @@ export default {
   'new.deal': 'Chia ván mới',
   'new.again': 'Chơi lại ván này từ đầu',
   'new.keep': 'Chơi tiếp',
+  // (gợi ý, khi không còn chắc thắng)
+  'back.looking': 'Đang tìm chỗ bạn còn thắng được…',
+  'back.found': { other: 'Cách đây {n} nước, bạn vẫn còn thắng được.' },
+  'back.none': 'Trước đó cũng không tìm ra cách thắng.',
+  'back.go': { other: 'Lấy lại {n} nước' },
+  'back.hint': 'Vẫn xem gợi ý',
   'won.title': 'Bạn thắng rồi!',
   'won.daily': 'Ván mỗi ngày.',
   'won.dailyOf': 'Ván mỗi ngày {date}.',
@@ -210,7 +216,7 @@ export default {
     'Trong các trò xếp bài theo thứ tự, nút này hiện ra khi chỉ còn những nước đi dễ. Chạm vào nó, và các lá bài tự đi nốt.',
   'help.undo.text': 'Lấy lại nước đi cuối của bạn, rồi đến nước trước đó, cứ thế.',
   'help.hint.text':
-    'Chỉ cho bạn nước tiếp theo để đi tới thắng. Nếu không tìm ra cách, nó sẽ báo, và chỉ một nước vẫn có ích. Lá bài sáng lên cho đến khi bạn cầm một lá hoặc dùng chồng rút. Trong {games}, nó còn báo khi ván không thể thắng được nữa.',
+    'Chỉ cho bạn nước tiếp theo để đi tới thắng. Chạm vào lá bài đang sáng để đi nước đó. Nếu không tìm ra cách thắng, nó sẽ báo, và bạn có thể quay về chỗ còn thắng được, hoặc xem một nước vẫn có ích. Trong {games}, nó còn báo khi ván không thể thắng được nữa.',
   'help.new.text': 'Chia các lá khác, hoặc chia lại đúng ván cũ. Khi đó ván bạn đang chơi tính là thua.',
   'help.menu.text': 'Ở đây bạn có thể sang trò chơi khác. Mỗi trò vẫn chờ bạn y như lúc bạn rời đi.',
   'help.help.text': 'Mở trang này ở phần luật của trò bạn đang chơi. Trong lúc đó đồng hồ tạm dừng.',

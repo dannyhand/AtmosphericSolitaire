@@ -10,7 +10,8 @@ import { GAMES, KINDS, kindOf, optionOf, rulesOf } from '../js/games/index.js';
 import * as K from '../js/games/kit.js';
 import { after, isEasy, key, search, solve } from '../js/games/solver.js';
 import { doJob, spareDeck } from '../js/games/jobs.js';
-import { hintFor } from '../js/games/hints.js';
+import { goOnWith, hintFor, lastSure, wayFrom } from '../js/games/hints.js';
+import { deckLast } from '../js/games/way.js';
 import { dailyDeal } from '../js/games/deals.js';
 import { blindWin, solveDeck } from '../js/solver.js';
 import { arrange, fit, hiddenIn, sidePlaces } from '../js/games/arrange.js';
@@ -1095,7 +1096,7 @@ let won = 0;
 for (const { R, option, kind } of kinds) {
   if (R.jobs) continue; // (its solver always looks as long as it wants)
   // (with a solver that may look at a hundred positions, and no more)
-  const Q = fake('hasty', R, { budget: () => 100 });
+  const Q = fake(`hasty-${kind}`, R, { budget: () => 100 });
   let helped = 0;
   for (let n = 0; n < 10; n++) {
     const end = await follow(Q, R.newState(K.shuffled(R.pack(option), 70 + n), option), kind);
@@ -1149,6 +1150,78 @@ for (const { R, option, kind } of kinds)
   assert.deepEqual(await hintFor(klondike, was), late, 'and it still holds there');
   const then = await hintFor(klondike, after(klondike, was, late.move));
   assert(then.move, 'and so does the one after it');
+}
+// a card that went to its foundation too soon is taken back, when that's what it takes to win
+{
+  const { klondike } = GAMES;
+  let helped = 0;
+  for (let n = 0; n < 60 * TIMES && helped < 2; n++) {
+    let S = klondike.newState(K.shuffled(klondike.pack(), 1000 + n), 1);
+    for (let m = 0; m < 150 && helped < 2; m++) {
+      const all = klondike.moves(S);
+      const home = all.filter(({ dst }) => dst?.pile === 'found');
+      if (!all.length) break;
+      S = after(klondike, S, any(home.length ? home : all));
+      if (m % 25 < 24 || klondike.jobs.hint(S).wins) continue;
+      const { move, wins } = await hintFor(klondike, S);
+      if (!wins) continue;
+      assert.equal(move.src.pile, 'found', 'klondike: only taking a card back wins here');
+      assert((await follow(klondike, S, 'klondike')).won, 'klondike: and it does win');
+      helped++;
+    }
+  }
+  if (!asked.length || asked.includes('klondike'))
+    assert.equal(helped, 2, 'klondike: hints take a card back down when that wins');
+}
+// what follows from a way to win: the deck comes last, it can be kept, and the way back to it is found
+for (const { R, option, kind } of kinds) {
+  const start = R.newState(doJob('winnable', R.id, option), option);
+  const { move, wins } = await hintFor(R, start);
+  assert(move && wins, `${kind}: a way to win`);
+  // the same way, from what's kept with the game, and none from one that was damaged
+  const kept = JSON.parse(JSON.stringify(wayFrom(R, start)));
+  let S = start;
+  for (const note of kept) S = after(R, S, K.moveOf(note));
+  assert(R.isWon(S), `${kind}: what's kept of a way wins`);
+  for (const wrong of [kept.slice(1), kept.slice(0, -1), [[9, 9, 9, 9, 9]], 'no', null, [null]])
+    assert.doesNotThrow(() => goOnWith(R, start, wrong), `${kind}: a damaged way is no problem`);
+  assert.deepEqual((await hintFor(R, start)).move, move, `${kind}: and changes nothing`);
+  // and with the moves on the table before those that need the deck, it still does
+  let T = start;
+  for (const move of deckLast(R, start, kept.map(K.moveOf))) {
+    assert(
+      move.draw ? !R.whyNotDraw(T) : R.legal(T, move.src, move.dst),
+      `${kind}: a way in another order is allowed`
+    );
+    T = after(R, T, move);
+  }
+  assert(R.isWon(T) || R.finishPlan?.(T), `${kind}: a way in another order wins`);
+  // leave it, until there's no sure way any more: the last position with one is found again
+  const past = [];
+  S = start;
+  let lost = null;
+  for (let n = 0; n < 200 && !lost; n++) {
+    const all = R.moves(S);
+    if (!all.length || R.isWon(S)) break;
+    past.push(S);
+    S = after(R, S, any(all));
+    if (n % 5 === 4 && !doJob('hint', R.id, S).wins) lost = S;
+  }
+  if (!lost) continue;
+  const n = await lastSure(R, past);
+  assert(n >= 0, `${kind}: there's a way back, as the deal can be won`);
+  const then = await hintFor(R, past[n]);
+  assert(then.wins, `${kind}: from there, the hint is from a way to win`);
+  assert((await follow(R, past[n], kind)).won, `${kind}: and that wins`);
+}
+// Draw 1 and Draw 3 begin with the same board, but not with the same way
+if (!asked.length || asked.includes('klondike')) {
+  const { klondike } = GAMES;
+  const deck = doJob('easy', 'klondike', 3);
+  for (const draw of [1, 3, 1]) {
+    const { won } = await follow(klondike, klondike.newState(deck, draw), `klondike, draw ${draw}`);
+    assert(won || draw === 1, 'klondike: each has its own way');
+  }
 }
 console.log(
   `hints: they win every deal that was made to be won (${followed} moves), and never go round in circles`

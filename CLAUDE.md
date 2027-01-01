@@ -54,7 +54,7 @@ one changes or a new one is added.
 | `js/games/table.js` | How the cards move, taps and drags |
 | `js/games/sway.js` | How a card that's dragged sways. The numbers at its top say how much |
 | `js/games/deals.js` | Where decks come from, through a solver in workers |
-| `js/games/hints.js` | What a hint shows, and keeping to a way to win |
+| `js/games/hints.js`, `js/games/way.js` | What a hint shows, keeping to a way to win, and finding the way back to one; putting such a way in a better order |
 | `js/rules.js`, `js/solver.js`, `js/solver-jobs.js` | Klondike's own rules and scoring, and its own solver |
 | `js/win-show.js`, `js/sparks.js` | The win show; sparkles |
 | `js/deck-maker.js` | Works out each theme's card colours from the theme's own, and that of the main buttons (`--button`): its accent, deep enough for the words on it |
@@ -131,8 +131,13 @@ one changes or a new one is added.
   `js/games/table.js`. That includes a card that's let go, whether it has a new place or goes back (`letGo()`).
 - **Hints keep to a way**: the solver finds a whole way to win at once, and the next hints go on
   along it for as long as the player does (`js/games/hints.js`). When it was asked anew for every
-  hint, they went round in circles, in Spider with four suits nearly always. If it knows no way to
-  win, the hint says so, and shows a step forward that nothing takes back.
+  hint, they went round in circles, in Spider with four suits nearly always. A way to win is kept with the game
+  (`way`, next to `notes`), so the hints still know it when the game is opened again.
+  - If it knows no way to win, it tries taking a card back from a foundation (the solver never does that by itself), and then
+    a pop-up (`askBack` in `js/app.js`) offers to take back as many moves as it takes to win again: `back` in `js/games/jobs.js` finds
+    out how many. "Show a hint anyway" shows a step forward that nothing takes back, and it isn't asked again until there was a sure way.
+  - **The deck comes last**: what can be done on the table is shown before the deck (`deckLast` in `js/games/way.js`).
+  - **A tap on what a hint shows does what it shows**, also when that card would go somewhere else by itself (`asHinted` in `js/games/play.js`).
 - **A card that's dragged hangs from the finger**: it turns around the spot where it was taken, and leans by how fast and which way the
   finger goes. Where it's let go is still worked out as if it hung straight (`from` in `js/games/table.js`). When it hangs still,
   nothing runs any more until the next move.
@@ -190,6 +195,8 @@ one changes or a new one is added.
 - **Every function has a comment** in plain English that says what it's for, tests and
   tools too. `python3 tools/uncommented.py` must end with "0 without a comment". And a constant that it takes
   a longer function to work out, as in many decks, has a line above it that says what it is.
+- **A name in `css/` must not be one of the themes' own**: Lettersphere once began to use `--glow` too, and hints didn't glow in 56 themes.
+  `tests/rules.mjs` looks for that, and `tests/play.py themes` for the glow itself. Run both after every import.
 - **Never edit `themes/` by hand**: the next sync replaces it. A change to a scene
   goes in Lettersphere, then gets synced. If the themes start needing another of
   Lettersphere's own files, give it a small one in `tools/theme-stand-ins/`.

@@ -75,6 +75,12 @@ export default {
   'new.deal': 'New deal',
   'new.again': 'Start this deal again',
   'new.keep': 'Keep playing',
+  // (a hint, when there's no sure way to win any more)
+  'back.looking': 'Looking for where you could still win…',
+  'back.found': { one: 'You could still win one move ago.', other: 'You could still win {n} moves ago.' },
+  'back.none': 'No way to win was found before this either.',
+  'back.go': { one: 'Take back one move', other: 'Take back {n} moves' },
+  'back.hint': 'Show a hint anyway',
   'won.title': 'You won!',
   'won.daily': 'Daily Deal.',
   'won.dailyOf': 'Daily Deal of {date}.',
@@ -210,7 +216,7 @@ export default {
     'In the games where you sort the cards, this button comes up when only easy moves are left. Tap it, and the cards make them by themselves.',
   'help.undo.text': 'Takes back your last move, then the one before it, and so on.',
   'help.hint.text':
-    'Shows you the next move of a way to win. If it can’t find one, it says so, and shows a move that still helps. It glows until you pick up a card or use the deck. In {games} it also tells you when a game can’t be won any more.',
+    'Shows you the next move of a way to win. Tap the card that glows to make that move. If it can’t find a way to win, it says so, and you can go back to where you could still win, or see a move that still helps. In {games} it also tells you when a game can’t be won any more.',
   'help.new.text':
     'Deals other cards, or the same ones again. The game you were playing then counts as a loss.',
   'help.menu.text': 'Here you can go to another game. Each of them waits for you just as you left it.',
