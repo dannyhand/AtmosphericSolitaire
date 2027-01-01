@@ -196,7 +196,8 @@ PLAY = """async (count) => {
 def screen(browser, address, size, theme, show, scale):
     """A picture of the game in a window of this size: what's in `show`, as in SCREENSHOTS (or more buttons
     than one, in a list)."""
-    page = open_game(browser, address, size, theme, device_scale_factor=scale)
+    # (the theme selector has its locks in the app from Google Play)
+    page = open_game(browser, address, size, theme, locks='#btn-themes' in (show or ()), device_scale_factor=scale)
     if isinstance(show, (str, list)):
         for button in [show] if isinstance(show, str) else show:
             page.click(button)
@@ -231,15 +232,20 @@ def screenshots(browser, address):
 
 
 # ---------------- both of these show the game ----------------
-def open_game(browser, address, size, theme, **more):
-    """The game on its menu, in a theme: in Seaside as a new player sees it, and it stays in the others."""
+def open_game(browser, address, size, theme, locks=False, **more):
+    """The game on its menu, in a theme: in Seaside as a new player sees it, and it stays in the others. In the app from
+    Google Play (tools/play-store.py) it only starts in a locked theme when All Themes is bought, so it is, without `locks`."""
     context = browser.new_context(viewport={'width': size[0], 'height': size[1]}, **more)
     settings = json.dumps({'theme': theme, 'themeShuffle': theme == 'seaside'})
     context.add_init_script(f"localStorage.getItem('atmospheric.settings') ?? localStorage.setItem('atmospheric.settings', '{settings}')")
+    if not locks:
+        context.add_init_script("localStorage.setItem('atmospheric.allThemes', 'true')")
     page = context.new_page()
     page.goto(f'{address}#test')
     page.wait_for_function('window.game')
     page.wait_for_timeout(1500)
+    if (there := page.evaluate('document.documentElement.dataset.theme')) != theme:
+        raise SystemExit(f'the game is in {there}, and not in {theme}')
     return page
 
 
