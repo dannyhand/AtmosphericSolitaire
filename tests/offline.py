@@ -187,7 +187,7 @@ def main(context):
     wait(lambda: len(copies(page)) == 1 and '?rest' in copies(page)[0], 'the game saves itself')
     [copy] = copies(page)
     # (what's only for the outside of the game isn't needed to play it)
-    outside = [f for f in OURS if f.startswith(('img/icon-', 'img/screenshots/', 'img/link-', 'privacy/')) or f in ('icon.svg', 'LICENSE', 'robots.txt', 'sitemap.xml', 'fonts/outfit-LICENSE.txt', 'fonts/lexend-LICENSE.txt', 'themes/source.json')]
+    outside = [f for f in OURS if f.startswith(('img/icon-', 'img/screenshots/', 'img/link-', 'privacy/', 'api/')) or f in ('icon.svg', 'LICENSE', 'robots.txt', 'sitemap.xml', 'fonts/outfit-LICENSE.txt', 'fonts/lexend-LICENSE.txt', 'themes/source.json')]
     missing = {f for f in OURS if f not in outside} - {f or 'index.html' for f in copy} - {'index.html'}
     check(not missing, f'all of it is there: {len(copy)} files' if not missing else f"these aren't in the copy: {sorted(missing)}")
 

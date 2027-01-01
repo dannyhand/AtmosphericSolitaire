@@ -68,7 +68,7 @@ NOTHING IN THE WAY
 • One purchase, if you want every theme to choose from. No subscription
 • No account
 • Plays without a connection
-• Collects nothing about you
+• Never knows who you are
 
 Atmospheric Solitaire is made by one person, Danny Hand, and its source code is open for anybody to read. The scenes come from his word game, Lettersphere.
 
@@ -141,7 +141,7 @@ NADA EN MEDIO
 • Una sola compra, si quieres poder elegir cualquier tema. Sin suscripción
 • Sin cuenta
 • Funciona sin conexión
-• No recopila nada sobre ti
+• Nunca sabe quién eres
 
 Atmospheric Solitaire lo hace una sola persona, Danny Hand, y cualquiera puede leer su código fuente. Las escenas vienen de su juego de palabras, Lettersphere.
 
@@ -214,7 +214,7 @@ WALANG SAGABAL
 • Isang bili lang, kung gusto mong makapili sa lahat ng tema. Walang subscription
 • Walang account
 • Nalalaro kahit walang internet
-• Walang kinokolekta tungkol sa iyo
+• Hindi nito alam kung sino ka
 
 Gawa ng iisang tao, si Danny Hand, ang Atmospheric Solitaire, at bukas ang source code nito para basahin ng kahit sino. Galing ang mga tanawin sa kanyang laro ng mga salita, ang Lettersphere.
 
@@ -287,7 +287,7 @@ KHÔNG CÓ GÌ CẢN TRỞ
 • Chỉ một lần mua, nếu bạn muốn chọn được mọi chủ đề. Không đăng ký theo tháng
 • Không tài khoản
 • Chơi được khi không có mạng
-• Không thu thập gì về bạn
+• Không bao giờ biết bạn là ai
 
 Atmospheric Solitaire do một người làm ra, Danny Hand, và mã nguồn của nó mở cho mọi người đọc. Các khung cảnh đến từ trò chơi ô chữ của anh, Lettersphere.
 
@@ -330,10 +330,26 @@ For people who can't see them.
 | Privacy policy | https://atmosolitaire.com/privacy/?store (without links to pages that have donation links, as the app opens it. It has to be on the website first) |
 | Ads | No |
 | Sign-in details | Nothing needs signing in |
-| Data safety | Collects or shares user data: No. (Google handles the purchase itself, and the game sends nothing) |
+| Data safety | Collects or shares user data: Yes, for Global Stats: see [Data safety](#data-safety). (Google handles the purchase itself) |
 | Advertising ID | No |
 | Government app, financial features, health | No, none, none |
 | Target age | 13-15, 16-17, 18 and over. (With younger ones, Google's rules for children's apps apply) |
+
+### Data safety
+
+The game sends a few anonymous numbers about each deal, which Google counts as collecting, even without a name or an ID.
+
+| Question | Answer |
+|---|---|
+| Does your app collect or share any of the required user data types? | Yes |
+| Is all of it encrypted in transit? | Yes |
+| How can people create an account? | The app has no accounts |
+| Is there a way to ask for the data to be deleted? | No, but it’s made anonymous within 90 days. (At once: the server only keeps totals) |
+| Which types? | Only App activity > **Other actions** (“such as gameplay”) |
+| Collected or shared? | Collected |
+| Processed ephemerally? | No |
+| Required, or can users choose? | Users can choose. (The switch at the end of Global Stats) |
+| Why? | Analytics, and App functionality. (The Global Stats page) |
 
 Content rating, category Game. Everything is No, apart from:
 

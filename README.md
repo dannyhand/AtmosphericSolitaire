@@ -30,6 +30,17 @@ Each game's rules are in a file of its own in `js/games/`. [GAMES.md](GAMES.md) 
 
 Every text is in `js/i18n/`, with a file for each language. For another one, see the first lines of `js/i18n.js`.
 
+## Global Stats
+
+What everybody has played together: the button is in Statistics. `api/index.php` adds it up, with PHP and SQLite, and keeps only totals. Once, on the server, it needs a folder outside the website:
+
+```sh
+sudo apt install php-sqlite3
+sudo install -d -o www-data -g www-data -m 750 /var/lib/atmospheric-solitaire
+```
+
+Without it the game works the same, and only Global Stats can't be reached. The beta counts apart.
+
 ## Updating the themes
 
 After each Lettersphere update:

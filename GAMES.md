@@ -84,7 +84,7 @@ games' own files and their texts.
 
 ### A game's own file
 
-`golf.js` is a short one to start from. Add the new game to `index.js`, and its rules to `tests/referee.mjs`:
+`golf.js` is a short one to start from. Add the new game to `index.js`, its kinds to `KINDS` in `api/index.php`, and its rules to `tests/referee.mjs`:
 they're written down there a second time, and in `tests/games.mjs` that referee watches every move, to notice
 mistakes. The rest of the tests try it by themselves. `node tools/Claude/mistakes.mjs golf` then says which
 mistakes in its rules they still wouldn't notice, and `python3 tools/Claude/tables.py out.png golf --moves 20` shows

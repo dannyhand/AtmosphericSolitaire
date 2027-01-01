@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """What .htaccess has the web server do: is the game at one address only, does it come compressed, and does the server
-know when a browser has a file already? Are all files there?
+know when a browser has a file already? Are all files there? Does Global Stats have its folder?
 
-    python3 tests/server.py           on an Apache of its own, with the game and its beta (sudo apt install apache2)
+    python3 tests/server.py           on an Apache of its own, with the game and its beta (sudo apt install apache2 libapache2-mod-php php-sqlite3)
     python3 tests/server.py beta      the real beta, once it's uploaded
     python3 tests/server.py live      the real game
 
@@ -28,10 +28,13 @@ Listen 127.0.0.1:{port}
 TypesConfig /etc/mime.types
 User www-data
 Group www-data
-DirectoryIndex index.html
 <Directory {base}/html>
   AllowOverride All
 </Directory>
+SetEnv ATMOSPHERIC_DATA {base}/data
+<FilesMatch "[.]php$">
+  SetHandler application/x-httpd-php
+</FilesMatch>
 <VirtualHost *:{port}>
   ServerName {old}
   DocumentRoot {base}/html
@@ -66,7 +69,10 @@ def start():
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
         port = s.getsockname()[1]
-    modules = [f'LoadModule {m}_module {MODULES}/mod_{m}.so' for m in 'mpm_prefork authz_core mime dir rewrite headers deflate filter'.split()]
+    (base / 'data').mkdir()
+    shutil.chown(base / 'data', 'www-data', 'www-data')
+    php = next(iter(MODULES.glob('libphp*.so')), None) or sys.exit('This needs PHP inside Apache: sudo apt install libapache2-mod-php php-sqlite3')
+    modules = [f'LoadModule php_module {php}'] + [f'LoadModule {m}_module {MODULES}/mod_{m}.so' for m in 'mpm_prefork authz_core env mime dir rewrite headers deflate filter'.split()]
     (base / 'config').write_text(CONFIG.format(base=base, port=port, modules='\n'.join(modules), old=OLD, game=GAME))
     server = subprocess.Popen(['apache2', '-DFOREGROUND', '-f', str(base / 'config')], start_new_session=True)
     atexit.register(server.wait)
@@ -119,7 +125,7 @@ def every_file():
     small = ('.html', '.js', '.css', '.svg', '.webmanifest')  # (those that are text)
     kinds = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2'}
     wrong = {what: [] for what in ('there, and as they are here', 'said to be what they are', 'compressed, where that helps', 'asked for each time, so that old and new ones are never mixed', 'not sent again when they are the same', 'known by what is in them, not by when they were uploaded')}
-    ours = [f for f in files() if f != '.htaccess']
+    ours = [f for f in files() if f != '.htaccess' and not f.endswith('.php')]  # (those aren't sent, but run)
     all_sent = sent_again = 0
 
     def look(f):
@@ -147,7 +153,7 @@ def every_file():
     for what, which in wrong.items():
         check(not which, f'all {len(ours)} are {what}' + (f'. {len(which)} not: {", ".join(which[:8])}' if which else ''))
     status, _, content, _ = ask(GAME, f'{folder}files.json')
-    check(status == 200 and json.loads(content) == json.loads(sums(ROOT, ours)), 'files.json is there, and goes with them (or a new version comes slowly)')
+    check(status == 200 and json.loads(content) == json.loads(sums(ROOT, files())), 'files.json is there, and goes with them (or a new version comes slowly)')
     print(f'     {all_sent / 1e6:.1f} MB for all of them, and {sent_again / 1e6:.1f} MB when nothing is new')
 
 
@@ -159,6 +165,16 @@ def searching():
     check(f'rel="canonical" href="https://{GAME}/"'.encode() in page, "and know the game's address")
 
 
+def counting():
+    """Global Stats has its totals, and only takes deals from the game."""
+    print('\nGlobal Stats')
+    status, headers, content, _ = ask(GAME, f'{folder}api/')
+    why = {404: ". api/index.php isn't there", 503: ". Its folder isn't there, or Apache may not write in it: README.md says how to make it"}.get(status, '')
+    check(status == 200 and set(json.loads(content)) == {'day', 'week', 'month', 'all'}, f'has its totals ({status}){why}')
+    check(content.startswith(b'{'), 'and nobody sees its code')
+    check(ask(GAME, f'{folder}api/', Origin='https://localhost')[1]['Access-Control-Allow-Origin'] == 'https://localhost', 'also for the apps')
+
+
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 args.add_argument('which', nargs='?', choices=('live', 'beta'))
 options = args.parse_args()
@@ -168,5 +184,6 @@ for folder in {'live': ['/'], 'beta': [BETA]}.get(options.which, ['/', BETA]):
     one_address()
     every_file()
     searching()
+    counting()
 print('\nAll good.' if not problems else '\nProblems:\n  ' + '\n  '.join(problems))
 sys.exit(bool(problems))

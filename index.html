@@ -101,6 +101,7 @@
     <link rel="modulepreload" href="decks/kit.js" />
     <link rel="modulepreload" href="js/backup.js" />
     <link rel="modulepreload" href="js/calendar.js" />
+    <link rel="modulepreload" href="js/counting.js" />
     <link rel="modulepreload" href="js/card-art.js" />
     <link rel="modulepreload" href="js/deck-maker.js" />
     <link rel="modulepreload" href="js/decks.js" />
@@ -506,8 +507,32 @@
         </button>
       </header>
       <div class="rows">
+        <button id="btn-global" class="wide" data-i18n="global.title"></button>
         <table id="stats"></table>
         <button id="btn-reset" class="wide" data-i18n="stats.reset"></button>
+      </div>
+    </dialog>
+    <!-- everybody's numbers (js/global-stats.js fills it in) -->
+    <dialog id="dlg-global" class="sheet" aria-labelledby="global-title">
+      <header>
+        <h2 id="global-title" tabindex="-1" autofocus data-i18n="global.title"></h2>
+        <button data-close data-i18n-attr="aria-label:common.close;title:common.close">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+        <div
+          id="global-periods"
+          class="game-options"
+          role="group"
+          data-i18n-attr="aria-label:global.period"
+        ></div>
+      </header>
+      <div class="rows">
+        <div id="global-body" aria-live="polite"></div>
+        <label class="row"
+          ><span data-i18n="global.takePart"></span
+          ><input type="checkbox" role="switch" data-setting="globalStats"
+        /></label>
+        <p class="note" data-i18n="global.note"></p>
       </div>
     </dialog>
     <dialog id="dlg-reset" aria-labelledby="reset-title">

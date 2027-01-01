@@ -12,6 +12,7 @@ import { drawMenuCard, drawStats, minutes, runMenu, shortDate, updateMenu } from
 import { makeCalendar, openCalendar } from './calendar.js';
 import { openPicker } from './game-picker.js';
 import { openHelp } from './help.js';
+import { forget, startCounting } from './counting.js';
 import { readBackup, saveBackup, useBackup, wonHere } from './backup.js';
 import { backToThemes, makeSelector, markTheme, openSelector, takeLocksOff } from './theme-selector.js';
 import * as Shuffle from './theme-shuffle.js';
@@ -386,6 +387,11 @@ $('btn-stats').addEventListener('click', () => {
   drawStats();
   $('dlg-stats').showModal();
 });
+// everybody's
+$('btn-global').addEventListener('click', async () => {
+  const { openGlobal } = await import('./global-stats.js');
+  openGlobal();
+});
 $('btn-reset').addEventListener('click', () => $('dlg-reset').showModal());
 // yes, start them again from nothing
 $('btn-reset-yes').addEventListener('click', () => {
@@ -437,6 +443,8 @@ const AFTER = {
   lightCards: () => showTheme(),
   leftHanded: sizeBoard,
   reduceMotion: motionChanged,
+  /** Turned off, what wasn't sent yet is never sent. */
+  globalStats: () => Settings.get('globalStats') || forget(),
 };
 // a switch was turned: keep that, and do what comes with it
 for (const el of settings)
@@ -589,6 +597,7 @@ page.update();
 if (screen === 'table') Game.arrive();
 else runMenu(true);
 prepareNext();
+startCounting();
 
 // Has the player done anything since the page was opened, or since they came back to it?
 let touched = false;
@@ -620,7 +629,7 @@ if (Store.get('loaded', false)) {
 if (Native.isApp && !PLAY_BUILD && Settings.get('updateCheck')) setTimeout(lookForUpdate, 2500);
 
 // for tests/ and tools/, only when the page is opened with #test
-if (location.hash === '#test') {
+if (location.hash.startsWith('#test')) {
   const board = await import('./games/table.js');
   await scenes;
   window.game = {

@@ -77,6 +77,7 @@ const values = {
   sound: true,
   vibration: true,
   reduceMotion: false,
+  globalStats: true, // the player's deals count in Global Stats (js/counting.js)
   updateCheck: true, // the apps from GitHub: look for a new version when it starts
   ...Store.get('settings', {}),
 };
