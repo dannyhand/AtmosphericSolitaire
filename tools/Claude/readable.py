@@ -58,6 +58,7 @@ PLAIN = '* { filter: none !important; }'
 TIMERS = """(() => {
   const [later, never] = [window.setTimeout, window.clearTimeout];
   const waiting = new Map(); // (what's to be done, by the timer's number)
+  // go: does everything that waits, all at once
   window.__timers = { on: false, go() { const all = [...waiting.values()]; waiting.clear(); all.forEach((f) => f()); } };
   // each timer is as it was, but looks when its time has come whether it has to wait
   window.setTimeout = (f, ms, ...rest) => {
