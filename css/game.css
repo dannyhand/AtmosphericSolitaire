@@ -13,7 +13,7 @@
   --accent-2: #ef8458;
   --button: #008196; /* the main buttons: the accent, deep enough for the words on it (js/deck-maker.js) */
   --button-over: #04788b;
-  --glow: var(--accent-2); /* of a hint, and of a pair's cards */
+  --lit: var(--accent-2); /* of a hint, and of a pair's cards */
   /* read by js/games/table.js, to fit the board between them */
   --bar-max: 60px;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -701,8 +701,8 @@ noscript {
   inset: 0;
   border-radius: calc(3.5 * var(--u));
   box-shadow:
-    0 0 calc(3 * var(--u)) calc(0.8 * var(--u)) var(--glow),
-    0 0 calc(7 * var(--u)) calc(1 * var(--u)) var(--glow);
+    0 0 calc(3 * var(--u)) calc(0.8 * var(--u)) var(--lit),
+    0 0 calc(7 * var(--u)) calc(1 * var(--u)) var(--lit);
   opacity: 0;
   pointer-events: none;
   animation: card-flash 0.5s ease-in-out 2;
@@ -718,7 +718,7 @@ noscript {
   animation: none;
 }
 .slot:is(.flash, .pointed)::after {
-  background: color-mix(in srgb, var(--glow) 35%, transparent);
+  background: color-mix(in srgb, var(--lit) 35%, transparent);
 }
 @keyframes card-flash {
   50% {
@@ -1622,7 +1622,7 @@ body:has(#dlg-unlock[open]) #dlg-themes {
 
 /* Monochrome's second colour is a grey, which hardly shows around a white card */
 :root[data-theme='mono'] {
-  --glow: var(--accent);
+  --lit: var(--accent);
 }
 
 /* upright, a sheet takes the lower part of the screen: the title and the card

@@ -232,6 +232,13 @@ assert.deepEqual(both(styled, names(selectors(theirs), CLASS)), [], 'a class is 
 assert.deepEqual(both(styled, drawn), [], 'a stylesheet in css/ styles a class that the scenes use');
 const FRAMES = /@keyframes\s+([\w-]+)/g;
 assert.deepEqual(both(names(ours, FRAMES), names(theirs, FRAMES)), [], 'two animations have the same name');
+// what the themes set for the whole page would take the place of our own
+const SET = /(--[\w-]+)\s*:/g;
+const roots = [...theirs.matchAll(/(?:^|[{}])\s*(:root[^{}]*)\{([^{}]*)\}/g)]
+  .map(([, , inside]) => inside)
+  .join('\n');
+assert(names(roots, SET).size > 5, "the themes' variables were found");
+assert.deepEqual(both(names(ours, SET), names(roots, SET)), [], 'a variable is set by both stylesheets');
 const ID = /\bid="([\w-]+)"/g;
 assert.deepEqual(both(names(read('index.html'), ID), names(scripts, ID)), ['bg'], 'an id is used twice');
 console.log(`styles: none of our ${styled.size} classes is also one of the scenes' ${drawn.size}`);
