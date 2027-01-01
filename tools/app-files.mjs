@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // What's left out: what's for working on the game, for the web server and for search engines, sw.js (the files are in
 // the app already), and pictures that only browsers and other sites ask for
 const LEFT_OUT = [
-  /^(\.|tools\/|tests\/|native\/|desktop\/|privacy\/)/,
+  /^(\.|tools\/|tests\/|native\/|desktop\/|privacy\/|api\/)/,
   /\.md$/,
   /^(package\.json|LICENSE|robots\.txt|sitemap\.xml|sw\.js|icon\.svg)$/,
   /^img\/(screenshots\/|link-preview\.jpg|icon-|apple-touch-icon\.png)/,

@@ -43,6 +43,7 @@ one changes or a new one is added.
 | `index.html`, `css/` | The page and its styles: `game.css`, `games.css` for what's special about some games and for choosing one, and `help.css` |
 | `js/app.js` | Starts the game; the theme on the screen; going between the menu and the table; buttons, pop-ups, options |
 | `js/menu.js` | The menu's card and what its buttons say; the statistics table |
+| `js/counting.js`, `js/global-stats.js`, `api/` | Global Stats, what everybody has played together: counting this player's deals and sending that, the page that shows it, and the server's part, in PHP. See [Global Stats](#global-stats) |
 | `js/calendar.js` | The calendar of the Daily Deals: the days won, those of earlier days, and how many days in a row |
 | `js/game-picker.js` | The page for choosing a game |
 | `js/help.js` | Help: the overview of the games, the basics, and each game's rules |
@@ -189,6 +190,29 @@ one changes or a new one is added.
   the screen isn't always the one in Settings**: ask `Shuffle.shown()`.
 - **Favorites** are the themes with a heart, in the theme selector. With "Shuffle only these", Theme Shuffle keeps to them, the four for
   seeing well too if they have one, and the menu shows a heart beside its switch. Without any it goes through all of them.
+
+## Global Stats
+
+Everybody's deals, won, abandoned and the rest, for today, this week, this month and all time. Only numbers are sent, and the
+server (`api/index.php`, whose top says what's in a message) adds them to the totals of their day and forgets them.
+
+- **Nothing that could tell players apart may ever be sent or kept**: no ID, no name, no list of deals. The device itself says
+  whether its player is new today, this week, this month or ever (`first`), so that they can be counted without one. Something
+  more that's sent goes on the privacy page first, in every language, and in `tools/play-store.md` (Data safety).
+- **A deal counts from its first move**, and its end only counts when its start did (`S.counted` in `js/games/play.js`). It's
+  abandoned when another one is dealt in its place, as in the statistics. One that's still waiting is neither won nor abandoned, so the
+  win rate is of those that are over.
+- **The most popular theme** is one that players chose, or shuffled among their favorites. With plain Theme Shuffle it says nothing, so that's counted
+  as `shuffle` (`picked()` in `js/theme-shuffle.js`).
+- **Nothing waits for it.** What can't be sent stays on the device for the next time. A message has a random key, and the server
+  counts it once however often it comes.
+- **The database is in `/var/lib/atmospheric-solitaire/`** on the server, outside the website, so that an upload can't touch it. The beta has one of
+  its own in there.
+- **Nothing is counted where the game is being worked on**, but with `#test-global` at the end of the address. **No test may ever send
+  anything to the real server**: the apps would (`Native.isApp`), so a test that plays as one has to answer for `https://atmosolitaire.com/api/` itself, as `open_page` in `tests/play.py` does.
+- A new kind of game goes in `KINDS` at the top of `api/index.php` too, or the server leaves it out: `tests/rules.mjs` says so.
+- The apps call the live server, so **an older app can talk to a newer server and the other way around**. What one doesn't know
+  of the other it leaves out.
 
 ## Rules to keep
 

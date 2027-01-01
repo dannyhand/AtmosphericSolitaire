@@ -2,6 +2,7 @@
 // winning and the statistics. What's allowed in it is up to the rules of the chosen game: R, one of
 // those in js/games/index.js.
 import { Store, Settings } from '../storage.js';
+import { countEnd, countStart } from '../counting.js';
 import { winShow, stopShow } from '../win-show.js';
 import { sound, buzz } from '../sound.js';
 import { Motion } from '../../themes/js/motion.js';
@@ -61,8 +62,14 @@ const statsFrom = (saved) => ({
   daily: { ...saved?.daily }, // date and kind -> the best score of that Daily Deal
 });
 export const stats = statsFrom(Store.get('stats', null));
+/** The kind of game that a game is, as its statistics are called. */
+const kindIs = (game) => kindOf(rulesOf(game), game.option ?? game.draw);
 /** The statistics that a game counts for. */
-export const statsOf = (game) => stats[kindOf(rulesOf(game), game.option ?? game.draw)];
+export const statsOf = (game) => stats[kindIs(game)];
+/** The same for Global Stats (js/counting.js): the game on the table is over, 'won' or 'left'. Only for one whose start was counted. */
+function countGlobally(what) {
+  if (S.counted) countEnd(what, kindIs(S), { ...S, ...S.counted });
+}
 /** Keep the statistics. */
 const saveStats = () => Store.set('stats', stats);
 /** Start the statistics again from zero. */
@@ -213,6 +220,7 @@ export async function newGame(kind = 'new', date = today()) {
   if (inProgress()) {
     statsOf(S).streak = 0;
     saveStats();
+    countGlobally('left');
   }
   if (kind !== 'again') page.newDeal();
   begin(deck, option, daily, dealt);
@@ -259,6 +267,7 @@ function play(move) {
     S.started = true;
     statsOf(S).played++;
     saveStats();
+    if (countStart(kindIs(S))) S.counted = { hints: 0, undos: 0 }; // (how many there have been of these)
   }
   notes?.push(noteOf(move));
   undos.push(before);
@@ -324,9 +333,10 @@ export function undo(count = 1) {
   clearTimeout(rest?.timer);
   unpick();
   endHint();
-  const { time, uncounted } = S;
+  const { time, uncounted, counted } = S;
+  if (counted) counted.undos += count;
   const [back] = undos.splice(-count);
-  S = { ...back, time, uncounted, started: true };
+  S = { ...back, time, uncounted, counted, started: true };
   notes = notes && notes.slice(0, S.moves);
   doubted = false;
   sound('slide', { gain: 0.7 });
@@ -488,6 +498,7 @@ function countWin() {
     stats.daily[key] = Math.max(stats.daily[key] ?? 0, S.score);
   }
   saveStats();
+  countGlobally('won');
   save();
 }
 /** ...and celebrate it: the scene's own win animation, the win show and the pop-up. */
@@ -551,6 +562,7 @@ export async function hint() {
   } else if (!wins && !doubted) page.say(why);
   doubted = !wins;
   hinted = { move, S, moves };
+  if (S.counted) S.counted.hints++;
   if (move.draw) return showHint([S.stock.length ? cardEls[top(S.stock)] : slotEls.stock]);
   showHint(
     R.cardsAt(S, move.src).map((c) => cardEls[c]),

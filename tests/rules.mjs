@@ -9,6 +9,7 @@ import { artOf, backDrawing, buttonColours, deckColours, contrast } from '../js/
 import { DECKS, HANDMADE, loadDeck } from '../js/decks.js';
 import { faceSvg, ghostSvg, recycleSvg } from '../js/card-art.js';
 import { REST } from '../js/offline.js';
+import { KINDS } from '../js/games/index.js';
 import { cardsFile } from '../tools/export-cards.mjs';
 
 /** What must be true of every game at every moment. */
@@ -137,6 +138,13 @@ function follow(file) {
 }
 follow('js/app.js');
 follow('decks/kit.js');
+// the server only counts the games that it knows
+const counted = read('api/index.php').match(/const KINDS = \[([^\]]*)\]/)[1];
+assert.deepEqual(
+  [...counted.matchAll(/'([\w-]+)'/g)].map((m) => m[1]),
+  KINDS.map(({ kind }) => kind),
+  'KINDS in api/index.php needs the same kinds of games as js/games/index.js, in the same order'
+);
 const listed = [...read('index.html').matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(listed.sort(), [...needed].sort(), 'the modulepreload links in index.html are out of date');
 // ...and everything it links to is there, at an address that also works when the game is in a folder of a site

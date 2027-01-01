@@ -69,6 +69,7 @@ function cleanGame(id, theirs) {
     const game = wholeGame(id, theirs);
     if (!game) return null;
     const daily = /^\d{4}-\d\d-\d\d$/.test(game.daily) ? game.daily : null;
+    delete game.counted; // (Global Stats: it counts where it was begun)
     return { ...game, daily, notes: Array.isArray(game.notes) ? game.notes : null };
   } catch {
     return null;

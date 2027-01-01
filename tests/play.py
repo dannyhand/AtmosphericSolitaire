@@ -52,12 +52,14 @@ def check(ok, what):
 
 
 # ---------------- opening the game ----------------
-def open_page(size=MAIN, settings=None, game=None, before=None, wait=True, **context):
+def open_page(size=MAIN, settings=None, game=None, before=None, wait=True, url=URL, **context):
     """The game on its menu, with these settings and this game saved. before(page): something to do first."""
     ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, **context)
     saved = {'atmospheric.settings': {'sound': False, **(settings or {})}}
     if game:
         saved['atmospheric.game'] = game
+    # (the apps send their deals to the real server: never from here. tests/global.py tries that out)
+    ctx.route('https://atmosolitaire.com/api/', lambda route: route.fulfill(status=200, body='{"ok":true}', headers={'Access-Control-Allow-Origin': '*'}))
     ctx.add_init_script(
         'if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, JSON.stringify(v)); }'
         % json.dumps(saved))
@@ -67,7 +69,7 @@ def open_page(size=MAIN, settings=None, game=None, before=None, wait=True, **con
     page.on('console', lambda m: m.type == 'error' and page.errors.append(m.text))
     if before:
         before(page)
-    page.goto(URL)
+    page.goto(url)
     if wait:
         page.wait_for_function('window.game')
     return page
@@ -2188,7 +2190,9 @@ def sway():
 
 def reading():
     """Every text of the menu, the pop-ups, the picker and Help, in every theme's colours."""
-    page = open_page(settings={'reduceMotion': True})
+    # (with some numbers for Global Stats)
+    counts = {'started': {'3': 9, 'golf': 2}, 'won': {'3': 4}, 'left': {'3': 3}, 'theme': {'shuffle': 5, 'reef': 3}}
+    page = open_page(settings={'reduceMotion': True}, url=URL + '-global', before=lambda p: p.route('**/api/', lambda route: route.fulfill(json={'all': counts})))
     # (what these two themes are for: a colour there is a mistake, and so is any light but red)
     for t, what, wrong in (('mono', 'no colours', lambda c: max(c) - min(c) > 4), ('night-red', 'no light but red', lambda c: max(c[1:]) > c[0] * 0.6 + 6)):
         page.evaluate('id => game.pickTheme(id)', t)
@@ -2197,6 +2201,10 @@ def reading():
         check(not dots, f'the menu has {what} in {t} ({dots} dots)')
     for what in ('games', 'help', 'stats', 'options', 'calendar'):  # (some of them are only filled when they're opened)
         page.click(f'#btn-{what}')
+        if what == 'stats':
+            page.click('#btn-global')
+            page.wait_for_selector('#global-body ol')
+            page.click('#dlg-global [data-close]')
         page.click(f'#dlg-{what} [data-close]')
     page.mouse.move(2, 2)  # (off the buttons, which have another colour under the mouse)
     # (all of them open at once, and the menu's buttons too, which a phone leaves out while a sheet is open:

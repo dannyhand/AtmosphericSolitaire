@@ -51,6 +51,12 @@ export function shown() {
   return THEMES.some((t) => t.id === id) ? id : DEFAULT_THEME;
 }
 
+/**
+ * What the player picked, for Global Stats: the theme on the screen, if they chose it or gave it a heart to have only
+ * those, or else 'shuffle', as it says nothing about a theme that Theme Shuffle came up with it.
+ */
+export const picked = () => (Settings.get('themeShuffle') && !isPicky() ? 'shuffle' : shown());
+
 /** The themes that haven't been seen yet, without the one on the screen: never the same twice in a row. */
 const unseen = () => pool().filter((id) => !seen.includes(id) && id !== shown());
 

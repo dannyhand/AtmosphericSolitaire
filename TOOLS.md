@@ -18,6 +18,7 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
 | How cards are tapped, dragged or moved changed, or before a release | `python3 tools/Claude/play-through.py --touch`, `python3 tools/Claude/monkey.py` and `python3 tools/Claude/lost-taps.py`, which play for longer |
 | How the game is saved and updated changed (`sw.js`, `js/offline.js`) | `python3 tests/offline.py` |
 | The server's settings changed (`.htaccess`) | `python3 tests/server.py` |
+| Global Stats changed (`api/`, `js/counting.js`, `js/global-stats.js`) | `python3 tests/global.py` |
 | A version was uploaded | `python3 tests/server.py beta`, or `live` for the game itself |
 | A text changed, or a language was added | `node tools/proofread.mjs --since main` to read it in every language, `node tests/texts.mjs`, then `python3 tools/Claude/languages.py out.png` to see how it looks |
 | See every theme and every screen size | `python3 tests/play.py --pictures some-folder` |
@@ -42,7 +43,8 @@ repo's own folder. `tools/Claude/` is mostly of use to Claude: see
   of the game too, it's the computer's own drawing software: put `GALLIUM_DRIVER=softpipe` before the command.
 
 - **git**, for the sync and the zip.
-- **Apache**, only for `server.py` without `beta` or `live`: `sudo apt install apache2`.
+- **Apache**, only for `server.py` without `beta` or `live`: `sudo apt install apache2 libapache2-mod-php php-sqlite3`.
+- **PHP with SQLite**, only for `tests/global.py`: `sudo apt install php-cli php-sqlite3`.
 - **Java 21, numpy and two parts of Google's Android SDK**, only for `android.py`: the top of that file says
   where they come from.
 - **Rust, and what [Tauri asks for](https://tauri.app/start/prerequisites/)**, only for `desktop.py`.
@@ -504,6 +506,25 @@ options, `--browser` and `--pictures`, and `--games golf,yukon` keeps to those.
 Both browser tests ask `tests/fits.py` whether every button is big enough for its words. It
 measures the words themselves, as browsers don't agree on when something runs over.
 
+### tests/global.py
+
+```sh
+python3 tests/global.py                       # about three minutes
+python3 tests/global.py server                # only this part: server, game, apps or page
+python3 tests/global.py --browser webkit      # in Safari's engine (or firefox)
+python3 tests/global.py page --pictures DIR   # also saves pictures, at every size in every language
+python3 tests/global.py --serve               # with made-up totals, to look at the page yourself
+```
+
+Global Stats, with a PHP of this computer and a database in a folder of its own. Nothing here gets to the real server.
+
+| Part | What it checks |
+|---|---|
+| `server` | What's counted and when, each message once, what's turned away, no floods from one address, and that no address is kept |
+| `game` | A player's deals from the first move to the server: won, abandoned, begun again, without a connection, with an answer that gets lost, turned off, and from before there was this |
+| `apps` | The apps send to the website, and nothing but what the privacy page says |
+| `page` | The page at every size in every language, its numbers, its switch, and no connection |
+
 ### tests/offline.py
 
 ```sh
@@ -551,7 +572,8 @@ What `.htaccess` has the web server do, for the game and its beta. It takes a fe
 - that a file is known by what's in it, and not by when it was uploaded, so that after an upload,
   players only fetch what's new;
 - that dannyhand.us/solitaire, www and http lead to the same page at https://atmosolitaire.com;
-- that search engines leave the beta out.
+- that search engines leave the beta out;
+- that Global Stats can be reached and has its folder on the server.
 
 The tests and tools reach into the game through `window.game`, which is only there when
 the page is opened with `#test` at the end of its address.
