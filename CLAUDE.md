@@ -195,6 +195,8 @@ one changes or a new one is added.
 - **Every function has a comment** in plain English that says what it's for, tests and
   tools too. `python3 tools/uncommented.py` must end with "0 without a comment". And a constant that it takes
   a longer function to work out, as in many decks, has a line above it that says what it is.
+- **A name in `css/` must not be one of the themes' own**: Lettersphere once began to use `--glow` too, and hints didn't glow in 56 themes.
+  `tests/rules.mjs` looks for that, and `tests/play.py themes` for the glow itself. Run both after every import.
 - **Never edit `themes/` by hand**: the next sync replaces it. A change to a scene
   goes in Lettersphere, then gets synced. If the themes start needing another of
   Lettersphere's own files, give it a small one in `tools/theme-stand-ins/`.

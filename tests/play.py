@@ -2219,17 +2219,24 @@ def reading():
 
 
 def themes():
-    """Every theme's scene, on the table."""
+    """Every theme's scene, on the table, and the glow of a hint."""
     page = open_game()
     page.keyboard.press('d')
-    empty = []
+    empty, dark = [], []
     for t in page.evaluate('game.THEMES.map(t => t.id)'):
         page.evaluate('id => game.pickTheme(id)', t)
         page.wait_for_timeout(700 if t not in ('castle', 'treasure') else 4000)
         if not page.evaluate("document.getElementById('bg').children.length") and t not in ('contrast', 'mono', 'color-safe'):
             empty.append(t)
+        # a card and an empty place that glow
+        shadows = page.evaluate('''() => { const { board, Game } = game; board.showHint([board.cardEls[Game.S.tab[3].at(-1)]]); board.slotEls.f0.classList.add('pointed');
+          return [...document.querySelectorAll('.pointed')].map((el) => getComputedStyle(el, '::after').boxShadow); }''')
+        if len(shadows) != 2 or 'none' in shadows:
+            dark.append(t)
         if options.pictures:
             page.screenshot(path=options.pictures / f'{t}.png')
+        page.evaluate('game.board.endHint()')
+    check(not dark, f'a hint glows in every theme {dark or ""}')
     check(not empty, f'every theme shows its scene {empty or ""}')
     done(page)
 
