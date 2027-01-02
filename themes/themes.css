@@ -806,6 +806,7 @@
   opacity: 0.8;
 }
 .bx-planet-by-night {
+  overflow: hidden;
   will-change: transform;
 }
 .bx-ship {
@@ -1181,7 +1182,6 @@
 }
 .bx-wave {
   position: absolute;
-  border-radius: 50%;
   opacity: 0;
   will-change: transform, opacity;
   animation: bx-wave 2.1s ease-out var(--t) both;
@@ -4813,14 +4813,14 @@
 }
 @keyframes bn-capglow {
   0% {
-    transform: scale(calc(var(--s) * 0.5));
+    transform: scale(0.5);
     opacity: 0;
   }
   28% {
     opacity: 1;
   }
   100% {
-    transform: scale(calc(var(--s) * 1.5));
+    transform: scale(1.5);
     opacity: 0;
   }
 }

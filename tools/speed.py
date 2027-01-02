@@ -106,7 +106,7 @@ def game(root, theme, screen='table', shuffle=None):
     """The game in `theme`, at the table or on the menu, slowed down. shuffle: the theme that Theme
     Shuffle has ready for the next deal (without it, Theme Shuffle is off).
     """
-    context = browser.new_context(viewport=dict(width=SIZE[0], height=SIZE[1]), has_touch=True)
+    context = browser.new_context(viewport=dict(width=SIZE[0], height=SIZE[1]), device_scale_factor=options.sharp, has_touch=True)
     saved = {
         'settings': dict(theme=theme, sound=False, themeShuffle=bool(shuffle), draw=3),
         'game': a_game(),
@@ -369,6 +369,7 @@ args.add_argument('--against', metavar='REF', help='a branch, tag or commit to c
 args.add_argument('--times', type=int, default=1, help='measure each this many times, and give the middle')
 args.add_argument('--why', action='store_true', help='also say what the page is busy with')
 args.add_argument('--rate', type=float, default=4, help='how many times slower the processor is made')
+args.add_argument('--sharp', type=float, default=1, help='dots to a px, as on a phone (2.6). Only then does themes/js/slim.js do anything. All is slower then, without a graphics chip')
 options = args.parse_args()
 wrong = [n for n in options.parts if n not in [p.__name__ for p in PARTS]]
 if wrong:

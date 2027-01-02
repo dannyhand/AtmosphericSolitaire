@@ -266,6 +266,9 @@ time, add `--times 3` for the middle of three runs, and compare with `--against`
 takes turns between the two versions. A real phone has a graphics chip to draw with, which
 isn't used here, so it does better on the screen.
 
+Add `--sharp 2` after an import that changed `themes/js/slim.js`, or drawings with `--dots`: on an ordinary screen that
+does nothing, and on a phone's it paints them at the start of a scene or a win.
+
 ## website.py: the zip to upload
 
 ```sh
@@ -462,7 +465,7 @@ Each check prints `ok` or `FAIL`, and the problems are listed again at the end.
 | `sizes` | The menu with its banner, sheets, the options' footer, pop-ups, all the short messages and the longest column there can be, with every rank in it readable, at every screen size in every language; and that all is clear of a phone's notch |
 | `windows` | The menu in windows of all heights, in every language and with every kind of banner: a browser's bars take some of a phone's screen, and on a computer a window can be anything |
 | `play` | Random taps, drags, undos and reloads at every screen size, checked against the rules |
-| `themes` | Every theme shows its scene |
+| `themes` | Every theme shows its scene and plays its win, on a screen as sharp as a phone's, and a hint glows in each |
 
 The screen sizes are the ones in `CLAUDE.md`.
 

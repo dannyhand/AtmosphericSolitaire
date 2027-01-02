@@ -832,20 +832,22 @@ function jukeboxPlays(r, { cx, cy, q, H }) {
   /** A picture that covers the jukebox. */
   const over = (cls, art, vars) => sprite(cls, bx, by, bw, bh, [bx, by, bw, bh].map(fx).join(' '), art, vars);
   h += over('bg-stays', jukebox({ cx, cy, q, H }) + put(CREST, cx, cy - q * 1.25, q / 165));
+  // (`--dots`: each of these is nearly all empty, and with the win's a phone would have three of them to keep)
   h += over(
     'bi-hue',
     hoop(cx, cy, q * TUBE[0], q * TUBE[1], H + 20, 'url(#bi-tube2)') +
       hoop(cx, cy, q * 1.182, q * 1.16, H + 20, '#fff', 0.5),
-    { '--delay': '0s' }
+    { '--delay': '0s', '--dots': 2 }
   );
   h += over(
     'bi-hue',
     hoop(cx, cy, q * TUBE[0], q * TUBE[1], H + 20, 'url(#bi-tube3)') +
       hoop(cx, cy, q * 1.182, q * 1.16, H + 20, '#fff', 0.5),
-    { '--delay': '-6s' }
+    { '--delay': '-6s', '--dots': 2 }
   );
-  h += sprite('bi-record', cx - q * 0.97, cy - q * 0.97, q * 1.94, q * 1.94, '-100 -100 200 200', RECORD());
-  h += sprite('', cx - q * 0.97, cy - q * 0.97, q * 1.94, q * 1.94, '-100 -100 200 200', SHEEN);
+  const onPlate = [cx - q * 0.97, cy - q * 0.97, q * 1.94, q * 1.94, '-100 -100 200 200'];
+  h += sprite('bi-record', ...onPlate, RECORD(), { '--dots': 2.6 });
+  h += sprite('', ...onPlate, SHEEN, { '--dots': 2 });
   // bubbles, up the sides and round to the top
   const mid = (q * (TUBE[0] + TUBE[1])) / 2;
   const n = 6;
@@ -1196,7 +1198,9 @@ function dinerWin(r) {
     );
   }
   const long = far * 0.76; // (what turns costs the more to draw the bigger it is)
-  let back = sprite('bi-beams', cx - long, cy - long, long * 2, long, '-100 -100 200 100', beams);
+  let back = sprite('bi-beams', cx - long, cy - long, long * 2, long, '-100 -100 200 100', beams, {
+    '--dots': 1.2,
+  });
   for (let i = 0; i < 12; i++) {
     const a = ((i + between(r, 0.1, 0.9)) / 12 - 0.5) * (wide ? 2.6 : 2);
     const size = M * between(r, 0.055, 0.1);
@@ -1227,7 +1231,8 @@ function dinerWin(r) {
     R * 2,
     bh,
     [bx, by, R * 2, bh].map(fx).join(' '),
-    hoop(cx, cy, q * TUBE[0], q * TUBE[1], H + 20, '#fffbe8')
+    hoop(cx, cy, q * TUBE[0], q * TUBE[1], H + 20, '#fffbe8'),
+    { '--dots': 1.5 }
   );
   const n = 9;
   for (let i = 0; i < n; i++) {
@@ -1250,6 +1255,7 @@ function dinerWin(r) {
         '--spin': deg(between(r, 500, 900) * (i % 2 ? 1 : -1)),
         '--d': `${fx(between(r, 1.5, 2))}s`,
         '--t': `${fx(0.1 + ((i * 5) % n) * 0.2)}s`,
+        '--dots': 3.5, // (it grows to nearly twice its size)
       }
     );
   }
@@ -2380,7 +2386,8 @@ function driveWin(r) {
     far * 2,
     far * 2,
     '-100 -100 200 200',
-    area(rays, 'url(#bi-filmray)')
+    area(rays, 'url(#bi-filmray)'),
+    { '--dots': 1.2 }
   );
   // ---- their headlights on the ground ahead of them, and their red lights: every other car's together, by turns
   /** What `art` draws for a car, on the spot, for the ones whose turn it is: up to `above` and down to `below` its wheels. */
