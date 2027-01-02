@@ -83,6 +83,15 @@ def open_game(*args, **more):
     return page
 
 
+def comes(page, what, ms):
+    """Does this come true on the page within so many ms? (wait_for_function sometimes misses it in Safari's engine, when that has much to draw.)"""
+    for _ in range(ms // 100):
+        if page.evaluate(what):
+            return True
+        page.wait_for_timeout(100)
+    return False
+
+
 def done(page):
     """The end of a page: nothing may have gone wrong on it."""
     check(not page.errors, f'no errors {page.errors or ""}')
@@ -2227,14 +2236,15 @@ def reading():
 
 
 def themes():
-    """Every theme's scene, on the table, and the glow of a hint."""
-    page = open_game()
+    """Every theme's scene, on the table, and the glow of a hint. Then its win, with what's painted small for a phone's memory."""
+    # (as sharp as a phone: on a computer's ordinary screen themes/js/slim.js does nothing)
+    page = open_game(device_scale_factor=2.625)
     page.keyboard.press('d')
-    empty, dark = [], []
+    empty, dark, hidden = [], [], []
     for t in page.evaluate('game.THEMES.map(t => t.id)'):
         page.evaluate('id => game.pickTheme(id)', t)
         page.wait_for_timeout(700 if t not in ('castle', 'treasure') else 4000)
-        if not page.evaluate("document.getElementById('bg').children.length") and t not in ('contrast', 'mono', 'color-safe'):
+        if t not in ('contrast', 'mono', 'color-safe') and not comes(page, "document.getElementById('bg').children.length > 0", 5000):
             empty.append(t)
         # a card and an empty place that glow
         shadows = page.evaluate('''() => { const { board, Game } = game; board.showHint([board.cardEls[Game.S.tab[3].at(-1)]]); board.slotEls.f0.classList.add('pointed');
@@ -2244,6 +2254,12 @@ def themes():
         if options.pictures:
             page.screenshot(path=options.pictures / f'{t}.png')
         page.evaluate('game.board.endHint()')
+        # (slim.js hides a drawing until it has painted it. The win itself begins a moment later)
+        page.evaluate('game.page.cheer()')
+        page.wait_for_timeout(300)
+        if not comes(page, "![...document.querySelectorAll('#bg svg')].some((svg) => svg.style.visibility === 'hidden')", 4000):
+            hidden.append(t)
+    check(not hidden, f'nothing stays hidden in a win {hidden or ""}')
     check(not dark, f'a hint glows in every theme {dark or ""}')
     check(not empty, f'every theme shows its scene {empty or ""}')
     done(page)

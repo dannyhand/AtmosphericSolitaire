@@ -1215,6 +1215,7 @@ function sunflowerWin(r, W, H) {
         {
           '--spin': deg(k ? -80 : 80),
           '--t': `${fx(0.1 + i * 0.22 + k * 0.85)}s`,
+          '--dots': 1.8,
         }
       );
     }
@@ -1291,7 +1292,8 @@ function lightning(r, x, y, y1, M) {
 }
 /**
  * A strike as one piece that flashes (cls, vars: when): the bolt, its light in
- * the cloud it comes from, and where it hits.
+ * the cloud it comes from, and where it hits. (`--dots`: with its light it's half as big as the window,
+ * and a win has six more of them, so a phone gets them a little less sharp.)
  */
 function strike(r, x, y, y1, M, cls, vars) {
   const [trunk, arms, foot] = lightning(r, x, y, y1, M);
@@ -1306,7 +1308,7 @@ function strike(r, x, y, y1, M, cls, vars) {
     h,
     `${fx(x0)} ${fx(y0)} ${fx(w)} ${fx(h)}`,
     `<ellipse cx="${fx(x)}" cy="${fx(y + M * 0.03)}" rx="${fx(M * 0.42)}" ry="${fx(M * 0.24)}" style="fill:url(#bd-flash)"/><path d="${trunk}" style="fill:none;stroke:#8fc0ff;stroke-opacity:.35;stroke-width:${fx(M * 0.034)};stroke-linejoin:round"/><path d="${arms}" style="fill:none;stroke:#bcd9ff;stroke-opacity:.8;stroke-width:${fx(M * 0.0045)};stroke-linejoin:round"/><path d="${trunk}" style="fill:none;stroke:#fff8dc;stroke-width:${fx(M * 0.011)};stroke-linejoin:round"/><ellipse cx="${fx(foot)}" cy="${fx(y1)}" rx="${fx(M * 0.14)}" ry="${fx(M * 0.035)}" style="fill:url(#bd-flash)"/>`,
-    vars
+    { ...vars, '--dots': 1.8 }
   );
 }
 
@@ -2412,7 +2414,7 @@ function temple(r) {
       `<ellipse cx="${fx(vx + M * x)}" cy="${fx(fy + deep * y)}" rx="${fx(M * (0.08 + y * 0.07))}" ry="${fx(M * (0.022 + y * 0.03))}" style="fill:url(#bd-spot${c})"/>`;
   });
   light.forEach((l, i) => {
-    h += band('bd-light', { '--delay': `${-i * 4.5}s` }, l, ry + rr * 0.97);
+    h += band('bd-light', { '--delay': `${-i * 4.5}s`, '--dots': 2 }, l, ry + rr * 0.97);
   });
   // pillars at the two sides, their arches springing overhead, and candles at their feet
   const pw = M * (wide ? 0.085 : 0.062);
